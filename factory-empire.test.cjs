@@ -1041,6 +1041,12 @@ async function testCloud() {
  assert(JSON.stringify(packed).length<JSON.stringify(fixture).length/2);
  assert.deepEqual(JSON.parse(JSON.stringify(await codec.unpackCloudSave(packed))),fixture);
  assert.equal(await codec.unpackCloudSave(fixture),fixture);
+ const sharded=codec.shardCloudSave(packed,1);
+ assert.equal(sharded.manifest.format,'factory-shards-v2');
+ assert.equal(codec.cloudRevision(sharded.manifest),fixture.rev);
+ assert.deepEqual(JSON.parse(JSON.stringify(await codec.unpackCloudSave(sharded.manifest,async (rev,i)=>{assert.equal(rev,fixture.rev);return sharded.parts[i]}))),fixture);
+ await assert.rejects(codec.unpackCloudSave(sharded.manifest,async()=>null));
+ assert.deepEqual(JSON.parse(JSON.stringify(await codec.unpackCloudSave({...packed,parts:Object.fromEntries(packed.parts.map((p,i)=>[i,p]))}))),fixture);
  await assert.rejects(codec.unpackCloudSave({...packed,rev:'broken'}));
  const settle = async () => {for(let i=0;i<100;i++){await new Promise(resolve=>setTimeout(resolve,10));if(!firstRef?.dbg().cloud.busy&&!secondRef?.dbg().cloud.busy)break;}};
  let firstRef,secondRef;

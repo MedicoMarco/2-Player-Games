@@ -141,6 +141,14 @@
         },
         "$other": {
           ".validate": false
+        },
+        "factoryChunks": {
+          "$rev": {
+            ".validate": "$rev.matches(/^[a-zA-Z0-9-]{1,80}$/) && newData.hasChildren()",
+            "$part": {
+              ".validate": "$part.matches(/^p([0-9]|[1-9][0-9]|[1-4][0-9][0-9]|50[0-9]|51[01])$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 131072"
+            }
+          }
         }
       }
     },

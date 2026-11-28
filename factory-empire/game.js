@@ -1069,7 +1069,7 @@ function itemPos(o){const b=(o.r+2)%4,e=o.ein==null||o.ein==o.r?b:o.ein,R=TS/2,c
 /* ---- Speichern ---- */
 const cloud={ref:null,uid:null,base:null,status:'guest',pending:null,busy:false,localSaved:true,localKey:null,migrationBlocked:false,localMigrationBlocked:false,last:0,backoff:0,remote:null};
 let saveOpen=false, saveAfterTick=false;
-const {validSave,revision,cloudRevision,packCloudSave,unpackCloudSave,byteSize,openSaveStorage}=FactoryRuntime;
+const {validSave,revision,cloudRevision,packCloudSave,unpackCloudSave,shardCloudSave,byteSize,openSaveStorage}=FactoryRuntime;
 let saveStorage=null,latestLocalAttempt=0;
 const diskSaves=new Map(),diskWrites=new Map();
 function readLocal(key){
@@ -1086,7 +1086,7 @@ function writeLocal(key,value){
 function writeDisk(key,value){
  if(!saveStorage)return Promise.resolve(false);
  const previous=diskWrites.get(key);
- if(previous&&(previous.value===value||value.rev&&previous.value.rev===value.rev))return previous.promise;
+ if(previous&&(previous.value===value||value.rev&&previous.value.rev===value.rev&&previous.value.base===value.base))return previous.promise;
  const entry={value,promise:null};
  entry.promise=saveStorage.write(key,value).then(()=>{
   diskSaves.set(key,value);return true;
@@ -1113,17 +1113,43 @@ function stillSignedIn(){
 }
 function cloudFailure(error){
  const code=String(error?.code||'')+' '+String(error?.message||error||'');
+ cloud.detail=code.trim().replace(/[\r\n]+/g,' ').slice(0,150);
+ if(/timeout|network|disconnect|unavailable/i.test(code))return 'Firebase: Verbindung unterbrochen oder Zeitlimit. Erneuter Versuch folgt.';
  if(/permission|denied|unauthor/i.test(code))return 'Firebase: Zugriff verweigert – Datenbank-Regeln prüfen.';
  if(/quota|limit|too.large|size|exceed/i.test(code))return 'Firebase: Speicher-, Transfer- oder Größenlimit erreicht.';
  if(/encoding|identity|save parts|newer browser|JSON/i.test(code))return 'Cloud-Daten nicht lesbar – Original bleibt unverändert.';
  return 'Cloud-Verbindung fehlgeschlagen; lokaler Stand bleibt erhalten.';
 }
-function readCloud(){
- const request=typeof cloud.ref.get=='function'?cloud.ref.get():cloud.ref.once('value');
+function readCloudNode(ref){
+ const request=typeof ref.get==='function'?ref.get():ref.once('value');
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error('Cloud timeout')),4500);
+  const timer=setTimeout(()=>reject(new Error('Cloud read timeout (25 s)')),25000);
   request.then(value=>{clearTimeout(timer);resolve(value.val())},error=>{clearTimeout(timer);reject(error)});
  });
+}
+const readCloud=()=>readCloudNode(cloud.ref);
+const shardRef=(rev)=>OL.db.ref('users/'+cloud.uid+'/factoryChunks/'+rev);
+async function decodeCloud(value){
+ return unpackCloudSave(value,(rev,i)=>readCloudNode(shardRef(rev).child('p'+i)));
+}
+async function readCloudSave(){
+ const first=await readCloud();
+ try{return await decodeCloud(first)}catch(error){
+  // A different device may have replaced a manifest while its old parts were being read.
+  const current=await readCloud();
+  if(cloudRevision(current)===cloudRevision(first))throw error;
+  return decodeCloud(current);
+ }
+}
+async function stageCloudParts(rev,parts){
+ const ref=shardRef(rev);
+ for(let i=0;i<parts.length;i+=4){
+  if(!stillSignedIn())throw Error('Cloud account changed');
+  await Promise.all(parts.slice(i,i+4).map((part,j)=>ref.child('p'+(i+j)).set(part)));
+ }
+}
+function removeCloudParts(rev){
+ if(stillSignedIn()&&typeof rev==='string'&&/^[a-z0-9-]{1,80}$/i.test(rev))shardRef(rev).remove().catch(()=>{});
 }
 function backupOriginal(save,suffix){
  if(!KEY)return true;
@@ -1217,7 +1243,7 @@ async function loadFactory(){
  if(!stillSignedIn()){applySave(local);return}
  cloud.status='loading';
  try{
-  const remote=await unpackCloudSave(await readCloud());
+  const remote=await readCloudSave();
   if(!stillSignedIn())return;
   const chosen=chooseSave(remote,local,readLocal('2pg_fe_guest'));
   if(saveStorage){
@@ -1274,7 +1300,7 @@ function sv(force){
  cloud.pending=data;
  if(cloud.status!='conflict'&&cloud.status!='invalid'){
   if(cloud.status!='offline'&&cloud.status!='recovered')cloud.status='pending';
-  if(force||Date.now()-cloud.last>=60000)flushCloud(force);
+  if(force||Date.now()-cloud.last>=(cloud.status==='offline'?15000:180000))flushCloud(force);
  }
 }
 async function flushCloud(force=false){
@@ -1283,30 +1309,38 @@ async function flushCloud(force=false){
  cloud.last=Date.now();cloud.busy=true;
  try{
   if(cloud.base==null){
-   const remote=await unpackCloudSave(await readCloud());
-   if(revision(remote)!==''){
+   const remote=await readCloudSave(),remoteRev=revision(remote);
+   if(remoteRev!==''&&remoteRev!==data.base&&remoteRev!==data.rev){
     cloud.remote=remote;cloud.status=validSave(remote)?'conflict':'invalid';return;
    }
-   cloud.base='';
+   cloud.base=remoteRev;
   }
   if(!stillSignedIn())return;
   const expected=cloud.base;
   const wire=await packCloudSave({...data,base:expected});
+  const {manifest,parts}=shardCloudSave(wire);
   if(!stillSignedIn())return;
+  if(parts)await stageCloudParts(data.rev,parts);
+  if(!stillSignedIn())return;
+  let replacedShard=null;
   const saved=await cloud.ref.transaction(current=>{
-   if(cloudRevision(current)===expected||cloudRevision(current)===data.rev)return wire;
+   if(cloudRevision(current)===expected||cloudRevision(current)===data.rev){replacedShard=current?.format==='factory-shards-v2'?current.rev:null;return manifest;}
    // The SDK may invoke the callback with an empty cache before checking the server.
    // A null proposal on an empty cache can only commit against an already empty node.
    if(current==null&&expected!=='')return null;
    return undefined;
   },undefined,false);
   if(!stillSignedIn())return;
-  const remote=await unpackCloudSave(saved.snapshot.val());
-  if(!saved.committed||revision(remote)!==data.rev){
-   cloud.remote=remote;cloud.status=validSave(remote)?'conflict':'invalid';return;
+  const current=saved.snapshot.val();
+  if(!saved.committed||cloudRevision(current)!==data.rev){
+   if(parts&&cloudRevision(current)!==data.rev)removeCloudParts(data.rev);
+   const remote=await readCloudSave();
+   cloud.remote=remote;cloud.status=validSave(remote)?'conflict':remote==null?'offline':'invalid';return;
   }
-  cloud.base=data.rev;cloud.backoff=0;cloud.error=null;
-  cloud.rawBytes=byteSize(JSON.stringify(data));cloud.cloudBytes=byteSize(JSON.stringify(wire));
+  // Commit acknowledged: all immutable parts were uploaded before publishing the manifest.
+  if(replacedShard&&replacedShard!==data.rev)removeCloudParts(replacedShard);
+  cloud.base=data.rev;cloud.backoff=0;cloud.error=null;cloud.detail=null;
+  cloud.rawBytes=byteSize(JSON.stringify(data));cloud.cloudBytes=byteSize(JSON.stringify(wire));cloud.parts=parts?.length||0;
   if(cloud.pending===data){
    cloud.pending=null;cloud.status='synced';storeSnapshot(cloud.localKey||KEY,{...data,base:data.rev});
   }else{
@@ -1348,7 +1382,7 @@ async function restoreLocalBackup(){
  }
  cloud.busy=true;
  try{
-  const remote=await unpackCloudSave(await readCloud());
+  const remote=await readCloudSave();
   if(!stillSignedIn())return;
   if(!validSave(remote)){toast('Kein gültiger Cloud-Stand zum Vergleich verfügbar.');return}
   cloud.remote=remote;cloud.status='conflict';cloud.pending=local;confirmLocal=false;
@@ -1404,8 +1438,8 @@ function savePanel(){
  }else if(stillSignedIn()&&!['loading','invalid'].includes(cloud.status)&&!cloud.migrationBlocked){
   btn(X+20,Y+86,178,34,()=>sv(true),'#334155');tx('Jetzt synchronisieren',X+109,Y+108,11,'#fff','center',700);
  }
- if(cloud.error&&cloud.status==='offline')tx(cloud.error,X+20,Y+139,11,'#fca5a5');
- if(cloud.cloudBytes&&cloud.status==='synced')tx('Cloud: '+Math.ceil(cloud.cloudBytes/1024)+' KiB · vorher unkomprimiert: '+Math.ceil(cloud.rawBytes/1024)+' KiB',X+20,Y+139,11,'#86efac');
+ if(cloud.error&&cloud.status==='offline'){tx(cloud.error,X+20,Y+139,11,'#fca5a5');if(cloud.detail)fitText(cloud.detail,X+20,Y+156,W-40,10,'#fca5a5','left',500);}
+ if(cloud.cloudBytes&&cloud.status==='synced')tx('Cloud: '+Math.ceil(cloud.cloudBytes/1024)+' KiB · unkomprimiert: '+Math.ceil(cloud.rawBytes/1024)+' KiB'+(cloud.parts?' · '+cloud.parts+' Blöcke':''),X+20,Y+139,11,'#86efac');
  const backup=readLocal(KEY+'.recovery');
  if(validSave(backup)){
   tx('Wiederherstellungspunkt · '+fmtSaveDate(backup.ts)+' · '+fm(backup.m)+' €',X+20,Y+211,11,'#cbd5e1');
