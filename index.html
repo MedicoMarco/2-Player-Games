@@ -4882,7 +4882,7 @@ const TW=[
   lv:[{d:24,r:120,f:1.2,c:3},{d:36,r:130,f:1.1,c:4},{d:54,r:140,f:1.0,c:5},{d:84,r:150,f:.9,c:7}]},
  {id:'ptn',n:'Pestturm',cost:130,up:[110,180,300],d:'Gift ignoriert Rüstung und wirkt weiter, auch nach dem Treffer.',
   lv:[{d:3,r:115,f:.9,p:9,pt:4},{d:4,r:125,f:.85,p:15,pt:4.5},{d:6,r:135,f:.8,p:26,pt:5},{d:8,r:150,f:.75,p:44,pt:5.5}]},
- {id:'alt',n:'Opferaltar',cost:125,up:[110,180,300],d:'Erzeugt Seelen. Maximal 3 Altäre je Karte.',
+ {id:'alt',n:'Opferaltar',cost:115,up:[110,180,300],d:'Erzeugt Seelen.',
   lv:[{g:.48,r:0},{g:.85,r:0},{g:1.35,r:0},{g:2.1,r:0}]}
 ];
 const SHORT=['Schnell · günstig','Weit · Rüstungsbrecher','Flächenschaden','Verlangsamt alle','Kettenblitz','Gift · ignoriert Rüstung','Seelen pro Sekunde'];
@@ -5061,8 +5061,8 @@ const st=t=>{const s={...TW[t.i].lv[t.lv]},r=runeAt(t.gx,t.gy),id=TW[t.i].id;
  return s};
 const costOf=i=>TW[i].cost;
 function canBuild(gx,gy){return gx>=0&&gy>=0&&gx<GW&&gy<GH&&grid[gy*GW+gx]==0&&!TS.some(t=>t.gx==gx&&t.gy==gy)}
-const ALT_MAX=3,altarCount=()=>TS.filter(t=>TW[t.i].id==='alt').length;
-function build(i,gx,gy,free){if(!canBuild(gx,gy))return false;if(TW[i].id==='alt'&&altarCount()>=ALT_MAX){say('Maximal 3 Opferaltäre pro Karte',2);return false}if(!free){if(gold<costOf(i)){say('Nicht genug Seelen',1.6);snd(150,.1,'sawtooth');return false}gold-=costOf(i)}
+
+function build(i,gx,gy,free){if(!canBuild(gx,gy))return false;if(!free){if(gold<costOf(i)){say('Nicht genug Seelen',1.6);snd(150,.1,'sawtooth');return false}gold-=costOf(i)}
  const t={i,gx,gy,x:gx*CS+CS/2,y:gy*CS+CS/2,lv:0,cd:.3,tg:0,ang:-1.57,spent:costOf(i),t0:tm,pu:0,tick:0,fl:0};TS.push(t);
  FX.push({k:'ring',x:t.x,y:t.y,r:6,R:28,t:0,life:.4,col:'#ffb36b'});snd(300,.06,'triangle');setTimeout(()=>snd(420,.08,'triangle'),60);return t}
 function upgrade(t,branch='power'){if(!t||t.lv>=3||res||paused||guide)return;const c=TW[t.i].up[t.lv];if(gold<c){say('Nicht genug Seelen',1.6);snd(150,.1,'sawtooth');return}gold-=c;t.spent+=c;t.lv++;if(t.lv===3)t.branch=branch;
@@ -5295,11 +5295,11 @@ function statsOf(i,lv,s=TW[i].lv[lv]){const id=TW[i].id,o=[];const num=v=>Number
 function drawShop(px,py,pw,ph,por){
  rrs(px,py,pw,ph,0,tdGrad(py,ph,'#222636','#101520'));c.fillStyle='#72615e';c.fillRect(px,py,1,ph);tx('ARSENAL  /  TÜRME',px+pw/2,py+16,12,'#e6ccab','800','center');
  const cols=por?2:1,rows=Math.ceil(TW.length/cols),top=py+24,rh=Math.min(por?69:44,(ph-72)/rows),rw=(pw-12)/cols;
- TW.forEach((t,i)=>{const cx=px+6+(i%cols)*rw,cy=top+Math.floor(i/cols)*rh,can=gold>=t.cost&&(t.id!=='alt'||altarCount()<ALT_MAX),on=shop===i;
+ TW.forEach((t,i)=>{const cx=px+6+(i%cols)*rw,cy=top+Math.floor(i/cols)*rh,can=gold>=t.cost,on=shop===i;
   rrs(cx,cy,rw-4,rh-4,5,tdGrad(cy,rh,on?'#554037':'#303545',on?'#302622':'#1a202e'),on?GOLD:'#505665',on?1.8:1);c.fillStyle=TCOL[i];c.fillRect(cx+2,cy+5,2,rh-14);
   ui.push({x:cx,y:cy,w:rw-4,h:rh-4,fn:()=>{shop=on?-1:i;sel=null;spellMode=false;if(!on)say(t.n+' – '+t.d,3.4)}});
   drawTower(i,cx+(por?28:24),cy+(rh-4)/2+9,0,-1.57,por?.75:.62,tm+i,0);
-  const lx=cx+(por?56:48);tx(t.id==='alt'?t.n+' '+altarCount()+'/'+ALT_MAX:t.n,lx,cy+(por?24:20),por?15:12.5,'#ffe9d2','800','left',0,rw-(por?66:60));
+  const lx=cx+(por?56:48);tx(t.n,lx,cy+(por?24:20),por?15:12.5,'#ffe9d2','800','left',0,rw-(por?66:60));
   icoSoul(lx+6,cy+(por?43:31),5.5);tx(String(t.cost),lx+16,cy+(por?48:35.5),por?15:13,can?GOLD:'#ff6a5a','800','left');
   if(por)tx(SHORT[i],lx,cy+61,11,'#a8877c','600','left',0,rw-lx+cx-33)
   tx(String(i+1),cx+rw-14,cy+13,10,'#a8877c','700','right');btn(cx+rw-31,cy+rh-25,23,18,'?',{col:'#443745',fs:12},()=>openGuide(i))});
@@ -5352,7 +5352,7 @@ const WEAPON_INFO=[
  ['Kontrolle und Flächenschaden','Verlangsamt alle Gegner in Reichweite und verursacht kleinen rüstungsunabhängigen Schaden.','Gut an Kurven und neben anderen Türmen. Engel und Bosse widerstehen der Verlangsamung teilweise.','Kraft: mehr Schaden. Meister: stärkere Verlangsamung, größere Reichweite.'],
  ['Springender Kettenangriff','Blitze springen auf nahe Gegner über. Jeder weitere Treffer verursacht 12% weniger Schaden als der vorherige.','Gut gegen: dicht stehende Gegner. Bei weit auseinanderstehenden Gegnern springen weniger Blitze.','Kraft: mehr Schaden. Meister: zwei zusätzliche Ziele, mehr Tempo und Reichweite.'],
  ['Anhaltender Giftschaden','Ein Treffer vergiftet den Gegner. Gift ignoriert Rüstung; erneute Treffer erneuern die Dauer, stapeln aber nicht den Schaden.','Gut gegen: langlebige, gepanzerte Gegner. Weniger wirksam, wenn Gegner schnell fallen.','Kraft: stärkeres Gift. Meister: schneller und weiter, schwächeres Gift je Sekunde.'],
- ['Wirtschaft und Unterstützung','Erzeugt fortlaufend Seelen, greift aber nicht an. Maximal drei Altäre pro Karte.','Gut auf freien Feldern abseits der Wege. Nicht zu früh zu viel in Wirtschaft investieren.','Kraft: höherer Ertrag. Meister: weniger Ertrag, +10% Schaden für nahe Türme; Auren stapeln nicht.']
+ ['Wirtschaft und Unterstützung','Erzeugt fortlaufend Seelen, greift aber nicht an.','Gut auf freien Feldern abseits der Wege. Nicht zu früh zu viel in Wirtschaft investieren.','Kraft: höherer Ertrag. Meister: weniger Ertrag, +10% Schaden für nahe Türme; Auren stapeln nicht.']
 ];
 function wrapGuide(str,x,y,w,size,col,lh=15){c.font='600 '+size+'px '+FONT;let line='';for(const word of str.split(' ')){const next=line?line+' '+word:word;if(line&&c.measureText(next).width>w){tx(line,x,y,size,col,'600','left');y+=lh;line=word}else line=next}if(line){tx(line,x,y,size,col,'600','left');y+=lh}return y}
 function drawGuide(l){ui=[];const w=Math.min(700,l.PW-24),h=l.por?720:452,x=(l.PW-w)/2,y=(l.PH-h)/2;
