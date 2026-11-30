@@ -58,13 +58,18 @@ function build(plan,index){
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
 function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0}
-function fresh(level,x=0){const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
+function fresh(level,x=0){
+ // Practice starts use the actual state of the verified full run.
+ const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
+ const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
  const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldBottom=p.y+S,left=p.x+4,right=p.x+S-4,center=p.x+S/2;let orbUsed=false;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ // Skip objects beyond the player's collision and activation radius.
+ let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
  else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*.85;p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
@@ -74,10 +79,10 @@ function step(p,held,dt=STEP){
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.min(1050,p.vy+gravity*dt);
   let surface=Infinity;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
   if(floorExists&&p.vy>=0&&oldBottom<=F+.05&&p.y+S>=F-.001)surface=F;
-  for(const o of l.objects){if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)surface=Math.min(surface,o.y)}
+  for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)surface=Math.min(surface,o.y)}
   p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
  }
- for(let i=0;i<l.objects.length;i++){
+ for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
   if(o.type==='pad'){if(!fly&&p.on&&p.support===F&&p.pad!==i){p.vy=-850;p.on=false;p.pad=i;p.air=0;p.buffer=0}}
   else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?5:0)>o.y+.5&&p.y+(fly?5:2)<o.y+o.h-.5)p.dead=true}
@@ -86,5 +91,5 @@ function step(p,held,dt=STEP){
  if(fly){if(p.y<54||p.y+S>F)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build);root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:6}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
 })(typeof window==='object'?window:globalThis);
