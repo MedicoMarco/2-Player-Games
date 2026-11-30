@@ -575,7 +575,7 @@ Deutschland</p>
 <script src="./factory-empire/game.js?v=39"></script>
 <link rel="stylesheet" href="./nereid/game.css?v=7">
 <script src="./nereid/game.js?v=9"></script>
-<script src="./pulse-circuit/game.js?v=1"></script>
+<script src="./pulse-circuit/game.js?v=2"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -5712,7 +5712,7 @@ function cupEnd(){const a=cup.w;showOv(`<div class=kick>Cup beendet</div><h2>${a
 let MENUY=0;
 addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=document.getElementById('game');if(!document.body.classList.contains('playing')&&m&&m.style.display!='none'&&(!g||g.style.display=='none'))MENUY=window.scrollY||0},{passive:true});
 function toMenu(){clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
-if(window.PulseCircuit)GAMES.push({id:'pulsecircuit',n:'Pulse Circuit',ic:'◈',d:'Rhythmus-Plattformer mit drei Leveln, Sprungpads und Übungsmodus.',cat:'Arcade',solo:true,soloOnly:true,h:'Leertaste, ↑ oder Tippen zum Springen · P: Pause · R: Neustart',soloRules:'Springe im Rhythmus über Hindernisse. Übe mit Kontrollpunkten und erreiche 100 % im normalen Modus.',mk:()=>PulseCircuit.create({ctx:c,settings:S,save,keys:()=>K,touch:()=>false,preview:!!window.NOFIN})});
+if(window.PulseCircuit)GAMES.push({id:'pulsecircuit',n:'Pulse Circuit',ic:'◈',d:'Rhythmus-Plattformer mit 12 Leveln, Level-Editor und Community-Strecken.',cat:'Arcade',solo:true,soloOnly:true,h:'Leertaste, ↑ oder Tippen zum Springen · P: Pause · R: Neustart',soloRules:'Springe im Rhythmus über Hindernisse. Übe mit Kontrollpunkten und erreiche 100 % im normalen Modus.',mk:()=>PulseCircuit.create({ctx:c,settings:S,save,keys:()=>K,touch:()=>false,preview:!!window.NOFIN})});
 const sel=new Set(GAMES.map(g=>g.id));ROOMG.forEach(x=>sel.delete(x));GAMES.forEach(g=>{if(g.soloOnly)sel.delete(g.id)});S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
 function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]==v?'on':'';b.onclick=()=>{S[key]=v;save();(cb||menu)()};el.append(b)})}
 function menu(){tabs();seg('sm','cpu',[[0,'2 Spieler'],[1,'Gegen Computer'],[2,'Solo']]);seg('sd','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']]);seg('st','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']]);
@@ -6424,6 +6424,7 @@ async function olDeleteAccount(){
     await Promise.all(Object.keys(tabs).map(tab=>db.ref('onlineDirectory/'+uid+'_'+tab).remove().catch(()=>{})));
     await db.ref('presence/'+uid).remove().catch(()=>{});
     await Promise.all(rm);
+    await window.PulseCircuit?.removePublished(db,uid); /* Community-Level und eigene Entwürfe entfernen. */
     await db.ref('users/'+uid).remove().catch(()=>{}); /* zuletzt: Regeln für presence/friends prüfen, ob users/<uid> existiert */
     await user.delete();
     try{localStorage.removeItem('2pg_ol')}catch(e){}
