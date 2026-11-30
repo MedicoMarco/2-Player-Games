@@ -68,18 +68,7 @@ const factoryMachineDetails={
 
 function createFactoryEquipment(c,{rr,di,withState}){
  const steel='#c7d6df',dark='#243240',glass='#477b8e',light='#a9dbe5',yellow='#edb95c';
- // Optional cover-only extrusion; keep original top faces, coordinates and colours.
- let relief=0;
- const box=(x,y,w,h,color,r=2)=>{
-  if(relief&&w>=4&&h>=3&&w*h>=30){
-   const depth=Math.min(4,Math.max(1.4,Math.min(w,h)*.20))*relief,side=depth*.45;
-   rr(x+side,y+depth,w,h,r,color);
-   rr(x+side,y+depth,w,h,r,'#07141e70');
-   c.beginPath();c.moveTo(x+r,y+h);c.lineTo(x+w-r,y+h);c.lineTo(x+w-r+side,y+h+depth);c.lineTo(x+r+side,y+h+depth);c.closePath();c.fillStyle='#08142055';c.fill();
-  }
-  rr(x,y,w,h,r,color);
-  if(relief&&w>=8&&h>=6){c.beginPath();c.moveTo(x+r,y+.6);c.lineTo(x+w-r,y+.6);c.strokeStyle='#ffffff45';c.lineWidth=.65;c.stroke()}
- };
+ const box=(x,y,w,h,color,r=2)=>rr(x,y,w,h,r,color);
  const poly=(color,...points)=>{
   c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);
   c.closePath();c.fillStyle=color;c.fill();
@@ -319,11 +308,83 @@ function createFactoryEquipment(c,{rr,di,withState}){
   },
   orbitRamp:()=>{box(-16,-11,32,23,dark);line(light,2,[-14,-8],[13,-8]);line(light,2,[-14,9],[13,9]);for(const x of [-12,10])disc(x,0,3,yellow);box(-6,-5,12,10,glass,1)}
  };
- function equipment(o,working,time,stock=0,coverRelief=0){
+
+ // Cover-only meshes: actual individual machine parts, projected from 3D coordinates.
+ // The original 2D equipment, colours, machine tiles and gameplay are unchanged.
+ function coverModel(o,working,time,stock=0){
+  const faces=[],camera=[-.19,1,1.15],sun=[-.48,-.36,.8];
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>mul(a,1/(Math.hypot(...a)||1)),mean=v=>mul(v.reduce((a,b)=>add(a,b),[0,0,0]),1/v.length);
+  const project=([x,y,z])=>[x+.19*y,5+.81*y-.705*z];
+  const tint=(hex,f)=>{
+   const h=hex.slice(1),n=h.length===3?h.split('').map(v=>v+v).join(''):h;
+   return 'rgb('+[0,2,4].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(n.slice(i,i+2),16)*f)))).join(',')+')';
+  };
+  const face=(v,color,inside,edge=true)=>{
+   let normal=unit(cross(sub(v[1],v[0]),sub(v[2],v[0]))),mid=mean(v);
+   if(dot(normal,sub(mid,inside))<0)normal=mul(normal,-1);
+   if(dot(normal,camera)<.0001)return;
+   const lightness=.76+.34*Math.max(0,dot(normal,sun))+.12*Math.max(0,normal[2]);
+   faces.push({v,fill:tint(color,lightness),stroke:edge?tint(color,.58):null,depth:dot(mid,camera)});
+  };
+  const prism=(x,y,z,w,d,h,col)=>{
+   const v=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],mid=[x+w/2,y+d/2,z+h/2];
+   for(const ix of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])face(ix.map(i=>v[i]),col,mid);
+  };
+  const tube=(a,b,r,col,n=14,r2=r,teeth=false)=>{
+   const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[2])<.9?[0,0,1]:[0,1,0])),v=cross(axis,u),mid=mean([a,b]);
+   const ring=(p,radius)=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,k=radius*(teeth&&i%2?.82:1);return add(p,add(mul(u,k*Math.cos(t)),mul(v,k*Math.sin(t))))});
+   const p=ring(a,r),q=ring(b,r2);
+   face(p,col,mid,false);face(q,col,mid,false);
+   for(let i=0;i<n;i++){const j=(i+1)%n;face([p[i],p[j],q[j],q[i]],col,mid,teeth)}
+  };
+  const steel='#c7d6df',dark='#243240',grey='#788995',yellow='#edb95c',wood='#a27045',goldwood='#d4b17a',glass='#477b8e';
+  const motor=(x,y,z)=>{tube([x,y,z],[x+6,y,z],3.3,grey);tube([x+5.8,y,z],[x+7,y,z],2.5,steel)};
+  const panel=(x,y,z)=>{prism(x,y,z,7,2.5,6,dark);prism(x+.8,y+2.5,z+2.5,5.4,.6,2.5,glass);prism(x+4.8,y+2.5,z+.7,1,.7,1,'#a6edaa')};
+  const carton=(x,y,z,w,d,h)=>{prism(x,y,z,w,d,h,'#b78b5c');prism(x+w*.43,y,z+h,w*.14,d,.18,'#ead1a0')};
+  const foot=(x,y)=>prism(x,y,0,4,4,5,dark);
+  const table=(color=grey)=>{for(const x of [-14,10])for(const y of [-11,7])foot(x,y);prism(-16,-13,5,32,26,2.6,color)};
+  const beam=(a,b,r,col)=>tube(a,b,r,col,10);
+  const models={
+   src:()=>{for(const x of [-14,10]){prism(x,-13,0,3,26,3,dark);for(const y of [-12,9])prism(x,y,0,3,3,13,grey)}
+    for(const [y,z] of [[-8,6],[0,6],[8,6],[-4,12],[4,12]]){tube([-12,y,z],[13,y,z],3.5,wood,16);tube([13,y,z],[13.25,y,z],3.05,'#e3bd80',16);tube([13.25,y,z],[13.4,y,z],1.5,'#91663d',12)}
+   },
+   saw:()=>{table('#9ca9b2');prism(-14,-10,7.6,28,20,1,'#52636e');prism(-13,-2.5,8.6,10,5,4,wood);prism(5,-2.5,8.6,9,5,3,goldwood);
+    tube([0,-1,10],[0,1,10],8.7,steel,32,8.7,true);tube([0,1,10],[0,1.7,10],2.5,dark,14);motor(-5,-8,11);prism(-12,6,8.6,24,2,2,steel)
+   },
+   frm:()=>{table(dark);prism(-15,-10,7.6,7,20,19,'#6f7888');prism(-15,-10,25,29,17,4,steel);prism(-7,-9,29,20,2,.5,'#f2f5f6');tube([5,0,24],[5,0,15],2.5,grey);prism(-2,-6,13,14,12,3,yellow);prism(-5,-5,8,18,10,2,'#9c7156');prism(3,-2,10,5,4,2,goldwood)},
+   asm:()=>{table('#544435');prism(-15,-12,7.6,30,24,1,'#cba475');tube([-10,-7,8],[-10,-7,13],5.5,grey);tube([-10,-7,13],[-10,-7,16],3.3,yellow);
+    const a=[-10,-7,16],b=[-2,-7,26],e=[8,1,19];beam(a,b,3.3,dark);beam(a,b,2.5,yellow);tube([-2,-9,26],[-2,-5,26],3.6,steel);beam(b,e,2.8,yellow);tube([8,-1,19],[8,3,19],2,steel);beam(e,[8,1,13],1.6,steel);for(const x of [5.5,10.5])beam([x,1,14],[x,1,10.5],1.05,steel);prism(4,-1,8.5,8,5,2,goldwood)},
+   pnt:()=>{prism(-16,-13,0,32,26,3,'#b0524d');prism(-16,-13,3,32,3,22,'#ddddda');prism(-16,-10,3,3,20,22,'#ddddda');prism(11,-10,3,5,20,22,'#a64e49');prism(-16,-13,25,32,7,2,'#ddddda');prism(-13,-10,3,24,19,1,'#646c70');
+    for(const y of [-8,-3,2,7])prism(10.5,y,9,1,2,12,steel);beam([-10,-8,20],[-5,-3,15],1.6,steel);tube([-5,-3,15],[-4,-2,14],2,'#e09079');prism(-4,-2,4,8,6,5,'#b0524d');prism(-16,10,3,32,3,3,'#b0524d')},
+   pck:()=>{table(dark);for(const x of [-12,-6,0,6,12])tube([x,-9,8],[x,10,8],1.2,steel,10);carton(-13,-3,9,7,7,7);carton(6,0,9,8,8,8);prism(-14,-12,8,5,5,19,'#575c63');tube([-12,-12,22],[-12,-6,22],4,steel);prism(-10,-12,24,24,7,4,'#62958a');beam([-10,-6,22],[1,0,20],1.1,yellow);tube([1,0,22],[1,0,15],1.4,steel);prism(-3,-3,13,8,6,2,steel);carton(-3,-3,9,8,6,4)},
+   sto:()=>{for(const x of [-15,13])for(const y of [-11,10])prism(x,y,0,2,2,25,'#93a4ae');for(const z of [2,13,24]){prism(-15,-11,z,30,2,1.5,steel);prism(-15,10,z,30,2,1.5,steel);prism(-14,-9,z,28,19,1,'#20303b')}
+    const count=Math.max(3,Math.min(6,stock));for(let i=0;i<count;i++)carton(-12+(i%3)*8,-6,i<3?3:14,6.5,10,7)},
+   shp:()=>{prism(-16,-10,0,17,23,4,steel);prism(-16,-10,4,4,23,14,dark);for(const x of [-10,-5,0,5,10])tube([x,-8,5],[x,10,5],1.6,grey,10);carton(4,-1,6.5,9,9,9);prism(3,-12,0,12,3,3,yellow)},
+   ers:()=>{prism(-13,-11,0,26,22,3,dark);for(const x of [-13,10])for(const y of [-10,7])prism(x,y,3,3,3,11,steel);
+    // Open hopper, separate sloped metal wall panels; exposed pieces of ore.
+    const outer=[[-15,-12,16],[15,-12,16],[15,12,16],[-15,12,16]],inner=[[-7,-5,5],[7,-5,5],[7,5,5],[-7,5,5]],center=[0,0,10];
+    for(let i=0;i<4;i++){let j=(i+1)%4;face([outer[i],outer[j],inner[j],inner[i]],steel,center);face([outer[j],outer[i],inner[i],inner[j]],'#52636e',add(center,[0,0,15]))}
+    for(const [x,y,z] of [[-8,-3,13],[-1,-4,12],[7,-2,13],[-3,5,14],[5,5,12]]){const v=[[x-3,y-2,z-2],[x+3,y-2,z-2],[x+3,y+3,z-2],[x-3,y+3,z-2],[x,y,z+3]];for(const q of [[0,1,4],[1,2,4],[2,3,4],[3,0,4]])face(q.map(i=>v[i]),'#9aa7b0',[x,y,z])}prism(-5,5,2,10,9,4,dark)},
+   sme:()=>{prism(-16,-11,0,32,22,4,dark);tube([-3,0,4],[-3,0,22],11,'#44494e',18);tube([-3,0,22],[-3,0,24],11,'#777b79',18);tube([-3,0,24],[-3,0,24.4],7,'#241e20',18);tube([-3,0,24.4],[-3,0,24.8],5,working?'#ffb251':'#ad5236',18);tube([-12,-8,4],[-12,-8,32],3.1,'#707a80');tube([-12,-8,30],[-12,-8,33],4.1,steel);beam([5,1,16],[13,6,8],2.5,'#b5855a');beam([5,1,17],[13,6,9],.9,working?'#ffb251':'#ad5236');prism(9,4,3,8,8,3,steel)},
+   mil:()=>{prism(-16,-12,0,32,24,4,steel);prism(-16,-12,4,32,4,25,steel);prism(-16,-8,4,3,20,25,'#758390');prism(10,-8,4,6,20,25,'#758390');prism(-16,-12,29,32,9,3,steel);prism(-12,-5,6,20,12,3,'#8babb4');prism(-6,-3,9,8,6,3,'#bdd1db');tube([-2,0,27],[-2,0,17],3,steel);tube([-2,0,17],[-2,0,12],1.1,grey);panel(6,9,14);prism(-15,-10,4,1,19,21,glass)},
+   wrk:()=>{table('#ae825b');prism(-15,-12,8,28,2,17,'#6d7e88');for(const x of [-12,-7,-2]){beam([x,-10,12],[x,-10,21],.75,steel);beam([x,-10,21],[x+2,-10,21],.9,x===-7?yellow:steel)}prism(7,-2,8,8,6,4,'#92a8b0');prism(9,-1,12,5,4,2,'#445760');prism(-3,-1,8,10,3,2,wood);beam([-2,0,10],[3,0,10],1.2,steel)}
+  };
+  const model=models[o.t];if(!model)return false;
+  model();
+  faces.sort((a,b)=>a.depth-b.depth);
+  withState(()=>{
+   c.lineJoin='round';c.lineCap='round';
+   for(const f of faces){c.beginPath();f.v.forEach((p,i)=>{const q=project(p);if(i)c.lineTo(...q);else c.moveTo(...q)});c.closePath();c.fillStyle=f.fill;c.fill();if(f.stroke){c.strokeStyle=f.stroke;c.lineWidth=.32;c.stroke()}}
+  });
+  return true;
+ }
+ function equipment(o,working,time,stock=0,cover3D=false){
+  if(cover3D&&coverModel(o,working,time,stock))return true;
   const paint=machines[o.t];
   if(!paint)return false;
-  const previous=relief;relief=coverRelief;
-  try{paint({working,stock,lift:working?(Math.sin(time*6)+1)*3:0,travel:working?Math.sin(time*4)*5:0,angle:working?time*14:0});}finally{relief=previous}
+  paint({working,stock,lift:working?(Math.sin(time*6)+1)*3:0,travel:working?Math.sin(time*4)*5:0,angle:working?time*14:0});
   return true;
  }
 
