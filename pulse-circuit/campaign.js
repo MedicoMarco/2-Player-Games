@@ -41,7 +41,7 @@ function build(plan,index){
   }else if(kind==='intro'){spike(8);spike(16);block(24,3,1);spike(35,2);gap(43,2)}
   else if(kind==='steps'){block(7,3,1);block(10,3,2);block(13,3,1);spike(21,2);block(29,4,mode==='robot'?3:2);gap(40,3)}
   else if(kind==='bridge'){spike(7);gap(15,3);block(23,3,1);block(26,3,2);block(29,3,1);pad(37);gap(39,tier>=2?6:4)}
-  else if(kind==='orb'){spike(7);orb(15,64,775);gap(17,tier>=2?6:4);block(29,3,1);orb(35,78,690);spike(38,triple)}
+  else if(kind==='orb'){spike(7);orb(15,64,850);gap(([6,7,9,10][tier]?16:17),([6,7,9,10][tier]|| (tier>=2?6:4)));block(29,3,1);orb(35,78,690);spike(38,triple)}
   else if(kind==='stairs'){block(6,3,1);block(9,3,2);block(12,3,1);spike(20,2);gap(28,3);block(36,4,1);spike(45)}
   else if(kind==='sync'){spike(7,2);spike(15);block(23,3,2);gap(32,3);spike(42,triple)}
   else if(kind==='high'){block(6,3,2);block(9,4,3);block(13,3,1);gap(22,4);orb(30,88,760);block(34,4,3);spike(45,2)}
