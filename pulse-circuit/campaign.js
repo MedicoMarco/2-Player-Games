@@ -1,0 +1,85 @@
+/* Pulse Circuit campaign 2 - five-mode fixed-step gameplay. */
+(function(root){
+'use strict';
+const T=32,F=372,S=32,STEP=1/240,G=2460,J=582;
+const speeds=[267.904,332.352,413.248,499.2],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const palettes=[['#f6d49b','#587d9b','#dceaf0','#29465a'],['#e2b773','#44857c','#d5ede2','#305953'],['#f5c0a0','#a96d64','#f2ded0','#714b50'],['#f7d899','#787ca9','#e6e5f1','#4c526f'],['#e9c58d','#648b67','#e1ecd5','#3d6249'],['#f4c5ad','#6e879b','#dce7ed','#455b70'],['#e8c1b9','#987395','#efdee9','#694f6d'],['#f1cc86','#af7754','#f4e4ce','#74533f'],['#c2e2d9','#507c90','#d9ebeb','#375567'],['#e4c0d2','#7770a0','#e9e2ef','#50496c'],['#ffd1ac','#a35f65','#f2dadd','#70434d'],['#efcf95','#776f9e','#e5dfef','#51486b']];
+const plans=[
+ ['First Light','EINFACH',118,'c:intro c:steps c:bridge c:orb c:stairs c:final'],
+ ['Blue Horizon','EINFACH',122,'c:stairs s:wide s:drift c:bridge c:orb s:wide c:final'],
+ ['Signal Break','NORMAL',126,'c:sync u:wide u:drift c:orb c:steps u:wide c:final'],
+ ['Sunset Drive','NORMAL',130,'c:bridge r:steps r:high c:orb s:drift r:steps c:final'],
+ ['Emerald Run','NORMAL+',134,'c:sync w:wide w:zig c:orb u:drift w:wide r:steps c:final'],
+ ['Afterimage','SCHWER',138,'c:chain s:drift w:zig c:bridge r:high u:drift c:orb c:final'],
+ ['Violet Rush','SCHWER',142,'c:sync c:chain u:slalom r:high w:zig s:slalom c:orb c:final'],
+ ['Solar Flare','SCHWER+',146,'r:high c:orb s:slalom c:chain w:slalom u:drift r:steps c:final'],
+ ['Crystal Core','SEHR SCHWER',150,'c:chain w:slalom s:slalom r:high c:bridge u:slalom w:zig c:orb c:final'],
+ ['Night Shift','SEHR SCHWER',154,'s:slalom c:sync w:slalom u:slalom r:high c:chain s:drift w:zig c:orb c:final'],
+ ['Redline','EXTREM',158,'c:chain w:slalom r:high s:slalom c:orb u:slalom w:slalom c:sync s:slalom c:final'],
+ ['Zero Gravity','EXTREM',162,'c:orb s:slalom w:slalom u:slalom r:high c:chain w:zig s:slalom r:steps u:slalom c:final']
+];
+const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299'};
+function build(plan,index){
+ const [name,tag,bpm,sequence]=plan,[color,alt,sky,ink]=palettes[index];let cursor=0,seconds=0;
+ const objects=[],gaps=[],portals=[],checkpoints=[0],sections=[],difficulty=index/11;
+ sequence.split(' ').forEach((phrase,j)=>{
+  const [letter,kind]=phrase.split(':'),mode=names[letter],air=['ship','wave','ufo'].includes(mode);
+  const tier=index===0?0:index<4?(j===3?0:1):index<8?(j%3===2?2:1):(j%3===1&&mode!=='ship'?3:2);
+  const speed=speeds[tier],tiles=air?(kind==='wide'?48:54)+(index>=8?6:0):kind==='chain'||kind==='final'?56:52;
+  const start=cursor,len=tiles*T,end=start+len;
+  portals.push({x:start,mode,speed,speedTier:tier,reset:true,kind});
+  if(j)checkpoints.push(start);sections.push({start,end,mode,kind,speed,theme:(index+j)%palettes.length});
+  const add=(type,x,w,h,y=F-h,extra={})=>objects.push({type,x,w,h,y,...extra});
+  const at=n=>start+n*T,spike=(n,count=1)=>{for(let k=0;k<count;k++)add('spike',at(n+k),T,30)};
+  const block=(n,w,h)=>add('block',at(n),w*T,h*T),gap=(n,w)=>gaps.push({x:at(n),w:w*T}),orb=(n,above,strength=760)=>add('orb',at(n)+5,22,22,F-above-11,{strength}),pad=n=>add('pad',at(n),T,8);
+  const triple=tier>=2?3:2;
+  if(air){
+   const width=kind==='wide'?200:kind==='drift'?176:Math.round((mode==='ship'?182:164)-difficulty*20);
+   const centers=kind==='wide'?[225,186,240,212]:kind==='drift'?[220,170,245,188,228]:mode==='ship'?[222,179,240,181,238,210]:[224,157,252,166,250,205];
+   const space=(tiles-15)/(centers.length-1);
+   centers.forEach((cy,k)=>{const x=at(Math.round(7+k*space)),w=(kind==='slalom'?3:2)*T,top=Math.max(65,cy-width/2),bottom=Math.min(347,cy+width/2);add('hazard',x,w,top-54,54,{side:'top'});add('hazard',x,w,F-bottom,bottom,{side:'bottom'})});
+  }else if(kind==='intro'){spike(8);spike(16);block(24,3,1);spike(35,2);gap(43,2)}
+  else if(kind==='steps'){block(7,3,1);block(10,3,2);block(13,3,1);spike(21,2);block(29,4,mode==='robot'?3:2);gap(40,3)}
+  else if(kind==='bridge'){spike(7);gap(15,3);block(23,3,1);block(26,3,2);block(29,3,1);pad(37);gap(39,tier>=2?6:4)}
+  else if(kind==='orb'){spike(7);orb(15,64,775);gap(17,tier>=2?6:4);block(29,3,1);orb(35,78,690);spike(38,triple)}
+  else if(kind==='stairs'){block(6,3,1);block(9,3,2);block(12,3,1);spike(20,2);gap(28,3);block(36,4,1);spike(45)}
+  else if(kind==='sync'){spike(7,2);spike(15);block(23,3,2);gap(32,3);spike(42,triple)}
+  else if(kind==='high'){block(6,3,2);block(9,4,3);block(13,3,1);gap(22,4);orb(30,88,760);block(34,4,3);spike(45,2)}
+  else if(kind==='chain'){spike(7,triple);block(16,3,1);spike(22,2);orb(30,62,740);gap(32,5);block(42,3,2);spike(50,triple)}
+  else {spike(7,2);gap(16,3);pad(25);gap(27,tier>=2?5:4);block(40,3,1);spike(49,triple)}
+  seconds+=len/speed;cursor=end
+ });
+ const end=cursor+T*6;seconds+=T*6/portals.at(-1).speed;
+ return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
+}
+function enter(p,portal){p.mode=portal.mode;p.speed=portal.speed;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0}
+function fresh(level,x=0){const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);return p}
+function step(p,held,dt=STEP){
+ if(p.dead||p.win)return p;
+ const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
+ while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
+ const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldBottom=p.y+S,left=p.x+4,right=p.x+S-4,center=p.x+S/2;let orbUsed=false;
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i===p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
+ else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*.85;p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
+ else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
+ else{
+  if((held||edge)&&p.on&&!orbUsed){p.vy=mode==='robot'?-510:-J;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
+  let gravity=G;if(mode==='robot'&&p.boost>0){if(held){gravity=-1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
+  p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.min(1050,p.vy+gravity*dt);
+  let surface=Infinity;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
+  if(floorExists&&p.vy>=0&&oldBottom<=F+.05&&p.y+S>=F-.001)surface=F;
+  for(const o of l.objects){if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)surface=Math.min(surface,o.y)}
+  p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
+ }
+ for(let i=0;i<l.objects.length;i++){
+  const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
+  if(o.type==='pad'){if(!fly&&p.on&&p.support===F&&p.pad!==i){p.vy=-850;p.on=false;p.pad=i;p.air=0;p.buffer=0}}
+  else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?5:0)>o.y+.5&&p.y+(fly?5:2)<o.y+o.h-.5)p.dead=true}
+  else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-5>tip+3&&p.y+5<o.y+o.h-2)p.dead=true}}
+ }
+ if(fly){if(p.y<54||p.y+S>F)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
+ if(!p.dead&&p.x>=l.end)p.win=true;return p
+}
+const LEVELS=plans.map(build);root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
+})(typeof window==='object'?window:globalThis);
