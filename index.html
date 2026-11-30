@@ -2424,8 +2424,9 @@ const SUDO=(()=>{
  return{U,P,pc,dg,sh,cands,sure,make}})();
 const sudoku=()=>{const{U,P,pc,cands,sure,make}=SUDO,nm=i=>i?n2():n1,CO=i=>i?R:B,INK='#1b1a17',PAPER='#fffdf5';
 const solo=isSolo(),NE=solo?LI([34,42,50]):({3:30,5:40,7:50}[S.t]||40),pz=make(NE),sol=pz.sol,g=Int8Array.from(pz.pz),giv=Int8Array.from(pz.pz),own=new Int8Array(81).fill(-1),pop=new Float32Array(81);
-const sc=[0,0],mis=[0,0];let pt=0,turn=0,sel=-1,hd=0,bad=null,ai=null,aiT=1.4,notes=1,fl=[],done=0,tt=0,cm=cands(g),th=!!window.NOFIN;
+const sc=[0,0],mis=[0,0];let pt=0,turn=0,sel=-1,hd=0,bad=null,ai=null,aiT=1.4,notes=0,fl=[],done=0,tt=0,cm=cands(g),th=!!window.NOFIN;
 const left=()=>{let n=0;for(let i=0;i<81;i++)if(!g[i])n++;return n},cnt=d=>{let n=0;for(let i=0;i<81;i++)if(g[i]==d)n++;return n};
+const pencil=new Int16Array(81);
 const recalc=()=>{cm=cands(g)};
 /* Layout: Querformat 800x480, Hochformat 480x800 (nur lokal) */
 const lay=()=>{const por=V.por&&!ON;
@@ -2438,10 +2439,10 @@ const cellXY=(i,L)=>[L.bx+(i%9)*L.cs+L.cs/2,L.by+Math.floor(i/9)*L.cs+L.cs/2];
 const endTurn=()=>{sel=-1;hd=0;ai=null;if(solo)return;turn=1-turn;aiT=LV([2.8,1.9,1.1])+rnd(0,.8)};
 const finish=()=>{done=1;sel=-1;hd=0;setTimeout(()=>{if(cur!==api||over)return;if(solo){const secs=Math.round(pt),bonus=Math.max(0,Math.round((NE*8-secs)/4));finSolo(Math.max(0,sc[0])+bonus,'Zeit '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · Fehler '+mis[0]+' · Zeitbonus '+bonus)}else fin(sc[0]>sc[1]?1:sc[0]<sc[1]?2:0)},1000)};
 const place=(i,d)=>{if(done||bad||g[i]||d<1||d>9)return;const L=lay(),[x,y]=cellXY(i,L),col=CO(turn),k=pc(cm[i]);
- if(d==sol[i]){g[i]=d;own[i]=turn;pop[i]=1;sc[turn]+=k;recalc();fl.push({x,y,txt:'+'+k,col,t:1.2});spark(x,y,col,10);snd(560+k*40,.12,'triangle');setTimeout(()=>snd(840,.1,'triangle'),70);
+ if(d==sol[i]){g[i]=d;pencil[i]=0;for(const p of P[i])pencil[p]&=~(1<<(d-1));own[i]=turn;pop[i]=1;sc[turn]+=k;recalc();fl.push({x,y,txt:'+'+k,col,t:1.2});spark(x,y,col,10);snd(560+k*40,.12,'triangle');setTimeout(()=>snd(840,.1,'triangle'),70);
   if(!left())finish();else endTurn()}
  else{mis[turn]++;sc[turn]-=2;bad={i,d,t:1,who:turn};fl.push({x,y,txt:'−2',col:'#dc2626',t:1.2});snd(150,.3,'sawtooth');sel=i}};
-const press=d=>{if(done||bad)return;if(sel>=0&&!g[sel])place(sel,d);else if(cnt(d)<9){hd=hd==d?0:d;snd(500,.03)}};
+const press=d=>{if(done||bad)return;if(sel>=0&&!g[sel]){if(notes){pencil[sel]^=1<<(d-1);snd(500,.03)}else place(sel,d)}else if(cnt(d)<9){hd=hd==d?0:d;snd(500,.03)}};
 const pick=i=>{if(done||bad)return;sel=i;hd=g[i]||0;snd(420,.03)};
 /* Computer-Gegner: wählt sichere Züge (Naked/Hidden Singles), je nach Stufe mit Fehlgriffen und unterschiedlich geschickter Feldwahl */
 const aiPick=()=>{const em=[];for(let i=0;i<81;i++)if(!g[i])em.push(i);if(!em.length)return null;
@@ -2487,14 +2488,13 @@ const api={first,who(){return turn},
   for(let i=0;i<81;i++){const x=bx+(i%9)*cs+cs/2,y=by+Math.floor(i/9)*cs+cs/2;
    if(bad&&bad.i==i){const sx=Math.sin(tt*60)*3*bad.t;c.font='bold '+(cs*.62|0)+'px system-ui';c.fillStyle='#dc2626';c.fillText(bad.d,x+sx,y+2);continue}
    if(g[i]){const pp=pop[i],s=1+pp*.45;c.save();c.translate(x,y+2);c.scale(s,s);c.font='bold '+(cs*.62|0)+'px system-ui';c.fillStyle=giv[i]?INK:CO(own[i]);if(!giv[i]){gl(CO(own[i]),pp*18)}c.fillText(g[i],0,0);ng();c.restore()}
-   else if(notes){const m=cm[i];c.font=(cs*.23|0)+'px system-ui';for(let d=1;d<10;d++)if(m&(1<<(d-1))){const hl=hd==d;c.fillStyle=hl?col:'#8f866c';if(hl)c.font='bold '+(cs*.27|0)+'px system-ui';c.fillText(d,x+((d-1)%3-1)*cs*.27,y+(Math.floor((d-1)/3)-1)*cs*.27+1);if(hl)c.font=(cs*.23|0)+'px system-ui'}}}
+   else if(pencil[i]){const m=pencil[i];c.font=(cs*.23|0)+'px system-ui';for(let d=1;d<10;d++)if(m&(1<<(d-1))){const hl=hd==d;c.fillStyle=hl?col:'#8f866c';if(hl)c.font='bold '+(cs*.27|0)+'px system-ui';c.fillText(d,x+((d-1)%3-1)*cs*.27,y+(Math.floor((d-1)/3)-1)*cs*.27+1);if(hl)c.font=(cs*.23|0)+'px system-ui'}}}
   /* Ziffernblock */
-  const ce=sel>=0&&!g[sel]?cm[sel]:0;
   for(const b of L.pad){const n=cnt(b.d),dead=n>=9,act=hd==b.d;c.globalAlpha=dead?.3:1;sh(b.x,b.y,b.w,b.h,10,act?'#fde68a':PAPER);
    c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,10);c.stroke();
-   c.font='bold '+(por?28:30)+'px system-ui';c.fillStyle=ce&&!(ce&(1<<(b.d-1)))?'#a39a82':INK;c.fillText(b.d,b.x+b.w/2,b.y+b.h/2-3);
+   c.font='bold '+(por?28:30)+'px system-ui';c.fillStyle=INK;c.fillText(b.d,b.x+b.w/2,b.y+b.h/2-3);
    c.font='bold 11px system-ui';c.fillStyle='#6d665a';c.fillText(dead?'✓':9-n,b.x+b.w/2,b.y+b.h-10);c.globalAlpha=1}
-  if(!th){const b=L.note;sh(b.x,b.y,b.w,b.h,10,notes?'#d9f2e6':PAPER);c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,10);c.stroke();c.font='bold 15px system-ui';c.fillStyle=INK;c.fillText('✎ Notizen '+(notes?'an':'aus'),b.x+b.w/2,b.y+b.h/2+1)}
+  if(!th){const b=L.note;sh(b.x,b.y,b.w,b.h,10,notes?'#d9f2e6':PAPER);c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,10);c.stroke();c.font='bold 15px system-ui';c.fillStyle=INK;c.fillText('✎ Notizmodus '+(notes?'an':'aus'),b.x+b.w/2,b.y+b.h/2+1)}
   /* Spielerkarten */
   if(!th)for(let i=0;i<2;i++){const k=L.cards[i],cc=CO(i),act=!solo&&turn==i&&!done,tm=solo&&i==1,ps=Math.round(pt);
    if(act){gl(cc,18+6*Math.sin(tt*5));c.fillStyle=cc;c.beginPath();c.roundRect(k.x-5,k.y-5,k.w+10,k.h+10,16);c.fill();ng()}
@@ -2503,7 +2503,7 @@ const api={first,who(){return turn},
    c.font='bold '+(por?36:42)+'px system-ui';c.fillStyle=tm?INK:cc;c.fillText(tm?Math.floor(ps/60)+':'+String(ps%60).padStart(2,'0'):solo?Math.max(0,sc[0]):sc[i],k.x+k.w/2,k.y+53);
    c.font='12px system-ui';c.fillStyle='#6d665a';c.fillText(tm?'Beste '+(highScore()||'–'):'Fehler '+mis[i]+(act?'  ·  am Zug':''),k.x+k.w/2,k.y+k.h-11)}
   /* Statuszeile */
-  if(!th){let st=done?'Geschafft!':bad?'Falsch! −2 Punkte':sel>=0&&!g[sel]?'Dieses Feld: +'+pc(cm[sel])+(pc(cm[sel])==1?' Punkt':' Punkte'):hd?'Ziffer '+hd+' markiert':(S.cpu&&turn==1?'Computer denkt …':'Feld wählen, dann Ziffer');
+  if(!th){let st=done?'Geschafft!':bad?'Falsch! −2 Punkte':sel>=0&&!g[sel]&&notes?'Notiz hinzufügen / entfernen':sel>=0&&!g[sel]?'Dieses Feld: +'+pc(cm[sel])+(pc(cm[sel])==1?' Punkt':' Punkte'):hd?'Ziffer '+hd+' markiert':(S.cpu&&turn==1?'Computer denkt …':'Feld wählen, dann Ziffer');
   c.font='bold 15px system-ui';c.fillStyle=INK;const info='Offen: '+left()+' Felder';
   if(por){c.fillStyle=done?INK:col;c.fillText(st,240,150);c.font='13px system-ui';c.fillStyle='#6d665a';c.textAlign='right';c.fillText(info,bx+bw,L.note.y+22);c.textAlign='center'}
   else{c.fillStyle=done?INK:col;c.font='bold 14px system-ui';const w=c.measureText(st).width;c.font='bold '+Math.min(14,14*150/w).toFixed(1)+'px system-ui';c.fillText(st,94,268);c.font='13px system-ui';c.fillStyle='#6d665a';c.fillText(info,94,292)}}
@@ -2512,8 +2512,8 @@ const api={first,who(){return turn},
   c.restore()}};
 if(window.NOFIN){const em=[];for(let i=0;i<81;i++)if(!g[i])em.push(i);SUDO.sh(em);const n=Math.floor(em.length*.45);for(let k=0;k<n;k++){const i=em[k];g[i]=sol[i];own[i]=k&1;sc[k&1]+=2}recalc();sel=em[n];turn=0}
 return api};
-RULES.sudoku='Ein gemeinsames Sudoku, ohne Raten lösbar. Ihr setzt abwechselnd genau eine Ziffer: Feld antippen, dann die Ziffer wählen. Richtig gibt so viele Punkte, wie das Feld Notiz-Kandidaten hatte – knifflige Felder sind mehr wert. Eine falsche Ziffer kostet 2 Punkte und der Gegner ist dran. Wer am Ende die meisten Punkte hat, gewinnt. Ziel 3 / 5 / 7 = 30 / 40 / 50 leere Felder.';
-GAMES.push({id:'sudoku',solo:true,soloRules:'Löse das Sudoku allein und möglichst schnell – ohne Raten, jedes Rätsel hat genau eine Lösung. Feld antippen, dann Ziffer wählen. Eine richtige Ziffer gibt so viele Punkte, wie das Feld Notiz-Kandidaten hatte, ein Fehler kostet 2 Punkte; am Ende gibt es einen Zeitbonus. Die Schwierigkeit bestimmt die Zahl leerer Felder (34 / 42 / 50), der Highscore gilt je Schwierigkeit.',n:'Sudoku',ic:'🔢',d:'Allein auf Bestzeit oder abwechselnd im Duell – knifflige Felder bringen mehr Punkte.',cat:'Puzzle',mk:sudoku,h:'Feld antippen, dann Ziffer wählen · Tastatur: Pfeile/WASD + 1–9, N = Notizen · Ziel 3 / 5 / 7 wählt 30 / 40 / 50 leere Felder'});
+RULES.sudoku='Ein gemeinsames Sudoku, ohne Raten lösbar. Ihr setzt abwechselnd genau eine Ziffer: Feld antippen, dann die Ziffer wählen. Richtig gibt so viele Punkte, wie das Feld mögliche Kandidaten hatte – knifflige Felder sind mehr wert. Eine falsche Ziffer kostet 2 Punkte und der Gegner ist dran. Wer am Ende die meisten Punkte hat, gewinnt. Ziel 3 / 5 / 7 = 30 / 40 / 50 leere Felder.';
+GAMES.push({id:'sudoku',solo:true,soloRules:'Löse das Sudoku allein und möglichst schnell – ohne Raten, jedes Rätsel hat genau eine Lösung. Feld antippen, dann Ziffer wählen. Eine richtige Ziffer gibt so viele Punkte, wie das Feld mögliche Kandidaten hatte, ein Fehler kostet 2 Punkte; am Ende gibt es einen Zeitbonus. Die Schwierigkeit bestimmt die Zahl leerer Felder (34 / 42 / 50), der Highscore gilt je Schwierigkeit.',n:'Sudoku',ic:'🔢',d:'Allein auf Bestzeit oder abwechselnd im Duell – knifflige Felder bringen mehr Punkte.',cat:'Puzzle',mk:sudoku,h:'Feld antippen, dann Ziffer wählen · Tastatur: Pfeile/WASD + 1–9, N = manueller Notizmodus · Ziel 3 / 5 / 7 wählt 30 / 40 / 50 leere Felder'});
 const api_=0;
 /* ===== Schach ===== */
 const chess=(gst)=>{const SQ=56;let X0=176,Y0=16;const PO=()=>V.por&&!ON&&!gst,lay=()=>{if(PO()){X0=16;Y0=176}else{X0=176;Y0=16}};const ysP=i=>(i?!FL():FL())?12:636;const VAL={P:100,N:320,B:330,R:500,Q:900,K:0},PV={P:1,N:3,B:3,R:5,Q:9,K:0},D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],ND=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
