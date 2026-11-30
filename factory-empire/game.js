@@ -1752,21 +1752,11 @@ function launchProjectTrucks(){
   projectCargo.delete(key);
  }
 }
-let coverMachineDepth=false;
+let coverMachineModels=false;
 function dm(o,wk){
  const k=MD[o.t].k,h=TS/2,w=wk&&o.st==1;
  if(MD[o.t].j){dj(o);return}
- if(coverMachineDepth){
-  // Extrude only the machine housing; leave its existing top face and its footprint in place.
-  const x=-h+2,y=-h+2,bw=TS-4,bh=TS-6,dx=3,dy=7;
-  c.fillStyle='#06101855';c.beginPath();c.roundRect(x+dx+1,y+dy+2,bw,bh,9);c.fill();
-  const side=c.createLinearGradient(x,y+h,x+TS,y+h+dy);side.addColorStop(0,sh(k,-.24));side.addColorStop(1,sh(k,-.57));
-  c.fillStyle=side;c.beginPath();c.roundRect(x+dx,y+dy,bw,bh,8);c.fill();
-  c.strokeStyle='#14232d';c.lineWidth=.9;c.stroke();
-  c.fillStyle=sh(k,-.42);c.beginPath();c.moveTo(x+bw-2,y+5);c.lineTo(x+bw+dx,y+5+dy);c.lineTo(x+bw+dx,y+bh-4+dy);c.lineTo(x+bw-2,y+bh-4);c.closePath();c.fill();
-  c.fillStyle=sh(k,-.2);c.beginPath();c.moveTo(x+7,y+bh-1);c.lineTo(x+bw-7,y+bh-1);c.lineTo(x+bw-7+dx,y+bh+dy-1);c.lineTo(x+7+dx,y+bh+dy-1);c.closePath();c.fill();
-  c.strokeStyle='#ffffff22';c.lineWidth=.8;c.beginPath();c.moveTo(x+9+dx,y+bh+dy-2);c.lineTo(x+bw-9+dx,y+bh+dy-2);c.stroke();
- }
+
  c.fillStyle='#0004';c.beginPath();c.roundRect(-h+4,-h+6,TS-6,TS-6,9);c.fill();
  const gr=c.createLinearGradient(0,-h,0,h);gr.addColorStop(0,sh(k,.35));gr.addColorStop(1,sh(k,-.3));c.fillStyle=gr;c.beginPath();c.roundRect(-h+2,-h+2,TS-4,TS-6,9);c.fill();
  c.strokeStyle='#ffffff55';c.lineWidth=1.5;c.beginPath();c.roundRect(-h+3,-h+3,TS-6,TS-8,8);c.stroke();
@@ -1774,7 +1764,7 @@ function dm(o,wk){
  const storage=t==='sto',used=storage?(o.q?.length||0):0;
  const limit=storage?cap(o):0;
  withCanvasState(()=>{
-  equipment(o,w,reducedMotion?0:tm,storage?Math.min(6,Math.ceil(used/limit*6)):0,coverMachineDepth?1:0);
+  equipment(o,w,reducedMotion?0:tm,storage?Math.min(6,Math.ceil(used/limit*6)):0,coverMachineModels);
   if((model.inspect||model.sortStation)&&o.it>=0)drawPassingItem(o);
   if(storage){
    if(o.incoming!=null&&G.tk-o.activity<6)ico(o.incoming,11-(G.tk-o.activity)*2,-5,.65);
@@ -4364,6 +4354,6 @@ draw:drawFrame,pointerPosition,
 renderCover(){
  if(!preview)throw Error('Cover requires isolated preview');
  demo();tm=12;cam={x:12*TS,y:6.4*TS,z:1.10};
- c.save();try{c.setTransform(c.canvas.width/FW,0,0,c.canvas.height/FH,0,0);c.fillStyle='#17242a';c.fillRect(0,0,FW,FH);coverMachineDepth=true;world()}finally{coverMachineDepth=false;c.restore()}
+ c.save();try{c.setTransform(c.canvas.width/FW,0,0,c.canvas.height/FH,0,0);c.fillStyle='#17242a';c.fillRect(0,0,FW,FH);coverMachineModels=true;world()}finally{coverMachineModels=false;c.restore()}
 },
 dbg:()=>({fishHelpNeeded,focusFish,fishScreenPosition,AUD:audio.getContext,ASg:()=>AS,audStart:audioStart,audTick:musTick,musFill,audMach,sfxAt:sfx,mshot,SFX,MS,MOODS,audSetK:(k,v)=>{AS[k]=v;audApply();audSave()},aud,audCloudSync,audFlush:audio.clearPending,pcfSet:v=>{pcf=v},fTabSet:v=>{fTab=v},del,xp,setLv,lv:()=>LV,AC,chkAc,acOpen:v=>{acO=v},pnOpen:v=>{pnO=v},RN,rOK,buyR,rfx,RH,rsOpen:v=>{rsO=v},rsel:id=>{rsel=id},fx:()=>({STC,BTv,SPm,RM,PM,OS,WG,OFFE,KOF,RCm,KUC}),MG,hireE,setCrew,hireM,lvlM,specM,recalc,cap,assignTo:(id,x,y)=>assignManager(G.mg.find(q=>q.id===id),areaAt(x,y),cell(x,y)),salePrice,rawCost,mkOpen:v=>{mkO=v},ITEMS,MD,acc2,view:(x,y,z)=>{cam={x:x*TS,y:y*TS,z}},fm,cst,nf,uc,tme,rrLeft,fillOrders,get ff(){return ff},get lr(){return lr},HL,PH,STX,hlv,hReq,hNext,buyHall,bchk,delAt,sellAll,moveObj,prjIn,phaseDone,get stQ(){return stQ},bProg,dLeft,hallOf,hrect,areaAt,inG,jtick,put,setTool:t=>{tool=t},mvSet:o=>{mvO=o},hselGet:()=>hsel,togP,rotObj,storyIntro,beginNextChapter,currentStoryId,finishStory,replayStory,updateStory,feed,itemPos,rate,G,L,g,tick,analyze,place,plan,buy,sb,give,sv,init,inputCap,currentStats,pairTunnels,unpairTunnel,tunnelExit,tunnelRange,lineMetrics,allProductionLines,lostConnections,recipeTree,beltCapacity,cell,footprint,placement,makePlan,previewPlan,commitBuild,planRoute,checkBuild,connectedLine,REGIONS,SITE,FLEET,projectTrucks,get industrial(){return industrial},switchSite,companyValue,cloud,flushCloud,chooseSave,applySave,get msg(){return msg},get bn(){return bn},sel:o=>{sel=o},tuD:()=>({HB,view,panelSurface,panelScroll,dockTracks,dockOffsets,cur:tuCur(),TU,TOUR,HNT,tuHn,tuTour,tuTI,tuG,rot,tool,pg,sel,cam,fTab,acO,hlO,bkO,mkO,mvO,delAsk})})}};
