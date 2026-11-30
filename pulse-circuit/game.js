@@ -6,7 +6,17 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const specs=[
  {name:'First Light',tag:'EINFACH',bpm:120,speed:276,color:'#4de8e0',alt:'#597cff',sections:10,patterns:['s','ss','g','s','b','ss','g','s','b','ss']},
  {name:'Signal Break',tag:'NORMAL',bpm:132,speed:306,color:'#ff9c61',alt:'#ff537e',sections:13,patterns:['ss','g','b','t','p','ss','gb','t','b','p','g','t','ss']},
- {name:'Afterimage',tag:'SCHWER',bpm:144,speed:348,color:'#d292ff',alt:'#6a79ff',sections:16,patterns:['t','gb','p','t','b','gg','ss','p','gb','t','gg','b','p','t','gb','t']}
+ {name:'Afterimage',tag:'SCHWER',bpm:144,speed:348,color:'#d292ff',alt:'#6a79ff',sections:16,patterns:['t','gb','p','t','b','gg','ss','p','gb','t','gg','b','p','t','gb','t']},
+/* EXTRA_LEVELS */
+{"name":"Blue Horizon","tag":"EINFACH","bpm":118,"speed":272,"color":"#a6e7ff","alt":"#2459ac","sections":12,"patterns":["s","b","one","ss","g","stairs","one","b","s","g","ss","stairs"]},
+{"name":"Sunset Drive","tag":"NORMAL","bpm":126,"speed":294,"color":"#ffdf88","alt":"#ad4b49","sections":13,"patterns":["s","ss","stairs","g","p","one","b","stagger","p","g","stairs","ss","stagger"]},
+{"name":"Emerald Run","tag":"NORMAL","bpm":136,"speed":316,"color":"#a5ffbc","alt":"#187a69","sections":14,"patterns":["stagger","g","ss","stairs","p","gb","b","stagger","gap2","p","stairs","ss","gb","stagger"]},
+{"name":"Violet Rush","tag":"SCHWER","bpm":146,"speed":342,"color":"#e7bcff","alt":"#6f43ba","sections":15,"patterns":["t","stairs","gb","p","stagger","gap2","t","steps","p","gg","stagger","steps","gb","t","p"]},
+{"name":"Solar Flare","tag":"SCHWER","bpm":152,"speed":362,"color":"#ffd096","alt":"#b74931","sections":16,"patterns":["steps","t","p","gap2","stagger","gb","t","stairs","p","gg","steps","t","gap2","p","stagger","t"]},
+{"name":"Crystal Core","tag":"SEHR SCHWER","bpm":156,"speed":380,"color":"#b9fbff","alt":"#187e9f","sections":17,"patterns":["t","steps","rush","gap2","p","stagger","gg","rush","steps","p","t","gap2","rush","gb","steps","t","rush"]},
+{"name":"Night Shift","tag":"SEHR SCHWER","bpm":153,"speed":372,"color":"#b9b5ff","alt":"#3f3a90","sections":18,"patterns":["rush","gap2","steps","t","p","rush","gg","steps","stagger","rush","p","gap2","t","steps","rush","p","gg","rush"]},
+{"name":"Redline","tag":"EXTREM","bpm":160,"speed":391,"color":"#ffb3b8","alt":"#9f284a","sections":19,"patterns":["rush","steps","gap2","rush","p","stagger","rush","gg","steps","rush","t","gap2","p","rush","steps","gg","rush","p","rush"]},
+{"name":"Zero Gravity","tag":"EXTREM","bpm":155,"speed":379,"color":"#ffe4a6","alt":"#6d438d","sections":20,"patterns":["steps","rush","gap2","p","rush","t","steps","gg","rush","p","stagger","rush","gap2","steps","rush","p","gg","rush","steps","rush"]}
 ];
 function makeLevel(index){
  const l=specs[index],beat=l.speed*60/l.bpm,len=beat*8,objects=[],gaps=[],checkpoints=[0];
@@ -23,6 +33,13 @@ function makeLevel(index){
   if(p==='b'){add('block',at(1.75),beat*.72,47);add('block',at(4.6),beat*.65,64)}
   if(p==='gb'){gap(at(1.6),beat*.9);add('block',at(4.4),beat*.7,58)}
   if(p==='p'){add('pad',at(1.6),32,8);gap(at(2),beat*1.12);spike(at(5),2)}
+  if(p==='one'){spike(at(2));add('block',at(4.5),beat*.85,36);spike(at(6.25))}
+  if(p==='stairs'){add('block',at(1.5),beat*.7,35);add('block',at(2.2),beat*.7,69);add('block',at(2.9),beat*.7,35);spike(at(5.8))}
+  if(p==='stagger'){spike(at(1.35));spike(at(3.35),2);add('block',at(5.55),beat*.6,52)}
+  if(p==='gap2'){gap(at(1.7),beat*.98);spike(at(5.25),2)}
+  if(p==='steps'){add('block',at(1.5),beat*.62,45);add('block',at(2.12),beat*.62,88);add('block',at(2.74),beat*.62,45);spike(at(5.2),3)}
+  if(p==='rush'){spike(at(1.5),3);spike(at(5.1),3)}
+
  }
  const end=beat*4+l.sections*len+beat*2;
  return {...l,beat,objects:objects.sort((a,b)=>a.x-b.x),gaps,checkpoints,end};
@@ -75,7 +92,7 @@ function create(opts){
   }catch(_){}
  }
  function beatSound(beat){
-  const notes=[130.81,130.81,155.56,116.54,130.81,196,155.56,116.54],n=notes[beat%8];
+  const roots=[130.81,146.83,110,164.81,138.59,123.47,155.56,146.83,116.54,110,103.83,130.81],scale=[1,1,1.1892,.8909,1,1.4983,1.1892,.8909],n=roots[selected]*scale[beat%8];
   tone(115,.15,.075,'sine',43);tone(n,.24,.035,'triangle');if(beat%2)tone(520,.06,.016,'square',210);
   tone(n*4,.12,.022,'triangle');if(beat%4===2)tone(n*6,.09,.016,'sine');
  }
