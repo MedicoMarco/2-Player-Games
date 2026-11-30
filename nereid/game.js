@@ -786,6 +786,23 @@ function nereidGame(){
   if(k==='KeyQ'&&p.alive&&secret){if(secret.scan?.until>snap.t)panel='scan';else if(secret.special==='support'&&snap.alert?.kind==='pressure'&&!secret.specialUsed)send({k:'stabilize'});else send({k:'scan'})}
   if(k==='KeyF'){if(secret?.role==='glitch'){const q=snap.players.find(q=>q.alive&&q.id!==my&&!secret.allies.includes(q.id)&&E.near(p,q,60));if(q)send({k:'disable',v:q.id})}else send({k:'meeting'})}
  }
- const api={showSetup:setup,canJoin:()=>mode==='setup'&&!busy,joinCode:v=>openOnline(v),draw,update,click,key,dragMove(x,y,_p,id){if(touch?.id===id){touch.x=x;touch.y=y}},dragEnd(_x,_y,_p,id){if(touch?.id===id)touch=null},dragCancel(_p,id){if(touch?.id===id)touch=null},leave(){stopAmbience();alive=false;lobbyUnit=null;lobbyGoal=null;lobbySmooth={};roleRef?.off();if(ref){LUN.left=1;luCleanup()}window.gameChat?.stop();task=null;touch=null;state=null;snap=null;secret=null}};
+ // Menu cover from the actual station deck, room art and current character sprites.
+ function renderCover(){
+  const w=800,h=480;clock=8;
+  c.save();try{
+   c.setTransform(c.canvas.width/w,0,0,c.canvas.height/h,0,0);
+   c.fillStyle='#071923';c.fillRect(0,0,w,h);
+   c.save();c.translate(w*.50,h*.54);c.scale(1.05,1.05);c.translate(-E.meeting.x,-E.meeting.y);
+   c.drawImage(mapArt(),0,0);
+   for(const q of E.rooms)roomDecor(...q);
+   for(const [i,q] of E.stations.entries()){
+    box(q.x-20,q.y-15,40,30,6,'#0e2738');box(q.x-16,q.y-11,32,20,4,i%2?'#3b9f9f':'#365367');line(q.x-9,q.y-4,q.x+9,q.y-4,'#cafafa',2);circle(q.x+12,q.y+5,2,'#d8f779');
+   }
+   const actors=[[-97,-55,0,1], [85,-68,1,2],[-119,45,2,0],[111,51,3,3],[-13,100,4,1],[11,-115,5,2]];
+   for(const [x,y,id,style] of actors.sort((a,b)=>a[1]-b[1]))paintSuit(c,{id,style,dx:id%2?1:-1,dy:id%3?.2:1},E.meeting.x+x,E.meeting.y+y,clock+id*.13,{scale:1.05});
+   c.restore();
+  }finally{c.restore()}
+ }
+ const api={renderCover,showSetup:setup,canJoin:()=>mode==='setup'&&!busy,joinCode:v=>openOnline(v),draw,update,click,key,dragMove(x,y,_p,id){if(touch?.id===id){touch.x=x;touch.y=y}},dragEnd(_x,_y,_p,id){if(touch?.id===id)touch=null},dragCancel(_p,id){if(touch?.id===id)touch=null},leave(){stopAmbience();alive=false;lobbyUnit=null;lobbyGoal=null;lobbySmooth={};roleRef?.off();if(ref){LUN.left=1;luCleanup()}window.gameChat?.stop();task=null;touch=null;state=null;snap=null;secret=null}};
  return api;
 }
