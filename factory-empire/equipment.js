@@ -68,7 +68,18 @@ const factoryMachineDetails={
 
 function createFactoryEquipment(c,{rr,di,withState}){
  const steel='#c7d6df',dark='#243240',glass='#477b8e',light='#a9dbe5',yellow='#edb95c';
- const box=(x,y,w,h,color,r=2)=>rr(x,y,w,h,r,color);
+ // Optional cover-only extrusion; keep original top faces, coordinates and colours.
+ let relief=0;
+ const box=(x,y,w,h,color,r=2)=>{
+  if(relief&&w>=4&&h>=3&&w*h>=30){
+   const depth=Math.min(4,Math.max(1.4,Math.min(w,h)*.20))*relief,side=depth*.45;
+   rr(x+side,y+depth,w,h,r,color);
+   rr(x+side,y+depth,w,h,r,'#07141e70');
+   c.beginPath();c.moveTo(x+r,y+h);c.lineTo(x+w-r,y+h);c.lineTo(x+w-r+side,y+h+depth);c.lineTo(x+r+side,y+h+depth);c.closePath();c.fillStyle='#08142055';c.fill();
+  }
+  rr(x,y,w,h,r,color);
+  if(relief&&w>=8&&h>=6){c.beginPath();c.moveTo(x+r,y+.6);c.lineTo(x+w-r,y+.6);c.strokeStyle='#ffffff45';c.lineWidth=.65;c.stroke()}
+ };
  const poly=(color,...points)=>{
   c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);
   c.closePath();c.fillStyle=color;c.fill();
@@ -308,10 +319,11 @@ function createFactoryEquipment(c,{rr,di,withState}){
   },
   orbitRamp:()=>{box(-16,-11,32,23,dark);line(light,2,[-14,-8],[13,-8]);line(light,2,[-14,9],[13,9]);for(const x of [-12,10])disc(x,0,3,yellow);box(-6,-5,12,10,glass,1)}
  };
- function equipment(o,working,time,stock=0){
+ function equipment(o,working,time,stock=0,coverRelief=0){
   const paint=machines[o.t];
   if(!paint)return false;
-  paint({working,stock,lift:working?(Math.sin(time*6)+1)*3:0,travel:working?Math.sin(time*4)*5:0,angle:working?time*14:0});
+  const previous=relief;relief=coverRelief;
+  try{paint({working,stock,lift:working?(Math.sin(time*6)+1)*3:0,travel:working?Math.sin(time*4)*5:0,angle:working?time*14:0});}finally{relief=previous}
   return true;
  }
 
