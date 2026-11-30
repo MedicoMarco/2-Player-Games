@@ -1,7 +1,9 @@
 /* Pulse Circuit - original rhythm platformer, no external assets. */
 (function(root){
 'use strict';
-const W=800,H=480,FLOOR=372,SIZE=28,STEP=1/240,GRAVITY=1760,JUMP=650;
+const W=800,H=480,FLOOR=372,TILE=32,SIZE=32,STEP=1/240,GRAVITY=2460,JUMP=582,PAD_JUMP=850,MAX_FALL=1050;
+const SPEEDS=[TILE*8.372,TILE*10.386,TILE*12.914,TILE*15.6];
+const SPEED_TIERS=[1,1,1,0,1,1,1,2,2,2,3,3];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const specs=[
  {name:'First Light',tag:'EINFACH',bpm:120,speed:276,color:'#4de8e0',alt:'#597cff',sections:10,patterns:['s','ss','g','s','b','ss','g','s','b','ss']},
@@ -18,73 +20,93 @@ const specs=[
 {"name":"Redline","tag":"EXTREM","bpm":160,"speed":391,"color":"#ffb3b8","alt":"#9f284a","sections":19,"patterns":["rush","steps","gap2","rush","p","stagger","rush","gg","steps","rush","t","gap2","p","rush","steps","gg","rush","p","rush"]},
 {"name":"Zero Gravity","tag":"EXTREM","bpm":155,"speed":379,"color":"#ffe4a6","alt":"#6d438d","sections":20,"patterns":["steps","rush","gap2","p","rush","t","steps","gg","rush","p","stagger","rush","gap2","steps","rush","p","gg","rush","steps","rush"]}
 ];
+// Independent cube physics calibrated in tile units, not original game code.
+// Each course is on a 32 px grid; musical sections are rounded to that grid.
 function makeLevel(index){
- const l=specs[index],beat=l.speed*60/l.bpm,len=beat*8,objects=[],gaps=[],checkpoints=[0];
+ const l={...specs[index],speed:SPEEDS[SPEED_TIERS[index]]},beat=l.speed*60/l.bpm;
+ const unit=TILE,snap=n=>Math.round(n/unit)*unit,section=Math.ceil(beat*8/unit)*unit;
+ const intro=Math.max(unit*14,snap(beat*4)),objects=[],gaps=[],checkpoints=[0];
  const add=(type,x,w,h=0,y=FLOOR-h)=>objects.push({type,x,w,h,y});
- const spike=(x,n=1)=>{for(let j=0;j<n;j++)add('spike',x+j*32,30,35)};
- const gap=(x,w)=>gaps.push({x,w});
+ const spike=(x,n=1,h=30)=>{for(let j=0;j<n;j++)add('spike',snap(x)+j*unit,unit,h)};
+ const block=(x,n,h)=>add('block',snap(x),n*unit,h*unit);
+ const gap=(x,n)=>gaps.push({x:snap(x),w:n*unit});
+ const triple=l.speed>=SPEEDS[1]?3:2;
+ const gapWidth=l.speed>=SPEEDS[2]?4:3;
  for(let i=0;i<l.sections;i++){
-  let base=beat*4+i*len,at=b=>base+b*beat,p=l.patterns[i];checkpoints.push(base-45);
-  if(p==='s'){spike(at(2));spike(at(5))}
-  if(p==='ss'){spike(at(1.5),2);spike(at(4.75),2)}
-  if(p==='t'){spike(at(1.5),3);spike(at(4.6),2)}
-  if(p==='g'){gap(at(2),beat*.88);spike(at(5))}
-  if(p==='gg'){gap(at(1.6),beat*.95);gap(at(4.6),beat*.98)}
-  if(p==='b'){add('block',at(1.75),beat*.72,47);add('block',at(4.6),beat*.65,64)}
-  if(p==='gb'){gap(at(1.6),beat*.9);add('block',at(4.4),beat*.7,58)}
-  if(p==='p'){add('pad',at(1.6),32,8);gap(at(2),beat*1.12);spike(at(5),2)}
-  if(p==='one'){spike(at(2));add('block',at(4.5),beat*.85,36);spike(at(6.25))}
-  if(p==='stairs'){add('block',at(1.5),beat*.7,35);add('block',at(2.2),beat*.7,69);add('block',at(2.9),beat*.7,35);spike(at(5.8))}
-  if(p==='stagger'){spike(at(1.35));spike(at(3.35),2);add('block',at(5.55),beat*.6,52)}
-  if(p==='gap2'){gap(at(1.7),beat*.98);spike(at(5.25),2)}
-  if(p==='steps'){add('block',at(1.5),beat*.62,45);add('block',at(2.12),beat*.62,88);add('block',at(2.74),beat*.62,45);spike(at(5.2),3)}
-  if(p==='rush'){spike(at(1.5),3);spike(at(5.1),3)}
-
+  const base=intro+i*section,at=t=>base+snap(section*t),pattern=l.patterns[i];
+  checkpoints.push(base-unit*2);
+  // Layout is expressed in grid tiles. Leave at least two tiles of solid
+  // ground before each checkpoint; the validator checks all transitions.
+  if(pattern==='s'){spike(at(.25));spike(at(.65))}
+  if(pattern==='ss'){spike(at(.22),2);spike(at(.65),2)}
+  if(pattern==='t'){spike(at(.22),triple);spike(at(.64),2)}
+  if(pattern==='g'){gap(at(.25),gapWidth);spike(at(.67))}
+  if(pattern==='gg'){gap(at(.22),gapWidth);gap(at(.62),gapWidth)}
+  if(pattern==='b'){block(at(.21),2,1);block(at(.60),3,2)}
+  if(pattern==='gb'){gap(at(.21),gapWidth);block(at(.64),2,2)}
+  if(pattern==='p'){add('pad',at(.22),unit,8);gap(at(.22)+unit*2,l.speed>=SPEEDS[2]?7:5);spike(at(.72),2)}
+  if(pattern==='one'){spike(at(.20));block(at(.46),2,1);spike(at(.75))}
+  if(pattern==='stairs'){const x=at(.20);block(x,2,1);block(x+2*unit,2,2);block(x+4*unit,2,1);spike(at(.70))}
+  if(pattern==='stagger'){spike(at(.18));spike(at(.43),2);block(at(.72),2,1)}
+  if(pattern==='gap2'){gap(at(.22),gapWidth+1);spike(at(.65),2)}
+  if(pattern==='steps'){const x=at(.20);block(x,2,1);block(x+2*unit,3,2);block(x+5*unit,2,1);spike(at(.70),triple)}
+  if(pattern==='rush'){spike(at(.18),triple);spike(at(.43),2);spike(at(.72),triple)}
  }
- const end=beat*4+l.sections*len+beat*2;
- return {...l,beat,objects:objects.sort((a,b)=>a.x-b.x),gaps,checkpoints,end};
+ const end=intro+l.sections*section+unit*5;
+ return {...l,beat,section,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),checkpoints,end};
 }
 const LEVELS=specs.map((_,i)=>makeLevel(i));
-function fresh(level,x=0){return {x,y:FLOOR-SIZE,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,buffer:0,level}}
+function fresh(level,x=0){return {x,y:FLOOR-SIZE,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,buffer:0,level,support:FLOOR,air:0}}
 function step(p,held,dt=STEP){
- if(p.dead||p.win)return;
- const l=p.level,prevY=p.y,prevX=p.x;
- if(p.buffer>0)p.buffer-=dt;
- if((held||p.buffer>0)&&p.on){p.vy=-JUMP;p.on=false;p.buffer=0}
- p.x+=l.speed*dt;p.vy+=GRAVITY*dt;p.y+=p.vy*dt;
- const left=p.x+3,right=p.x+SIZE-3,bottom=p.y+SIZE-2,oldBottom=prevY+SIZE;
- p.on=false;
- const floorExists=!l.gaps.some(g=>p.x+SIZE*.5>g.x&&p.x+SIZE*.5<g.x+g.w);
- if(floorExists&&p.vy>=0&&oldBottom<=FLOOR+1&&p.y+SIZE>=FLOOR){p.y=FLOOR-SIZE;p.vy=0;p.on=true}
+ if(p.dead||p.win)return p;
+ const l=p.level,prevY=p.y,prevX=p.x,oldBottom=prevY+SIZE;
+ const wasOn=p.on;
+ if(p.buffer>0)p.buffer=Math.max(0,p.buffer-dt);
+ if((held||p.buffer>0)&&p.on){p.vy=-JUMP;p.on=false;p.buffer=0;p.air=0}
+ p.x+=l.speed*dt;
+ // Analytic displacement per fixed tick, making jumps independent of rendering FPS.
+ p.y+=p.vy*dt+.5*GRAVITY*dt*dt;p.vy=Math.min(MAX_FALL,p.vy+GRAVITY*dt);
+ const left=p.x+3,right=p.x+SIZE-3,fullBottom=p.y+SIZE;
+ const center=p.x+SIZE/2;
+ let surface=Infinity;
+ const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
+ if(floorExists&&p.vy>=0&&oldBottom<=FLOOR+.05&&fullBottom>=FLOOR-.0001)surface=FLOOR;
+ for(const o of l.objects){
+  if(o.x+o.w<left)continue;if(o.x>right)break;
+  if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&fullBottom>=o.y-.0001)surface=Math.min(surface,o.y);
+ }
+ p.on=Number.isFinite(surface);
+ if(p.on){p.y=surface-SIZE;p.vy=0;p.support=surface}
+ else p.support=null;
  for(let i=0;i<l.objects.length;i++){
-  const o=l.objects[i];if(o.x+o.w<left-10)continue;if(o.x>right+10)break;
+  const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;
+  if(right<=o.x||left>=o.x+o.w)continue;
   if(o.type==='pad'){
-   if(right>o.x&&left<o.x+o.w&&p.y+SIZE>FLOOR-12&&p.vy>=0&&p.pad!==i){p.vy=-890;p.on=false;p.pad=i}
-   continue;
-  }
-  if(o.type==='block'){
-   if(right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+2&&p.y+SIZE>=o.y){p.y=o.y-SIZE;p.vy=0;p.on=true}
-   else if(right>o.x+1&&left<o.x+o.w-1&&p.y+SIZE-3>o.y+2&&p.y+3<FLOOR){p.dead=true}
+   if(p.on&&surface===FLOOR&&p.pad!==i){p.vy=-PAD_JUMP;p.on=false;p.pad=i;p.air=0;p.buffer=0}
+  }else if(o.type==='block'){
+   // Top is a landing surface. Side and underside collisions are fatal.
+   if(p.y+SIZE>o.y+.5&&p.y+2<o.y+o.h-.5)p.dead=true;
   }else if(o.type==='spike'){
-   // Narrow the collision to the visible triangular part of the obstacle.
-   const a=Math.max(left,o.x+3),b=Math.min(right,o.x+o.w-3);
-   if(a<b){const closest=clamp(o.x+o.w/2,a,b),tip=o.y+Math.abs(closest-o.x-o.w/2)*o.h/(o.w/2);
-    if(p.y+SIZE-5>tip+4&&p.y+4<FLOOR-2)p.dead=true}
+   // Triangle against inset cube hitbox; no collision with transparent corners.
+   const lo=Math.max(left+2,o.x+2),hi=Math.min(right-2,o.x+o.w-2);
+   if(lo<hi){const closest=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(closest-o.x-o.w/2)*o.h/(o.w/2);
+    if(p.y+SIZE-5>tip+3&&p.y+5<o.y+o.h-2)p.dead=true}
   }
  }
- if(!p.on)p.rot+=dt*7.8;else p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;
- if(p.y>H+50||p.y<-150)p.dead=true;
- if(p.x>=l.end)p.win=true;
+ if(p.on){p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}
+ else{p.air+=dt;p.rot+=Math.PI/(2*(2*JUMP/GRAVITY))*dt}
+ if(p.y>H+SIZE||p.y<-260)p.dead=true;
+ if(!p.dead&&p.x>=l.end)p.win=true;
  return p;
 }
 function create(opts){
  const {ctx:c,settings:settings,save:save,keys:keys,touch:touch,preview=false}=opts;
- let selected=0,mode='select',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false;
+ let selected=0,mode='select',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false,checkpointIndex=0;
  // Reuse the hub's account-scoped highscore map; it already supports local and Firebase merging.
  let recorded=false;
  const stats=()=>Object.fromEntries(LEVELS.map((_,i)=>{const best=clamp(Number(settings.high?.['pulsecircuit-'+i])||0,0,100),attempts=Number(settings.high?.['pulsecircuit-attempts-'+i])||0;return [i,{best,attempts,cleared:best===100}]}));
  const record=()=>{if(preview||practice||recorded)return;recorded=true;const old=stats()[selected],pct=p.win?100:clamp(Math.floor(p.x/p.level.end*100),0,99);settings.high={...settings.high,['pulsecircuit-'+selected]:Math.max(old.best,pct),['pulsecircuit-attempts-'+selected]:old.attempts+1};save()};
- const start=(x=0)=>{attempt++;recorded=false;p=fresh(LEVELS[selected],x);acc=0;mode='run';delay=0;lastBeat=Math.floor(x/p.level.beat)-1;trail=[];particles=[];flash=.35;hold=false};
+ const start=(x=0)=>{attempt++;recorded=false;p=fresh(LEVELS[selected],x);acc=0;mode='run';delay=0;lastBeat=Math.floor(x/p.level.beat)-1;trail=[];particles=[];flash=.35;hold=false;checkpointIndex=p.level.checkpoints.findIndex(q=>q>x);};
  function tone(freq,dur,vol,type='sine',slide=0){
   if(preview||muted||!settings.snd)return;
   try{const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});if(audio.state!=='running')return;
@@ -105,9 +127,9 @@ function create(opts){
   const down=hold||!!(keys()?.Space||keys()?.ArrowUp||keys()?.KeyW)||!!touch?.();
   acc+=Math.min(dt,.05);while(acc>=STEP&&!p.dead&&!p.win){const was=p.on;step(p,down,STEP);acc-=STEP;if(was&&!p.on){tone(440,.09,.025,'triangle',660);burst(p.x+SIZE/2,p.y+SIZE,p.level.color,5)}}
   const beat=Math.floor(p.x/p.level.beat);if(beat!==lastBeat){lastBeat=beat;beatSound(beat)}
-  if(practice){for(const x of p.level.checkpoints)if(p.x>=x&&x>checkpoint&&p.on)checkpoint=x}
+  if(practice&&checkpointIndex>=0&&p.x>=p.level.checkpoints[checkpointIndex]){const x=p.level.checkpoints[checkpointIndex];if(p.on&&p.support===FLOOR&&p.x<x+TILE){checkpoint=x;checkpointIndex++;if(checkpointIndex>=p.level.checkpoints.length)checkpointIndex=-1}else if(p.x>=x+TILE){checkpointIndex++;if(checkpointIndex>=p.level.checkpoints.length)checkpointIndex=-1}}
   if(settings.anim){trail.push({x:p.x,y:p.y,rot:p.rot});if(trail.length>12)trail.shift()}
-  if(p.dead){record();mode='dead';delay=.65;flash=.3;burst(p.x+SIZE/2,p.y+SIZE/2,p.level.color,28);tone(180,.23,.05,'triangle',50)}
+  if(p.dead){record();mode='dead';delay=.45;flash=.3;burst(p.x+SIZE/2,p.y+SIZE/2,p.level.color,28);tone(180,.23,.05,'triangle',50)}
   if(p.win){record();mode='win';flash=.45;burst(p.x+SIZE/2,p.y+SIZE/2,p.level.color,30);tone(523,.22,.06,'triangle',784)}
  }
  const rr=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}};
@@ -137,7 +159,7 @@ function create(opts){
    c.fillStyle=l.color+'38';c.fillRect(x+5,y+5,o.w-10,o.h-10);c.strokeStyle=l.color+'90';c.lineWidth=1;c.strokeRect(x+5.5,y+5.5,o.w-11,o.h-11)
   }else{rr(x,FLOOR-7,o.w,7,3,'#ffe37a','#fff6c2');c.strokeStyle='#ffe37a';c.lineWidth=2;for(let j=0;j<2;j++){const a=x+7+j*12;c.beginPath();c.moveTo(a-4,FLOOR-12);c.lineTo(a,FLOOR-17);c.lineTo(a+4,FLOOR-12);c.stroke()}}
  }
- function cube(x,y,rot,l,alpha=1){c.save();c.globalAlpha=alpha;c.translate(x+SIZE/2,y+SIZE/2);c.rotate(rot);rr(-SIZE/2,-SIZE/2,SIZE,SIZE,2,l.color,'#f8ffff');rr(-10,-10,20,20,1,'#142034');c.fillStyle=l.color;c.fillRect(-7,-6,5,7);c.fillRect(2,-6,5,7);c.fillRect(-7,5,14,2);c.restore()}
+ function cube(x,y,rot,l,alpha=1){c.save();c.globalAlpha=alpha;c.translate(x+SIZE/2,y+SIZE/2);c.rotate(rot);rr(-SIZE/2,-SIZE/2,SIZE,SIZE,2,l.color,'#f8ffff');rr(-12,-12,24,24,1,'#142034');c.fillStyle=l.color;c.fillRect(-8,-7,6,8);c.fillRect(2,-7,6,8);c.fillRect(-8,6,16,2);c.restore()}
  function scene(l,cam,hero,cover=false){
   background(l,cam,settings.anim?Math.max(0,1-(hero.x/l.beat%1)*4):0);
   floor(l,cam);for(const o of l.objects)obstacle(o,l,cam);
@@ -151,7 +173,7 @@ function create(opts){
  function meter(x,y,w,progress,col){rr(x,y,w,9,4,'#ffffff22');if(progress>0)rr(x,y,Math.max(3,w*clamp(progress,0,1)),9,4,col)}
  function draw(){
   c.save();const l=LEVELS[selected];
-  if(preview){const x=l.beat*6-85;scene(l,x-220,{x,y:FLOOR-108,rot:-.65},true);text('PULSE CIRCUIT',400,57,44,'#f4ffff',900,'center');text('RHYTHM PLATFORMER',400,102,13,l.color,800,'center');c.restore();return}
+  if(preview){const x=l.objects.find(o=>o.type==='spike').x-70;scene(l,x-220,{x,y:FLOOR-108,rot:-.65},true);text('PULSE CIRCUIT',400,57,44,'#f4ffff',900,'center');text('RHYTHM PLATFORMER',400,102,13,l.color,800,'center');c.restore();return}
   if(mode==='select'||mode==='grid'){
    background(l,0);text('PULSE CIRCUIT',400,37,34,'#f6f8ff',900,'center');
    text(mode==='grid'?'Alle Level':'LEVEL '+(selected+1)+' / '+LEVELS.length,400,70,12,'#e7f1ff',700,'center');const all=stats();
@@ -190,7 +212,7 @@ function create(opts){
    if(y>=424&&y<=460){if(x>=34&&x<=174)mode='grid';else if(x>=626&&x<=766)muted=!muted;else if(x>=310&&x<=490)select(clamp(Math.round((x-400)/15+(LEVELS.length-1)/2),0,LEVELS.length-1))}return}
   if(y<60&&x>=650){if(x<712)muted=!muted;else if(mode==='run'||mode==='pause'){mode=mode==='pause'?'run':'pause';hold=false}return}
   if(mode==='pause'||mode==='win'){if(x>=225&&x<=575){if(y>=211&&y<=255){if(mode==='win')launch();else mode='run'}else if(y>=266&&y<=310){if(mode==='win'&&selected<LEVELS.length-1){select(selected+1);launch()}else{if(mode==='pause')record();start(practice?checkpoint:0)}}else if(y>=321&&y<=365){if(mode==='pause')record();mode='select';hold=false}}return}
-  if(mode==='run'){hold=true;p.buffer=.10}
+  if(mode==='run'){hold=true;p.buffer=STEP*3}
  }
  function key(k){
   if(preview)return;
@@ -200,9 +222,9 @@ function create(opts){
   if(k==='KeyP'||k==='Escape'){if(mode==='run'||mode==='pause'){mode=mode==='pause'?'run':'pause';hold=false}return}
   if(k==='KeyR'){if(mode!=='select'&&mode!=='grid'){if(mode==='run'||mode==='pause')record();start(practice?checkpoint:0)}return}
   if(mode==='win'&&k==='Enter'){mode='select';return}
-  if(mode==='run'&&['Space','ArrowUp','KeyW'].includes(k))p.buffer=.1;
+  if(mode==='run'&&['Space','ArrowUp','KeyW'].includes(k))p.buffer=STEP*3;
  }
  return {update,draw,click:action,key,dragEnd(){hold=false},dragCancel(){hold=false},leave(){if(mode==='run'||mode==='pause')record();hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint})};
 }
-root.PulseCircuit={create,LEVELS,fresh,step,STEP};
+root.PulseCircuit={create,LEVELS,fresh,step,STEP,PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
 })(typeof window==='object'?window:globalThis);
