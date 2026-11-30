@@ -12,7 +12,7 @@ const chapters=[
  ['cube',0,64,'b7:4:1 b11:4:2 b15:4:1 s24 g34:3 b43:4:1 s53'],
  ['cube',0,72,'s8 p18 g20:4 b30:3:1 o39:58:790 g41:5 b53:4:1 s63:2'],
  ['cube',0,68,'h8:7:145 s11 b24:4:1 f32:4:1:2 g43:3 s55:2'],
- ['cube',0,72,'s8:2 b18:3:1 b21:3:2 b24:3:1 p34 g36:4 s49 b58:4:1 s64']
+ ['cube',1,72,'s8:2 b18:3:1 b21:3:2 b24:3:1 p34 g36:4 s49 b58:4:1 s64']
  ],
  // 02: flight lessons; long open corridors alternating with ground challenges.
  [
@@ -118,12 +118,13 @@ const chapters=[
  ['cube',3,100,'s7:3 b19:4:2 p32 g34:7 o50:66:880 g52:9 b69:4:2 h82:9:152 s86:3']
  ]
 ];
+const tempoGates={11:{8:[65,2]}};
 function build(index,metadata,palettes,speeds){
  const T=32,F=372,[name,tag,bpm]=metadata,[color,alt,sky,ink]=palettes[index];
  let cursor=0,seconds=0,lastMode=null,lastTier=null;
  const objects=[],gaps=[],portals=[],checkpoints=[0],sections=[];
  const add=(type,x,w,h,y=F-h,extra={})=>{if(w>0&&h>0)objects.push({type,x,w,h,y,...extra})};
- for(const [mode,tier,tiles,layout] of chapters[index]){
+ for(const [j,[mode,tier,tiles,layout]] of chapters[index].entries()){
   const start=cursor,end=start+tiles*T,speed=speeds[tier],air=['ship','wave','ufo'].includes(mode);
   // Same-form transitions preserve flight momentum, but deliberate mode changes reset.
   const reset=lastMode!==mode;
@@ -147,7 +148,9 @@ function build(index,metadata,palettes,speeds){
     if(type==='h')add('hazard',x,a[1]*T,a[2],54,{side:'top'});
    }
   }
-  lastMode=mode;lastTier=tier;seconds+=(end-start)/speed;cursor=end;
+  const gate=tempoGates[index]?.[j];
+  if(gate){const [tile,next]=gate,x=start+tile*T;portals.push({x,mode,speed:speeds[next],speedTier:next,reset:false,kind:'speed'});sections.at(-1).end=x;sections.push({start:x,end,mode,kind:'speed',speed:speeds[next],theme:index});seconds+=(x-start)/speed+(end-x)/speeds[next];lastTier=next}else{seconds+=(end-start)/speed;lastTier=tier}
+  lastMode=mode;cursor=end;
  }
  const end=cursor+6*T;seconds+=6*T/speeds[lastTier];
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2,layoutVersion:3}
