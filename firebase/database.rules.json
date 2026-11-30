@@ -977,7 +977,7 @@
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 90 && newData.val() <= 180"
         },
         "tiles": {
-          ".validate": "newData.isString() && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-6]+0{6}$/) && newData.val().matches(/.*[1-6].*/)"
+          ".validate": "newData.isString() && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)"
         },
         "owner": {
           ".validate": "newData.isString() && newData.val() === auth.uid"
