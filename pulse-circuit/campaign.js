@@ -5,18 +5,18 @@ const T=32,F=372,S=32,STEP=1/240,G=2460,J=582;
 const speeds=[267.904,332.352,413.248,499.2],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const palettes=[['#f6d49b','#587d9b','#dceaf0','#29465a'],['#e2b773','#44857c','#d5ede2','#305953'],['#f5c0a0','#a96d64','#f2ded0','#714b50'],['#f7d899','#787ca9','#e6e5f1','#4c526f'],['#e9c58d','#648b67','#e1ecd5','#3d6249'],['#f4c5ad','#6e879b','#dce7ed','#455b70'],['#e8c1b9','#987395','#efdee9','#694f6d'],['#f1cc86','#af7754','#f4e4ce','#74533f'],['#c2e2d9','#507c90','#d9ebeb','#375567'],['#e4c0d2','#7770a0','#e9e2ef','#50496c'],['#ffd1ac','#a35f65','#f2dadd','#70434d'],['#efcf95','#776f9e','#e5dfef','#51486b']];
 const plans=[
- ['First Light','EINFACH',118,'c:intro c:steps c:bridge c:orb c:stairs c:final'],
- ['Blue Horizon','EINFACH',122,'c:stairs s:wide s:drift c:bridge c:orb s:wide c:final'],
- ['Signal Break','NORMAL',126,'c:sync u:wide u:drift c:orb c:steps u:wide c:final'],
- ['Sunset Drive','NORMAL',130,'c:bridge r:steps r:high c:orb s:drift r:steps c:final'],
- ['Emerald Run','NORMAL+',134,'c:sync w:wide w:zig c:orb u:drift w:wide r:steps c:final'],
- ['Afterimage','SCHWER',138,'c:chain s:drift w:zig c:bridge r:high u:drift c:orb c:final'],
- ['Violet Rush','SCHWER',142,'c:sync c:chain u:slalom r:high w:zig s:slalom c:orb c:final'],
- ['Solar Flare','SCHWER+',146,'r:high c:orb s:slalom c:chain w:slalom u:drift r:steps c:final'],
- ['Crystal Core','SEHR SCHWER',150,'c:chain w:slalom s:slalom r:high c:bridge u:slalom w:zig c:orb c:final'],
- ['Night Shift','SEHR SCHWER',154,'s:slalom c:sync w:slalom u:slalom r:high c:chain s:drift w:zig c:orb c:final'],
- ['Redline','EXTREM',158,'c:chain w:slalom r:high s:slalom c:orb u:slalom w:slalom c:sync s:slalom c:final'],
- ['Zero Gravity','EXTREM',162,'c:orb s:slalom w:slalom u:slalom r:high c:chain w:zig s:slalom r:steps u:slalom c:final']
+ ['First Light','EINFACH',118,'c:intro c:terrace c:bridge c:arches c:stairs c:final'],
+ ['Blue Horizon','EINFACH',122,'c:stairs s:wide s:weave c:terrace c:orb s:wide c:final'],
+ ['Signal Break','NORMAL',126,'c:sync u:wide u:drift c:orb c:arches u:weave c:final'],
+ ['Sunset Drive','NORMAL',130,'c:bridge r:steps r:high c:orb s:drift r:islands c:final'],
+ ['Emerald Run','NORMAL+',134,'c:sync w:weave w:zig c:orb u:drift w:wide r:steps c:final'],
+ ['Afterimage','SCHWER',138,'c:chain s:drift w:zig c:arches r:high u:drift c:islands c:final'],
+ ['Violet Rush','SCHWER',142,'c:sync c:arches u:slalom r:high w:weave s:slalom c:orb c:final'],
+ ['Solar Flare','SCHWER+',146,'r:high c:orb s:slalom c:islands w:slalom u:weave r:steps c:final'],
+ ['Crystal Core','SEHR SCHWER',150,'c:chain w:slalom s:weave r:high c:bridge u:slalom w:zig c:islands c:final'],
+ ['Night Shift','SEHR SCHWER',154,'s:slalom c:sync w:slalom u:slalom r:arches c:islands s:drift w:zig c:orb c:final'],
+ ['Redline','EXTREM',158,'c:chain w:slalom r:high s:weave c:islands u:slalom w:slalom c:sync s:slalom c:final'],
+ ['Zero Gravity','EXTREM',162,'c:orb s:slalom w:slalom u:slalom r:high c:chain w:zig s:slalom r:steps u:weave c:final']
 ];
 const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299'};
 function build(plan,index){
@@ -33,12 +33,17 @@ function build(plan,index){
   const at=n=>start+n*T,spike=(n,count=1)=>{for(let k=0;k<count;k++)add('spike',at(n+k),T,30)};
   const block=(n,w,h)=>add('block',at(n),w*T,h*T),gap=(n,w)=>gaps.push({x:at(n),w:w*T}),orb=(n,above,strength=760)=>add('orb',at(n)+5,22,22,F-above-11,{strength}),pad=n=>add('pad',at(n),T,8);
   const triple=tier>=2?3:2;
+  const floating=(n,w,h,above)=>add('block',at(n),w*T,h*T,F-above*T);
+  const roof=(n,w,h)=>add('hazard',at(n),w*T,h,54,{side:'top'});
   if(air){
-   const width=kind==='wide'?200:kind==='drift'?176:Math.round((mode==='ship'?182:164)-difficulty*20);
-   const centers=kind==='wide'?[225,186,240,212]:kind==='drift'?[220,170,245,188,228]:mode==='ship'?[222,179,240,181,238,210]:[224,157,252,166,250,205];
+   const width=kind==='wide'?200:kind==='drift'?176:kind==='weave'?Math.round(211-difficulty*15):Math.round((mode==='ship'?182:164)-difficulty*20);
+   const centers=kind==='wide'?[225,186,240,212]:kind==='drift'?[220,170,245,188,228]:kind==='weave'?[230,186,255,199,240]:mode==='ship'?[222,179,240,181,238,210]:[224,157,252,166,250,205];
    const space=(tiles-15)/(centers.length-1),variant=(index+j)%3;
    centers.forEach((cy,k)=>{const x=at(Math.round(7+k*space)),w=(kind==='slalom'?3:2)*T,top=Math.max(65,cy-width/2),bottom=Math.min(347,cy+width/2);if(variant===1&&k%2===0){add('hazard',x,w,top-54,54,{side:'top'});if(k>0)add('hazard',x+T,w,F-Math.min(F,bottom+20),Math.min(F,bottom+20),{side:'bottom'})}else if(variant===2&&k%2===1){add('hazard',x,w,F-bottom,bottom,{side:'bottom'});add('hazard',x+T,w,Math.max(0,top-70),54,{side:'top'})}else{add('hazard',x,w,top-54,54,{side:'top'});add('hazard',x,w,F-bottom,bottom,{side:'bottom'})}});
-  }else if(kind==='intro'){spike(8);spike(16);block(24,3,1);spike(35,2);gap(43,2)}
+  }else if(kind==='terrace'){block(7,4,1);floating(13,3,1,2);block(19,3,1);spike(25,2);block(33,4,mode==='robot'?3:2);gap(43,3)}
+  else if(kind==='arches'){roof(6,7,145);spike(9);block(19,4,1);floating(25,3,1,3);gap(34,3);roof(42,7,145);spike(45,2)}
+  else if(kind==='islands'){block(7,4,1);gap(16,5);floating(17,3,1,1);block(28,4,1);orb(36,64,850);gap(38,tier>=2?6:4);spike(46,2)}
+  else if(kind==='intro'){spike(8);spike(16);block(24,3,1);spike(35,2);gap(43,2)}
   else if(kind==='steps'){block(7,3,1);block(10,3,2);block(13,3,1);spike(21,2);block(29,4,mode==='robot'?3:2);gap(40,3)}
   else if(kind==='bridge'){spike(7);gap(15,3);block(23,3,1);block(26,3,2);block(29,3,1);pad(37);gap(39,tier>=2?6:4)}
   else if(kind==='orb'){spike(7);orb(15,64,850);gap(([6,7,9,10][tier]?16:17),([6,7,9,10][tier]|| (tier>=2?6:4)));block(29,3,1);orb(35,78,690);spike(38,triple)}
