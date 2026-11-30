@@ -63,9 +63,11 @@ function step(p,held,dt=STEP){
 function create(opts){
  const {ctx:c,settings:settings,save:save,keys:keys,touch:touch,preview=false}=opts;
  let selected=0,mode='select',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false;
- const stats=()=>settings.pulseCircuit&&typeof settings.pulseCircuit==='object'?settings.pulseCircuit:{};
- const record=()=>{if(preview||practice)return;const data=stats(),key=String(selected),old=data[key]||{},pct=p.win?100:Math.min(99,Math.floor(p.x/p.level.end*100));settings.pulseCircuit={...data,[key]:{best:Math.max(Number(old.best)||0,pct),attempts:(Number(old.attempts)||0)+1,cleared:!!old.cleared||p.win}};save()};
- const start=(x=0)=>{attempt++;p=fresh(LEVELS[selected],x);acc=0;mode='run';delay=0;lastBeat=Math.floor(x/p.level.beat)-1;trail=[];particles=[];flash=.35;hold=false};
+ // Reuse the hub's account-scoped highscore map; it already supports local and Firebase merging.
+ let recorded=false;
+ const stats=()=>Object.fromEntries(LEVELS.map((_,i)=>{const best=clamp(Number(settings.high?.['pulsecircuit-'+i])||0,0,100),attempts=Number(settings.high?.['pulsecircuit-attempts-'+i])||0;return [i,{best,attempts,cleared:best===100}]}));
+ const record=()=>{if(preview||practice||recorded)return;recorded=true;const old=stats()[selected],pct=p.win?100:clamp(Math.floor(p.x/p.level.end*100),0,99);settings.high={...settings.high,['pulsecircuit-'+selected]:Math.max(old.best,pct),['pulsecircuit-attempts-'+selected]:old.attempts+1};save()};
+ const start=(x=0)=>{attempt++;recorded=false;p=fresh(LEVELS[selected],x);acc=0;mode='run';delay=0;lastBeat=Math.floor(x/p.level.beat)-1;trail=[];particles=[];flash=.35;hold=false};
  function tone(freq,dur,vol,type='sine',slide=0){
   if(preview||muted||!settings.snd)return;
   try{const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});if(audio.state!=='running')return;
@@ -162,7 +164,7 @@ function create(opts){
   if(preview)return;
   if(mode==='select'){if(y>=150&&y<=314){select(Math.floor((x-42)/242));return}if(y>=335&&y<=386){if(x<400)launch();else practice=!practice}return}
   if(y<60&&x>=650){if(x<712)muted=!muted;else if(mode==='run'||mode==='pause'){mode=mode==='pause'?'run':'pause';hold=false}return}
-  if(mode==='pause'||mode==='win'){if(x>=235&&x<=565){if(y>=245&&y<=288){if(mode==='win')launch();else mode='run'}else if(y>=304&&y<=347){mode='select';hold=false}}return}
+  if(mode==='pause'||mode==='win'){if(x>=235&&x<=565){if(y>=245&&y<=288){if(mode==='win')launch();else mode='run'}else if(y>=304&&y<=347){if(mode==='pause')record();mode='select';hold=false}}return}
   if(mode==='run'){hold=true;p.buffer=.10}
  }
  function key(k){
@@ -170,11 +172,11 @@ function create(opts){
   if(k==='KeyM'){muted=!muted;return}
   if(mode==='select'){if(k==='ArrowLeft')select(selected-1);if(k==='ArrowRight')select(selected+1);if(k==='KeyP')practice=!practice;if(k==='Enter'||k==='Space')launch();return}
   if(k==='KeyP'||k==='Escape'){if(mode==='run'||mode==='pause'){mode=mode==='pause'?'run':'pause';hold=false}return}
-  if(k==='KeyR'){if(mode!=='select')start(practice?checkpoint:0);return}
+  if(k==='KeyR'){if(mode!=='select'){if(mode==='run'||mode==='pause')record();start(practice?checkpoint:0)}return}
   if(mode==='win'&&k==='Enter'){mode='select';return}
   if(mode==='run'&&['Space','ArrowUp','KeyW'].includes(k))p.buffer=.1;
  }
- return {update,draw,click:action,key,dragEnd(){hold=false},dragCancel(){hold=false},leave(){hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint})};
+ return {update,draw,click:action,key,dragEnd(){hold=false},dragCancel(){hold=false},leave(){if(mode==='run'||mode==='pause')record();hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint})};
 }
 root.PulseCircuit={create,LEVELS,fresh,step,STEP};
 })(typeof window==='object'?window:globalThis);
