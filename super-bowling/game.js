@@ -65,19 +65,19 @@ function tick(s,dt=DT){
   }
   b.x+=b.vx*dt;b.z+=b.vz*dt;b.angle+=b.vz*dt/BR;
   if(b.z>L+2.2||b.z<-.5||s.time>5)b.active=false;
-  if(!b.gutter)for(const p of s.pins){const j=collide(b,p,BR+PR,1/6.5,1/1.5,.43);if(j>.30){fall(p);s.hit=true;s.impact=Math.max(s.impact,j)}}
+  if(!b.gutter)for(const p of s.pins){const j=collide(b,p,BR+PR,1/6.5,1/1.5,.43);if(j>.65){fall(p);s.hit=true;s.impact=Math.max(s.impact,j)}}
  }
  for(const p of s.pins){
   p.x+=p.vx*dt;p.z+=p.vz*dt;
-  const drag=Math.exp(-(p.down?2.2:3.3)*dt);p.vx*=drag;p.vz*=drag;
+  const drag=Math.exp(-(p.down?3.8:3.3)*dt);p.vx*=drag;p.vz*=drag;
   if(p.down)p.fall=Math.min(1,p.fall+dt*4.8);
-  if(!p.down&&Math.hypot(p.vx,p.vz)>.52)fall(p);
+  if(!p.down&&Math.hypot(p.vx,p.vz)>1.5)fall(p);
   if(Math.abs(p.x)>.84||p.z>L+2.1||p.z<L-1.4)fall(p);
  }
  for(let i=0;i<s.pins.length;i++)for(let j=i+1;j<s.pins.length;j++){
-  const a=s.pins[i],q=s.pins[j];const r=PR*2+(a.down||q.down?.095:0);
-  const imp=collide(a,q,r,1/1.5,1/1.5,.55);
-  if(imp>.32){fall(a);fall(q);s.hit=true;s.impact=Math.max(s.impact,imp)}
+  const a=s.pins[i],q=s.pins[j];const r=PR*2+((a.down||q.down) ? .025 : 0);
+  const imp=collide(a,q,r,1/1.5,1/1.5,.45);
+  if(imp>1.0){fall(a);fall(q);s.hit=true;s.impact=Math.max(s.impact,imp)}
  }
  if(!b.active){s.settle+=dt;if(s.settle>1.05||s.settle>.36&&s.pins.every(p=>Math.hypot(p.vx,p.vz)<.12))return true}
  return s.time>7;
@@ -91,7 +91,8 @@ function create(o){
  const active=()=>frames[player][index];
  function resetAim(){position=0;target=.08;power=.76;spin=0;phase='aim';wait=0;drag=null;simu=null}
  function sound(f,d=.08,t='triangle'){if(!preview&&S.snd)o.sound?.(f,d,t)}
- function launch(){if(phase!=='aim'||finished)return;simu=sim(pins,position,target,power,spin);phase='roll';acc=0;drag=null;sound(145,.12,'sine')}
+ const aimOffset=()=>preview||bot()?0:Math.sin(clock*3.4)*(.10+.055*power);
+ function launch(){if(phase!=='aim'||finished)return;simu=sim(pins,position,clamp(target+aimOffset(),-.65,.65),power,spin);phase='roll';acc=0;drag=null;sound(145,.12,'sine')}
  function finishRoll(){
   const before=pins.length;lastCount=clamp(simu.pins.filter(p=>p.down).length,0,allowed(active(),index));
   const f=active();f.push(lastCount);const m=marks(f,index).at(-1);
@@ -160,8 +161,9 @@ function create(o){
   c.save();c.translate(a.x,cy);c.rotate((b.angle||0)*.65);for(const [x,y] of [[-.20,-.42],[.18,-.34],[-.03,.05]])oval(x*r,y*r,r*.12,r*.10,'#192c3d');c.restore()
  }
  function aimGuide(){
-  let prev=null;for(let z=.3;z<=L+.001;z+=.35){const t=z/L,x=position+(target-position)*t+spin*.15*(t*t-t),p=project(x,z);if(prev&&Math.floor(z*4)%2===0)line(prev,p,'#f9f9f0b0',2);prev=p}
-  const a=project(target,L-.22);oval(a.x,a.y,8,3,'#ffffff75')
+  const shot=sim([],position,clamp(target+aimOffset(),-.65,.65),power,spin);let prev=project(shot.ball.x,shot.ball.z),last=prev;
+  for(let i=0;i<1200&&shot.ball.active&&shot.ball.z<L;i++){tick(shot,DT);if(i%18===0){const p=project(shot.ball.x,shot.ball.z);if(Math.floor(i/18)%2===0)line(prev,p,'#ffffffbd',2);prev=p;last=p}}
+  const a=project(target,L-.22);oval(a.x,a.y,8,3,'#26374680');oval(last.x,last.y,5,2.5,'#fff7e0');
  }
  function scoreboard(){
   c.fillStyle='#192936';c.fillRect(0,0,W,86);label('SUPER BOWLING',15,16,15,'#f7f4eb',900);label('10 FRAMES',785,16,10,'#c9d6dc',800,'right');
@@ -191,7 +193,7 @@ function create(o){
   if(phase==='aim'){
    slider(28,425,130,'POSITION',(position+.38)/.76,'#8fb5d2');slider(184,425,130,'ZIEL',(target+.52)/1.04,'#8fb5d2');slider(340,425,112,'KRAFT',power,'#e4bc76');slider(478,425,112,'SPIN',(spin+1)/2,'#97c4b3');
    rect(618,405,157,49,8,bot()?'#45535c':'#e9c27e');label(bot()?'COMPUTER…':'WERFEN ▶',696,429,16,bot()?'#e3e7e9':'#22313c',900,'center');
-   label('Tippe auf die Bahn zum Zielen · Regler ziehen · Leertaste werfen',29,458,10,'#c2d1da',600)
+   label('Weiße Ziellinie im richtigen Moment treffen · Regler ziehen · Leertaste werfen',29,458,10,'#c2d1da',600)
   }else{label(phase==='roll'?'Die Kugel rollt …':phase==='finished'?'Spiel beendet':callout,400,430,19,'#f5dfb9',800,'center');label('Frame '+Math.min(index+1,10)+' / 10',400,455,11,'#b8cbd6',600,'center')}
   c.restore()
  }
