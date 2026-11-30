@@ -5422,7 +5422,7 @@ function drawResult(l){
 function drawSelect(l){
  drawBg(l);const por=l.por,W2=l.PW;
  tx('HÖLLENWACHT',W2/2,por?64:60,por?40:44,'#f2c091','900','center',1);tx('Verteidige das Höllenherz gegen die Heerscharen des Lichts',W2/2,por?88:84,por?12.5:14,'#c98a7a','700','center');
- btn(por?W2/2-110:W2-188,por?6:14,por?220:176,34,selectEndless?'∞ Endlosmodus ▾':'Kampagne · Wechseln',{col:selectEndless?'#795125':'#443745',on:selectEndless,fs:13},()=>{selectEndless=!selectEndless});
+ btn(por?W2/2-110:W2-188,por?6:14,por?220:176,34,selectEndless?'∞ Endlos · zur Kampagne':'∞ Zum Endlosmodus',{col:selectEndless?'#795125':'#443745',on:selectEndless,fs:13},()=>{selectEndless=!selectEndless});
  const pr=prog();if(selectPage<0)selectPage=Math.min(1,Math.floor(pr/5));const offset=selectPage*5,shown=LEVELS.slice(offset,offset+5),n=shown.length;
  shown.forEach((Lv,j)=>{const i=offset+j,lock=!selectEndless&&i>pr;let x,y,w,h;
   if(por){w=W2-36;h=108;x=18;y=108+j*(h+8)}else{w=140;h=270;x=(W2-(n*w+(n-1)*10))/2+j*(w+10);y=112}
