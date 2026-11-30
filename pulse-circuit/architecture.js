@@ -56,5 +56,7 @@ const designs=[
   7:'i8:128:6:50 22:248:158:8B i38:247:5:50 52:165:158:9T i69:120:5:49 81:220:166:4'}
  }
 ];
+const accepted=[[0,1],[1,2,3],[0,1],[1,2,3],[1,4],[0,1,3],[1,4],[2,5],[0,1,6],[0,4],[1,3,4],[1,7]];
+designs.forEach((d,i)=>d.accepted=accepted[i]);
 root.PulseArchitecture={designs};
 })(typeof window==='object'?window:globalThis);
