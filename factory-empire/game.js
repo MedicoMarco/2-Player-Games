@@ -1338,6 +1338,7 @@ async function flushCloud(force=false){
    cloud.remote=remote;cloud.status=validSave(remote)?'conflict':remote==null?'offline':'invalid';return;
   }
   // Commit acknowledged: all immutable parts were uploaded before publishing the manifest.
+  if(typeof S!=='undefined'&&typeof save==='function'&&typeof window!=='undefined')window.FriendRanks?.recordBest(S,'fr-fabrik-units',Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(data.units)||0))),save);
   if(replacedShard&&replacedShard!==data.rev)removeCloudParts(replacedShard);
   cloud.base=data.rev;cloud.backoff=0;cloud.error=null;cloud.detail=null;
   cloud.rawBytes=byteSize(JSON.stringify(data));cloud.cloudBytes=byteSize(JSON.stringify(wire));cloud.parts=parts?.length||0;

@@ -103,7 +103,10 @@
             ".validate": "newData.hasChildren()"
           },
           "high": {
-            ".validate": "newData.hasChildren()"
+            ".validate": "newData.hasChildren()",
+            "$score": {
+              ".read": "auth != null && auth.uid !== $uid && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists() && $score.matches(/^((snakes|blocks|sudoku|kristall|solitaire|superbowling)-[0-3]|fr-bball-[0-3]-[357]|td-(endless|s)-[0-7]-[0-3]|fr-pulse-([0-9]|1[01])|fr-react|fr-fabrik-units)$/)"
+            }
           },
           "gw": {
             ".validate": "newData.hasChildren()"

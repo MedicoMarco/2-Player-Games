@@ -165,7 +165,7 @@ function create(opts){
  if(!preview)loadIcons();
  const scorePrefix=l=>(l.layoutVersion===6||l.layoutVersion===4)?'pulsecircuit-v4-':l.layoutVersion===3?'pulsecircuit-v3-':l.rev===2?'pulsecircuit-v2-':'pulsecircuit-';
  const stats=()=>Object.fromEntries(LEVELS.map((l,i)=>{const key=scorePrefix(l),best=clamp(Number(settings.high?.[key+i])||0,0,100),attempts=Number(settings.high?.[key+'attempts-'+i])||0;return [i,{best,attempts,cleared:best===100}]}));
- const record=()=>{if(preview||practice||recorded||activeCustom)return;recorded=true;const old=stats()[selected],pct=p.win?100:clamp(Math.floor(p.x/p.level.end*100),0,99);settings.high={...settings.high,[scorePrefix(p.level)+selected]:Math.max(old.best,pct),[scorePrefix(p.level)+'attempts-'+selected]:old.attempts+1};save()};
+ const record=()=>{if(preview||practice||recorded||activeCustom)return;recorded=true;const old=stats()[selected],pct=p.win?100:clamp(Math.floor(p.x/p.level.end*100),0,99);settings.high={...settings.high,[scorePrefix(p.level)+selected]:Math.max(old.best,pct),[scorePrefix(p.level)+'attempts-'+selected]:old.attempts+1};if(p.level.layoutVersion===6)root.FriendRanks?.recordBest(settings,'fr-pulse-'+selected,pct);save()};
  const start=(x=0)=>{attempt++;recorded=false;p=fresh(currentLevel(),x);acc=0;mode='run';delay=0;lastBeat=p.level.rev===2?Math.floor(p.musicTime*p.level.bpm/60)-1:Math.floor(x/p.level.beat)-1;trail=[];particles=[];flash=.35;hold=false;checkpointIndex=p.level.checkpoints.findIndex(q=>q>x);};
  function tone(freq,dur,vol,type='sine',slide=0){
   if(preview||muted||!settings.snd)return;

@@ -555,7 +555,7 @@ Deutschland</p>
 <div class="bar"><button class="btn" id="cup">Cup starten</button><span id="cinfo" style="color:var(--mu)"></span></div>
 <div class="bar"><input id="q" placeholder="Spiel suchen" autocomplete="off"><div class="seg" id="sc"></div></div><div id="rec"></div><div class="grid" id="grid"></div><div id="prog" hidden></div><footer id="legal-foot"><button type="button" data-legal="impressum">Impressum</button><button type="button" data-legal="datenschutz">Datenschutzerklärung</button><button type="button" data-legal="nutzungsregeln">Nutzungsregeln</button></footer></div>
 <div id="legal" hidden><div class="lg-box" role="dialog" aria-modal="true" aria-labelledby="lg-t"><div class="lg-head"><h2 id="lg-t"></h2><button type="button" id="lg-x" aria-label="Schließen">✕</button></div><div class="lg-body" id="lg-b"></div></div></div>
-<div id="toast"></div><div id="sp" aria-hidden="true"><div class="spc" role="dialog" aria-modal="true" aria-labelledby="spt"><div class="olh"><h2 id="spt">Einstellungen</h2><button id="spx" aria-label="Schließen">✕</button></div><div class="seg" id="spn" role="tablist"></div><div id="spv"></div></div></div><div id="olp"></div><div id="oli"></div><div class="w" id="game"><div class="bar"><button class="btn r" id="back" aria-label="Zurück zum Menü" title="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-6h4v6h4.5V10"/></svg></button><b id="gt"></b><span id="cs"></span><button class="btn" id="rs" aria-label="Neu starten" title="Neu starten">↻</button></div>
+<div id="toast"></div><div id="sp" aria-hidden="true"><div class="spc" role="dialog" aria-modal="true" aria-labelledby="spt"><div class="olh"><h2 id="spt">Einstellungen</h2><button id="spx" aria-label="Schließen">✕</button></div><div class="seg" id="spn" role="tablist"></div><div id="spv"></div></div></div><div id="olp"></div><div id="oli"></div><div class="w" id="game"><div class="bar"><button class="btn r" id="back" aria-label="Zurück zum Menü" title="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-6h4v6h4.5V10"/></svg></button><b id="gt"></b><span id="cs"></span><button type="button" id="fr-game-btn" hidden title="Freundesrangliste" aria-label="Freundesrangliste">🏆</button><button class="btn" id="rs" aria-label="Neu starten" title="Neu starten">↻</button></div>
 <div class="stage"><button type="button" id="factory-back" aria-label="Zurück zum Menü" title="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-6h4v6h4.5V10"/></svg></button><canvas id="cv" width="800" height="480"></canvas><video id="gv" autoplay muted playsinline></video><canvas id="gc" width="800" height="480"></canvas><div class="ov" id="ov"></div></div><p id="hint" style="text-align:center;color:var(--mu);font-size:14px"></p></div>
 <script src="./factory-empire/campaign.js?v=2"></script>
 <script src="./factory-empire/story.js?v=2"></script>
@@ -572,13 +572,14 @@ Deutschland</p>
 <script src="./factory-empire/layout.js?v=18"></script>
 <script src="./factory-empire/terrain.js?v=13"></script>
 <script src="./factory-empire/world.js?v=7"></script>
-<script src="./factory-empire/game.js?v=39"></script>
+<script src="./factory-empire/game.js?v=40"></script>
 <link rel="stylesheet" href="./nereid/game.css?v=7">
 <script src="./nereid/game.js?v=9"></script>
+<link rel="stylesheet" href="./friend-ranks.css?v=1"><script src="./friend-ranks.js?v=1"></script>
 <script src="./pulse-circuit/architecture.js?v=1"></script>
 <script src="./pulse-circuit/level-layouts.js?v=2"></script>
 <script src="./pulse-circuit/verified-layouts.js?v=1"></script><script src="./pulse-circuit/campaign.js?v=3"></script>
-<script src="./pulse-circuit/game.js?v=6"></script>
+<script src="./pulse-circuit/game.js?v=7"></script>
 <script src="./super-bowling/game.js?v=1"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
@@ -665,9 +666,10 @@ addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();last=0});
 const textAt=(text,x,y,size=18,color='#f8fafc',weight='600')=>{c.font=weight+' '+size+'px system-ui';c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=color;c.fillText(text,x,y)};
 const highScore=()=>S.high?.[gdef.id+'-'+S.d]||0;
+function friendRankOpen(id){if(!window.FriendRanks?.eligible(id))return;if(ON){toast('Ranglisten sind im Hauptmenü verfügbar.');return}if(cur&&!idle&&!over){let safe=false;try{if(id==='pulsecircuit'){safe=['home','grid','select','icons','pause','win'].includes(cur.dbg().mode)}else if(id==='tdefense'){const q=cur.dbg.st();safe=q.scene==='select'||!!q.res;}}catch(_){}if(!safe){toast('Rangliste nach der Runde oder im Spielmenü öffnen.');return}}let level=0;try{if(id==='pulsecircuit'&&cur&&gdef.id===id)level=cur.dbg().selected||0}catch(_){}window.FriendRanks.open(id,{defaults:{d:S.d,t:S.t,level},clearInput,state:()=>({uid:OL.me,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{}})})}
 const soloHud=(score,sub)=>{LS=[score,0];textAt(score,400,39,32,'#f8fafc','800');textAt('SOLO  ·  BESTE '+Math.max(score,highScore())+'  ·  '+sub,400,60,12,'#a8b9cf')};
 function finSolo(score,detail=''){
-  if(window.NOFIN||over)return;over=1;cur.draw();const old=highScore();adSolo(score,old);S.high=S.high||{};S.high[gdef.id+'-'+S.d]=Math.max(old,score);S.pl=(S.pl||0)+1;save();ach('solo','Solo-Runde beendet');if(score>old&&old>0)ach('newhs','Highscore gebrochen');S.sp=(S.sp||0)+1;if(S.sp>=10)ach('solo10','10 Solo-Runden');save();
+  if(window.NOFIN||over)return;over=1;cur.draw();const old=highScore();adSolo(score,old);S.high=S.high||{};S.high[gdef.id+'-'+S.d]=Math.max(old,score);if(gdef.id==='bball')window.FriendRanks?.recordBest(S,'fr-bball-'+S.d+'-'+S.t,Math.max(0,Math.round(score)));S.pl=(S.pl||0)+1;save();ach('solo','Solo-Runde beendet');if(score>old&&old>0)ach('newhs','Highscore gebrochen');S.sp=(S.sp||0)+1;if(S.sp>=10)ach('solo10','10 Solo-Runden');save();
   showOv(`<div class=kick>Solo · ${gdef.n}</div><h2>${score>old?'Neuer Highscore!':'Runde beendet'}</h2><p style="font-size:48px;font-weight:800;margin:0">${score} Punkte</p><p>${detail} · Bestleistung ${Math.max(old,score)}</p><div><button class=btn id=soloAgain>Nochmal spielen</button> <button class="btn r" id=soloMenu>Menü</button></div>`);
   bd('soloAgain',()=>start(gdef.id,1));bd('soloMenu',toMenu);snd(660,.2,'triangle');
 }
@@ -716,7 +718,7 @@ function pUp(p,id,cancel=false){
 
 function rKey(k,d){if(d){K[k]=1;if(idle||over||!cur||!cur.key)return;if(/^Digit/.test(k)&&!okp(1))return;cur.key(k)}else delete K[k]}
 const HM={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS',Enter:'Space'};
-addEventListener('keydown',e=>{if(!cur)return;if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&cur.key(k)});
+addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur)return;if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&cur.key(k)});
 addEventListener('keyup',e=>{delete K[e.code];if(ON)delete K[HM[e.code]]});
 /* ===== Ping Pong ===== */
 const pong=()=>{const G=S.t,s=[0,0],p=[H/2,H/2],PH=90,PMAX=1500,PINC=40;let b,w,tr=[],pv=0,ht=0,hs=0,hx=0,hy=0;
@@ -1510,7 +1512,7 @@ const react=()=>{const s=[0,0];let n=0,ph=0,tm=0,el=0,ff=0,goT=0,aiD=0,aiF=0,pz=
 const nr=()=>{ph=0;el=0;tm=rnd(1.8,4);ff=tm*rnd(.3,.6);aiF=DI()==0&&Math.random()<.07?rnd(.4,tm*.8):0;msg='';lw=-1};nr();
 const end=(wn,m)=>{s[wn]++;ph=2;pz=1.4;n++;msg=m;lw=wn;snd(wn?400:600,.15);spark(wn?W*.75:W*.25,H/2,wn?R:B,24)};
 const press=i=>{if(ph==2)return;const nm=i?n2():n1;if(ph==0)return end(1-i,nm+' war zu früh!');
-const ms=Math.round(now()-goT);if(!S.cpu||!i){if(!S.rc||ms<S.rc){S.rc=ms;save()}if(ms<250)ach('fast','Reaktion unter 250 ms');if(ms<200)ach('fast200','Reaktion unter 200 ms')}end(i,nm+': '+ms+' ms')};
+const ms=Math.round(now()-goT);if(!window.NOFIN&&!ON&&S.cpu===1&&i===0&&ms>0&&ms<100000)window.FriendRanks?.recordBest(S,'fr-react',100000-ms,save);if(!S.cpu||!i){if(!S.rc||ms<S.rc){S.rc=ms;save()}if(ms<250)ach('fast','Reaktion unter 250 ms');if(ms<200)ach('fast200','Reaktion unter 200 ms')}end(i,nm+': '+ms+' ms')};
 return{key(k){if(k=='Space')press(0);if(k=='Enter')press(S.cpu?0:1)},click(x,y,h){press(S.cpu?0:h)},
 update(dt){if(ph==2){pz-=dt;if(pz<=0){if(n>=10&&s[0]!=s[1])fin(s[0]>s[1]?1:2);else nr()}return}
 if(ph==0){el+=dt;if(el>=tm){ph=1;goT=now();aiD=LV([.55,.36,.24])+rnd(0,.12);snd(900,.1)}else if(S.cpu&&aiF&&el>aiF)press(1)}
@@ -5703,14 +5705,14 @@ RULES.snakes='Sammle Äpfel und werde länger. Wische direkt nach oben, unten, l
 
 /* ===== Ablauf ===== */
 let n1='Spieler 1';const n2=()=>S.cpu?'Computer':(ON&&ON.names?ON.names[1]:'Spieler 2');
-function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden){cur.update(dt);adTick(dt)}
+function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden&&!window.FriendRanks?.isOpen()){cur.update(dt);adTick(dt)}
 PA.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});PA=PA.filter(p=>p.l>0);const tw=turnW();if(tw!==TBw){TBw=tw;pageTurn(tw);ON&&ON.role==0&&ON.send&&ON.send({tw})}cur.draw();for(const p of PA){c.globalAlpha=Math.min(1,p.l*2);circ(p.x,p.y,4,p.c)}c.globalAlpha=1;if(gdef.id!=='fabrik')paintGameWorld(gdef.id,cv,cur.worldVariant)}
 const cs=()=>{if(!cup){$('#cs').textContent='';return}const v=cup.i+(over?0:1);$('#cs').textContent=`Cup · Spiel ${v}${v<=cup.n?'/'+cup.n:''} · ${cup.w[0]} : ${cup.w[1]}`};
 const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnly).map(g=>g.id),newCup=(pool,n)=>({n,i:0,w:[0,0],pool:pool.length?pool:cupAll(),bag:[],last:null});
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
 const cupInfo=()=>'Cup: '+S.t+' zufällige Spiele, jederzeit beendbar · Haken wählt die Spiele ('+sel.size+')';
 let factoryPreviewEnabled=false;
-function start(id,sk,{preview=false}={}){gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();cur=id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();$('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();intro();olUpdateGame();if(sk)go()}
+function start(id,sk,{preview=false}={}){gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();cur=id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();$('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();intro();olUpdateGame();if(sk)go()}
 function showOv(h){const o=$('#ov');o.innerHTML=h;o.style.display='flex';ON&&ON.role==0&&ON.send&&ON.send({o:h})}
 const bd=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
 $('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-lu]');if(b&&cur&&cur.luClick)cur.luClick(b)});
@@ -5726,7 +5728,7 @@ function cupEnd(){const a=cup.w;showOv(`<div class=kick>Cup beendet</div><h2>${a
 /* Scrollposition der Spielliste merken, damit man nach dem Spiel wieder dort landet, wo man hineingegangen ist */
 let MENUY=0;
 addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=document.getElementById('game');if(!document.body.classList.contains('playing')&&m&&m.style.display!='none'&&(!g||g.style.display=='none'))MENUY=window.scrollY||0},{passive:true});
-function toMenu(){clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
+function toMenu(){window.FriendRanks?.close();clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
 if(window.PulseCircuit)GAMES.push({id:'pulsecircuit',n:'Pulse Circuit',ic:'◈',d:'Rhythmus-Plattformer mit 12 neuen Leveln, fünf Spielmodi, Icon-Galerie und Community-Editor.',cat:'Arcade',solo:true,soloOnly:true,h:'Leertaste, ↑ oder Tippen zum Springen · P: Pause · R: Neustart',soloRules:'Springe im Rhythmus über Hindernisse. Übe mit Kontrollpunkten und erreiche 100 % im normalen Modus.',mk:()=>PulseCircuit.create({ctx:c,settings:S,save,keys:()=>K,touch:()=>false,preview:!!window.NOFIN})});
 if(window.SuperBowling){RULES.superbowling='Zehn Frames pro Spieler. Pro Frame hast du zwei Würfe; ein Strike beendet den Frame. Strike und Spare geben Bonuspunkte aus den folgenden Würfen. Im zehnten Frame gibt es Bonuswürfe. Maximal 300 Punkte.';GAMES.push({id:'superbowling',n:'Super Bowling',ic:'🎳',d:'Bowling auf einer perspektivischen Holzbahn. Zehn Frames, echte Strike- und Spare-Wertung und physikalische Pin-Kollisionen.',cat:'Sport',solo:true,localOnly:true,h:'Position, Ziel, Kraft und Spin einstellen · Ziellinie abpassen · Leertaste oder Werfen · Q/E: Spin',soloRules:RULES.superbowling,mk:()=>SuperBowling.create({ctx:c,settings:S,preview:!!window.NOFIN,sound:snd,best:()=>highScore(),setScores:(a,b)=>{LS=[a,b]},soloEnd:finSolo,end:fin})})}
 const sel=new Set(GAMES.map(g=>g.id));ROOMG.forEach(x=>sel.delete(x));GAMES.forEach(g=>{if(g.soloOnly||g.localOnly)sel.delete(g.id)});S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
@@ -5734,12 +5736,12 @@ function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>
 function menu(){tabs();seg('sm','cpu',[[0,'2 Spieler'],[1,'Gegen Computer'],[2,'Solo']]);seg('sd','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']]);seg('st','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']]);
 $('#bo').textContent='Ausrichtung: '+({a:'Auto',l:'Quer',p:'Hochkant'}[S.ori]||'Auto');$('#bi').textContent='Meine Seite: '+(wantPor()?(S.side?'Oben':'Unten'):(S.side?'Rechts':'Links')+' (Schach: '+(S.side?'Oben':'Unten')+')');$('#bs').textContent='Ton '+(S.snd?'an':'aus');$('#ba').textContent='Effekte '+(S.anim?'an':'aus');document.body.classList.toggle('noanim',!S.anim);
 $('#cup').disabled=S.cpu===2;$('#cinfo').textContent=S.cpu===2?'Solo: Snake, Block Battle, Basketball, Sudoku und Kristallfeld mit persönlichen Highscores.':cupInfo();
-$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small></div>`}).join('')}
-$('#grid').onclick=e=>{const k=e.target.closest('label'),cd=e.target.closest('.card');if(e.target.closest('.fv')){const id=cd.dataset.id;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!=id):[...S.fav,id];save();if(S.fav.length)ach('fav','Erster Favorit');menu();return}if(k){const i=k.querySelector('input');setTimeout(()=>{i.checked?sel.add(cd.dataset.id):sel.delete(cd.dataset.id);$('#cinfo').textContent=cupInfo()});return}if(cd){cup=null;start(cd.dataset.id)}};
+$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small>${window.FriendRanks?.eligible(g.id)?'<button type="button" class="fr-card-btn" data-fr-game="'+g.id+'">🏆 Freundesrangliste</button>':''}</div>`}).join('')}
+$('#grid').onclick=e=>{const rank=e.target.closest('[data-fr-game]');if(rank){e.preventDefault();e.stopPropagation();friendRankOpen(rank.dataset.frGame);return}const k=e.target.closest('label'),cd=e.target.closest('.card');if(e.target.closest('.fv')){const id=cd.dataset.id;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!=id):[...S.fav,id];save();if(S.fav.length)ach('fav','Erster Favorit');menu();return}if(k){const i=k.querySelector('input');setTimeout(()=>{i.checked?sel.add(cd.dataset.id):sel.delete(cd.dataset.id);$('#cinfo').textContent=cupInfo()});return}if(cd){cup=null;start(cd.dataset.id)}};
 $('#cup').onclick=()=>{if(S.cpu===2){toast('Für den Cup bitte 2 Spieler oder Computer wählen.');return}cup=newCup(GAMES.filter(g=>sel.has(g.id)&&!ROOMG.includes(g.id)).map(g=>g.id),S.t);start(cupNext())};
 $('#bs').onclick=()=>{S.snd^=1;save();menu();snd(600,.08)};$('#ba').onclick=()=>{S.anim^=1;save();menu()};$('#bo').onclick=()=>{S.ori={a:'l',l:'p',p:'a'}[S.ori]||'l';save();menu()};$('#bi').onclick=()=>{S.side=S.side?0:1;save();menu();if(S.cpu!==1)toast('Die Seitenwahl gilt gegen den Computer und im Online-Schach.')};
 $('#bf').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-$('#back').onclick=$('#factory-back').onclick=toMenu;$('#rs').onclick=()=>{if(ON)return;start(gdef.id,1)};
+$('#fr-game-btn').onclick=()=>{if(gdef)friendRankOpen(gdef.id)};$('#back').onclick=$('#factory-back').onclick=toMenu;$('#rs').onclick=()=>{if(ON)return;start(gdef.id,1)};
 /* ===== Einstellungen & Erfolge ===== */
 const SP={tab:'set',rst:0,t:0,from:null,pv:{}};
 const ACI={
@@ -6013,7 +6015,7 @@ function olGone(){
   window.gameChat?.stop();
   window.directChat?.logout();
   if(progT)progPush(1);
-  if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
+  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
   olBadge();olRender();$('#oli').innerHTML='';
 }
 
@@ -6133,7 +6135,7 @@ function olListen(){
   const d=OL.db,me=OL.me,offs=[];
   function onBlockSetup(){
     const r=d.ref('blocked/'+me);
-    const changed=s=>{OL.BL=s.val()||{};OL.blocksReady=true;window.gameChat?.refreshBlocks();syncPresence();directory.sync();olInvites();olBadge()};
+    const changed=s=>{OL.BL=s.val()||{};OL.blocksReady=true;window.FriendRanks?.sync();window.gameChat?.refreshBlocks();syncPresence();directory.sync();olInvites();olBadge()};
     r.on('value',changed,()=>{OL.blocksReady=false;syncPresence();directory.sync();olCards()});
     offs.push(()=>r.off('value',changed))
   }
@@ -6172,7 +6174,7 @@ function olListen(){
   offs.push(()=>{closed=true;clearTimeout(retryTimer);for(const stop of presence.values())stop();presence.clear()});
   const directory=olDirectory(d,me);offs.push(directory.stop);
   onBlockSetup();
-  on('friends/'+me,v=>{OL.F=v;syncPresence()});
+  on('friends/'+me,v=>{OL.F=v;window.FriendRanks?.sync();syncPresence()});
   on('requests/'+me,v=>{OL.RQ=v;olUpd();olBadge()});
   on('invites/'+me,v=>{OL.INV=v;olInvites();olBadge()});
   const expiryTimer=setInterval(syncPresence,30000);offs.push(()=>clearInterval(expiryTimer));
@@ -6339,6 +6341,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 }
 
 function olUpd(syncChat=true){
+  window.FriendRanks?.sync();
   if(syncChat){
     window.directChat?.sync();
     document.querySelectorAll('.chat-presence').forEach(olPaintChatDot);
