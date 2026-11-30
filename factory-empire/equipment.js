@@ -316,7 +316,7 @@ function createFactoryEquipment(c,{rr,di,withState}){
   const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const unit=a=>mul(a,1/(Math.hypot(...a)||1)),mean=v=>mul(v.reduce((a,b)=>add(a,b),[0,0,0]),1/v.length);
-  const project=([x,y,z])=>[x+.28*y,5+.81*y-.571*z];
+  const project=([x,y,z])=>[x+.28*y,5+.81*y-.6328125*z];
   const tint=(hex,f)=>{
    const h=hex.slice(1),n=h.length===3?h.split('').map(v=>v+v).join(''):h;
    return 'rgb('+[0,2,4].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(n.slice(i,i+2),16)*f)))).join(',')+')';
@@ -458,12 +458,13 @@ function createFactoryEquipment(c,{rr,di,withState}){
    sme:()=>{
     bevel(-16,-12,0,32,24,4,dark);
     tube([-3,0,4],[-3,0,7],9,'#44494e',32,11);
-    tube([-3,0,7],[-3,0,23],11,'#44494e',32);for(const z of [8,19,22])tube([-3,0,z],[-3,0,z+1.3],11.5,'#777b79',32);
+    tube([-3,0,7],[-3,0,18.8],11,'#44494e',32);for(const z of [8,16])tube([-3,0,z],[-3,0,z+1.3],11.5,'#777b79',32);
     // Annular lip: a genuine opening with a hot interior, rather than stacked solid discs.
     const ring=(z,r)=>Array.from({length:32},(_,i)=>[-3+r*Math.cos(i*Math.PI/16),r*Math.sin(i*Math.PI/16),z]);
-    const outside=ring(24,11),inside=ring(24,7),lower=ring(19,7);
-    for(let i=0;i<32;i++){const j=(i+1)%32;face([outside[i],outside[j],inside[j],inside[i]],'#a7b6bf',[-3,0,20],false);face([inside[i],inside[j],lower[j],lower[i]],'#5d3930',[-3,0,25],false)}
-    tube([-3,0,23.9],[-3,0,24.05],6.85,working?'#ffb251':'#d56c32',32);
+    const outside=ring(24,11.5),base=ring(18.8,11),inside=ring(24,7),lower=ring(19,7);
+    for(let i=0;i<32;i++){const j=(i+1)%32;face([outside[i],outside[j],base[j],base[i]],'#777b79',[-3,0,21],false);face([outside[i],outside[j],inside[j],inside[i]],'#a7b6bf',[-3,0,20],false);
+     const q=[inside[i],inside[j],lower[j],lower[i]],mid=mean(q);face(q,'#5d3930',[mid[0]*1.3+.9,mid[1]*1.3,mid[2]],false)}
+    tube([-3,0,18.85],[-3,0,19.05],6.95,working?'#ffb251':'#d56c32',32);
     tube([-12,-8,4],[-12,-8,31],3.1,'#707a80',24);tube([-12,-8,30],[-12,-8,33],4.1,steel);
     beam([5,1,16],[13,6,8],2.5,'#b5855a');beam([5,1,17],[13,6,9],.85,'#ffb251');
     bevel(9,4,3,8,8,2.2,steel,.3);bevel(10,5,5.2,6,6,1.6,'#d56c32',.35);panel(-13,9,7);
