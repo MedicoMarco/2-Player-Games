@@ -4980,14 +4980,21 @@ const runeAt=(x,y)=>CL?.runes.find(q=>q[0]===x&&q[1]===y)?.[2];
 let selectPage=-1,scene='select',lvI=0,CL=null,P=[],grid=null,mapImg=null,lavaC=[];
 let gold=0,lives=0,maxLives=0,wave=0,timer=0,spawnQ=[],E=[],TS=[],PR=[],FX=[],TXT=[],tm=0,mana=0,spell=null,spellMode=false;
 let sel=null,shop=0,speed=1,paused=false,res=null,msg='',msgT=0,kills=0,leaked=0,stTime=0,ptype='mouse',ui=[],shake=0,flash=0,bonusAll=0;
-let sinceTap=0,cleared=new Set(),guide=false,guidePage=0,guideWeapon=-1;
+let sinceTap=0,pendingWaves=new Set(),completedWaves=0,guide=false,guidePage=0,guideWeapon=-1;
+let selectEndless=false,endless=false,recordAtStart=0;
+const canNext=()=>endless||wave<CL.waves;
+const isBossWave=(Lv,k)=>endless?k%10===0:k===Lv.waves;
+const endlessKey=i=>'td-endless-'+i+'-'+S.d;
+const endlessBest=i=>S.high?.[endlessKey(i)]||0;
+function storeEndlessBest(){if(!endless||thumb||completedWaves<=endlessBest(lvI))return;S.high=S.high||{};S.high[endlessKey(lvI)]=completedWaves;save()}
+const endlessScale=w=>1+.004*Math.pow(Math.max(0,w-16),2);
 const openGuide=(i=-1)=>{guide=true;guidePage=0;guideWeapon=i};
 const prog=()=>S.high?.['td-prog']||0;
 const stars=i=>S.high?.['td-s-'+i+'-'+S.d]||0;
 const say=(t,s)=>{msg=t;msgT=s||2.6};
 
-function startLevel(i){tm=0;lvI=i;CL=LEVELS[i];buildMap(CL);gold=Math.round(CL.gold*LV([1.3,1,.8]));maxLives=lives=Math.round(LV([28,20,13]));wave=0;timer=22;cleared=new Set();guide=false;bonusAll=0;spawnQ=[];E=[];TS=[];PR=[];FX=[];TXT=[];mana=0;spell=null;spellMode=false;sel=null;shop=0;speed=1;paused=false;res=null;kills=0;leaked=0;stTime=0;scene='play';
- say('Turm wählen, dann ein freies Feld antippen',5)}
+function startLevel(i,mode=selectEndless){tm=0;lvI=i;endless=!!mode;selectEndless=endless;recordAtStart=endlessBest(i);CL=LEVELS[i];buildMap(CL);gold=Math.round(CL.gold*LV([1.3,1,.8]));maxLives=lives=Math.round(LV([28,20,13]));wave=0;timer=22;pendingWaves=new Set();completedWaves=0;guide=false;bonusAll=0;spawnQ=[];E=[];TS=[];PR=[];FX=[];TXT=[];mana=0;spell=null;spellMode=false;sel=null;shop=0;speed=1;paused=false;res=null;kills=0;leaked=0;stTime=0;scene='play';
+ say(endless?'Endlosmodus · Boss alle 10 Wellen':'Turm wählen, dann ein freies Feld antippen',5)}
 /* ---------- Karte bauen ---------- */
 function buildMap(Lv){
  if(Lv._m){({P,grid,mapImg,lavaC}=Lv._m);return}
@@ -5055,11 +5062,12 @@ const posAt=(p,d)=>{d=Math.max(0,Math.min(p.len,d));const c0=p.cum;let i=1;while
 /* ---------- Wellen ---------- */
 const waveMod=k=>k%5===0?'Elite':k%4===0?'Ansturm':k%3===0?'Formation':'Standard';
 function genWave(Lv,k){
- const r=rng(Lv.seed*131+k*17),last=k==Lv.waves,list=[];
- const mod=waveMod(k);let units=Math.round((8+2.1*k)*Lv.cm*(mod==='Elite'?1.04:1));const cnt={};
- const av=Object.keys(Lv.pool).filter(t=>Lv.pool[t]<=k);
- for(const ty of av)if(Lv.pool[ty]===k&&ty!=='knappe'){cnt[ty]=1;units-=UN[ty].u}
- while(units>0){let tot=0;av.forEach(t=>tot+=WEIGHT[t]*(1+(Lv.pool[t]>k-3&&Lv.pool[t]>1?.6:0)));let q=r()*tot,t=av[0];for(const a of av){q-=WEIGHT[a]*(1+(Lv.pool[a]>k-3&&Lv.pool[a]>1?.6:0));if(q<=0){t=a;break}}
+ const r=rng(endless?(Lv.seed*131+k*17)%2147483646+1:Lv.seed*131+k*17),last=isBossWave(Lv,k);
+ const pool=endless?{...Lv.pool,phantom:Lv.pool.phantom??12,aegis:Lv.pool.aegis??15,herald:Lv.pool.herald??18,chor:Lv.pool.chor??14,engel:Lv.pool.engel??10,ramme:Lv.pool.ramme??13}:Lv.pool;
+ const mod=waveMod(k);let units=Math.round((8+2.1*k)*Lv.cm*(mod==='Elite'?1.04:1));if(endless)units=Math.min(145,units);const cnt={};
+ const av=Object.keys(pool).filter(t=>pool[t]<=k);
+ for(const ty of av)if(pool[ty]===k&&ty!=='knappe'){cnt[ty]=1;units-=UN[ty].u}
+ while(units>0){let tot=0;av.forEach(t=>tot+=WEIGHT[t]*(1+(pool[t]>k-3&&pool[t]>1?.6:0)));let q=r()*tot,t=av[0];for(const a of av){q-=WEIGHT[a]*(1+(pool[a]>k-3&&pool[a]>1?.6:0));if(q<=0){t=a;break}}
   if(UN[t].u>units)t='knappe';cnt[t]=(cnt[t]||0)+1;units-=UN[t].u}
  let t=0;const evs=[];let n=0;const spp=Lv.sp||(Lv.paths.length>1?'01':'0');
  const ord=k%3===0?['ritter','schild','aegis','chor','herald','priester','knappe','ramme','engel','phantom','spaeher']:k%2?ORDER:ORDER.slice().reverse();
@@ -5069,14 +5077,14 @@ function genWave(Lv,k){
  return evs}
 
 function startWave(early){
- if(wave>=CL.waves||res||paused||guide)return;
+ if(!canNext()||res||paused||guide)return;
  if(early&&wave>0&&timer>8)return;
  if(early&&timer>3){const b=Math.round(timer*.4);gold+=b;bonusAll+=b;say('Frühstart-Bonus +'+b+' Seelen',2)}
- wave++;const evs=genWave(CL,wave);spawnQ.push(...evs.map(e=>({...e,t:e.t+stTimeOffset(),w:wave})));
- timer=wave<CL.waves?Math.max(0,22+wave*CL.gap-tm):0;snd(110,.35,'sawtooth');setTimeout(()=>snd(82,.5,'sawtooth'),160);
- TXT.push({x:MW/2,y:MH/2-30,s:wave==CL.waves?CL.boss:'Welle '+wave+' · '+waveMod(wave),col:wave==CL.waves?'#ff6a5a':GOLD,t:0,life:1.8,big:1})}
+ wave++;pendingWaves.add(wave);const evs=genWave(CL,wave);spawnQ.push(...evs.map(e=>({...e,t:e.t+stTimeOffset(),w:wave})));
+ timer=canNext()?(endless?CL.gap:Math.max(0,22+wave*CL.gap-tm)):0;snd(110,.35,'sawtooth');setTimeout(()=>snd(82,.5,'sawtooth'),160);
+ TXT.push({x:MW/2,y:MH/2-30,s:isBossWave(CL,wave)?CL.boss+' · Welle '+wave:'Welle '+wave+' · '+waveMod(wave),col:isBossWave(CL,wave)?'#ff6a5a':GOLD,t:0,life:1.8,big:1})}
 const stTimeOffset=()=>tm;
-const hpOf=(ty,w)=>{const u=UN[ty],dm=LV([.8,1,1.25]);return ty=='boss'?u.hp*CL.hp*dm*(1+.02*CL.waves):u.hp*(1+.16*(w-1))*CL.hp*dm};
+const hpOf=(ty,w)=>{const u=UN[ty],dm=LV([.8,1,1.25]);return ty=='boss'?u.hp*CL.hp*dm*(1+.02*(endless?w:CL.waves))*(endless?endlessScale(w):1):u.hp*(1+.16*(w-1))*CL.hp*dm*(endless?endlessScale(w):1)};
 function spawn(ev){const u=UN[ev.ty],hp=hpOf(ev.ty,ev.w)*(ev.mod==='Elite'&&ev.ty!=='boss'?1.22:1);const q=posAt(P[ev.p],0),shield=u.shield?hp*u.shield:0;E.push({ty:ev.ty,u,p:ev.p,d:0,hp,mx:hp,ar:u.ar*(1+.025*ev.w),sp:u.sp*(ev.mod==='Ansturm'&&ev.ty!=='boss'?1.15:1),x:q[0],y:q[1],sl:0,slT:0,pz:null,heal:rnd(0,2),w:ev.w,ang:q[2],ph:Math.random()*6,shield,shieldMax:shield,phase:0})}
 
 /* ---------- Türme ---------- */
@@ -5121,8 +5129,8 @@ function fire(t,e){const s=st(t),id=TW[t.i].id;t.ang=Math.atan2(e.y-t.y,e.x-t.x)
 
 /* ---------- Update ---------- */
 function step(dt){
- tm+=dt;stTime+=dt;if(!res){
- if(wave<CL.waves){timer-=dt;if(timer<=0)startWave(false)}
+ tm+=dt;if(!res){stTime+=dt;
+ if(canNext()){timer-=dt;if(timer<=0)startWave(false)}
  mana=Math.min(100,mana+dt*1.1);
  spawnQ.sort((a,b)=>a.t-b.t);while(spawnQ.length&&spawnQ[0].t<=tm)spawn(spawnQ.shift());
  /* Gegner */
@@ -5155,13 +5163,14 @@ function step(dt){
  if(spell){spell.t+=dt;spell.tk-=dt;if(spell.tk<=0){spell.tk=.12;for(let k=0;k<2;k++){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*spell.r;FX.push({k:'boom',x:spell.x+Math.cos(a)*rr,y:spell.y+Math.sin(a)*rr,R:18+Math.random()*10,t:0,life:.35})}}
   for(const e of E)if(!e.dead&&dist(spell.x,spell.y,e.x,e.y)<=spell.r)hurt(e,95*dt*(e.ty=='boss'?.6:1),true);if(spell.t>=spell.T)spell=null}
  /* Wellenabschluss erst, wenn keine Einheiten der Welle mehr leben. */
- for(let w=1;w<=wave;w++)if(!cleared.has(w)&&!spawnQ.some(q=>q.w===w)&&!E.some(q=>!q.dead&&q.w===w)){cleared.add(w);const b=20+4*w;gold+=b;TXT.push({x:MW/2,y:MH/2+10,s:'Welle '+w+' beendet  +'+b,col:'#9be08a',t:0,life:1.5})}
+ const activeWaves=new Set();for(const q of spawnQ)activeWaves.add(q.w);for(const q of E)if(!q.dead)activeWaves.add(q.w);
+ for(const w of pendingWaves)if(!activeWaves.has(w)){pendingWaves.delete(w);completedWaves++;const b=20+4*w;gold+=b;TXT.push({x:MW/2,y:MH/2+10,s:'Welle '+w+' beendet  +'+b,col:'#9be08a',t:0,life:1.5});storeEndlessBest()}
  /* Sieg */
- if(wave>=CL.waves&&!spawnQ.length&&!E.length&&!res)endLevel(true)}
+ if(!endless&&wave>=CL.waves&&!spawnQ.length&&!E.length&&!res)endLevel(true)}
  FX.forEach(f=>f.t+=dt);FX=FX.filter(f=>f.t<f.life);TXT.forEach(f=>f.t+=dt);TXT=TXT.filter(f=>f.t<f.life);
  shake=Math.max(0,shake-dt*20);flash=Math.max(0,flash-dt);msgT-=dt}
 
-function endLevel(win){if(res)return;const pct=lives/maxLives,sc=win?(pct>=.9?3:pct>=.5?2:1):0;res={win,sc,t:0};
+function endLevel(win){if(res)return;if(endless){win=false;storeEndlessBest()}const pct=lives/maxLives,sc=win?(pct>=.9?3:pct>=.5?2:1):0;res={win,sc,t:0,newRecord:endless&&completedWaves>recordAtStart};
  if(win){S.high=S.high||{};S.high['td-prog']=Math.max(S.high['td-prog']||0,lvI+1);const k='td-s-'+lvI+'-'+S.d;S.high[k]=Math.max(S.high[k]||0,sc);S.high[gdef.id+'-'+S.d]=Math.max(highScore(),(S.high['td-prog']||0)*10+Object.keys(S.high).filter(q=>q.startsWith('td-s-')&&q.endsWith('-'+S.d)).reduce((a,q)=>a+S.high[q],0));
   ach('solo','Solo-Runde beendet');if(lvI==LEVELS.length-1)ach('td_all','Tower Defense: alle Level geschafft');
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle'),i*120))}
@@ -5195,7 +5204,7 @@ const api={
  key(k){if(scene=='select'||res)return;if(k=='KeyI'){if(guide)guide=false;else openGuide();return}if(guide){if(k=='Escape')guide=false;return}
   const dn=/^(Digit|Numpad)([1-7])$/.exec(k);if(dn){shop=+dn[2]-1;sel=null;say(TW[shop].n+' – '+TW[shop].d,3);return}
   if(k=='Escape'){sel=null;shop=-1;spellMode=false;return}
-  if(k=='Space'||k=='Enter'){if(!res&&!paused&&wave<CL.waves)startWave(true);return}
+  if(k=='Space'||k=='Enter'){if(!res&&!paused&&canNext())startWave(true);return}
   if(k=='KeyP')paused=!paused;
   if(k=='KeyF')speed=speed%3+1;
   if(k=='KeyH'&&!paused)toggleSpell();
@@ -5204,7 +5213,7 @@ const api={
   for(let i=0;i<(res?1:speed);i++){const n=Math.max(1,Math.ceil(dt/.033));for(let j=0;j<n;j++)step(dt/n)}LS=[0,0]},
  leave(){try{$('#game').style.removeProperty('background')}catch(e){}},
  draw:()=>draw(),
- dbg:{st:()=>({scene,gold,lives,wave,timer,E:E.length,TS:TS.length,res,kills,tm}),start:startLevel,build:(i,x,y)=>!!build(i,x,y),up:i=>upgrade(TS[i]),towers:()=>TS,free:()=>{const o=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(canBuild(x,y))o.push([x,y]);return o},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt||.033)},next:()=>startWave(true),P:()=>P,cost:costOf,setSpeed:v=>speed=v,end:w=>endLevel(w),scr:i=>{const t=TS[i],l=lay(),q=l.cs/CS;return[l.mx+(tdX+tdA*t.x+tdB*t.y)*q,l.my+(tdY+tdD*t.y)*q,l.PW,l.PH]},cast:()=>{mana=100;castSpell(300,200)}}
+ dbg:{st:()=>({scene,gold,lives,wave,timer,E:E.length,TS:TS.length,res,kills,tm,endless,completedWaves,pending:pendingWaves.size}),start:startLevel,wavePlan:(w)=>genWave(CL,w),enemyHP:(ty,w)=>hpOf(ty,w),build:(i,x,y)=>!!build(i,x,y),up:i=>upgrade(TS[i]),towers:()=>TS,free:()=>{const o=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(canBuild(x,y))o.push([x,y]);return o},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt||.033)},next:()=>startWave(true),P:()=>P,cost:costOf,setSpeed:v=>speed=v,end:w=>endLevel(w),scr:i=>{const t=TS[i],l=lay(),q=l.cs/CS;return[l.mx+(tdX+tdA*t.x+tdB*t.y)*q,l.my+(tdY+tdD*t.y)*q,l.PW,l.PH]},cast:()=>{mana=100;castSpell(300,200)}}
 };
 
 /* ---------- Zeichnen: Helfer ---------- */
@@ -5330,8 +5339,8 @@ function drawShop(px,py,pw,ph,por){
   icoSoul(lx+6,cy+(por?43:31),5.5);tx(String(t.cost),lx+16,cy+(por?48:35.5),por?15:13,can?GOLD:'#ff6a5a','800','left');
   if(por)tx(SHORT[i],lx,cy+61,11,'#a8877c','600','left',0,rw-lx+cx-33)
   tx(String(i+1),cx+rw-14,cy+13,10,'#a8877c','700','right');btn(cx+rw-31,cy+rh-25,23,18,'?',{col:'#443745',fs:12},()=>openGuide(i))});
- const preview=wave<CL.waves?genWave(CL,wave+1):[], types=[...new Set(preview.map(q=>q.ty))];const yy=py+ph-44;
- tx(wave<CL.waves?waveMod(wave+1).toUpperCase()+' · '+preview.length+' Gegner':'LETZTE WELLE LÄUFT',px+pw/2,yy,10,'#c4aaa0','800');
+ const preview=canNext()?genWave(CL,wave+1):[], types=[...new Set(preview.map(q=>q.ty))];const yy=py+ph-44;
+ tx(canNext()?(isBossWave(CL,wave+1)?'BOSS':waveMod(wave+1).toUpperCase())+' · '+preview.length+' Gegner':'LETZTE WELLE LÄUFT',px+pw/2,yy,10,'#c4aaa0','800');
  tx(types.map(k=>UN[k].n).join(' · ')||'Haltet durch',px+pw/2,yy+13,10,'#fff1d9','600','center',0,pw-16);
  btn(px+8,yy+18,pw-16,23,'Waffen & Handbuch · I',{col:'#3c333f',fs:11},()=>openGuide())} 
 function drawUpgrade(t,px,py,pw,ph,por){
@@ -5356,15 +5365,15 @@ function drawHud(l){
  const cy=tp.h/2+1,fs=por?15:16;
  icoHeart(por?66:62,cy-1,por?7:7.5);tx(String(lives),por?80:76,cy+5,fs+1,'#fff','800','left');
  icoSoul(por?132:150,cy-1,por?6.5:7);tx(String(Math.floor(gold)),por?144:164,cy+5,fs+1,GOLD,'800','left');
- tx('Welle '+Math.min(wave,CL.waves)+'/'+CL.waves,por?250:292,cy+5,fs,'#ffe9d2','800','center');
- const nxt=wave<CL.waves?(wave==0?'Start in '+Math.ceil(timer)+'s':'Nächste: '+Math.ceil(timer)+'s · '+(E.length+spawnQ.length)):(E.length+spawnQ.length)+' Gegner übrig';
- tx(nxt,por?364:480,cy+5,por?12.5:13.5,wave>=CL.waves?'#ff9a8a':'#c98a7a','700','center');
- const clock=Math.floor(stTime/60)+':'+String(Math.floor(stTime%60)).padStart(2,'0');tx(clock,por?468:788,cy+5,por?11:14,'#e1c8a7','800','right');if(!por)tx(CL.n,720,cy+5,12,'#8f6a60','700','right');
+ tx('Welle '+(endless?wave+'/∞':Math.min(wave,CL.waves)+'/'+CL.waves),por?250:292,cy+5,fs,'#ffe9d2','800','center');
+ const nxt=canNext()?(wave==0?'Start in '+Math.ceil(timer)+'s':'Nächste: '+Math.ceil(timer)+'s · '+(E.length+spawnQ.length)):(E.length+spawnQ.length)+' Gegner übrig';
+ tx(nxt,por?364:480,cy+5,por?12.5:13.5,!canNext()?'#ff9a8a':'#c98a7a','700','center');
+ const clock=Math.floor(stTime/60)+':'+String(Math.floor(stTime%60)).padStart(2,'0');tx(clock,por?468:788,cy+5,por?11:14,'#e1c8a7','800','right');if(!por)tx(endless?'∞ · '+CL.n:CL.n,720,cy+5,12,'#8f6a60','700','right');
  /* Steuerleiste */
  const ct=l.ctl;rrs(ct.x,ct.y,ct.w,ct.h,0,tdGrad(ct.y,ct.h,'#262a38','#111621'));c.fillStyle='#a58c72';c.fillRect(ct.x,ct.y,ct.w,2);
- const bh=por?38:32,by=ct.y+(ct.h-bh)/2+(por?0:1),can=!res&&!paused&&wave<CL.waves&&(wave===0||timer<=8),bonus=Math.round(timer*.4);
+ const bh=por?38:32,by=ct.y+(ct.h-bh)/2+(por?0:1),can=!res&&!paused&&canNext()&&(wave===0||timer<=8),bonus=Math.round(timer*.4);
  const row=por?[[8,152],[166,70],[244,70],[322,150]]:[[10,190],[210,84],[304,84],[398,230]];
- btn(row[0][0],by,row[0][1],bh,wave==0?'Welle starten':'Nächste Welle',{col:'#8a2a1a',dis:!can,sub:can&&timer>3?'+'+bonus+' Seelen Bonus':!can&&wave<CL.waves&&!paused?'Bereit in '+Math.max(0,Math.ceil(timer-8))+'s':null,fs:por?13:14},()=>startWave(true));
+ btn(row[0][0],by,row[0][1],bh,wave==0?'Welle starten':'Nächste Welle',{col:'#8a2a1a',dis:!can,sub:can&&timer>3?'+'+bonus+' Seelen Bonus':!can&&canNext()&&!paused?'Bereit in '+Math.max(0,Math.ceil(timer-8))+'s':null,fs:por?13:14},()=>startWave(true));
  btn(row[1][0],by,row[1][1],bh,'Tempo ×'+speed,{col:'#3a2a4a',fs:14,on:speed>1},()=>{speed=speed%3+1});
  btn(row[2][0],by,row[2][1],bh,paused?'▶ Weiter':'❚❚ Pause',{col:'#2a3040',fs:13,on:paused},()=>{paused=!paused});
  const sp=row[3],rdy=mana>=100;btn(sp[0],by,sp[1],bh,'Höllenfeuer',{col:rdy?'#c0401a':'#3a1a1a',on:spellMode||rdy,fs:14,tc:rdy?'#fff':'#b89a90'},toggleSpell);
@@ -5398,22 +5407,24 @@ function drawResult(l){
  ui=[];
  const w=Math.min(l.PW-30,380),h=270,x=(l.PW-w)/2,y=(l.PH-h)/2,u=Math.min(1,res.t*2.5);c.globalAlpha=u;c.fillStyle='rgba(8,2,4,.72)';c.fillRect(0,0,l.PW,l.PH);
  rrs(x,y,w,h,8,tdGrad(y,h,'#2d3342','#151a27'),res.win?GOLD:'#ff4a3a',2);
- tx(res.win?'Sieg!':'Das Höllenherz ist gefallen',x+w/2,y+44,res.win?32:24,res.win?GOLD:'#ff6a5a','800','center',1);
+ tx(endless?(res.newRecord?'Neuer Endlosrekord!':'Endlosrunde beendet'):res.win?'Sieg!':'Das Höllenherz ist gefallen',x+w/2,y+44,res.win?32:24,res.win?GOLD:'#ff6a5a','800','center',1);
  if(res.win)for(let k=0;k<3;k++){const px=x+w/2+(k-1)*44,py=y+86;c.fillStyle=k<res.sc?GOLD:'#3a2a2a';c.strokeStyle='#5a3a08';c.lineWidth=2;c.beginPath();for(let q=0;q<10;q++){const a=-1.57+q*Math.PI/5,r=q%2?8:18;c.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}
+ else if(endless){tx(completedWaves+' Wellen geschafft · Welle '+wave+' erreicht',x+w/2,y+84,15,'#e1c8a7','800','center');tx('Bestleistung: '+endlessBest(lvI)+' Wellen',x+w/2,y+103,12,GOLD,'700','center')}
  else tx('Welle '+wave+' von '+CL.waves+' erreicht',x+w/2,y+84,15,'#c98a7a','700','center');
  const mm=Math.floor(stTime/60),ss=Math.floor(stTime%60);
  tx(CL.n+' · '+mm+':'+String(ss).padStart(2,'0')+' Min. · '+kills+' Besiegte · '+lives+'/'+maxLives+' Leben',x+w/2,y+124,12.5,'#ffe9d2','700','center');
  const bw=w-40,bh=38;let by=y+146;
  if(res.win&&lvI<LEVELS.length-1){btn(x+20,by,bw,bh,'Nächstes Level',{col:'#a8541a'},()=>startLevel(lvI+1));by+=bh+8}
  else if(res.win){tx('Alle Level geschafft – du bist der Höllenfürst!',x+w/2,by+20,14,GOLD,'800','center');by+=bh+8}
- btn(x+20,by,(bw-8)/2,bh-4,'Nochmal',{col:'#3a2a4a'},()=>startLevel(lvI));btn(x+20+(bw-8)/2+8,by,(bw-8)/2,bh-4,'Levelwahl',{col:'#2a3040'},()=>{selectPage=Math.floor(lvI/5);scene='select'});
+ btn(x+20,by,(bw-8)/2,bh-4,'Nochmal',{col:'#3a2a4a'},()=>startLevel(lvI,endless));btn(x+20+(bw-8)/2+8,by,(bw-8)/2,bh-4,'Levelwahl',{col:'#2a3040'},()=>{selectPage=Math.floor(lvI/5);scene='select'});
  c.globalAlpha=1}
 
 function drawSelect(l){
  drawBg(l);const por=l.por,W2=l.PW;
  tx('HÖLLENWACHT',W2/2,por?64:60,por?40:44,'#f2c091','900','center',1);tx('Verteidige das Höllenherz gegen die Heerscharen des Lichts',W2/2,por?88:84,por?12.5:14,'#c98a7a','700','center');
+ btn(por?W2/2-110:W2-188,por?6:14,por?220:176,34,selectEndless?'∞ Endlosmodus ▾':'Kampagne · Wechseln',{col:selectEndless?'#795125':'#443745',on:selectEndless,fs:13},()=>{selectEndless=!selectEndless});
  const pr=prog();if(selectPage<0)selectPage=Math.min(1,Math.floor(pr/5));const offset=selectPage*5,shown=LEVELS.slice(offset,offset+5),n=shown.length;
- shown.forEach((Lv,j)=>{const i=offset+j,lock=i>pr;let x,y,w,h;
+ shown.forEach((Lv,j)=>{const i=offset+j,lock=!selectEndless&&i>pr;let x,y,w,h;
   if(por){w=W2-36;h=108;x=18;y=108+j*(h+8)}else{w=140;h=270;x=(W2-(n*w+(n-1)*10))/2+j*(w+10);y=112}
   rrs(x,y,w,h,7,tdGrad(y,h,lock?'#20222e':'#353746','#161a26'),lock?'#47414f':Lv.th.glow,lock?1:1.5);
   const pw=por?132:w-16,ph=por?86:81,px=x+8,py=y+8;rrs(px,py,pw,ph,8,Lv.th.g1);
@@ -5421,10 +5432,10 @@ function drawSelect(l){
   const tx0=por?px+pw+14:x+w/2,al=por?'left':'center',ty=por?y+30:y+ph+34;
   tx((i+1)+'. '+Lv.n,tx0,ty,por?18:14,lock?'#7d6a6a':'#ffe9d2','800',al,0,por?W2-tx0-24:w-16);
   if(!lock){tx(Lv.sub,tx0,ty+(por?20:18),por?12.5:11,'#c98a7a','600',al,0,w-16);
-  tx(Lv.waves+' Wellen · 10–15 Min.',tx0,ty+(por?40:38),por?12:10.5,'#a8877c','700',al,0,por?W2-tx0-28:w-12);if(!por){tx('BOSS',tx0,ty+66,10,'#a8877c','800');tx(Lv.boss,tx0,ty+83,11,'#e8d8bc','800','center',0,w-12);tx(Lv.trait,tx0,ty+99,10,Lv.th.glow,'700','center',0,w-12)}}
-  const s0=stars(i);for(let k=0;k<3;k++){const sx=por?tx0+10+k*22:x+w/2-22+k*22,sy=por?y+h-18:y+h-24;c.fillStyle=k<s0?GOLD:'#3a2a2a';c.beginPath();for(let q=0;q<10;q++){const a=-1.57+q*Math.PI/5,r=q%2?4:9;c.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}c.closePath();c.fill()}
+  tx(selectEndless?'∞ Wellen · Boss alle 10':Lv.waves+' Wellen · 10–15 Min.',tx0,ty+(por?40:38),por?12:10.5,'#a8877c','700',al,0,por?W2-tx0-28:w-12);if(!por){tx(selectEndless?'BOSS ALLE 10 WELLEN':'BOSS',tx0,ty+66,10,'#a8877c','800');tx(Lv.boss,tx0,ty+83,11,'#e8d8bc','800','center',0,w-12);tx(Lv.trait,tx0,ty+99,10,Lv.th.glow,'700','center',0,w-12)}}
+  const s0=stars(i);if(selectEndless){tx('Rekord: '+endlessBest(i)+' Wellen',por?tx0:x+w/2,por?y+h-12:y+h-21,por?12:11,GOLD,'800',por?'left':'center',0,por?W2-tx0-20:w-12)}else for(let k=0;k<3;k++){const sx=por?tx0+10+k*22:x+w/2-22+k*22,sy=por?y+h-18:y+h-24;c.fillStyle=k<s0?GOLD:'#3a2a2a';c.beginPath();for(let q=0;q<10;q++){const a=-1.57+q*Math.PI/5,r=q%2?4:9;c.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}c.closePath();c.fill()}
   if(lock){c.fillStyle='rgba(8,2,4,.55)';c.beginPath();c.roundRect(x,y,w,h,14);c.fill();const ly=por?y+h-30:y+h-62;tx('Gesperrt',por?x+w-70:x+w/2,ly,15,'#a8877c','800','center');tx('Level '+i+' abschließen',por?x+w-70:x+w/2,ly+17,11,'#7d6a6a','600','center',0,por?120:w-12)}
-  else ui.push({x,y,w,h,fn:()=>startLevel(i)})});
+  else ui.push({x,y,w,h,fn:()=>startLevel(i,selectEndless)})});
  const navY=por?700:400;btn(W2/2-170,navY,115,34,'‹ Kapitel 1',{col:'#443745',dis:selectPage===0},()=>selectPage=0);tx((selectPage+1)+'/2',W2/2,navY+22,14,GOLD,'800');btn(W2/2+55,navY,115,34,'Kapitel 2 ›',{col:'#443745',dis:selectPage===1},()=>selectPage=1);
  tx('Schwierigkeit: '+['Einfach','Normal','Schwer','Adaptiv'][S.d]+' · im Menü änderbar',W2/2,l.PH-(por?22:20),12,'#8f6a60','700','center')}
 
@@ -5497,8 +5508,8 @@ else{try{$('#game').style.background='radial-gradient(ellipse at 50% 40%,#2a0a0c
 return api;
 };
 ICON.tdefense=GI(`<path d="M6 40V20l6-5 5 5 7-7 7 7 5-5 6 5v20z" fill="#49394b"/><path d="M6 40h36M9 32h30" stroke="#a77b74"/><path d="M15 30l9-15 9 15-9 9z" fill="#db6552" stroke="#251a27"/><path d="M24 15v24l-9-9z" fill="#ffb373" stroke="none"/><path d="M24 4l4 6-4 4-4-4z" fill="${Ye}"/>`);
-RULES.tdefense='Verteidige das Höllenherz auf acht handgestalteten Karten. Sieben Türme mit vier Stufen und zwei Meisterpfaden, Runenfelder mit Standortboni, elf Gegnertypen, Wellenmodifikatoren und acht Bossvarianten verlangen unterschiedliche Strategien. Level dauern bei Tempo ×1 etwa 10–15 Minuten. Wellen starten automatisch oder bis zu acht Sekunden früher gegen Bonus (erste Welle sofort möglich). Der Abschlussbonus kommt erst nach dem Ende der jeweiligen Welle. Das Höllenfeuer lädt über Zeit und Abschüsse. Das Feldhandbuch (I) erklärt alle Waffen, Gegner, Runen und Spezialisierungen; die Fragezeichen öffnen direkt die jeweilige Waffenbeschreibung. Fortschritt und Sterne bleiben wie bisher gespeichert.';
-GAMES.push({id:'tdefense',soloOnly:true,solo:true,n:'Höllenwacht',ic:'🔥',d:'Strategisches Tower Defense: Runen, Meisterpfade, acht Karten und Bossphasen.',cat:'Strategie',sub:'Solo · 8 Level',mk:tdefense,
+RULES.tdefense='Verteidige das Höllenherz auf acht handgestalteten Karten. Sieben Türme mit vier Stufen und zwei Meisterpfaden, Runenfelder mit Standortboni, elf Gegnertypen, Wellenmodifikatoren und acht Bossvarianten verlangen unterschiedliche Strategien. Level dauern bei Tempo ×1 etwa 10–15 Minuten. Wellen starten automatisch oder bis zu acht Sekunden früher gegen Bonus (erste Welle sofort möglich). Der Abschlussbonus kommt erst nach dem Ende der jeweiligen Welle. Das Höllenfeuer lädt über Zeit und Abschüsse. Das Feldhandbuch (I) erklärt alle Waffen, Gegner, Runen und Spezialisierungen; die Fragezeichen öffnen direkt die jeweilige Waffenbeschreibung. Fortschritt und Sterne bleiben wie bisher gespeichert. Im Endlosmodus sind alle acht Karten sofort spielbar. Die Wellen laufen bis zur Niederlage weiter; alle zehn Wellen erscheint der Kartenboss, Gegner werden zunehmend stärker. Rekorde werden je Karte und Schwierigkeit getrennt gespeichert.';
+GAMES.push({id:'tdefense',soloOnly:true,solo:true,n:'Höllenwacht',ic:'🔥',d:'Strategisches Tower Defense: Runen, Meisterpfade, acht Karten, Bossphasen und Endlosmodus.',cat:'Strategie',sub:'Solo · 8 Level + Endlos',mk:tdefense,
  soloRules:RULES.tdefense,
  h:'Turm wählen, freies Feld antippen · 1–7 Türme · Leertaste Welle · U Kraft/Upgrade · Q Meister (Stufe 3) · X Verkauf · T Ziel · P Pause · F Tempo · H Höllenfeuer · I Handbuch'});
 
