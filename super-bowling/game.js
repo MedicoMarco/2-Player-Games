@@ -98,7 +98,7 @@ function create(o){
   const f=active();f.push(lastCount);const m=marks(f,index).at(-1);
   callout=m==='X'?'STRIKE!':m==='/'?'SPARE!':lastCount===0?'Kein Pin':lastCount+' / '+before+' Pins';
   pins=simu.pins.filter(p=>!p.down).map(p=>({...p,vx:0,vz:0,fall:0,down:false}));
-  phase='result';wait=1.05;sound(m==='X'?784:m==='/'?659:330,.15)
+  o.setScores?.(scores(frames[0]).total,players===2?scores(frames[1]).total:0);phase='result';wait=1.05;sound(m==='X'?784:m==='/'?659:330,.15)
  }
  function advance(){
   const f=active();
@@ -127,7 +127,7 @@ function create(o){
   else if(phase==='result'){wait-=dt;if(wait<=0)advance()}
  }
  // Perspective mapping, lane center line and width are shared by all 3D-styled objects.
- function project(x,z){const depth=clamp(z/(L+2),-.05,1.16),q=1/(1+2.65*depth);return {x:400+x*440*q,y:382-285*(1-q)/(.726),s:q}}
+ function project(x,z){const depth=clamp(z/(L+2),-.05,1.16),q=1/(1+2.65*depth);return {x:400+x*440*q,y:382-220*(1-q)/(.726),s:q}}
  function rect(x,y,w,h,r,color,stroke){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}}
  function label(t,x,y,size=13,col='#f7f5ef',weight=600,align='left'){c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.font=weight+' '+size+'px system-ui,sans-serif';c.fillText(t,x,y)}
  function poly(points,col,stroke){c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=col;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke()}}
@@ -137,7 +137,7 @@ function create(o){
  function lane(){
   const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#30404d');bg.addColorStop(.6,'#78858b');bg.addColorStop(1,'#263844');c.fillStyle=bg;c.fillRect(0,0,W,H);
   c.fillStyle='#283946';c.fillRect(0,82,W,64);c.fillStyle='#d6b891';c.fillRect(0,87,W,4);c.fillStyle='#536774';c.fillRect(0,142,W,7);
-  for(let k=0;k<5;k++){const x=45+k*177;rect(x,97,100,34,4,'#192932','#667e89');label(k===2?'SUPER BOWLING':'LANE 0'+(k+1),x+50,114,10,'#dce6e3',800,'center')}
+  for(let k=0;k<5;k++){const x=45+k*153;rect(x,97,100,34,4,'#192932','#667e89');label(k===2?'SUPER BOWLING':'LANE 0'+(k+1),x+50,114,10,'#dce6e3',800,'center')}
   strip(-1.1,1.1,0,L+2.1,'#45535a');
   strip(-.77,-HALF,0,L+2.1,'#202e37');strip(HALF,.77,0,L+2.1,'#202e37');
   strip(-.74,-.70,0,L+2.1,'#58656b');strip(.70,.74,0,L+2.1,'#58656b');
@@ -149,7 +149,7 @@ function create(o){
   for(const p of rack()){const a=project(p.x,p.z);oval(a.x,a.y,5,1.6,'#ad875b80')}
  }
  function pin(p){
-  if(Math.abs(p.x)>1.1||p.z>L+2.2)return;const a=project(p.x,p.z),h=115*a.s,w=25*a.s;
+  if(Math.abs(p.x)>1.1||p.z>L+2.2)return;const a=project(p.x,p.z),h=137*a.s,w=42*a.s;
   oval(a.x,a.y+2,w*.7,w*.18,'#26333b60');
   c.save();c.translate(a.x,a.y);if(p.down){const dir=Math.sin(p.dir)||.6;c.rotate(dir*p.fall*1.35);c.scale(1,1-p.fall*.48)}
   const grad=c.createLinearGradient(-w/2,0,w/2,0);grad.addColorStop(0,'#c5cbd0');grad.addColorStop(.4,'#fffefa');grad.addColorStop(.72,'#f4f1e7');grad.addColorStop(1,'#aeb7bd');
@@ -197,7 +197,7 @@ function create(o){
   }else{label(phase==='roll'?'Die Kugel rollt …':phase==='finished'?'Spiel beendet':callout,400,430,19,'#f5dfb9',800,'center');label('Frame '+Math.min(index+1,10)+' / 10',400,455,11,'#b8cbd6',600,'center')}
   c.restore()
  }
- function adjust(x,y){if(drag==='position')position=clamp((x-28)/130,0,1)*.76-.38;else if(drag==='target')target=clamp((x-184)/130,0,1)*1.04-.52;else if(drag==='power')power=clamp((x-340)/112,0,1);else if(drag==='spin')spin=clamp((x-478)/112,0,1)*2-1;else if(drag==='lane'){const z=clamp((382-y)/285,0,1);const s=1-.726*z;target=clamp((x-400)/(440*s),-.52,.52)}}
+ function adjust(x,y){if(drag==='position')position=clamp((x-28)/130,0,1)*.76-.38;else if(drag==='target')target=clamp((x-184)/130,0,1)*1.04-.52;else if(drag==='power')power=clamp((x-340)/112,0,1);else if(drag==='spin')spin=clamp((x-478)/112,0,1)*2-1;else if(drag==='lane'){const z=clamp((382-y)/220,0,1);const s=1-.726*z;target=clamp((x-400)/(440*s),-.52,.52)}}
  function click(x,y){if(phase!=='aim'||bot())return;if(y>=398&&x>=618){launch();return}if(y>=399&&y<=455){if(x>=20&&x<=166)drag='position';else if(x>=176&&x<=322)drag='target';else if(x>=332&&x<=460)drag='power';else if(x>=470&&x<=598)drag='spin';else return;adjust(x,y)}else if(y>=90&&y<394){drag='lane';adjust(x,y)}}
  function key(k){if(phase!=='aim'||bot())return;if(k==='Space'||k==='Enter')launch();else if(k==='ArrowLeft'||k==='KeyA')target=clamp(target-.025,-.52,.52);else if(k==='ArrowRight'||k==='KeyD')target=clamp(target+.025,-.52,.52);else if(k==='ArrowUp'||k==='KeyW')power=clamp(power+.05,0,1);else if(k==='ArrowDown'||k==='KeyS')power=clamp(power-.05,0,1);else if(k==='KeyQ')spin=clamp(spin-.1,-1,1);else if(k==='KeyE')spin=clamp(spin+.1,-1,1)}
  return {update,draw,click,key,dragMove(x,y){if(drag&&phase==='aim'&&!bot())adjust(x,y)},dragEnd(){drag=null},dragCancel(){drag=null},who:()=>finished?9:player,inputPlayer:()=>player,dbg:()=>({frames,index,player,phase,pins,simu,lastCount,position,target,power,spin})}
