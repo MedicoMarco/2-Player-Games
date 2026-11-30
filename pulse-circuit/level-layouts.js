@@ -124,7 +124,8 @@ function build(index,metadata,palettes,speeds){
  let cursor=0,seconds=0,lastMode=null,lastTier=null;
  const objects=[],gaps=[],portals=[],checkpoints=[0],sections=[];
  const add=(type,x,w,h,y=F-h,extra={})=>{if(w>0&&h>0)objects.push({type,x,w,h,y,...extra})};
- for(const [j,[mode,tier,tiles,layout]] of chapters[index].entries()){
+ for(const [j,[mode,tier,tiles,baseLayout]] of chapters[index].entries()){
+  const design=root.PulseArchitecture?.designs[index],layout=design?.accepted?.includes(j)?design.parts[j]:baseLayout;
   const start=cursor,end=start+tiles*T,speed=speeds[tier],air=['ship','wave','ufo'].includes(mode);
   // Same-form transitions preserve flight momentum, but deliberate mode changes reset.
   const reset=lastMode!==mode;
@@ -133,6 +134,7 @@ function build(index,metadata,palettes,speeds){
   sections.push({start,end,mode,kind:'authored',speed,theme:index});
   for(const token of layout.split(' ')){
    if(air){
+    if(token[0]==='i'){const [tile,y,w,h]=token.slice(1).split(':').map(Number);add('hazard',start+tile*T,w*T,h,y,{side:'island',shape:'island'});continue}
     const [tile,cy,width,raw]=token.split(':'),side=raw.at(-1),x=start+Number(tile)*T,w=parseInt(raw,10)*T;
     const top=Math.max(54,Number(cy)-Number(width)/2),bottom=Math.min(F,Number(cy)+Number(width)/2);
     if(side!=='B')add('hazard',x,w,top-54,54,{side:'top'});
@@ -153,7 +155,7 @@ function build(index,metadata,palettes,speeds){
   lastMode=mode;cursor=end;
  }
  const end=cursor+6*T;seconds+=6*T/speeds[lastTier];
- return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2,layoutVersion:3}
+ return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2,layoutVersion:root.PulseArchitecture?.designs[index]?.accepted?.length?4:3,architecture:root.PulseArchitecture?.designs[index]?.style,architectureName:root.PulseArchitecture?.designs[index]?.name}
 }
 root.PulseLayouts={chapters,build};
 })(typeof window==='object'?window:globalThis);
