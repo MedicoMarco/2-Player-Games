@@ -36,8 +36,8 @@ function build(plan,index){
   if(air){
    const width=kind==='wide'?200:kind==='drift'?176:Math.round((mode==='ship'?182:164)-difficulty*20);
    const centers=kind==='wide'?[225,186,240,212]:kind==='drift'?[220,170,245,188,228]:mode==='ship'?[222,179,240,181,238,210]:[224,157,252,166,250,205];
-   const space=(tiles-15)/(centers.length-1);
-   centers.forEach((cy,k)=>{const x=at(Math.round(7+k*space)),w=(kind==='slalom'?3:2)*T,top=Math.max(65,cy-width/2),bottom=Math.min(347,cy+width/2);add('hazard',x,w,top-54,54,{side:'top'});add('hazard',x,w,F-bottom,bottom,{side:'bottom'})});
+   const space=(tiles-15)/(centers.length-1),variant=(index+j)%3;
+   centers.forEach((cy,k)=>{const x=at(Math.round(7+k*space)),w=(kind==='slalom'?3:2)*T,top=Math.max(65,cy-width/2),bottom=Math.min(347,cy+width/2);if(variant===1&&k%2===0){add('hazard',x,w,top-54,54,{side:'top'});if(k>0)add('hazard',x+T,w,F-Math.min(F,bottom+20),Math.min(F,bottom+20),{side:'bottom'})}else if(variant===2&&k%2===1){add('hazard',x,w,F-bottom,bottom,{side:'bottom'});add('hazard',x+T,w,Math.max(0,top-70),54,{side:'top'})}else{add('hazard',x,w,top-54,54,{side:'top'});add('hazard',x,w,F-bottom,bottom,{side:'bottom'})}});
   }else if(kind==='intro'){spike(8);spike(16);block(24,3,1);spike(35,2);gap(43,2)}
   else if(kind==='steps'){block(7,3,1);block(10,3,2);block(13,3,1);spike(21,2);block(29,4,mode==='robot'?3:2);gap(40,3)}
   else if(kind==='bridge'){spike(7);gap(15,3);block(23,3,1);block(26,3,2);block(29,3,1);pad(37);gap(39,tier>=2?6:4)}
@@ -53,13 +53,13 @@ function build(plan,index){
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
 function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0}
-function fresh(level,x=0){const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);return p}
+function fresh(level,x=0){const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
  const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldBottom=p.y+S,left=p.x+4,right=p.x+S-4,center=p.x+S/2;let orbUsed=false;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i===p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
  else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*.85;p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
