@@ -23,8 +23,8 @@ assert.notEqual(JSON.stringify(a.level.objects),JSON.stringify(c.level.objects))
 console.log('General generator: five modes, deterministic seed, replay, nontrivial routes, beat timing and validation passed.');
 
 const catalog=require('./pulse-ground-catalog.cjs'),rebuild=require('./rebuild-pulse-campaign.cjs');
-assert.equal(catalog.motifs.length,34);
-assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,34);
+assert.equal(catalog.motifs.length,40);
+assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,40);
 let certifications=0;
 for(const motif of catalog.motifs.filter(m=>m.id>=22))for(const mode of motif.modes){
  const speed=267.904,level={name:motif.name,rev:2,speed,sections:[{start:0,end:960,mode,speed,theme:0}],portals:[{x:0,mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:1152};
@@ -34,18 +34,18 @@ for(const motif of catalog.motifs.filter(m=>m.id>=22))for(const mode of motif.mo
  assert.equal(result.report[0].delayTests,9);
  certifications++;
 }
-assert.equal(certifications,23);
+assert.equal(certifications,35);
 assert.ok(!catalog.candidates({mode:'robot',difficulty:11,used:[],random:()=>0}).includes(24));
 assert.ok(!catalog.candidates({mode:'cube',difficulty:0,used:[],random:()=>0}).includes(32));
 const variety=generate(ctx,{name:'Ground variety',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}]});
 assert.ok(variety.quality.distinctGroundFamilies>=3);
 assert.ok(variety.quality.groundPhrases.some(p=>p.id>=22));
-console.log('Ground library: 23 mode/motif certifications and 207 complete fixture replays passed.');
+console.log('Ground library: 35 mode/motif certifications and 315 complete fixture replays passed.');
 
 const flight=require('./pulse-flight-catalog.cjs');
 assert.equal(flight.phrases.length,16);
 assert.equal(new Set(flight.phrases.map(p=>p.id)).size,16);
-assert.equal(catalog.motifs.length+flight.phrases.length,50);
+assert.equal(catalog.motifs.length+flight.phrases.length,56);
 for(const phrase of flight.phrases){
  const speed=267.904,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:phrase.mode,speed,theme:0}],portals:[{x:0,mode:phrase.mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
  const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:phrase.minDifficulty,variant:0,flightId:phrase.id,lag:8}]});
@@ -103,3 +103,11 @@ for(const phrase of flight.phrases.filter(p=>p.mode==='wave'))for(const [tier,sp
 assert.equal(diagonalRuns,140);
 assert.ok(air.quality.flightPhrases.some(p=>p.slopedWalls>0));
 console.log('Diagonal geometry: 20 mode/speed fixtures and 140 full replays passed.');
+
+const makeRamp=(x,w,left,right)=>{const y=Math.min(left,right),h=372-y;return {type:'ramp',x,y,w,h,riseLeft:left-y,riseRight:right-y,vertices:[[0,left-y],[w,right-y],[w,h],[0,h]]}};
+for(const mode of ['cube','robot'])for(const speed of [267.904,332.352,413.248,499.2]){
+ const l={rev:2,speed,objects:[makeRamp(96,128,372,308),{type:'block',x:224,y:308,w:128,h:64},makeRamp(352,128,308,372)],gaps:[],portals:[{x:0,mode,speed,reset:true}],sections:[{start:0,end:640,mode,speed}],end:640},p=ctx.PulseCampaign.fresh(l);let contact=0;
+ for(let i=0;i<2000&&!p.dead&&!p.win;i++){ctx.PulseCampaign.step(p,false,1/240);if(p.rampSupport)contact++}
+ assert.ok(p.win&&p.on&&Math.abs(p.y-340)<.01&&contact>=50);
+}
+console.log('Ramp traversal: eight mode/speed combinations passed.');

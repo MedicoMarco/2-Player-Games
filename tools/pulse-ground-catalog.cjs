@@ -122,6 +122,7 @@ const additions=[
     ]
   }
 ];
+additions.push(...[{"id":38,"name":"Ramp summit","family":"ramp","minDifficulty":0,"modes":["cube","robot"]},{"id":39,"name":"Sloped bridge","family":"ramp","minDifficulty":0,"modes":["cube","robot"]},{"id":40,"name":"Double rise","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":41,"name":"Rotor incline","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":42,"name":"Inclined launch","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":43,"name":"Reverse valley","family":"ramp","minDifficulty":0,"modes":["cube","robot"]}]);
 const motifs=Object.freeze([...legacy.map(([name,family],id)=>({id,name,family,minDifficulty:0,modes:['cube','robot']})),...additions].map(m=>Object.freeze({...m,modes:Object.freeze(m.modes)})));
 const byId=id=>motifs.find(m=>m.id===id);
 function candidates({mode,difficulty,used,random}){

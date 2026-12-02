@@ -24,6 +24,7 @@ function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
 function groundGeometry(x,kind,hard,mode){
  const o=[],g=[];const add=(type,t,w,h,y=F-h,extra={})=>o.push({type,x:x+t*T,w:w*T,h,y,...extra});
  const b=(t,w,h)=>add("block",t,w,h*T),f=(t,w,h)=>add("block",t,w,T,F-h*T,{style:"platform"}),s=(t,h=0,n=1)=>{for(let k=0;k<n;k++)add("spike",t+k,1,30,F-h*T-30)},gap=(t,w)=>g.push({x:x+t*T,w:w*T}),pad=t=>add("pad",t,1,8),orb=(t,h,strength)=>o.push({type:"orb",x:x+t*T+5,w:22,h:22,y:F-h-11,strength}),saw=(t,h)=>add("saw",t,1,32,F-h*T-32);
+ const r=(t,w,left,right)=>{const a=F-left*T,b=F-right*T,y=Math.min(a,b),h=F-y;add('ramp',t,w,h,y,{riseLeft:a-y,riseRight:b-y,vertices:[[0,a-y],[w*T,b-y],[w*T,h],[0,h]]})};
  switch(kind){
  case 0:b(3,3,1);b(6,4,2);b(10,4,3);b(14,3,2);b(17,2,1);break;
  case 1:gap(4,11);f(4,4,1);f(8,3,2);f(11,4,1);b(15,3,1);break;
@@ -60,6 +61,12 @@ function groundGeometry(x,kind,hard,mode){
  case 32:b(3,3,1);orb(7,85,740);gap(8,9);f(10,3,2);orb(14,90,760);b(17,3,2);break;
  case 34:gap(3,15);f(3,5,1);f(9,4,2);f(14,4,1);b(18,2,1);break;
  case 36:b(3,4,1);s(5,1);b(9,4,2);saw(15,0);b(18,3,1);break;
+ case 38:r(3,4,0,2);b(7,4,2);r(11,4,2,0);s(17);break;
+ case 39:gap(4,12);r(4,4,0,2);f(8,4,2);r(12,4,2,0);s(18);break;
+ case 40:r(3,3,0,1);b(6,3,1);r(9,4,1,3);b(13,3,3);r(16,4,3,1);break;
+ case 41:r(3,4,0,2);saw(9,2);b(7,5,2);r(12,4,2,0);s(18);break;
+ case 42:pad(3);r(6,5,1,3);b(11,4,3);r(15,4,3,1);break;
+ case 43:b(3,3,1);r(6,3,1,0);s(11);r(14,4,0,2);b(18,2,2);break;
  default:throw Error('Unknown ground motif '+kind);
  }
  return {o:o.sort((a,b)=>a.x-b.x),g}
@@ -140,21 +147,21 @@ for(const entry of entries){
  }
  plain(l.end);
  const route=[];for(const h of actions){const v=Number(h);if(route.at(-1)?.[0]===v)route.at(-1)[1]++;else route.push([v,1])}
- const practiceStarts={},practiceGuide=[];let elevated=0,flightMin=Infinity,flightMax=-Infinity;
+ const practiceStarts={},practiceGuide=[];let elevated=0,rampContactTicks=0,flightMin=Infinity,flightMax=-Infinity;
  for(let delay=0;delay<=lag;delay++){
   const p=fresh(l);let ci=1,last=false;
   for(let i=0;i<actions.length&&!p.dead&&!p.win;i++){
    const h=i>=delay&&actions[i-delay]==="1";input(p,h);
    if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
     if(["ship","wave","ufo"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
-    else {if(p.on&&p.support<F)elevated++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
+    else {if(p.on&&p.support<F)elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
    }
   }
   if(!p.win)throw Error(JSON.stringify({error:"full route failed",li,delay,x:p.x,y:p.y,mode:p.mode,routeLength:actions.length}));
  }
  if(!elevated&&l.sections.some(s=>['cube','robot'].includes(s.mode)))throw Error("no elevated landings "+li);
  data.push({objects:l.objects,gaps:l.gaps,route,lag,practiceStarts,practiceGuide});
- report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,groundPhrases,flightPhrases,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
+ report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,groundPhrases,flightPhrases,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,rampContactTicks,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
 }
 return {data,report}
 }

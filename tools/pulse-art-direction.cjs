@@ -149,7 +149,7 @@ const themes=Object.freeze([
 function themeFor(value){const t=typeof value==='string'?themes.find(t=>t.id===value):themes[value];if(!t)throw Error('Unknown art theme '+value);return t}
 function decorate(level,theme,seed){
  const t=themeFor(theme);
- const objects=level.objects.map((o,i)=>o.type!=='block'&&o.type!=='hazard'?{...o}:{...o,visual:{pattern:t.pattern,variant:(Math.imul((seed>>>0)^i,2654435761)>>>0)%3,role:o.side==='island'?'island':o.side==='top'?'ceiling':o.h<=32?'platform':o.h>o.w?'pillar':'mass'}});
+ const objects=level.objects.map((o,i)=>o.type!=='block'&&o.type!=='hazard'&&o.type!=='ramp'?{...o}:{...o,visual:{pattern:t.pattern,variant:(Math.imul((seed>>>0)^i,2654435761)>>>0)%3,role:o.side==='island'?'island':o.side==='top'?'ceiling':o.h<=32?'platform':o.h>o.w?'pillar':'mass'}});
  return {...level,...t.palette,objects,visual:{version:1,theme:t.id,backdrop:t.backdrop,palette:{...t.palette},seed:seed>>>0}};
 }
 module.exports={themes,themeFor,decorate};

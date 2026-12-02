@@ -57,7 +57,7 @@ function build(plan,index){
  const end=cursor+T*6;seconds+=T*6/portals.at(-1).speed;
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
-function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0}
+function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
@@ -92,6 +92,15 @@ function polygonHit(o,left,right,top,bottom,dx=0,dy=0){
 }
 
 // Physics use a stable, mode-specific body, not the transparent corners of the rotating sprite.
+// Highest point under the actual collision footprint, independent of sprite tilt.
+function rampSurface(o,left,right){
+ const a=Math.max(left,o.x),b=Math.min(right,o.x+o.w);
+ if(b<=a)return null;
+ const at=x=>o.y+o.riseLeft+(o.riseRight-o.riseLeft)*(x-o.x)/o.w;
+ return Math.min(at(a),at(b));
+}
+function rampAngle(o){return Math.atan2(o.riseRight-o.riseLeft,o.w)}
+
 const flightBody={ship:[5,8],wave:[7,9],ufo:[4,5]};
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
@@ -106,12 +115,17 @@ function step(p,held,dt=STEP){
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
  else{
   if((held||edge)&&p.on&&!orbUsed){p.vy=mode==='robot'?-510:-J;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
+  const following=p.on&&!orbUsed;
   let gravity=G;if(mode==='robot'&&p.boost>0){if(held){gravity=-1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.min(1050,p.vy+gravity*dt);
-  let surface=Infinity;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
-  if(floorExists&&p.vy>=0&&oldBottom<=F+.05&&p.y+S>=F-.001)surface=F;
-  for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)surface=Math.min(surface,o.y)}
-  p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
+  let surface=Infinity,ramp=null;const reach=(p.x-oldX)*.76+.06;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
+  if(floorExists&&p.vy>=0&&((oldBottom<=F+.05&&p.y+S>=F-.001)||(following&&p.rampSupport&&Math.abs(oldBottom-F)<=reach)))surface=F;
+  for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&((oldBottom<=o.y+.05&&p.y+S>=o.y-.001)||(following&&p.rampSupport&&Math.abs(oldBottom-o.y)<=reach))&&o.y<surface){surface=o.y;ramp=null}
+   if(o.type==='ramp'&&p.vy>=0){
+    const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX));
+    if(y!==null&&y<surface&&((following&&Math.abs(oldBottom-y)<=reach)||(oldBottom<=(prev??y)+.05&&p.y+S>=y-.001))){surface=y;ramp=o}
+   }}
+  p.rampSupport=!!ramp;p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=ramp?rampAngle(ramp):Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
  }
  if(fly){
   // Floor and ceiling are surfaces, not hazards. Stop velocity into a
@@ -122,6 +136,7 @@ function step(p,held,dt=STEP){
   if(p.vy<=0&&oldTop>=54-.05&&p.y<=54+.001)ceiling=54;
   for(let i=first;i<l.objects.length;i++){
    const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;
+   if(o.type==='ramp'){const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX));if(y!==null&&p.vy>=0&&oldBottom<=(prev??y)+.05&&p.y+S>=y-.001)floor=Math.min(floor,y);if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);continue}
    if(o.type!=='block')continue;
    if(p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)floor=Math.min(floor,o.y);
    if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);
@@ -132,6 +147,7 @@ function step(p,held,dt=STEP){
  }
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x+o.w<left-(p.x-oldX))continue;if(o.x>right)break;
+  if(o.type==='ramp'){if(polygonHit(o,left,right,p.y+(fly?inset[1]:2),p.y+S-(fly?inset[1]:.5)))p.dead=true;continue}
   if(o.type==='hazard'&&o.vertices){if(polygonHit(o,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop))p.dead=true;continue}
   if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
   if(o.type==='pad'){if(!fly&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
@@ -143,5 +159,5 @@ function step(p,held,dt=STEP){
  if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface};
 })(typeof window==='object'?window:globalThis);
