@@ -17,7 +17,7 @@ function trace(ctx,level,actions){
   const h=actions[i];if(i>0&&h!==last)edges.push({tick:i,section:Math.max(0,level.sections.findIndex(s=>p.x>=s.start&&p.x<s.end)),x:p.x,mode:p.mode});
   tick(ctx,p,h);
   while(ci<level.checkpoints.length&&p.x>=level.checkpoints[ci]){const {level:ignored,...state}=p;practiceStarts[level.checkpoints[ci++]]={tick:i+1,state}}
-  if(['ship','wave','ufo','swing','dual'].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'flight'})}
+  if(['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'flight'})}
   else {if(!['ball','spider'].includes(p.mode)&&p.on&&p.support<372)elevatedTicks++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'press'})}last=h;
  }
  return {states,edges,practiceStarts,practiceGuide,elevatedTicks,rampContactTicks,flightRange:Number.isFinite(flightMin)?Math.round(flightMax-flightMin):0,win:p.win};

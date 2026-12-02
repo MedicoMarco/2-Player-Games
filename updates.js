@@ -24,7 +24,8 @@ const entries=[
  {id:'pulse-ball-mode-v1',title:'Pulse Circuit – Ball',body:'Neuer Ball-Modus im Level-Editor: Wechsle am Boden und an der Decke die Schwerkraft.'},
  {id:'pulse-spider-mode-v1',title:'Pulse Circuit – Spider',body:'Neuer Spider-Modus im Level-Editor mit sofortigem Wechsel zur gegenüberliegenden Oberfläche und getrennten Modus- und Tempoportalen.'},
  {id:'pulse-swing-mode-v1',title:'Pulse Circuit – Swing',body:'Neuer Swing-Flugmodus im Level-Editor: Jeder neue Tastendruck kehrt die Schwerkraft um, auch in der Luft.'},
- {id:'pulse-dual-ship-v1',title:'Pulse Circuit – Dual Ship',body:'Steuere zwei Schiffe gleichzeitig im neuen Dual-Modus des Level-Editors. Beide Figuren müssen die Strecke überstehen.'}
+ {id:'pulse-dual-ship-v1',title:'Pulse Circuit – Dual Ship',body:'Steuere zwei Schiffe gleichzeitig im neuen Dual-Modus des Level-Editors. Beide Figuren müssen die Strecke überstehen.'},
+ {id:'pulse-dual-wave-v1',title:'Pulse Circuit – Ship + Wave',body:'Neues asymmetrisches Dual-Portal: Steuere ein Schiff und eine Wave gleichzeitig durch getrennte Flugbahnen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

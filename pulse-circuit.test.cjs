@@ -68,7 +68,7 @@ const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0')
 assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
 const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
 assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
-for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijk'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijkl'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
 const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
 for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
 const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
@@ -147,3 +147,15 @@ step(dualPlayer,true,STEP);assert.ok(dualPlayer.y<106&&dualPlayer.dual.y<250);as
 dualPlayer=dualFixture([{type:'hazard',x:0,y:250,w:100,h:32}]);step(dualPlayer,false,STEP);assert.ok(dualPlayer.dead&&dualPlayer.dual.dead);
 dualPlayer=dualFixture([{type:'hazard',x:0,y:106,w:100,h:32}]);step(dualPlayer,false,STEP);assert.ok(dualPlayer.dead&&!dualPlayer.dual.dead);
 console.log('Dual Ship: independent body collisions, shared input and immutable secondary snapshots passed.');
+
+const dualWaveDraft=GRID.paintCell(GRID.blankDraft(0),12,5,'l');
+assert.ok(validDraft(dualWaveDraft));assert.equal(customLevel(dualWaveDraft).portals[1].mode,'dualWave');
+const dualWaveFixture=(objects=[])=>fresh({rev:2,speed:300,portals:[{x:0,mode:'dualWave',speed:300,reset:true}],objects,gaps:[],end:10000});
+let dualWavePlayer=dualWaveFixture(),dualWaveSnapshot=dualWavePlayer.dual;
+step(dualWavePlayer,true,STEP);
+assert.equal(dualWavePlayer.dual.mode,'wave');assert.equal(dualWavePlayer.dual.vy,-255);
+assert.ok(Math.abs(dualWavePlayer.vy+850/240)<1e-8);
+assert.equal(dualWaveSnapshot.y,250);assert.ok(!dualWavePlayer.dead);
+dualWavePlayer=dualWaveFixture([{type:'hazard',x:0,y:250,w:100,h:32}]);step(dualWavePlayer,false,STEP);assert.ok(dualWavePlayer.dead&&dualWavePlayer.dual.dead);
+dualWavePlayer=dualWaveFixture([{type:'hazard',x:0,y:106,w:100,h:32}]);step(dualWavePlayer,false,STEP);assert.ok(dualWavePlayer.dead&&!dualWavePlayer.dual.dead);
+console.log('Asymmetric Dual: independent Ship and Wave movement, editor portal and both hitboxes passed.');
