@@ -8,7 +8,7 @@ function key(p){
 function transitions(a,held){let count=0;for(const h of a){if(h!==held)count++;held=h}return count}
 function material(node,duration){return node.far>=Math.max(1,Math.ceil(duration*.20))}
 function unpack(node){const chunks=[];for(let n=node;n.parent;n=n.parent)chunks.push([n.h,n.n]);return fair.decode(chunks.reverse())}
-function searchSection(ctx,level,actions,trace,index,{width=24,stride=12,budget=180000}={}){
+function searchSection(ctx,level,actions,trace,index,{width=24,stride=12,budget=180000,includeSimilar=false}={}){
  const s=level.sections[index],start=trace.states.findIndex(p=>p.x>=s.start),next=trace.states.findIndex(p=>p.x>=s.end);
  if(start<0||next<=start)return {section:index,status:'missing-reference',expanded:0,witnesses:[]};
  const end=next,duration=end-start,referenceChanges=transitions(actions.slice(start,end),+trace.states[start].held);
@@ -40,7 +40,7 @@ function searchSection(ctx,level,actions,trace,index,{width=24,stride=12,budget=
   }
   strategies.push({strategy,status,simulatedTicks:spent,finalStates:beam.length});
   for(const node of beam.slice(0,8)){
-   if(node.p.x<s.end||!material(node,duration))continue;
+   if(node.p.x<s.end||(!includeSimilar&&!material(node,duration)))continue;
    const candidate=unpack(node);if(candidate.length!==duration)continue;
    const sig=candidate.join('');if(signatures.has(sig))continue;signatures.add(sig);
    const whole=actions.slice();for(let i=0;i<candidate.length;i++)whole[start+i]=candidate[i];

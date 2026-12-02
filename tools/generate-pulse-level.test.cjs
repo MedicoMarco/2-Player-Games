@@ -176,3 +176,25 @@ for(const result of [a,c,variety,air]){
 }
 assert.throws(()=>generate(ctx,{...cfg,maxComplexRepairs:4}),/maxComplexRepairs/);
 console.log('Complex repair: conservative correction, preserved reference, timing, rescan and bounded rollback validated.');
+
+const interaction=require('./pulse-interaction-audit.cjs');
+for(const result of [a,c,variety,air]){
+ const audit=result.quality.interactionAudit,route=fairness.decode(result.certificate.route);
+ assert.equal(audit.necessityProven,false);
+ assert.equal(audit.items.length,result.level.objects.filter(o=>o.type==='orb'||o.type==='pad').length);
+ for(const i of audit.items){
+  if(!i.witness)continue;
+  const w=i.witness,muted=interaction.disabled(result.level,i.index),copy=route.slice();
+  assert.equal(muted.objects.length,result.level.objects.length);
+  if(w.kind==='alternative')copy.splice(w.startTick,w.endTick-w.startTick,...fairness.decode(w.route));
+  assert.ok(replay(ctx,muted,copy,w.delay??0).win);
+ }
+}
+const padLevel={rev:2,speed:267.904,objects:[{type:'pad',x:64,y:364,w:32,h:8}],gaps:[],portals:[{x:0,mode:'cube',speed:267.904,reset:true}],sections:[{start:0,end:640,mode:'cube',speed:267.904}],checkpoints:[0],end:800};
+const padCert={route:[[0,800]],lag:0};
+const optionalPad=interaction.scan(ctx,padLevel,padCert);
+assert.equal(optionalPad.confirmedOptional,1);
+assert.ok(optionalPad.items[0].usedDelays.length);
+assert.equal(interaction.scan(ctx,{...padLevel,gaps:[{x:105,w:95}]},padCert,{maxSearches:0}).referenceDependent,1);
+assert.throws(()=>generate(ctx,{...cfg,interactionSearches:17}),/interactionSearches/);
+console.log('Interaction audit: suppression, actual activation, verified optional witness and reference dependence passed.');

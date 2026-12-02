@@ -7,6 +7,7 @@ const fairness=require('./pulse-fairness.cjs');
 const shortcutRepair=require('./pulse-shortcut-repair.cjs');
 const alternative=require('./pulse-alternative-search.cjs');
 const complex=require('./pulse-complex-repair.cjs');
+const interactions=require('./pulse-interaction-audit.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -104,6 +105,7 @@ function generate(ctx,config={}){
  const searchAlternatives=config.searchAlternatives??true;
  if(typeof searchAlternatives!=='boolean')throw Error('searchAlternatives must be boolean');
  const maxComplexRepairs=integer(config.maxComplexRepairs??1,0,3,'maxComplexRepairs');
+ const interactionSearches=integer(config.interactionSearches??4,0,16,'interactionSearches');
  const searchWidth=integer(config.searchWidth??24,8,64,'searchWidth'),searchStride=integer(config.searchStride??12,4,24,'searchStride');
  const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
  if(typeof minTimingPass!=='number'||!Number.isFinite(minTimingPass)||minTimingPass<0||minTimingPass>1)throw Error('minTimingPass must be 0..1');
@@ -117,7 +119,6 @@ function generate(ctx,config={}){
    if(strictShortcuts&&fixed.repair.after)throw Error('Shortcut quality gate: '+JSON.stringify(fixed.repair.remaining));
    const advanced=searchAlternatives?complex.correct(ctx,fixed.level,fixed.tuned,{maxRepairs:maxComplexRepairs,minTimingPass,width:searchWidth,stride:searchStride}):null;
    const tuned=advanced?.tuned??fixed.tuned,certificate=tuned.certificate;
-   if(strictShortcuts&&fixed.repair.after)throw Error('Shortcut quality gate: '+JSON.stringify(fixed.repair.remaining));
    const level=art.decorate({...((advanced?.level)??fixed.level),practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
    const quality=analyze(ctx,level,certificate,tuned.report,tuned);
    const near=tuned.audit.probes.filter(p=>Math.abs(p.delta)===2),ratio=near.length?near.filter(p=>p.win).length/near.length:0;
@@ -125,6 +126,7 @@ function generate(ctx,config={}){
    if(ratio<minTimingPass)throw Error('Timing quality gate: '+ratio.toFixed(3)+' < '+minTimingPass);
    quality.shortcutRepair=fixed.repair;quality.strictShortcuts=strictShortcuts;
    if(advanced){quality.alternativeSearch=advanced.scan;quality.complexRepair=advanced.complexRepair;}
+   quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
