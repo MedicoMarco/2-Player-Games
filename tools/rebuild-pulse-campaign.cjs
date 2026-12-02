@@ -81,7 +81,7 @@ for(const entry of entries){
  const append=a=>{n={...a,path:""};actions+=a.path};
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
-  const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
+  const mode=sec.mode,air=["ship","wave","ufo","swing"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
   if(mode==="spider"){
    const before=n,segments=[],switches=[];let a={...n,path:""},nextSwitch=st+4*T;
    const spacing=Math.max(sec.speed*.55,(localDifficulty<4?9:localDifficulty<8?8:7)*T);
@@ -161,6 +161,7 @@ for(const entry of entries){
     const p=a.ps[0],u=clamp((p.x-st)/length,0,.999999)*(prof.length-1),idx=Math.floor(u),f0=u-idx,target=194+amp*(prof[idx]+(prof[idx+1]-prof[idx])*f0-194);
     if(mode==="ship"){const prediction=p.y+p.vy*.24; if(tick%8===0){if(prediction>target+4)held=1;else if(prediction<target-4)held=0}}
     else if(mode==="wave"){if(tick%8===0){if(p.y>target+6)held=1;else if(p.y<target-6)held=0}}
+    else if(mode==="swing"){const predicted=p.y+p.vy*.24;held=tick%8===0&&!p.held&&((p.gravity>0&&predicted>target+8)||(p.gravity<0&&predicted<target-8))?1:0}
     else{held=(tick%8===0&&!p.held&&(p.y+p.vy*.15>target+12||p.y>290))?1:0}
     const next=advance(a,held,1);if(!next)throw Error("flight simulation "+li+" "+si+" "+tick);a=next;tick++;
     snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+32))})
@@ -196,7 +197,7 @@ for(const entry of entries){
   for(let i=0;i<actions.length&&!p.dead&&!p.win;i++){
    const h=i>=delay&&actions[i-delay]==="1";input(p,h);
    if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
-    if(["ship","wave","ufo"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
+    if(["ship","wave","ufo","swing"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
     else {if(p.on&&p.support<F)elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
    }
   }

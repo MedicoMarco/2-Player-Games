@@ -43,9 +43,9 @@ assert.ok(variety.quality.groundPhrases.some(p=>p.id>=22));
 console.log('Ground library: 35 mode/motif certifications and 315 complete fixture replays passed.');
 
 const flight=require('./pulse-flight-catalog.cjs');
-assert.equal(flight.phrases.length,16);
-assert.equal(new Set(flight.phrases.map(p=>p.id)).size,16);
-assert.equal(catalog.motifs.length+flight.phrases.length,56);
+assert.equal(flight.phrases.length,20);
+assert.equal(new Set(flight.phrases.map(p=>p.id)).size,20);
+assert.equal(catalog.motifs.length+flight.phrases.length,60);
 for(const phrase of flight.phrases){
  const speed=267.904,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:phrase.mode,speed,theme:0}],portals:[{x:0,mode:phrase.mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
  const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:phrase.minDifficulty,variant:0,flightId:phrase.id,lag:8}]});
@@ -394,3 +394,13 @@ for(const sections of [[{mode:'spider',tiles:60}],[{mode:'cube',tiles:50},{mode:
  assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='spider'));
 }
 console.log('Full Spider generator and mixed-mode integration passed.');
+
+for(const phrase of flight.phrases.filter(p=>p.mode==='swing'))for(let tier=0;tier<4;tier++){
+ const difficulty=Math.max(phrase.minDifficulty,tier*3),p=plan(ctx,{difficulty,sections:[{mode:'swing',tiles:60,speedTier:tier,flightPhrase:phrase.id}]});
+ const built=rebuild(ctx,()=>{},{entries:[{level:p.level,difficulty,variant:0,random:()=>.1}]});
+ const cert=built.data[0],l={...p.level,objects:cert.objects,gaps:cert.gaps},actions=fairness.decode(cert.route);
+ assert.ok(l.objects.every(o=>o.flightPhrase===phrase.id));
+ for(let delay=0;delay<=cert.lag;delay++)assert.ok(replay(ctx,l,actions,delay).win);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
+}
+console.log('Swing authoring: four flight templates at four speeds, all delayed replays.');

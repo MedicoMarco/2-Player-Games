@@ -3,7 +3,7 @@
 const base=require('./pulse-progression-policy.cjs');
 const round=n=>Math.round(n*10000)/10000;
 // Rates refer only to the certified path. Multiple indicators are required.
-const modes={spider:{rate:[.7,1,1.3],vertical:[180,220,260],coverage:[.10,.15,.20]},ball:{rate:[.6,.8,1],vertical:[180,220,260],coverage:[.10,.15,.20]},cube:{rate:[.65,1,1.35],vertical:[64,96,128],coverage:[.06,.10,.14]},robot:{rate:[.55,.9,1.2],vertical:[64,96,128],coverage:[.06,.10,.14]},ship:{rate:[.85,1.2,1.6],vertical:[100,140,175],coverage:[.35,.5,.65]},wave:{rate:[2,3,4],vertical:[100,140,175],coverage:[.35,.5,.65]},ufo:{rate:[1,1.4,1.8],vertical:[100,140,175],coverage:[.35,.5,.65]}};
+const modes={swing:{rate:[1,1.4,1.8],vertical:[100,140,175],coverage:[.30,.45,.60]},spider:{rate:[.7,1,1.3],vertical:[180,220,260],coverage:[.10,.15,.20]},ball:{rate:[.6,.8,1],vertical:[180,220,260],coverage:[.10,.15,.20]},cube:{rate:[.65,1,1.35],vertical:[64,96,128],coverage:[.06,.10,.14]},robot:{rate:[.55,.9,1.2],vertical:[64,96,128],coverage:[.06,.10,.14]},ship:{rate:[.85,1.2,1.6],vertical:[100,140,175],coverage:[.35,.5,.65]},wave:{rate:[2,3,4],vertical:[100,140,175],coverage:[.35,.5,.65]},ufo:{rate:[1,1.4,1.8],vertical:[100,140,175],coverage:[.35,.5,.65]}};
 function target(mode,difficulty){
  const m=modes[mode],band=Math.min(2,Math.floor(difficulty/4));
  if(!m)throw Error('Unsupported challenge mode '+mode);

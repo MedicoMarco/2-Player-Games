@@ -417,6 +417,11 @@ const phrases=Object.freeze([
     "gap": 2,
     "minDifficulty": 1
   }
+,
+ {id:'swing-arc',mode:'swing',name:'Wide pendulum arcs',family:'slalom',profile:[194,270,240,100,95,220,280,150,194],geometry:'arches',widths:[4,3,5,3],gap:1,minDifficulty:0},
+ {id:'swing-shafts',mode:'swing',name:'Rising shaft chambers',family:'ascent',profile:[260,250,180,90,120,240,290,220,194],geometry:'chambers',widths:[3,5,2,4],gap:2,minDifficulty:0},
+ {id:'swing-rotors',mode:'swing',name:'Pendulum rotor gallery',family:'rotors',profile:[194,100,270,130,280,100,260,150,194],geometry:'rotors',widths:[3,4,2,5],gap:1,minDifficulty:1},
+ {id:'swing-islands',mode:'swing',name:'Suspended prism chambers',family:'islands',profile:[194,290,210,90,270,190,100,280,194],geometry:'islands',widths:[4,2,5,3],gap:1,minDifficulty:2}
 ].map(p=>Object.freeze({...p,profile:Object.freeze(p.profile),widths:Object.freeze(p.widths)})));
 function choose(mode,difficulty,used,random,forced){
  if(forced){const p=phrases.find(p=>p.id===forced&&p.mode===mode);if(!p)throw Error('Invalid flight phrase '+forced+' for '+mode);return p}

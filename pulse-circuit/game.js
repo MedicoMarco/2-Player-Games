@@ -113,15 +113,15 @@ const TOOL_PAGES=[
  [['0','Radierer'],['2','Block'],['3','Ziegel'],['6','Metall'],['P','Kristall'],['U','Glas'],['V','Säule'],['N','Plattform'],['O','Halbblock'],['4','Bodenlücke']],
  [['1','Spitze'],['M','Mini-Spike'],['L','Spitze ↓'],['W','Spitze ←'],['X','Spitze →'],['H','Stachelblock'],['Q','Säge']],
  [['5','Pad'],['S','Mini-Pad'],['T','Power-Pad'],['7','Orb'],['K','Mini-Orb'],['J','Power-Orb']],
- [['C','Cube'],['8','Ship'],['9','Wave'],['A','UFO'],['B','Robot'],['h','Ball'],['i','Spider']],
+ [['C','Cube'],['8','Ship'],['9','Wave'],['A','UFO'],['B','Robot'],['h','Ball'],['i','Spider'],['j','Swing']],
  [['D','0.8×'],['E','1×'],['F','1.25×'],['G','1.5×']],
  [['R','Raute'],['Y','Licht'],['Z','Kreuz'],['I','Hintergrund']]
 ];
-const MODES={'8':'ship','9':'wave',A:'ufo',B:'robot',C:'cube',h:'ball',i:'spider'},isMode=c=>Object.hasOwn(MODES,c),isSpeed=c=>'DEFG'.includes(c)&&!!c,isPortal=c=>isMode(c)||isSpeed(c);
+const MODES={'8':'ship','9':'wave',A:'ufo',B:'robot',C:'cube',h:'ball',i:'spider',j:'swing'},isMode=c=>Object.hasOwn(MODES,c),isSpeed=c=>'DEFG'.includes(c)&&!!c,isPortal=c=>isMode(c)||isSpeed(c);
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const title=d=>TITLE_A[Math.floor(d.title/TITLE_B.length)]+' '+TITLE_B[d.title%TITLE_B.length];
 const columns=d=>d.tiles.length/(d.v===2?ROWS:1);
-const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-i]+0{60}$/.test(d.tiles));
+const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-j]+0{60}$/.test(d.tiles));
 const cleanDraft=d=>({v:d.v,title:d.title,theme:d.theme,speed:d.speed,bpm:d.bpm,tiles:d.tiles});
 const blankDraft=slot=>({v:2,title:slot*13,theme:slot%6,speed:1,bpm:120,tiles:'0'.repeat(96*ROWS)});
 const signature=d=>JSON.stringify(cleanDraft(d));
@@ -339,13 +339,14 @@ function create(opts){
  function cube(x,y,rot,l,alpha=1,kind='cube',variant=iconKind,col=iconColors[iconColor]){c.save();c.globalAlpha=alpha;c.translate(x+SIZE/2,y+SIZE/2);c.rotate(rot);const ink='#293e4b';
   if(kind==='ship'||kind==='wave'){c.beginPath();c.moveTo(-16,-10);c.lineTo(16,0);c.lineTo(-16,10);c.lineTo(kind==='wave'?-5:-10,0);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=ink;c.lineWidth=2;c.stroke();if(kind==='ship'){rr(-11,-7,12,10,3,'#edf2ed',ink);c.fillStyle='#f1cf80';c.fillRect(-20,-3,6,6)}}
   else if(kind==='ufo'){rr(-16,0,32,12,6,col,ink);rr(-10,-13,20,17,8,'#e7f1ed',ink);rr(-15,5,30,5,2,col,ink)}
+  else if(kind==='swing'){c.beginPath();c.moveTo(-14,-10);c.lineTo(13,-6);c.lineTo(15,0);c.lineTo(13,6);c.lineTo(-14,10);c.lineTo(-8,0);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=ink;c.lineWidth=2;c.stroke();rr(-5,-5,12,10,5,'#fff8da',ink);c.beginPath();c.moveTo(-14,-5);c.lineTo(-19,0);c.lineTo(-14,5);c.stroke()}
   else if(kind==='spider'){c.strokeStyle=ink;c.lineWidth=3;c.beginPath();for(const sign of [-1,1])for(let i=0;i<3;i++){const y=-8+i*8;c.moveTo(sign*8,y);c.lineTo(sign*13,y-4);c.lineTo(sign*15,y+2)}c.stroke();rr(-10,-12,20,24,5,col,ink);c.fillStyle=ink;c.fillRect(-6,-5,4,4);c.fillRect(2,-5,4,4)}
   else if(kind==='ball'){c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fillStyle=col;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke();c.beginPath();c.moveTo(-10,0);c.lineTo(10,0);c.moveTo(0,-10);c.lineTo(0,10);c.stroke();c.beginPath();c.arc(0,0,4,0,Math.PI*2);c.fillStyle=ink;c.fill()}
   else if(kind==='robot'){rr(-13,-15,26,24,4,col,ink);rr(-9,-10,18,10,2,ink);c.fillStyle='#fff8da';c.fillRect(-7,-8,4,5);c.fillRect(3,-8,4,5);rr(-12,9,9,6,1,ink);rr(3,9,9,6,1,ink)}
   else{rr(-15,-15,30,30,variant===3?0:variant===6?8:3,col,ink);rr(-11,-11,22,22,variant===6?6:1,variant===7?'#e9e9e4':ink);c.fillStyle=variant===7?ink:col;
   if(variant===1){c.fillRect(-8,-7,5,5);c.fillRect(3,-7,5,5);c.fillRect(-8,4,16,3)}else if(variant===2){c.beginPath();c.moveTo(-8,6);c.lineTo(0,-9);c.lineTo(8,6);c.closePath();c.fill()}else if(variant===3){for(let j=0;j<3;j++)for(let k=0;k<3;k++)if((j+k)%2===0)c.fillRect(-9+j*6,-9+k*6,5,5)}else if(variant===4){c.beginPath();c.moveTo(1,-10);c.lineTo(-8,2);c.lineTo(-1,2);c.lineTo(-3,10);c.lineTo(8,-3);c.lineTo(1,-3);c.closePath();c.fill()}else if(variant===5){c.fillRect(-8,-7,16,3);c.fillRect(-8,0,5,7);c.fillRect(3,0,5,7)}else if(variant===6){c.beginPath();c.moveTo(0,-9);c.lineTo(9,0);c.lineTo(0,9);c.lineTo(-9,0);c.closePath();c.fill()}else{c.fillRect(-8,-7,6,8);c.fillRect(2,-7,6,8);c.fillRect(-8,6,16,2)}}c.restore()}
  function scene(l,cam,hero,cover=false){background(l,cam);floor(l,cam);for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.type==='orb'&&i===hero.orb&&!cover){c.save();c.globalAlpha=.38;obstacle(o,l,cam);c.restore()}else obstacle(o,l,cam)}
-  if(l.rev===2){const sec=l.sections.find(q=>hero.x>=q.start&&hero.x<q.end);if(sec&&['ship','wave','ufo','ball','spider'].includes(sec.mode)){c.fillStyle=scheme(l,hero.x).ink;c.fillRect(0,48,W,6)}for(const q of l.portals){if(q.x===0)continue;const x=q.x-cam;if(x<-35||x>W+35)continue;const col=root.PulseCampaign.modeColors[q.mode],cy=q.y??(['ship','wave','ufo','ball','spider'].includes(q.mode)?210:FLOOR-62);c.beginPath();c.ellipse(x,cy,12,58,0,0,Math.PI*2);c.strokeStyle='#fffdf4';c.lineWidth=8;c.stroke();c.strokeStyle=col;c.lineWidth=4;c.stroke();rr(x-47,cy-88,94,24,6,'#405363');text((q.kind==='speed'?'TEMPO':root.PulseCampaign.modeLabels[q.mode])+' '+['0.8×','1×','1.25×','1.5×'][q.speedTier],x,cy-76,11,'#fff',750,'center')}}
+  if(l.rev===2){const sec=l.sections.find(q=>hero.x>=q.start&&hero.x<q.end);if(sec&&['ship','wave','ufo','ball','spider','swing'].includes(sec.mode)){c.fillStyle=scheme(l,hero.x).ink;c.fillRect(0,48,W,6)}for(const q of l.portals){if(q.x===0)continue;const x=q.x-cam;if(x<-35||x>W+35)continue;const col=root.PulseCampaign.modeColors[q.mode],cy=q.y??(['ship','wave','ufo','ball','spider','swing'].includes(q.mode)?210:FLOOR-62);c.beginPath();c.ellipse(x,cy,12,58,0,0,Math.PI*2);c.strokeStyle='#fffdf4';c.lineWidth=8;c.stroke();c.strokeStyle=col;c.lineWidth=4;c.stroke();rr(x-47,cy-88,94,24,6,'#405363');text((q.kind==='speed'?'TEMPO':root.PulseCampaign.modeLabels[q.mode])+' '+['0.8×','1×','1.25×','1.5×'][q.speedTier],x,cy-76,11,'#fff',750,'center')}}
   const fx=l.end-cam;if(fx>-30&&fx<W+30){c.strokeStyle='#b8a164';c.lineWidth=6;c.beginPath();c.ellipse(fx+12,FLOOR-60,16,64,0,0,Math.PI*2);c.stroke()}
   if(practice&&!cover&&l.practiceGuide){c.save();for(const q of l.practiceGuide){const x=q.x-cam;if(x<-20||x>W+20)continue;if(q.kind==='flight'){c.fillStyle='#ffffff90';c.beginPath();c.arc(x,q.y,2.4,0,Math.PI*2);c.fill()}else{c.strokeStyle='#fff9df';c.fillStyle='#a57532';c.lineWidth=1.5;c.beginPath();c.moveTo(x,q.y+19);c.lineTo(x-6,q.y+28);c.lineTo(x+6,q.y+28);c.closePath();c.fill();c.stroke()}}c.restore()}
   if(practice&&!cover&&checkpoint>0){const x=checkpoint-cam;if(x>0&&x<W){c.strokeStyle='#438365';c.beginPath();c.moveTo(x,FLOOR);c.lineTo(x,FLOOR-55);c.stroke();c.fillStyle='#438365';c.fillRect(x,FLOOR-55,20,12)}}
@@ -522,7 +523,7 @@ function create(opts){
    for(let i=0;i<8;i++){const x=38+(i%4)*185,y=85+Math.floor(i/4)*102;rr(x,y,174,93,12,'#fbfbf5',i===iconKind?'#bc9861':'#c4d0d2');c.save();c.translate(x+48,y+42);c.scale(1.7,1.7);cube(-16,-16,0,l,1,'cube',i,iconColors[iconColor]);c.restore();text(iconNames[i],x+91,y+40,13,'#435a66',800);text(i===iconKind?'Aktiv':'Auswählen',x+91,y+62,10,'#70828a',600)}
    text('FARBE',40,308,13,'#415966',800);
    for(let i=0;i<8;i++){const x=40+i*90;rr(x,326,76,55,9,iconColors[i],i===iconColor?'#273e4a':'#ffffff');if(i===iconColor)text('✓',x+38,353,25,'#283c49',900,'center')}
-   ['cube','ship','wave','ufo','robot','ball','spider'].forEach((m,i)=>{const x=100+i*100;cube(x-16,402,0,l,1,m);text(root.PulseCampaign?.modeLabels[m]||m,x,452,12,'#526b77',700,'center')});
+   ['cube','ship','wave','ufo','robot','ball','spider','swing'].forEach((m,i)=>{const x=85+i*90;cube(x-16,402,0,l,1,m);text(root.PulseCampaign?.modeLabels[m]||m,x,452,12,'#526b77',700,'center')});
    c.restore();return
   }
   if(mode==='select'||mode==='grid'){
@@ -548,7 +549,7 @@ function create(opts){
    rr(10,6,780,40,7,'#405666');text(l.name,20,16,13,'#f8f7ef',800);text((practice?'Übung · ':'')+'Versuch '+attempt,20,33,10,'#d8e1e3',700);
    meter(252,19,270,progress,'#e5ce99');text(Math.floor(progress*100)+' %',533,23,12,'#fff',800);
    text(root.PulseCampaign?.modeLabels[p.mode]||'Cube',594,23,11,'#fff',800,'center');button(650,9,59,34,muted?'TON ×':'TON',false,'#fff',11);button(716,9,68,34,mode==='pause'?'WEITER':'Ⅱ',false,'#fff',12);
-   if(mode==='run'&&l.rev===2){const q=l.portals[Math.max(0,p.portalIndex-1)];if(q&&p.x-q.x<100){const hint={cube:'Tippen / halten: springen',ship:'Halten: steigen · loslassen: sinken',wave:'Halten: diagonal hoch · loslassen: runter',ufo:'Jeder Tipp: neuer Hüpfer',robot:'Kurz tippen: kleiner Sprung · halten: höher',ball:'Tippen am Boden / an der Decke: Schwerkraft wechseln',spider:'Tippen: sofort zur gegenüberliegenden Oberfläche'}[p.mode];rr(150,56,500,28,6,'#405666');text(hint,400,70,12,'#fff',700,'center')}}
+   if(mode==='run'&&l.rev===2){const q=l.portals[Math.max(0,p.portalIndex-1)];if(q&&p.x-q.x<100){const hint={cube:'Tippen / halten: springen',ship:'Halten: steigen · loslassen: sinken',wave:'Halten: diagonal hoch · loslassen: runter',ufo:'Jeder Tipp: neuer Hüpfer',robot:'Kurz tippen: kleiner Sprung · halten: höher',ball:'Tippen am Boden / an der Decke: Schwerkraft wechseln',spider:'Tippen: sofort zur gegenüberliegenden Oberfläche',swing:'Jeder Tipp: Flugschwerkraft umkehren'}[p.mode];rr(150,56,500,28,6,'#405666');text(hint,400,70,12,'#fff',700,'center')}}
    if(mode==='dead'){rr(311,77,178,40,8,'#405666');text('Versuch '+(attempt+1),400,97,15,'#fff',800,'center')}
    if(mode==='pause'||mode==='win'){c.fillStyle='#263e4e88';c.fillRect(0,0,W,H);rr(197,103,406,292,16,'#f5f6ef','#9caaab');
     text(mode==='win'?(practice?'Übung beendet!':'Level geschafft!'):'Pause',400,145,29,'#304855',900,'center');text(Math.floor(progress*100)+' %  ·  '+attempt+' Versuche',400,181,15,'#526b77',700,'center');
