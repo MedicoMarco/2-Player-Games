@@ -1,0 +1,51 @@
+/* Append-only player-facing release notes. Never reuse or remove a published ID. */
+(function(root){
+'use strict';
+const entries=[
+ {id:'pulse-architecture',title:'Pulse Circuit',body:'Individuell gestaltete Kampagnenlevel, abwechslungsreichere Strukturen und neue Orb-Kombinationen.'},
+ {id:'sudoku-pencil',title:'Sudoku',body:'Automatische Kandidaten ausgeblendet; eigene Notizen sind möglich.'},
+ {id:'td-endless',title:'Höllenwacht',body:'Endlosmodus auf allen acht Karten mit Rekorden und wiederkehrenden Bossen.'},
+ {id:'pulse-routes',title:'Pulse Circuit',body:'Physikalisch geprüfte Levelrouten und verbesserte Trainingshilfen.'},
+ {id:'friend-ranks',title:'Freundesranglisten',body:'Vergleiche persönliche Bestleistungen mit bestätigten Freunden.'},
+ {id:'td-balance',title:'Höllenwacht – Balance',body:'Stärkerer Lavamörser und Pestturm, günstigerer Dunkelblitz, schnelleres Höllenfeuer mit voll ausgebauter Seelenkette und 5–20 Seelen Frühstartbonus.'},
+ {id:'streetball-v2',title:'Basketball – neues 1v1',body:'Gemeinsames Spielfeld, freie Bewegung, Wurftiming, Sprint, Steals, Blocks, Rebounds und Golden Basket. Neue Highscores werden getrennt von alten gespeichert.'},
+ {id:'unread-updates',title:'Play2Gether',body:'Alle noch ungelesenen Änderungen erscheinen gesammelt beim nächsten Laden.'}
+];
+const KEY='play2gether.seenUpdates.v1';
+function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
+function unread(list,seen){return list.filter(e=>!seen.has(e.id))}
+function mark(seen,shown){return new Set([...seen,...shown.map(e=>e.id)])}
+function mount(doc,storage){
+ let shown,seen;try{seen=parse(storage.getItem(KEY))}catch(_){seen=new Set()}
+ shown=unread(entries,seen);if(!shown.length)return null;
+ const el=(tag,cls,txt)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+ const style=el('style');style.textContent=`
+ .p2g-updates{box-sizing:border-box;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:0;border:1px solid #53647b;border-radius:20px;background:#172337;color:#eef3fb;box-shadow:0 20px 70px #0009;font-family:system-ui,sans-serif;overflow:hidden}
+ .p2g-updates::backdrop{background:#07101bd9;backdrop-filter:blur(4px)}
+ .p2g-updates-shell{display:flex;flex-direction:column;max-height:calc(100dvh - 32px);padding:22px;gap:14px}
+ .p2g-updates small{color:#8fbef7;font-weight:700;letter-spacing:.08em}
+ .p2g-updates h2{margin:4px 0;font-size:26px;line-height:1.15;color:#fff;text-align:left}
+ .p2g-updates p{margin:0;line-height:1.45;color:#c5d3e6;font-size:14px}
+ .p2g-updates-list{overflow-y:auto;min-height:0;overscroll-behavior:contain;display:grid;gap:9px;padding-right:3px}
+ .p2g-updates-entry{border:1px solid #ffffff16;background:#ffffff08;border-radius:12px;padding:12px;text-align:left}
+ .p2g-updates-entry strong{display:block;color:#fff;margin-bottom:4px;font-size:15px}
+ .p2g-updates button{border:0;border-radius:12px;background:#82b5fa;color:#10243e;padding:12px;font:700 15px system-ui;cursor:pointer;min-height:44px;width:100%}
+ .p2g-updates button:focus-visible{outline:2px solid white;outline-offset:3px}
+ `;doc.head.append(style);
+ const box=el('dialog','p2g-updates'),shell=el('div','p2g-updates-shell'),header=el('header'),title=el('h2','','Was ist neu?'),count=el('p'),list=el('div','p2g-updates-list'),ok=el('button','','Alles gelesen');
+ title.id='p2g-updates-title';box.setAttribute('aria-labelledby',title.id);ok.type='button';
+ header.append(el('small','','PLAY2GETHER · UPDATE'),title,count);shell.append(header,list,ok);box.append(shell);doc.body.append(box);
+ function render(){count.textContent=shown.length+' ungelesene Änderung'+(shown.length===1?'':'en');list.replaceChildren();for(const e of [...shown].reverse()){const row=el('article','p2g-updates-entry');row.append(el('strong','',e.title),el('p','',e.body));list.append(row)}}
+ function cleanup(){if(box.open)box.close();box.remove();style.remove();root.removeEventListener?.('storage',sync)}
+ function sync(e){if(e.key!==KEY)return;shown=unread(shown,parse(e.newValue));if(!shown.length)cleanup();else render()}
+ ok.addEventListener('click',()=>{try{storage.setItem(KEY,JSON.stringify([...mark(parse(storage.getItem(KEY)),shown)]))}catch(_){}cleanup()});
+ // Closing without acknowledgement leaves the updates unread.
+ box.addEventListener('cancel',e=>{e.preventDefault();cleanup()});
+ root.addEventListener?.('storage',sync);render();box.showModal();ok.focus();return box;
+}
+root.Play2GetherUpdates={entries,KEY,parse,unread,mark,mount};
+if(typeof document!=='undefined'){
+ const start=()=>{try{mount(document,root.localStorage)}catch(_){}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+}
+})(globalThis);

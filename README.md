@@ -12,3 +12,7 @@ firebase deploy --only database --project play2gether-c4e05
 ```
 
 Zum Testen einen Poker-Raum erstellen, einen Freund einladen und gegebenenfalls offene Plätze auf **Aus** oder **Computer** stellen. Jedes Gerät sieht bis zum Showdown nur seine eigenen Karten.
+
+## Update-Hinweise
+
+Bei jeder sichtbaren Änderung einen neuen Eintrag mit dauerhaft eindeutiger ID an `entries` in `updates.js` anhängen. Alte Einträge nicht löschen oder umbenennen: auch Nutzer, die mehrere Versionen übersprungen haben, sehen alle ungelesenen Änderungen. Gelesen-IDs werden im Browser gespeichert. Bei Änderungen an App-Dateien die Service-Worker-Cache-Version erhöhen. `node updates.test.cjs` prüft die Historie.

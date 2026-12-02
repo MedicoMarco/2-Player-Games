@@ -8,6 +8,8 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'updates.js'
+      - 'updates.test.cjs'
       - 'pulse-circuit.test.cjs'
       - 'factory-empire.test.cjs'
       - 'save-progress.test.cjs'
@@ -24,6 +26,8 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'updates.js'
+      - 'updates.test.cjs'
       - 'pulse-circuit.test.cjs'
       - 'factory-empire.test.cjs'
       - 'save-progress.test.cjs'
@@ -47,3 +51,4 @@ jobs:
       - run: node pulse-circuit.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
+      - run: node updates.test.cjs
