@@ -17,9 +17,9 @@ function alternative(ctx,level,tuned,section,policy){
  }
  return states;
 }
-function candidates(ctx,level,tuned,section,policy){
+function candidates(ctx,level,tuned,section,policy,witnessStates=null){
  const s=level.sections[section],air=['ship','wave','ufo'].includes(s.mode),out=[],seen=new Set();
- const states=alternative(ctx,level,tuned,section,policy);
+ const states=witnessStates??alternative(ctx,level,tuned,section,policy);
  // Prefer the greatest vertical separation from the certified route.
  const start=tuned.trace.states.findIndex(p=>p.x>=s.start);
  const ranked=states.map((p,i)=>({p,d:Math.abs(p.y-(tuned.trace.states[start+i+1]?.y??p.y))})).sort((a,b)=>b.d-a.d);
@@ -85,4 +85,4 @@ function repair(ctx,base,tuned,{maxRepairs=4,minTimingPass=.7}={}){
  }
  return {level,tuned:t,repair:{before,after:count(scan),attempted,accepted:changes.length,changes,remaining:scan.sections.filter(s=>s.possibleBypasses.length).map(s=>({section:s.section,policies:s.possibleBypasses})),exhaustive:false}};
 }
-module.exports={repair,candidates};
+module.exports={repair,candidates,reportFor};

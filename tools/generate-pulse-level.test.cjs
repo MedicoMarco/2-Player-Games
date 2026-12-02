@@ -163,3 +163,16 @@ assert.ok(simpleScan.simplifications>0);
 assert.ok(alternative.scan(ctx,simple,simpleInputs,simpleTrace,{budget:1}).sections.every(s=>s.status==='budget-exhausted'));
 assert.throws(()=>generate(ctx,{...cfg,searchWidth:0}),/searchWidth/);
 console.log('Alternative search: full replay witnesses, known simplification, bounded budget and configuration validated.');
+
+const complex=require('./pulse-complex-repair.cjs');
+for(const result of [a,c,variety,air]){
+ const q=result.quality,r=q.complexRepair;
+ assert.ok(r.after<=r.before);
+ assert.equal(r.after,q.alternativeSearch.simplifications);
+ assert.equal(q.shortcutAudit.sectionBypasses,0);
+ assert.equal(r.accepted,r.changes.length);
+ for(const change of r.changes)assert.ok(change.before>change.after&&change.blockedKnownWitnesses>0);
+ assert.ok(r.accepted<=1);
+}
+assert.throws(()=>generate(ctx,{...cfg,maxComplexRepairs:4}),/maxComplexRepairs/);
+console.log('Complex repair: conservative correction, preserved reference, timing, rescan and bounded rollback validated.');
