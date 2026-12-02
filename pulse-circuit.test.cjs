@@ -51,3 +51,31 @@ step(platformPlayer,false,STEP);assert.ok(platformPlayer.vy<0,'elevated pad acti
 for(const code of ['1','L','W','X','M','Q','H']){const hazard=customLevel(GRID.paintCell(GRID.blankDraft(0),8,0,code)),p=fresh(hazard,8*32-25);for(let i=0;i<60&&!p.dead;i++)step(p,false,STEP);assert.ok(p.dead,'hazard '+code+' collision')}
 const decorative=customLevel(GRID.paintCell(GRID.blankDraft(0),8,0,'R')),dp=fresh(decorative,8*32-25);for(let i=0;i<60;i++)step(dp,false,STEP);assert.ok(!dp.dead,'decoration non-solid');
 console.log('Grid editor geometry, migration, portals, pads and hazards passed.');
+
+ // Surface contacts, lift-off, real hazards and transparent sprite corners.
+ function flightFixture(mode,objects=[],gaps=[]){
+  const level={rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true}],objects,gaps,end:100000};
+  return fresh(level);
+ }
+ for(const mode of ['ship','wave','ufo']){
+  let p=flightFixture(mode);p.y=339;p.vy=200;
+  for(let i=0;i<120;i++)step(p,false,STEP);
+  assert.ok(!p.dead,mode+' safe floor');assert.equal(p.y,340);assert.equal(p.vy,0);
+  for(let i=0;i<12;i++)step(p,true,STEP);
+  assert.ok(!p.dead&&p.y<340,mode+' lift off');
+  p=flightFixture(mode);p.y=55;p.vy=-250;
+  step(p,mode!=='ufo',STEP);for(let i=0;i<3;i++)step(p,mode!=='ufo',STEP);
+  assert.ok(!p.dead,mode+' safe ceiling');assert.ok(p.y>=54);
+  p=flightFixture(mode,[{type:'block',x:0,w:200,h:32,y:300}]);p.y=267;p.vy=200;
+  for(let i=0;i<20;i++)step(p,false,STEP);
+  assert.ok(!p.dead,mode+' safe block top');assert.equal(p.y,268);
+  p=flightFixture(mode,[{type:'hazard',x:0,w:200,h:30,y:342}]);p.y=340;p.vy=100;
+  step(p,false,STEP);assert.ok(p.dead,mode+' hazard still kills');
+  p=flightFixture(mode,[{type:'spike',direction:'up',x:0,w:32,h:30,y:342}]);p.y=340;
+  step(p,false,STEP);assert.ok(p.dead,mode+' spike still kills');
+  p=flightFixture(mode,[],[{x:-100,w:1000}]);p.y=340;p.vy=200;
+  step(p,false,STEP);assert.ok(p.dead,mode+' gap still lethal below floor');
+ }
+ let wave=flightFixture('wave',[{type:'hazard',x:0,w:200,h:7,y:194}]);wave.y=194;
+ step(wave,false,STEP);assert.ok(!wave.dead,'wave transparent corner is not a hit');
+ console.log('Flight surfaces, mode-specific hitboxes and hazards passed.');

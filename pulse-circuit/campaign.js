@@ -69,11 +69,13 @@ function gridSpikeHit(o,left,right,top,bottom){
  for(let i=0;i<3;i++){const a=pts[i],b=pts[(i+1)%3];axes.push([a[1]-b[1],b[0]-a[0]])}
  return axes.every(([ax,ay])=>{const a=pts.map(([xx,yy])=>xx*ax+yy*ay),b=rect.map(([xx,yy])=>xx*ax+yy*ay);return Math.max(...a)>Math.min(...b)&&Math.max(...b)>Math.min(...a)})
 }
+// Physics use a stable, mode-specific body, not the transparent corners of the rotating sprite.
+const flightBody={ship:[5,8],wave:[7,9],ufo:[4,5]};
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
- const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldBottom=p.y+S,left=p.x+4,right=p.x+S-4,center=p.x+S/2;let orbUsed=false;
+ const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
  if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
@@ -89,15 +91,32 @@ function step(p,held,dt=STEP){
   for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)surface=Math.min(surface,o.y)}
   p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
  }
+ if(fly){
+  // Floor and ceiling are surfaces, not hazards. Stop velocity into a
+  // surface but preserve the ability to lift off on the very next tick.
+  let floor=Infinity,ceiling=-Infinity;
+  const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
+  if(floorExists&&p.vy>=0&&oldBottom<=F+.05&&p.y+S>=F-.001)floor=F;
+  if(p.vy<=0&&oldTop>=54-.05&&p.y<=54+.001)ceiling=54;
+  for(let i=first;i<l.objects.length;i++){
+   const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;
+   if(o.type!=='block')continue;
+   if(p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)floor=Math.min(floor,o.y);
+   if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);
+  }
+  p.on=Number.isFinite(floor);p.support=p.on?floor:null;
+  if(p.on){p.y=floor-S;p.vy=0;if(mode!=='wave')p.rot=0}
+  else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0;if(mode!=='wave')p.rot=0}
+ }
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
   if(o.type==='pad'){if(!fly&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
-  else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?5:0)>o.y+.5&&p.y+(fly?5:2)<o.y+o.h-.5)p.dead=true}
-  else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+5,p.y+S-5);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
-  else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+5,p.y+S-5))p.dead=true}
-  else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-5>tip+3&&p.y+5<o.y+o.h-2)p.dead=true}}
+  else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5)p.dead=true}
+  else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+inset[1],p.y+S-inset[1]);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
+  else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+inset[1],p.y+S-inset[1]))p.dead=true}
+  else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-inset[1]>tip+3&&p.y+inset[1]<o.y+o.h-2)p.dead=true}}
  }
- if(fly){if(p.y<54||p.y+S>F)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
+ if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
 const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:6}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
