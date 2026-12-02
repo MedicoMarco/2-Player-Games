@@ -965,7 +965,7 @@
         ".write": "auth != null && (($id === auth.uid + '_0' || $id === auth.uid + '_1' || $id === auth.uid + '_2' || $id === auth.uid + '_3' || $id === auth.uid + '_4') && (!newData.exists() || (auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && ((newData.child('slot').val() === 0 && $id === auth.uid + '_0') || (newData.child('slot').val() === 1 && $id === auth.uid + '_1') || (newData.child('slot').val() === 2 && $id === auth.uid + '_2') || (newData.child('slot').val() === 3 && $id === auth.uid + '_3') || (newData.child('slot').val() === 4 && $id === auth.uid + '_4')) && newData.child('owner').val() === auth.uid && (!data.exists() || data.child('owner').val() === auth.uid))) || (!newData.exists() && root.child('chatV1/control/moderators').child(auth.uid).val() === true))",
         ".validate": "newData.hasChildren(['v','title','theme','speed','bpm','tiles','owner','slot','updated'])",
         "v": {
-          ".validate": "newData.val() === 1"
+          ".validate": "newData.val() === 1 || newData.val() === 2"
         },
         "title": {
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 143"
@@ -980,7 +980,7 @@
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 90 && newData.val() <= 180"
         },
         "tiles": {
-          ".validate": "newData.isString() && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)"
+          ".validate": "newData.isString() && ((newData.parent().child('v').val() === 1 && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)) || (newData.parent().child('v').val() === 2 && newData.val().length >= 480 && newData.val().length <= 4800 && newData.val().length % 10 === 0 && newData.val().matches(/^0{80}[0-9A-Za-g]+0{60}$/) && newData.val().matches(/.*[1-9A-Za-g].*/)))"
         },
         "owner": {
           ".validate": "newData.isString() && newData.val() === auth.uid"

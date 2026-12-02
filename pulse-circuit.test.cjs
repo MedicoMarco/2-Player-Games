@@ -24,3 +24,30 @@ for(let i=0;i<LEVELS.length;i++){
  }
 }
 console.log('Verified '+runs+' complete campaign runs and '+starts+' practice checkpoint restarts.');
+
+const {GRID,customLevel,validDraft}=ctx.PulseCircuit;
+let d=GRID.blankDraft(0);
+assert.equal(d.v,2);assert.equal(GRID.columns(d),96);assert.ok(validDraft(d));
+for(const [col,row,code] of [[10,0,'2'],[10,1,'3'],[10,5,'1'],[11,7,'Q'],[12,3,'J'],[13,0,'4'],[14,6,'8'],[14,5,'F'],[15,2,'N'],[16,1,'S'],[17,8,'L'],[18,3,'R']])d=GRID.paintCell(d,col,row,code);
+const l=customLevel(d);
+assert.equal(l.objects.filter(o=>Math.floor(o.x/32)===10).length,3);
+assert.equal(l.objects.find(o=>o.type==='saw').y,372-8*32);
+assert.equal(l.objects.find(o=>o.type==='orb').strength,900);
+assert.equal(l.objects.find(o=>o.type==='pad').strength,650);
+assert.equal(l.objects.find(o=>o.style==='platform').h,9);
+assert.equal(l.portals[1].mode,'ship');assert.equal(l.portals[1].speedTier,2);
+assert.equal(l.gaps[0].x,13*32);
+assert.equal(GRID.paintCell(d,7,0,'2'),d);assert.equal(GRID.paintCell(d,10,5,'4'),d);
+const erased=GRID.paintCell(d,10,1,'0');assert.equal(GRID.codeAt(erased,10,1),'0');assert.equal(GRID.codeAt(erased,10,0),'2');
+const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0');assert.equal(customLevel(moved).portals[1].mode,'wave');
+assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
+const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
+assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFG'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
+for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
+const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
+step(platformPlayer,false,STEP);assert.ok(platformPlayer.vy<0,'elevated pad activates');
+for(const code of ['1','L','W','X','M','Q','H']){const hazard=customLevel(GRID.paintCell(GRID.blankDraft(0),8,0,code)),p=fresh(hazard,8*32-25);for(let i=0;i<60&&!p.dead;i++)step(p,false,STEP);assert.ok(p.dead,'hazard '+code+' collision')}
+const decorative=customLevel(GRID.paintCell(GRID.blankDraft(0),8,0,'R')),dp=fresh(decorative,8*32-25);for(let i=0;i<60;i++)step(dp,false,STEP);assert.ok(!dp.dead,'decoration non-solid');
+console.log('Grid editor geometry, migration, portals, pads and hazards passed.');

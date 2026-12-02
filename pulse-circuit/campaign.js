@@ -62,6 +62,13 @@ function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
  const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
+// SAT triangle/rectangle collision for freely oriented editor spikes.
+function gridSpikeHit(o,left,right,top,bottom){
+ const {x,y,w,h}=o,pts=o.direction==='down'?[[x,y],[x+w,y],[x+w/2,y+h]]:o.direction==='left'?[[x+w,y],[x+w,y+h],[x,y+h/2]]:o.direction==='right'?[[x,y],[x,y+h],[x+w,y+h/2]]:[[x,y+h],[x+w,y+h],[x+w/2,y]];
+ const rect=[[left,top],[right,top],[right,bottom],[left,bottom]],axes=[[1,0],[0,1]];
+ for(let i=0;i<3;i++){const a=pts[i],b=pts[(i+1)%3];axes.push([a[1]-b[1],b[0]-a[0]])}
+ return axes.every(([ax,ay])=>{const a=pts.map(([xx,yy])=>xx*ax+yy*ay),b=rect.map(([xx,yy])=>xx*ax+yy*ay);return Math.max(...a)>Math.min(...b)&&Math.max(...b)>Math.min(...a)})
+}
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
@@ -84,8 +91,10 @@ function step(p,held,dt=STEP){
  }
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
-  if(o.type==='pad'){if(!fly&&p.on&&p.support===F&&p.pad!==i){p.vy=-850;p.on=false;p.pad=i;p.air=0;p.buffer=0}}
+  if(o.type==='pad'){if(!fly&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
   else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?5:0)>o.y+.5&&p.y+(fly?5:2)<o.y+o.h-.5)p.dead=true}
+  else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+5,p.y+S-5);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
+  else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+5,p.y+S-5))p.dead=true}
   else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-5>tip+3&&p.y+5<o.y+o.h-2)p.dead=true}}
  }
  if(fly){if(p.y<54||p.y+S>F)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;

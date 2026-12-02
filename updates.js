@@ -9,7 +9,8 @@ const entries=[
  {id:'friend-ranks',title:'Freundesranglisten',body:'Vergleiche persönliche Bestleistungen mit bestätigten Freunden.'},
  {id:'td-balance',title:'Höllenwacht – Balance',body:'Stärkerer Lavamörser und Pestturm, günstigerer Dunkelblitz, schnelleres Höllenfeuer mit voll ausgebauter Seelenkette und 5–20 Seelen Frühstartbonus.'},
  {id:'streetball-v2',title:'Basketball – neues 1v1',body:'Gemeinsames Spielfeld, freie Bewegung, Wurftiming, Sprint, Steals, Blocks, Rebounds und Golden Basket. Neue Highscores werden getrennt von alten gespeichert.'},
- {id:'unread-updates',title:'Play2Gether',body:'Alle noch ungelesenen Änderungen erscheinen gesammelt beim nächsten Laden.'}
+ {id:'unread-updates',title:'Play2Gether',body:'Alle noch ungelesenen Änderungen erscheinen gesammelt beim nächsten Laden.'},
+ {id:'pulse-editor-grid-v2',title:'Pulse Circuit – neuer Level-Editor',body:'Echtes zweidimensionales Raster mit zehn Höhenreihen, mehr als 30 Bauteilen, frei platzierbaren Plattformen, Spitzen, Sägen, Orbs, Pads, Portalen und Deko.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
