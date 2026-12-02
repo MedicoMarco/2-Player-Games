@@ -53,6 +53,7 @@ function plan(ctx,config){
   if(forced&&forced.minDifficulty>designDifficulty)throw Error('Flight phrase requires higher section difficulty in section '+i);
   const tier=integer(s.speedTier??(progression==='arc'||s.difficulty!==undefined?Math.floor(designDifficulty/4):Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0))),0,3,'speedTier');
   const speed=SPEEDS[tier];
+  if(s.gravity!==undefined&&(!['cube','robot'].includes(s.mode)||![1,-1].includes(s.gravity)))throw Error('gravity must be 1 or -1 for Cube or Robot');
   if(s.tiles!==undefined&&s.beats!==undefined)throw new Error('Choose tiles or beats, not both');
   const defaultBeats=Math.max(8,Math.min(64,Math.round(64*TILE/speed*bpm/60)));
   const beats=s.tiles===undefined?integer(s.beats??defaultBeats,8,64,'beats'):null;
@@ -60,8 +61,9 @@ function plan(ctx,config){
   const length=beats===null?integer(s.tiles,30,128,'tiles')*TILE:speed*beats*60/bpm;
   if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
   if(i)checkpoints.push(cursor);
-  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,designDifficulty,startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
-  portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:true,kind});
+  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,designDifficulty,...(s.gravity!==undefined?{gravity:s.gravity}:{}),startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
+  const previous=sections[i-1],gravityOnly=previous?.mode===s.mode&&['cube','robot'].includes(s.mode)&&(s.gravity!==undefined||previous.gravity!==undefined);
+  portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:!gravityOnly,kind:gravityOnly?'gravity':kind,...(s.gravity!==undefined||gravityOnly?{gravity:s.gravity??1}:{})});
   cursor+=length;time+=length/speed;
  }
  const [color,alt,sky,ink]=ctx.PulseCampaign.palettes[theme],last=sections.at(-1),end=cursor+6*TILE;

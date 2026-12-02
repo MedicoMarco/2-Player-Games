@@ -15,10 +15,10 @@ function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
  while(beam[0].ps[0].x<end){if(++count>650)return null;const map=new Map();for(const n of beam)for(const h of [0,1]){const a=advance(n,h,stride);if(!a)continue;const k=key(a);if(!map.has(k))map.set(k,a)}
  if(!map.size)return null;
  const remaining=end-[...map.values()][0].ps[0].x;
- const rank=n=>{const p=n.ps[0],div=Math.max(...n.ps.map(q=>q.y))-Math.min(...n.ps.map(q=>q.y));return (remaining<100?Math.abs(p.y-340)*.7+Math.abs(p.vy)*.055+(p.on?0:8):Math.abs(p.y-285)*.05+Math.abs(p.vy)*.008)+div*.25+(n.last?1:0)};
+ const rank=n=>{const p=n.ps[0],y=p.gravity===-1?394-p.y:p.y,div=Math.max(...n.ps.map(q=>q.y))-Math.min(...n.ps.map(q=>q.y));return (remaining<100?Math.abs(y-340)*.7+Math.abs(p.vy)*.055+(p.on?0:8):Math.abs(y-285)*.05+Math.abs(p.vy)*.008)+div*.25+(n.last?1:0)};
  beam=[...map.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,limit)
  }
- const cost=n=>n.ps.reduce((s,p)=>s+Math.abs(p.y-340)+Math.abs(p.vy)*.05,0);
+ const cost=n=>n.ps.reduce((s,p)=>s+Math.abs((p.gravity===-1?394-p.y:p.y)-340)+Math.abs(p.vy)*.05,0);
  return beam.sort((a,b)=>cost(a)-cost(b))[0]
 }
 function groundGeometry(x,kind,hard,mode){
@@ -160,7 +160,9 @@ for(const entry of entries){
    append(replay);flights+=segments.length;
   }else if(!air){
    let slot=0;
-   for(let x=st+2*T;x+22*T<=en-3*T;x+=22*T){
+   const inverted=sec.gravity===-1,transition=inverted||l.sections[si-1]?.gravity===-1;
+   const approach=transition?Math.ceil(sec.speed*.55/T)*T+2*T:2*T;
+   for(let x=st+approach;x+22*T<=en-3*T;x+=22*T){
     if(n.ps[0].x<x-2*T)plain(x-2*T);
     const k=patterns[variant%patterns.length][(si*3+slot++)%8],os=l.objects.length,gs=l.gaps.length,fast=sec.speed>=490;
     let ok=null;
@@ -169,7 +171,8 @@ for(const entry of entries){
     const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:localDifficulty,used:motifs,random}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
     for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
-     const {o,g}=groundGeometry(x,kind,localDifficulty>4,mode);l.objects.push(...o);l.gaps.push(...g);
+     const geometry=groundGeometry(x,kind,localDifficulty>4,mode);if(inverted&&(geometry.g.length||geometry.o.some(o=>o.type==='pad'||o.type==='ramp')))continue;
+     const o=inverted?geometry.o.map(o=>({...o,y:426-o.y-o.h,...(o.type==='spike'?{direction:'down'}:{}),inverted:true})):geometry.o,g=geometry.g;l.objects.push(...o);l.gaps.push(...g);
      ok=solve(n,Math.min(x+22*T,en-2*T),false);
      if(!ok&&fast&&kind>=12)ok=solve(n,Math.min(x+22*T,en-2*T),true);
      if(ok){
@@ -231,7 +234,7 @@ for(const entry of entries){
    const h=i>=delay&&actions[i-delay]==="1";input(p,h);
    if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
     if(["ship","wave","ufo","swing","dual","dualWave"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
-    else {if(p.on&&p.support<F)elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
+    else {if(p.on&&(p.gravity===-1?p.support>54:p.support<F))elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
    }
   }
   if(!p.win)throw Error(JSON.stringify({error:"full route failed",li,delay,x:p.x,y:p.y,mode:p.mode,routeLength:actions.length}));
