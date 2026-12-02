@@ -30,6 +30,8 @@ function plan(ctx,config){
  const random=rng(seed),tag=TAGS[Math.floor(difficulty/2)],name=config.name??('Generated '+seed);
  if(typeof name!=='string'||!name.trim()||name.length>80)throw new Error('Invalid level name');
  let specs=config.sections;
+ const progression=config.progression??(specs===undefined?'arc':'flat');
+ if(!['arc','flat'].includes(progression))throw Error('progression must be arc or flat');
  if(specs===undefined){
   const pool=MODES.filter(m=>difficulty>=2||m!=='wave');
   const count=integer(config.sectionCount??5,2,12,'sectionCount');
@@ -40,7 +42,14 @@ function plan(ctx,config){
  for(const [i,s] of specs.entries()){
   if(!s||!MODES.includes(s.mode))throw new Error('Unsupported mode in section '+i);
   const phase=specs.length===1?.5:i/(specs.length-1);
-  const tier=integer(s.speedTier??Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0)),0,3,'speedTier');
+  const kind=phase<.15?'intro':phase<.35?'development':phase<.6?'drop':phase<.8?'variation':'finale';
+  const reduction={intro:3,development:2,drop:0,variation:1,finale:0}[kind];
+  const forced=s.flightPhrase===undefined?null:flight.phrases.find(p=>p.id===s.flightPhrase&&p.mode===s.mode&&p.minDifficulty<=difficulty);
+  if(s.flightPhrase!==undefined&&!forced)throw Error('Invalid or unavailable flight phrase in section '+i);
+  const target=progression==='arc'?Math.max(0,difficulty-reduction,forced?.minDifficulty??0):difficulty;
+  const designDifficulty=integer(s.difficulty??target,0,difficulty,'section difficulty');
+  if(forced&&forced.minDifficulty>designDifficulty)throw Error('Flight phrase requires higher section difficulty in section '+i);
+  const tier=integer(s.speedTier??(progression==='arc'||s.difficulty!==undefined?Math.floor(designDifficulty/4):Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0))),0,3,'speedTier');
   const speed=SPEEDS[tier];
   if(s.tiles!==undefined&&s.beats!==undefined)throw new Error('Choose tiles or beats, not both');
   const defaultBeats=Math.max(8,Math.min(64,Math.round(64*TILE/speed*bpm/60)));
@@ -49,14 +58,12 @@ function plan(ctx,config){
   const length=beats===null?integer(s.tiles,30,128,'tiles')*TILE:speed*beats*60/bpm;
   if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
   if(i)checkpoints.push(cursor);
-  const kind=phase<.15?'intro':phase<.35?'development':phase<.6?'drop':phase<.8?'variation':'finale';
-  if(s.flightPhrase!==undefined&&!flight.phrases.some(p=>p.id===s.flightPhrase&&p.mode===s.mode&&p.minDifficulty<=difficulty))throw Error('Invalid or unavailable flight phrase in section '+i);
-  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
+  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,designDifficulty,startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
   portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:true,kind});
   cursor+=length;time+=length/speed;
  }
  const [color,alt,sky,ink]=ctx.PulseCampaign.palettes[theme],last=sections.at(-1),end=cursor+6*TILE;
- return {seed,difficulty,level:{name,tag,bpm,color,alt,sky,ink,themeIndex:theme,architecture:THEMES[theme%THEMES.length],rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+6*TILE/last.speed,objects:[],gaps:[]}};
+ return {seed,difficulty,progression,level:{name,tag,bpm,color,alt,sky,ink,themeIndex:theme,architecture:THEMES[theme%THEMES.length],rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+6*TILE/last.speed,objects:[],gaps:[]}};
 }
 function replay(ctx,level,actions,delay=0){
  const {fresh,step}=ctx.PulseCampaign,p=fresh(level);let ticks=0;
@@ -149,6 +156,7 @@ function generate(ctx,config={}){
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
    quality.timingWindows=windows.scan(ctx,level,tuned.actions,tuned.trace,{radius:timingWindowRadius,budget:timingWindowBudget});
    quality.difficultyProfile=demand.profile(level,tuned.trace,quality.timingWindows,{...quality.interactionAudit,referenceCount:certificate.lag+1},difficulty);
+   quality.progression={strategy:planned.progression,requestedDifficulty:difficulty,sections:level.sections.map((s,i)=>({section:i,phase:s.kind,mode:s.mode,designDifficulty:s.designDifficulty,speed:s.speed,measured:quality.difficultyProfile.sections[i]})),humanDifficultyCalibrated:false};
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}

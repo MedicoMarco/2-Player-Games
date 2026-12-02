@@ -296,3 +296,21 @@ for(const result of [a,c,variety,air]){
  for(const change of profile.transitions)if(!change.sameMode)assert.equal(change.timingFailureRateChange,null);
 }
 console.log('Difficulty profile: measured input density, coverage-aware timing, geometry union and honest cross-mode comparisons passed.');
+
+const arcCfg={name:'Arc test',difficulty:8,progression:'arc',bpm:120,sections:[{mode:'cube',tiles:50},{mode:'ship',tiles:50},{mode:'wave',tiles:50},{mode:'ufo',tiles:50},{mode:'robot',tiles:50}]};
+const arcPlan=plan(ctx,arcCfg);
+assert.equal(JSON.stringify(arcPlan.level.sections.map(s=>s.designDifficulty)),JSON.stringify([5,6,8,7,8]));
+assert.equal(plan(ctx,{difficulty:8,sections:arcCfg.sections}).progression,'flat');
+assert.ok(plan(ctx,{difficulty:8}).level.sections[0].designDifficulty===5);
+assert.throws(()=>plan(ctx,{difficulty:2,sections:[{mode:'ship',tiles:50,difficulty:0,flightPhrase:'ship-arches'}]}),/higher section difficulty/);
+assert.throws(()=>plan(ctx,{difficulty:2,sections:[{mode:'cube',tiles:50,difficulty:3}]}),/section difficulty/);
+assert.throws(()=>plan(ctx,{progression:'unknown'}),/progression/);
+let arcSeed=123;
+const arcRandom=()=>((arcSeed=(Math.imul(arcSeed,1664525)+1013904223)>>>0)/4294967296);
+const arcBuilt=rebuild(ctx,()=>{},{entries:[{level:arcPlan.level,difficulty:8,variant:3,random:arcRandom}]});
+const arcCert=arcBuilt.data[0],arcLevel={...arcPlan.level,objects:arcCert.objects,gaps:arcCert.gaps};
+const arcActions=fairness.decode(arcCert.route);
+for(let delay=0;delay<=arcCert.lag;delay++)assert.ok(replay(ctx,arcLevel,arcActions,delay).win);
+for(const p of arcBuilt.report[0].groundPhrases)assert.ok(catalog.byId(p.id).minDifficulty<=arcLevel.sections[p.section].designDifficulty);
+for(const p of arcBuilt.report[0].flightPhrases)assert.ok(flight.phrases.find(f=>f.id===p.id).minDifficulty<=arcLevel.sections[p.section].designDifficulty);
+console.log('Section progression: local design difficulty, mode eligibility, legacy flat plans and full arc replays passed.');

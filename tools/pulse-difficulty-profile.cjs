@@ -50,7 +50,7 @@ function profile(level,trace,windowReport,interactionReport,requestedDifficulty)
   const gaps=level.gaps.filter(g=>g.x<s.end&&g.x+g.w>s.start);
   const inter=interactionReport.items.filter(o=>o.section===i);
   const timingStats=timing(items,windowReport.radiusTicks);
-  return {section:i,mode:s.mode,phase:s.kind??null,seconds:round(seconds),startPercent:round(s.start/level.sections.at(-1).end*100),endPercent:round(s.end/level.sections.at(-1).end*100),
+  return {section:i,mode:s.mode,phase:s.kind??null,designDifficulty:s.designDifficulty??requestedDifficulty,seconds:round(seconds),startPercent:round(s.start/level.sections.at(-1).end*100),endPercent:round(s.end/level.sections.at(-1).end*100),
    input:{presses:presses.length,releases:releases.length,transitions:items.length,pressesPerSecond:seconds?round(presses.length/seconds):null,transitionsPerSecond:seconds?round(items.length/seconds):null,
     peakPressesInOneSecond:peak(presses,HZ),peakPressesInHalfSecond:peak(presses,HZ/2),medianPressGapMs:quantile(presses.slice(1).map((tick,j)=>(tick-presses[j])*MS),.5)},
    timing:timingStats,

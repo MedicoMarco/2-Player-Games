@@ -81,7 +81,7 @@ for(const entry of entries){
  const append=a=>{n={...a,path:""};actions+=a.path};
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
-  const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end;
+  const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
   if(!air){
    let slot=0;
    for(let x=st+2*T;x+22*T<=en-3*T;x+=22*T){
@@ -90,10 +90,10 @@ for(const entry of entries){
     let ok=null;
     const alternate=[12,13,14,15,16,17,18,19,20];
     const shifted=alternate.slice((si+slot+li)%alternate.length).concat(alternate.slice(0,(si+slot+li)%alternate.length));
-    const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:li,used:motifs,random}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
+    const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:localDifficulty,used:motifs,random}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
     for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
-     const {o,g}=groundGeometry(x,kind,li>4,mode);l.objects.push(...o);l.gaps.push(...g);
+     const {o,g}=groundGeometry(x,kind,localDifficulty>4,mode);l.objects.push(...o);l.gaps.push(...g);
      ok=solve(n,Math.min(x+22*T,en-2*T),false);
      if(!ok&&fast&&kind>=12)ok=solve(n,Math.min(x+22*T,en-2*T),true);
      if(ok){
@@ -111,8 +111,8 @@ for(const entry of entries){
   }else{
    const before=n, snapshots=[], segments=[],length=en-st;
    const profiles=[[194,286,260,104,75,215,285,194],[194,100,75,225,288,165,90,194],[194,280,105,260,90,285,145,194],[194,90,240,290,130,70,260,194],[194,320,330,180,85,110,275,194],[194,110,270,120,280,100,230,194]];
-   const phrase=(random||entry.flightId||sec.flightPhrase)?flight.choose(mode,li,flightPhrases,random||(()=>0),entry.flightId||sec.flightPhrase):null;
-   const prof=phrase?phrase.profile:profiles[(li*2+si)%profiles.length],amp=li<3?.78:li<6?.9:1;
+   const phrase=(random||entry.flightId||sec.flightPhrase)?flight.choose(mode,localDifficulty,flightPhrases,random||(()=>0),entry.flightId||sec.flightPhrase):null;
+   const prof=phrase?phrase.profile:profiles[(li*2+si)%profiles.length],amp=localDifficulty<3?.78:localDifficulty<6?.9:1;
    let a={...n,path:""},held=0,tick=0;
    while(a.ps[0].x<en){
     const p=a.ps[0],u=clamp((p.x-st)/length,0,.999999)*(prof.length-1),idx=Math.floor(u),f0=u-idx,target=194+amp*(prof[idx]+(prof[idx+1]-prof[idx])*f0-194);
@@ -124,14 +124,14 @@ for(const entry of entries){
    }
    let pos=st+5*T,j=0;
    if(phrase){
-    const built=flight.geometry(phrase,snapshots,sec,li,base.architecture);
+    const built=flight.geometry(phrase,snapshots,sec,localDifficulty,base.architecture);
     segments.push(...built.objects);j=built.gates;
     const min=Math.min(...snapshots.map(s=>s.top)),max=Math.max(...snapshots.map(s=>s.bottom));
     flightPhrases.push({id:phrase.id,name:phrase.name,family:phrase.family,mode,geometry:phrase.geometry,section:si,start:st,end:en,gates:j,objects:segments.length,verticalRange:Math.round(max-min),saws:segments.filter(o=>o.type==='saw').length,islands:segments.filter(o=>o.side==='island').length,polygonWalls:segments.filter(o=>o.vertices).length,slopedWalls:segments.filter(o=>o.vertices&&o.vertices.some((p,i,v)=>p[0]!==v[(i+1)%v.length][0]&&p[1]!==v[(i+1)%v.length][1])).length});
    }else while(pos<en-5*T){
     const pattern=[3,5,2,4,6,3,2,5],w=Math.min(pattern[(j+si+variant)%8]*T,en-5*T-pos);
     const range=snapshots.filter(p=>p.x+32>=pos&&p.x<=pos+w);if(!range.length)break;
-    const min=Math.min(...range.map(p=>p.top)),max=Math.max(...range.map(p=>p.bottom)),margin=li<3?31:li<6?23:li<9?17:12;
+    const min=Math.min(...range.map(p=>p.top)),max=Math.max(...range.map(p=>p.bottom)),margin=localDifficulty<3?31:localDifficulty<6?23:localDifficulty<9?17:12;
     const top=Math.max(54,Math.floor((min-margin)/4)*4),bottom=Math.min(F,Math.ceil((max+margin)/4)*4);
     const add=(y,h,side)=>{if(h>=8)segments.push({type:"hazard",x:pos,w,h,y,side,style:base.architecture})};
     if(top-54>=42&&(j+li)%5===2){add(54,top-54-20,"top");add(top-16,16,"island")}
