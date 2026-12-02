@@ -1,6 +1,6 @@
 /* Offline deterministic campaign authoring and certification. The game never runs this generator. */
 'use strict';
-function rebuild(ctx,log=()=>{}){
+function rebuild(ctx,log=()=>{},options={}){
 const {LEVELS,fresh,step}=ctx.PulseCampaign,dt=1/240,F=372,T=32;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const data=[],report=[];
@@ -50,8 +50,11 @@ function groundGeometry(x,kind,hard,mode){
  return {o:o.sort((a,b)=>a.x-b.x),g}
 }
 const patterns=[[0,1,2,9,10,3,7,5],[2,9,3,0,1,8,6,5],[7,1,4,9,2,5,0,8],[6,0,3,1,8,4,9,2],[9,4,1,7,3,8,5,0],[3,7,8,1,6,2,4,9],[1,6,4,0,9,7,5,8],[6,3,9,8,1,4,2,7],[8,1,5,6,4,0,9,7],[7,4,0,9,6,8,1,5],[4,6,8,3,9,5,7,1],[9,8,6,1,4,7,3,5]];
-for(let li=0;li<LEVELS.length;li++){
- const base=LEVELS[li],lag=li<3?8:li<8?6:4, l={...base,objects:[],gaps:[],practiceStarts:null,practiceGuide:null};
+const entries=options.entries??LEVELS.map((level,difficulty)=>({level,difficulty,variant:difficulty}));
+for(const entry of entries){
+ const {level:base,difficulty:li,variant=li}=entry;
+ const random=entry.random;
+ const lag=entry.lag??(li<3?8:li<8?6:4), l={...base,objects:[],gaps:[],practiceStarts:null,practiceGuide:null};
  let n=start(l,lag),actions="",motifs=[],flights=0;
  const append=a=>{n={...a,path:""};actions+=a.path};
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
@@ -61,11 +64,12 @@ for(let li=0;li<LEVELS.length;li++){
    let slot=0;
    for(let x=st+2*T;x+22*T<=en-3*T;x+=22*T){
     if(n.ps[0].x<x-2*T)plain(x-2*T);
-    const k=patterns[li][(si*3+slot++)%8],os=l.objects.length,gs=l.gaps.length,fast=sec.speed>=490;
+    const k=patterns[variant%patterns.length][(si*3+slot++)%8],os=l.objects.length,gs=l.gaps.length,fast=sec.speed>=490;
     let ok=null;
     const alternate=[12,13,14,15,16,17,18,19,20];
     const shifted=alternate.slice((si+slot+li)%alternate.length).concat(alternate.slice(0,(si+slot+li)%alternate.length));
-    for(const kind of [...new Set([k,(k+3)%10,...shifted,1,0,10,11,21])]){
+    const candidates=random?Array.from({length:22},(_,i)=>i).map(k=>({k,r:random(),used:motifs.filter(m=>m===k).length})).sort((a,b)=>a.used-b.used||a.r-b.r).map(q=>q.k):[k,(k+3)%10,...shifted,1,0,10,11,21];
+    for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
      const {o,g}=groundGeometry(x,kind,li>4,mode);l.objects.push(...o);l.gaps.push(...g);
      ok=solve(n,Math.min(x+22*T,en-2*T),false);
@@ -80,7 +84,7 @@ for(let li=0;li<LEVELS.length;li++){
   }else{
    const before=n, snapshots=[], segments=[],length=en-st;
    const profiles=[[194,286,260,104,75,215,285,194],[194,100,75,225,288,165,90,194],[194,280,105,260,90,285,145,194],[194,90,240,290,130,70,260,194],[194,320,330,180,85,110,275,194],[194,110,270,120,280,100,230,194]];
-   const prof=profiles[(li*2+si)%profiles.length],amp=li<3?.78:li<6?.9:1;
+   const prof=random?profiles[Math.floor(random()*profiles.length)].map((y,i)=>i===0||i===7?y:clamp(y+Math.round((random()-.5)*36),70,330)):profiles[(li*2+si)%profiles.length],amp=li<3?.78:li<6?.9:1;
    let a={...n,path:""},held=0,tick=0;
    while(a.ps[0].x<en){
     const p=a.ps[0],u=clamp((p.x-st)/length,0,.999999)*(prof.length-1),idx=Math.floor(u),f0=u-idx,target=194+amp*(prof[idx]+(prof[idx+1]-prof[idx])*f0-194);
@@ -92,7 +96,7 @@ for(let li=0;li<LEVELS.length;li++){
    }
    let pos=st+5*T,j=0;
    while(pos<en-5*T){
-    const pattern=[3,5,2,4,6,3,2,5],w=Math.min(pattern[(j+si+li)%8]*T,en-5*T-pos);
+    const pattern=[3,5,2,4,6,3,2,5],w=Math.min(pattern[(j+si+variant)%8]*T,en-5*T-pos);
     const range=snapshots.filter(p=>p.x+32>=pos&&p.x<=pos+w);if(!range.length)break;
     const min=Math.min(...range.map(p=>p.top)),max=Math.max(...range.map(p=>p.bottom)),margin=li<3?31:li<6?23:li<9?17:12;
     const top=Math.max(54,Math.floor((min-margin)/4)*4),bottom=Math.min(F,Math.ceil((max+margin)/4)*4);
@@ -122,7 +126,7 @@ for(let li=0;li<LEVELS.length;li++){
   }
   if(!p.win)throw Error(JSON.stringify({error:"full route failed",li,delay,x:p.x,y:p.y,mode:p.mode,routeLength:actions.length}));
  }
- if(!elevated)throw Error("no elevated landings "+li);
+ if(!elevated&&l.sections.some(s=>['cube','robot'].includes(s.mode)))throw Error("no elevated landings "+li);
  data.push({objects:l.objects,gaps:l.gaps,route,lag,practiceStarts,practiceGuide});
  report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
 }

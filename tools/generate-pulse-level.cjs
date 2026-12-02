@@ -1,0 +1,110 @@
+/* General offline Pulse Circuit authoring API. No campaign files are overwritten. */
+'use strict';
+const rebuild=require('./rebuild-pulse-campaign.cjs');
+const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
+const MODES=['cube','ship','wave','ufo','robot'];
+const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
+const TAGS=['EINFACH','NORMAL','SCHWER','SCHWER+','SEHR SCHWER','EXTREM'];
+function integer(v,min,max,label){
+ if(!Number.isInteger(v)||v<min||v>max)throw new RangeError(label+' must be '+min+'..'+max);
+ return v;
+}
+function rng(seed){let state=seed>>>0;return ()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)}
+function plan(ctx,config){
+ if(!config||typeof config!=='object')throw new TypeError('Expected config object');
+ const seed=integer(config.seed??123,0,4294967295,'seed'),difficulty=integer(config.difficulty??0,0,11,'difficulty');
+ const bpm=integer(config.bpm??120,60,220,'bpm'),theme=integer(config.theme??0,0,ctx.PulseCampaign.palettes.length-1,'theme');
+ const random=rng(seed),tag=TAGS[Math.floor(difficulty/2)],name=config.name??('Generated '+seed);
+ if(typeof name!=='string'||!name.trim()||name.length>80)throw new Error('Invalid level name');
+ let specs=config.sections;
+ if(specs===undefined){
+  const pool=MODES.filter(m=>difficulty>=2||m!=='wave');
+  const count=integer(config.sectionCount??5,2,12,'sectionCount');
+  specs=Array.from({length:count},(_,i)=>({mode:i===0||i===count-1?'cube':pool[Math.floor(random()*pool.length)],beats:24}));
+ }
+ if(!Array.isArray(specs)||!specs.length||specs.length>12)throw new Error('Provide 1..12 sections');
+ const sections=[],portals=[],checkpoints=[0];let cursor=0,time=0;
+ for(const [i,s] of specs.entries()){
+  if(!s||!MODES.includes(s.mode))throw new Error('Unsupported mode in section '+i);
+  const phase=specs.length===1?.5:i/(specs.length-1);
+  const tier=integer(s.speedTier??Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0)),0,3,'speedTier');
+  const speed=SPEEDS[tier];
+  if(s.tiles!==undefined&&s.beats!==undefined)throw new Error('Choose tiles or beats, not both');
+  const beats=s.tiles===undefined?integer(s.beats??24,8,64,'beats'):null;
+  // Beat-defined sections keep exact time. Geometry still uses local 32px units.
+  const length=beats===null?integer(s.tiles,30,128,'tiles')*TILE:speed*beats*60/bpm;
+  if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
+  if(i)checkpoints.push(cursor);
+  const kind=phase<.15?'intro':phase<.35?'development':phase<.6?'drop':phase<.8?'variation':'finale';
+  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,startTime:time,beats:beats??length/speed*bpm/60});
+  portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:true,kind});
+  cursor+=length;time+=length/speed;
+ }
+ const [color,alt,sky,ink]=ctx.PulseCampaign.palettes[theme],last=sections.at(-1),end=cursor+6*TILE;
+ return {seed,difficulty,level:{name,tag,bpm,color,alt,sky,ink,themeIndex:theme,architecture:THEMES[theme%THEMES.length],rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+6*TILE/last.speed,objects:[],gaps:[]}};
+}
+function replay(ctx,level,actions,delay=0){
+ const {fresh,step}=ctx.PulseCampaign,p=fresh(level);let ticks=0;
+ for(;ticks<actions.length&&!p.dead&&!p.win;ticks++){
+  const h=ticks>=delay&&!!actions[ticks-delay];
+  if(h&&!p.held)p.buffer=Math.max(p.buffer||0,STEP*5);
+  step(p,h,STEP);
+ }
+ return {win:p.win,dead:p.dead,portals:p.portalIndex,ticks,x:p.x};
+}
+function analyze(ctx,level,certificate,report){
+ const actions=certificate.route.flatMap(([h,n])=>Array(n).fill(h)),passes=[];
+ for(let delay=0;delay<=certificate.lag;delay++){
+  const result=replay(ctx,level,actions,delay);
+  if(!result.win||result.portals!==level.portals.length)throw Error('Replay failed at delay '+delay);
+  passes.push(delay);
+ }
+ const blank=Array(actions.length).fill(0),held=Array(actions.length).fill(1);
+ const passive=[replay(ctx,level,blank).win,replay(ctx,level,held).win];
+ if(passive.some(Boolean))throw Error('Trivial constant-input completion');
+ const phrases=new Set(report.motifs),minimum=Math.min(3,report.motifs.length);
+ if(phrases.size<minimum)throw Error('Insufficient ground motif variety');
+ const density=level.sections.map(s=>({mode:s.mode,objects:level.objects.filter(o=>o.x>=s.start&&o.x<s.end).length}));
+ if(density.some(s=>s.objects===0))throw Error('Empty gameplay section');
+ const earlyLate=[];
+ const edges=[];for(let i=2;i<actions.length-2;i++)if(actions[i]!==actions[i-1])edges.push(i);
+ // Sample independent edge shifts in both directions. These are diagnostic,
+ // not a proof of every possible timing variation or of unique routing.
+ const stride=Math.max(1,Math.ceil(edges.length/12));
+ for(let k=0;k<edges.length;k+=stride){
+  const tick=edges[k];
+  for(const delta of [-2,2]){
+   const changed=actions.slice();
+   if(delta<0&&actions[tick-2]===actions[tick-1])changed.fill(actions[tick],tick-2,tick);
+   else if(delta>0&&actions[tick]===actions[tick+1])changed.fill(actions[tick-1],tick,tick+2);
+   else continue;
+   earlyLate.push({tick,delta,win:replay(ctx,level,changed).win});
+  }
+ }
+ return {...report,distinctGroundMotifs:phrases.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
+}
+function generate(ctx,config={}){
+ const planned=plan(ctx,config),{seed,difficulty}=planned;
+ const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];
+ for(let attempt=0;attempt<attempts;attempt++){
+  const candidateSeed=(seed+Math.imul(attempt,2654435761))>>>0;
+  try{
+   const {data,report}=rebuild(ctx,()=>{},{entries:[{level:planned.level,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
+   const certificate=data[0],level={...planned.level,objects:certificate.objects,gaps:certificate.gaps,practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide};
+   const quality=analyze(ctx,level,certificate,report[0]);
+   return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
+  }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
+ }
+ throw new Error('No certified level after '+attempts+' attempts: '+JSON.stringify(failures));
+}
+module.exports={generate,plan,replay,analyze,MODES};
+if(require.main===module){
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const [input,output]=process.argv.slice(2);
+ if(!input||!output)throw Error('Usage: node tools/generate-pulse-level.cjs config.json new-level.json');
+ const ctx=vm.createContext({});ctx.window=ctx;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit/campaign.js'),'utf8'),ctx);
+ const result=generate(ctx,JSON.parse(fs.readFileSync(input,'utf8')));
+ fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+ console.log(JSON.stringify(result.quality,null,2));
+}
