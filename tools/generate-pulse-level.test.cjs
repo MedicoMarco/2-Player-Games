@@ -425,3 +425,20 @@ for(let tier=0;tier<4;tier++)for(let variant=0;variant<2;variant++){
  for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
 }
 console.log('Dual Ship: two paired-lane profiles at four speeds, all delayed replays.');
+
+const dualIntegration={name:'Dual integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:3};
+for(const sections of [[{mode:'dual',tiles:60}],[{mode:'cube',tiles:50},{mode:'dual',tiles:60},{mode:'robot',tiles:50}]]){
+ const result=generate(ctx,{...dualIntegration,sections});
+ const actions=fairness.decode(result.certificate.route);
+ assert.ok(result.quality.flightPhrases.some(p=>p.mode==='dual'));
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.ok(result.quality.nearTimingPassRatio>=.7);
+ for(const [x,cp] of Object.entries(result.certificate.practiceStarts)){
+  const p=ctx.PulseCampaign.fresh(result.level,Number(x));
+  if(p.mode==='dual')assert.ok(p.dual);
+  assert.ok(fairness.run(ctx,result.level,actions,0,p,cp.tick).win);
+ }
+ if(sections.length>1)assert.ok(Object.values(result.certificate.practiceStarts).some(cp=>cp.state.dual));
+}
+console.log('Full Dual generation, mixed-mode transitions and resumable secondary checkpoint state passed.');
