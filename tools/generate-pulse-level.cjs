@@ -9,6 +9,7 @@ const alternative=require('./pulse-alternative-search.cjs');
 const complex=require('./pulse-complex-repair.cjs');
 const interactions=require('./pulse-interaction-audit.cjs');
 const cleanup=require('./pulse-interaction-cleanup.cjs');
+const placement=require('./pulse-orb-placement.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -107,6 +108,7 @@ function generate(ctx,config={}){
  if(typeof searchAlternatives!=='boolean')throw Error('searchAlternatives must be boolean');
  const maxComplexRepairs=integer(config.maxComplexRepairs??1,0,3,'maxComplexRepairs');
  const maxUnusedInteractions=integer(config.maxUnusedInteractions??8,0,32,'maxUnusedInteractions');
+ const maxOrbMoves=integer(config.maxOrbMoves??4,0,16,'maxOrbMoves');
  const interactionSearches=integer(config.interactionSearches??4,0,16,'interactionSearches');
  const searchWidth=integer(config.searchWidth??24,8,64,'searchWidth'),searchStride=integer(config.searchStride??12,4,24,'searchStride');
  const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
@@ -120,9 +122,10 @@ function generate(ctx,config={}){
    const fixed=shortcutRepair.repair(ctx,base,initial,{maxRepairs,minTimingPass});
    if(strictShortcuts&&fixed.repair.after)throw Error('Shortcut quality gate: '+JSON.stringify(fixed.repair.remaining));
    const cleaned=cleanup.clean(ctx,fixed.level,fixed.tuned,{maxRemovals:maxUnusedInteractions});
-   const advanced=searchAlternatives?complex.correct(ctx,cleaned.level,cleaned.tuned,{maxRepairs:maxComplexRepairs,minTimingPass,width:searchWidth,stride:searchStride}):null;
-   const tuned=advanced?.tuned??cleaned.tuned,certificate=tuned.certificate;
-   const level=art.decorate({...((advanced?.level)??cleaned.level),practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
+   const placed=placement.optimize(ctx,cleaned.level,cleaned.tuned,{maxMoves:maxOrbMoves});
+   const advanced=searchAlternatives?complex.correct(ctx,placed.level,placed.tuned,{maxRepairs:maxComplexRepairs,minTimingPass,width:searchWidth,stride:searchStride}):null;
+   const tuned=advanced?.tuned??placed.tuned,certificate=tuned.certificate;
+   const level=art.decorate({...((advanced?.level)??placed.level),practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
    const quality=analyze(ctx,level,certificate,tuned.report,tuned);
    const near=tuned.audit.probes.filter(p=>Math.abs(p.delta)===2),ratio=near.length?near.filter(p=>p.win).length/near.length:0;
    quality.nearTimingPassRatio=ratio;quality.minimumTimingPassRatio=minTimingPass;
@@ -130,6 +133,7 @@ function generate(ctx,config={}){
    quality.shortcutRepair=fixed.repair;quality.strictShortcuts=strictShortcuts;
    if(advanced){quality.alternativeSearch=advanced.scan;quality.complexRepair=advanced.complexRepair;}
    quality.interactionCleanup=cleaned.cleanup;
+   quality.orbPlacement=placed.placement;
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};

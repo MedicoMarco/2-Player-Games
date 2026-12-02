@@ -213,3 +213,14 @@ assert.equal(JSON.stringify(cleaned.level.objects.map(stripVisual)),JSON.stringi
 for(let d=0;d<=cleaned.certificate.lag;d++)assert.ok(replay(ctx,cleaned.level,cleanRoute,d).win);
 assert.throws(()=>generate(ctx,{...cfg,maxUnusedInteractions:33}),/maxUnusedInteractions/);
 console.log('Interaction cleanup: redundant orb removed, required reference retained, identical trajectory and checkpoint reindexing passed.');
+
+const orbPlacement=require('./pulse-orb-placement.cjs');
+const beforePlacement=generate(ctx,{...cleanupCfg,maxOrbMoves:0}),afterPlacement=generate(ctx,cleanupCfg);
+assert.ok(afterPlacement.quality.orbPlacement.moved>0);
+for(const c of afterPlacement.quality.orbPlacement.changes)assert.ok(c.afterClearance>=c.beforeClearance+1.99);
+const placementRoute=fairness.decode(afterPlacement.certificate.route);
+assert.equal(JSON.stringify(fairness.trace(ctx,beforePlacement.level,placementRoute).states.map(p=>[p.x,p.y,p.vy])),JSON.stringify(fairness.trace(ctx,afterPlacement.level,placementRoute).states.map(p=>[p.x,p.y,p.vy])));
+for(let d=0;d<=afterPlacement.certificate.lag;d++)assert.ok(replay(ctx,afterPlacement.level,placementRoute,d).win);
+assert.equal(afterPlacement.quality.interactionAudit.referenceDependent,beforePlacement.quality.interactionAudit.referenceDependent);
+assert.throws(()=>generate(ctx,{...cfg,maxOrbMoves:17}),/maxOrbMoves/);
+console.log('Orb positioning: measured activation clearance improved while certified route remains identical.');
