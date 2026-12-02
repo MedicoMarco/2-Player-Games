@@ -5,6 +5,7 @@ const flight=require('./pulse-flight-catalog.cjs');
 const art=require('./pulse-art-direction.cjs');
 const fairness=require('./pulse-fairness.cjs');
 const shortcutRepair=require('./pulse-shortcut-repair.cjs');
+const alternative=require('./pulse-alternative-search.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -99,6 +100,9 @@ function generate(ctx,config={}){
  const maxRepairs=integer(config.maxShortcutRepairs??4,0,8,'maxShortcutRepairs');
  const strictShortcuts=config.strictShortcuts??true;
  if(typeof strictShortcuts!=='boolean')throw Error('strictShortcuts must be boolean');
+ const searchAlternatives=config.searchAlternatives??true;
+ if(typeof searchAlternatives!=='boolean')throw Error('searchAlternatives must be boolean');
+ const searchWidth=integer(config.searchWidth??24,8,64,'searchWidth'),searchStride=integer(config.searchStride??12,4,24,'searchStride');
  const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
  if(typeof minTimingPass!=='number'||!Number.isFinite(minTimingPass)||minTimingPass<0||minTimingPass>1)throw Error('minTimingPass must be 0..1');
  for(let attempt=0;attempt<attempts;attempt++){
@@ -115,6 +119,7 @@ function generate(ctx,config={}){
    quality.nearTimingPassRatio=ratio;quality.minimumTimingPassRatio=minTimingPass;
    if(ratio<minTimingPass)throw Error('Timing quality gate: '+ratio.toFixed(3)+' < '+minTimingPass);
    quality.shortcutRepair=fixed.repair;quality.strictShortcuts=strictShortcuts;
+   if(searchAlternatives)quality.alternativeSearch=alternative.scan(ctx,level,tuned.actions,tuned.trace,{width:searchWidth,stride:searchStride});
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}

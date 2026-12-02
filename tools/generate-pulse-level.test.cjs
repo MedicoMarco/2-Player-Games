@@ -142,3 +142,24 @@ const diagnostic=generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50}
 assert.ok(diagnostic.quality.shortcutRepair.after>0);
 assert.throws(()=>generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50},{mode:'wave',tiles:50},{mode:'ufo',tiles:50}],maxShortcutRepairs:0,attempts:1}),/Shortcut quality gate/);
 console.log('Shortcut repair: local correction, strict rejection, diagnostic mode and collision metadata passed.');
+
+const alternative=require('./pulse-alternative-search.cjs');
+for(const result of [a,c,variety,air]){
+ const scan=result.quality.alternativeSearch;
+ assert.equal(scan.exhaustive,false);
+ assert.equal(scan.sections.length,result.level.sections.length);
+ for(const sec of scan.sections)for(const w of sec.witnesses){
+  const route=fairness.decode(result.certificate.route);
+  route.splice(w.startTick,w.endTick-w.startTick,...fairness.decode(w.route));
+  assert.ok(replay(ctx,result.level,route).win);
+  assert.ok(w.farFraction>=.2);
+ }
+}
+const simple={rev:2,speed:267.904,objects:[],gaps:[],portals:[{x:0,mode:'cube',speed:267.904,reset:true}],sections:[{start:0,end:960,mode:'cube',speed:267.904}],checkpoints:[0],end:1152};
+const simpleInputs=Array.from({length:1100},(_,i)=>i%80<35?1:0),simpleTrace=fairness.trace(ctx,simple,simpleInputs);
+assert.ok(simpleTrace.win);
+const simpleScan=alternative.scan(ctx,simple,simpleInputs,simpleTrace);
+assert.ok(simpleScan.simplifications>0);
+assert.ok(alternative.scan(ctx,simple,simpleInputs,simpleTrace,{budget:1}).sections.every(s=>s.status==='budget-exhausted'));
+assert.throws(()=>generate(ctx,{...cfg,searchWidth:0}),/searchWidth/);
+console.log('Alternative search: full replay witnesses, known simplification, bounded budget and configuration validated.');
