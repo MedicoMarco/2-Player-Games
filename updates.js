@@ -16,7 +16,8 @@ const entries=[
  {id:'streetball-cpu-balance-v1',title:'Basketball – fairere Bots',body:'Langsamere KI, spürbare Reaktionszeit, weniger aggressive Steals und Blocks sowie ungenauere Würfe je nach Schwierigkeit.'},
  {id:'pulse-orb-course-v1',title:'Pulse Circuit – neue Orb-Passagen',body:'8 Kampagnenlevel mit neuen Orb-Herausforderungen über lange Abgründe. Flugbahnen, Eingabeverzögerungen und Trainings-Checkpoints erneut geprüft.'},
  {id:'pulse-orb-course-v2',title:'Pulse Circuit – weitere Orb-Routen',body:'4 weitere Level mit geprüften Orb-Abgründen. Insgesamt 12 von 12 Leveln mit neuen Orb-Herausforderungen.'},
- {id:'pulse-flight-features-v1',title:'Pulse Circuit – abwechslungsreichere Flugrouten',body:'128 neue schwebende Sägen, Zacken und Hindernisinseln in Ship-, Wave- und UFO-Passagen. Alle Referenzrouten und Trainings-Checkpoints erneut geprüft.'}
+ {id:'pulse-flight-features-v1',title:'Pulse Circuit – abwechslungsreichere Flugrouten',body:'128 neue schwebende Sägen, Zacken und Hindernisinseln in Ship-, Wave- und UFO-Passagen. Alle Referenzrouten und Trainings-Checkpoints erneut geprüft.'},
+ {id:'pulse-ground-architecture-v1',title:'Pulse Circuit – neue Bodenarchitektur',body:'112 zusätzliche Hindernisse in Cube- und Robot-Passagen: niedrige Überhänge, Spitzen auf Plattformen, Bodenzacken und schwebende Sägen. Referenzrouten und Checkpoints erneut geprüft.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

@@ -9,6 +9,11 @@ let runs=0,starts=0,orbCourses=0;
 for(let i=0;i<LEVELS.length;i++){
  const l=LEVELS[i],v=verified[i],actions=v.route.flatMap(([h,n])=>Array(n).fill(Boolean(h)));
  assert.equal(l.layoutVersion,7);
+ assert.equal(v.groundRevision,1);
+ const groundFeatures=l.objects.filter(o=>o.groundFeature);
+ assert.ok(groundFeatures.length>=2,l.name+' ground features');
+ assert.ok(groundFeatures.every(o=>['spike','saw','hazard'].includes(o.type)));
+ for(const o of groundFeatures)assert.ok(l.sections.some(s=>['cube','robot'].includes(s.mode)&&o.x>=s.start&&o.x+o.w<=s.end),l.name+' ground feature range');
  if(v.flightRevision){
   for(const sec of l.sections.filter(s=>['ship','wave','ufo'].includes(s.mode))){
    const features=l.objects.filter(o=>o.flightFeature&&o.x>=sec.start&&o.x<sec.end);
