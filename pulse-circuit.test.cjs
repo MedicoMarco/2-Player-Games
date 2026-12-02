@@ -5,10 +5,20 @@ for(const name of ['architecture','level-layouts','verified-layouts','campaign',
 const {LEVELS,fresh,step,STEP}=ctx.PulseCircuit,verified=ctx.PulseVerified.levels;
 assert.equal(LEVELS.length,12);
 function input(p,held){if(held&&!p.held)p.buffer=Math.max(p.buffer||0,STEP*5);step(p,held,STEP)}
-let runs=0,starts=0;
+let runs=0,starts=0,orbCourses=0;
 for(let i=0;i<LEVELS.length;i++){
  const l=LEVELS[i],v=verified[i],actions=v.route.flatMap(([h,n])=>Array(n).fill(Boolean(h)));
  assert.equal(l.layoutVersion,7);
+ if(v.orbRevision){
+  const indices=l.objects.map((o,j)=>o.phrase==='verified-orb'?j:-1).filter(j=>j>=0);
+  assert.ok(indices.length>=1);
+  const p=fresh(l),used=new Set();
+  for(const h of actions){const before=p.orb;input(p,h);if(p.orb!==before)used.add(p.orb);if(p.dead||p.win)break}
+  assert.ok(p.win&&indices.every(j=>used.has(j)),l.name+' required orb phrase');
+  const noOrb={...l,objects:l.objects.filter(o=>o.phrase!=='verified-orb'),practiceStarts:null},q=fresh(noOrb);
+  for(const h of actions){input(q,h);if(q.dead||q.win)break}
+  assert.ok(q.dead&&!q.win,l.name+' phrase needs activation on certified route');orbCourses++;
+ }
  assert.ok(l.objects.every((o,j)=>!j||o.x>=l.objects[j-1].x),'sorted objects');
  assert.ok(l.objects.some(o=>o.type==='block'&&o.y+o.h<372),'elevated platform');
  assert.ok(l.objects.filter(o=>o.type==='block'||o.type==='hazard').length>l.objects.filter(o=>o.type==='spike').length,'structures dominate');
@@ -24,6 +34,8 @@ for(let i=0;i<LEVELS.length;i++){
   assert.ok(p.win,l.name+' failed checkpoint '+x+' at '+p.x);starts++;
  }
 }
+assert.ok(orbCourses>=8,'certified orb courses retained');
+console.log('Verified orb courses: '+orbCourses);
 console.log('Verified '+runs+' complete campaign runs and '+starts+' practice checkpoint restarts.');
 
 const {GRID,customLevel,validDraft}=ctx.PulseCircuit;
