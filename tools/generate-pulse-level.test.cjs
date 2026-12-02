@@ -415,3 +415,13 @@ for(const sections of [[{mode:'swing',tiles:60}],[{mode:'cube',tiles:50},{mode:'
  assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='swing'));
 }
 console.log('Full Swing generator and mixed-mode integration passed.');
+
+for(let tier=0;tier<4;tier++)for(let variant=0;variant<2;variant++){
+ const difficulty=tier*3,p=plan(ctx,{difficulty,sections:[{mode:'dual',tiles:60,speedTier:tier}]});
+ const built=rebuild(ctx,()=>{},{entries:[{level:p.level,difficulty,variant,random:()=>.1}]});
+ const cert=built.data[0],l={...p.level,objects:cert.objects,gaps:cert.gaps},actions=fairness.decode(cert.route);
+ assert.ok(l.objects.some(o=>o.dualGate&&o.side==='island'));
+ for(let delay=0;delay<=cert.lag;delay++)assert.ok(replay(ctx,l,actions,delay).win);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
+}
+console.log('Dual Ship: two paired-lane profiles at four speeds, all delayed replays.');

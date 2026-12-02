@@ -17,7 +17,7 @@ const demand=require('./pulse-difficulty-profile.cjs');
 const progressionPolicy=require('./pulse-progression-policy.cjs');
 const challenge=require('./pulse-challenge-policy.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
-const MODES=['cube','ship','wave','ufo','robot','ball','spider','swing'];
+const MODES=['cube','ship','wave','ufo','robot','ball','spider','swing','dual'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
 const TAGS=['EINFACH','NORMAL','SCHWER','SCHWER+','SEHR SCHWER','EXTREM'];
 function integer(v,min,max,label){
@@ -35,7 +35,7 @@ function plan(ctx,config){
  const progression=config.progression??(specs===undefined?'arc':'flat');
  if(!['arc','flat'].includes(progression))throw Error('progression must be arc or flat');
  if(specs===undefined){
-  const pool=MODES.filter(m=>(difficulty>=2||m!=='wave')&&(m!=='ball'||config.includeBall===true)&&(m!=='spider'||config.includeSpider===true)&&(m!=='swing'||config.includeSwing===true));
+  const pool=MODES.filter(m=>(difficulty>=2||m!=='wave')&&(m!=='ball'||config.includeBall===true)&&(m!=='spider'||config.includeSpider===true)&&(m!=='swing'||config.includeSwing===true)&&(m!=='dual'||config.includeDual===true));
   const count=integer(config.sectionCount??5,2,12,'sectionCount');
   specs=Array.from({length:count},(_,i)=>({mode:i===0||i===count-1?'cube':pool[Math.floor(random()*pool.length)]}));
  }

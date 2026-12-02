@@ -82,7 +82,34 @@ for(const entry of entries){
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
   const mode=sec.mode,air=["ship","wave","ufo","swing"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
-  if(mode==="spider"){
+  if(mode==="dual"){
+   const before=n,segments=[],samples=[];let a={...n,path:""},held=0,tick=0;
+   const profiles=[[106,135,130,86,88,130,135,100,106],[106,85,90,135,132,90,90,130,106]];
+   const prof=profiles[(variant+si)%profiles.length];
+   while(a.ps[0].x<en){
+    const p=a.ps[0],u=clamp((p.x-st)/(en-st),0,.999999)*(prof.length-1),idx=Math.floor(u),f=u-idx,target=prof[idx]+(prof[idx+1]-prof[idx])*f;
+    if(tick%8===0){const prediction=(p.dual?(p.y+p.dual.y-144)/2:p.y)+p.vy*.24;if(prediction>target+3)held=1;else if(prediction<target-3)held=0}
+    const next=advance(a,held,1);if(!next)throw Error("dual simulation failed");a=next;tick++;
+    if(a.ps.every(p=>p.dual))samples.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),upperBottom:Math.max(...a.ps.map(p=>p.y+32)),lowerTop:Math.min(...a.ps.map(p=>p.dual.y)),bottom:Math.max(...a.ps.map(p=>p.dual.y+32))});
+   }
+   const margin=localDifficulty<3?18:localDifficulty<6?16:localDifficulty<9?12:10;
+   let j=0;for(let x=st+5*T;x<en-5*T;){
+    const w=Math.min([2,3,2,4][j%4]*T,en-5*T-x),range=samples.filter(s=>s.x+36>=x&&s.x<=x+w+4);
+    if(!range.length)break;
+    const add=(y,h,side)=>{if(h>=8)segments.push({type:'hazard',x,w,y,h,side,style:base.architecture,dualGate:true})};
+    const top=Math.max(54,Math.floor((Math.min(...range.map(s=>s.top))-margin)/4)*4),bottom=Math.min(F,Math.ceil((Math.max(...range.map(s=>s.bottom))+margin)/4)*4);
+    add(54,top-54,'top');add(bottom,F-bottom,'bottom');
+    const middleTop=Math.ceil((Math.max(...range.map(s=>s.upperBottom))+margin)/4)*4,middleBottom=Math.floor((Math.min(...range.map(s=>s.lowerTop))-margin)/4)*4;
+    add(middleTop,middleBottom-middleTop,'island');
+    x+=w+T;j++;
+   }
+   if(!segments.some(o=>o.side==='island'))throw Error("dual missing separate lanes");
+   l.objects.push(...segments);
+   let replay={...before,path:""};
+   for(const h of a.path){const next=advance(replay,Number(h),1);if(!next)throw Error("dual geometry collision "+li+" "+si);replay=next}
+   append(replay);flights+=j;
+   flightPhrases.push({id:'dual-lanes-'+((variant+si)%profiles.length),name:'Parallel flight lanes',family:'dual-lanes',mode:'dual',geometry:'parallel',section:si,start:st,end:en,gates:j,objects:segments.length,verticalRange:Math.round(Math.max(...samples.map(s=>s.bottom))-Math.min(...samples.map(s=>s.top))),saws:0,islands:segments.filter(o=>o.side==='island').length,polygonWalls:0,slopedWalls:0});
+  }else if(mode==="spider"){
    const before=n,segments=[],switches=[];let a={...n,path:""},nextSwitch=st+4*T;
    const spacing=Math.max(sec.speed*.55,(localDifficulty<4?9:localDifficulty<8?8:7)*T);
    while(a.ps[0].x<en){
@@ -197,7 +224,7 @@ for(const entry of entries){
   for(let i=0;i<actions.length&&!p.dead&&!p.win;i++){
    const h=i>=delay&&actions[i-delay]==="1";input(p,h);
    if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
-    if(["ship","wave","ufo","swing"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
+    if(["ship","wave","ufo","swing","dual"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
     else {if(p.on&&p.support<F)elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
    }
   }
