@@ -423,6 +423,28 @@ function choose(mode,difficulty,used,random,forced){
  const last=used.at(-1),pool=phrases.filter(p=>p.mode===mode&&p.minDifficulty<=difficulty);
  return pool.map(p=>({p,repeats:used.filter(q=>q.id===p.id).length,family:used.filter(q=>q.family===p.family).length,adjacent:last?.family===p.family?1:0,r:random()})).sort((a,b)=>a.repeats-b.repeats||a.adjacent-b.adjacent||a.family-b.family||a.r-b.r)[0].p;
 }
+// Fit a sloped boundary to the entire delayed-input envelope, including the
+// horizontal extent of the player. A line is moved outward until every sample fits.
+function diagonalWall(side,pos,w,range,margin,style,phraseId){
+ const C=54,F=372,top=side==='top',bound=top?C:F;
+ const near=(x)=>range.reduce((a,b)=>Math.abs(b.x+16-x)<Math.abs(a.x+16-x)?b:a);
+ const edge=s=>top?s.top-margin:s.bottom+margin;
+ let e0=edge(near(pos)),e1=edge(near(pos+w)),correction=0;
+ const line=x=>e0+(e1-e0)*(x-pos)/w;
+ for(const s of range){
+  const l=Math.max(pos,s.x),r=Math.min(pos+w,s.x+32);if(r<l)continue;
+  const max=Math.max(line(l),line(r)),min=Math.min(line(l),line(r));
+  correction=Math.max(correction,top?max-edge(s):edge(s)-min);
+ }
+ e0+=top?-correction:correction;e1+=top?-correction:correction;
+ const clamp=v=>Math.max(C,Math.min(F,v));
+ e0=clamp(top?Math.floor(e0):Math.ceil(e0));e1=clamp(top?Math.floor(e1):Math.ceil(e1));
+ const y=top?C:Math.min(e0,e1),h=top?Math.max(e0,e1)-C:F-y;
+ if(h<8||w<8)return null;
+ const vertices=top?[[0,0],[w,0],[w,e1-y],[0,e0-y]]:[[0,e0-y],[w,e1-y],[w,F-y],[0,F-y]];
+ return {type:'hazard',x:pos,y,w,h,side,style,flightPhrase:phraseId,vertices};
+}
+
 function geometry(phrase,snapshots,section,difficulty,style){
  const out=[],T=32,F=372,C=54,margin=difficulty<3?30:difficulty<6?23:difficulty<9?17:12;
  let pos=section.start+5*T,j=0;
@@ -435,7 +457,13 @@ function geometry(phrase,snapshots,section,difficulty,style){
   const top=Math.max(C,Math.floor((Math.min(...range.map(p=>p.top))-margin)/4)*4);
   const bottom=Math.min(F,Math.ceil((Math.max(...range.map(p=>p.bottom))+margin)/4)*4);
   const a=top-C,b=F-bottom;
-  const wall=(side)=>side==='top'?add('hazard',pos,C,w,a,side):add('hazard',pos,bottom,w,b,side);
+  const wall=(side)=>{
+   if(phrase.mode==='wave'){
+    const o=diagonalWall(side,pos,w,range,margin,style,phrase.id);
+    if(o)out.push(o);return;
+   }
+   if(side==='top')add('hazard',pos,C,w,a,side);else add('hazard',pos,bottom,w,b,side);
+  };
   function island(side){
    const h=side==='top'?a:b;
    if(h<48){wall(side);return}
@@ -455,7 +483,7 @@ function geometry(phrase,snapshots,section,difficulty,style){
   else if(phrase.geometry==='rotors'){rotor(j%2?'top':'bottom');wall(j%2?'bottom':'top')}
   else if(phrase.geometry==='arches'){
    // Alternating narrow piers and wider lintels, with no overlapping solids.
-   if(j%2===0&&a>=36){add('hazard',pos,C,w,a-16,'top');add('hazard',pos,C+a-16,Math.min(w,20),16,'top')}else wall('top');
+   if(phrase.mode!=='wave'&&j%2===0&&a>=36){add('hazard',pos,C,w,a-16,'top');add('hazard',pos,C+a-16,Math.min(w,20),16,'top')}else wall('top');
    wall('bottom')
   }
   else if(phrase.geometry==='chambers'){if(j%3===1){island(a>b?'top':'bottom');wall(a>b?'bottom':'top')}else{wall('top');wall('bottom')}}

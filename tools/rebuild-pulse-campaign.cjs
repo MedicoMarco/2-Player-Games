@@ -120,7 +120,7 @@ for(const entry of entries){
     const built=flight.geometry(phrase,snapshots,sec,li,base.architecture);
     segments.push(...built.objects);j=built.gates;
     const min=Math.min(...snapshots.map(s=>s.top)),max=Math.max(...snapshots.map(s=>s.bottom));
-    flightPhrases.push({id:phrase.id,name:phrase.name,family:phrase.family,mode,geometry:phrase.geometry,section:si,start:st,end:en,gates:j,objects:segments.length,verticalRange:Math.round(max-min),saws:segments.filter(o=>o.type==='saw').length,islands:segments.filter(o=>o.side==='island').length});
+    flightPhrases.push({id:phrase.id,name:phrase.name,family:phrase.family,mode,geometry:phrase.geometry,section:si,start:st,end:en,gates:j,objects:segments.length,verticalRange:Math.round(max-min),saws:segments.filter(o=>o.type==='saw').length,islands:segments.filter(o=>o.side==='island').length,polygonWalls:segments.filter(o=>o.vertices).length,slopedWalls:segments.filter(o=>o.vertices&&o.vertices.some((p,i,v)=>p[0]!==v[(i+1)%v.length][0]&&p[1]!==v[(i+1)%v.length][1])).length});
    }else while(pos<en-5*T){
     const pattern=[3,5,2,4,6,3,2,5],w=Math.min(pattern[(j+si+variant)%8]*T,en-5*T-pos);
     const range=snapshots.filter(p=>p.x+32>=pos&&p.x<=pos+w);if(!range.length)break;

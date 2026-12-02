@@ -292,6 +292,7 @@ function create(opts){
  }
  function floor(l,cam){const a=scheme(l,cam+155);let left=-400;const spans=[];for(const g of l.gaps){spans.push([left,g.x]);left=g.x+g.w}spans.push([left,l.end+600]);for(const [v,b] of spans){const x=Math.max(-10,v-cam),end=Math.min(W+10,b-cam);if(end<=x)continue;c.fillStyle=a.ink;c.fillRect(x,FLOOR,end-x,H-FLOOR);c.save();c.beginPath();c.rect(x,FLOOR,end-x,H-FLOOR);c.clip();c.strokeStyle='#ffffff18';c.lineWidth=1;for(let k=Math.floor((x+cam)/32)*32-cam;k<end+32;k+=32){c.beginPath();c.moveTo(k,FLOOR);c.lineTo(k,H);c.stroke()}for(let y=FLOOR+32;y<H;y+=32){c.beginPath();c.moveTo(x,y);c.lineTo(end,y);c.stroke()}c.restore();c.fillStyle=a.alt;c.fillRect(x,FLOOR,end-x,8);c.fillStyle='#f8f6ef';c.fillRect(x,FLOOR,end-x,2)}}
  function obstacle(o,l,cam){const x=o.x-cam,y=o.y;if(x+o.w<-20||x>W+20)return;const a=scheme(l,o.x);c.lineJoin='round';
+  if(o.type==='hazard'&&o.vertices){polygonObstacle(c,o,x,y,a);return}
   if(o.type==='deco'){c.save();c.globalAlpha=.55;c.fillStyle=a.alt;c.strokeStyle=a.ink;c.lineWidth=1.5;if(o.style==='Y'){c.beginPath();c.arc(x+16,y+16,7,0,Math.PI*2);c.fill();c.stroke()}else if(o.style==='Z'){c.fillRect(x+13,y+4,6,24);c.fillRect(x+4,y+13,24,6)}else if(o.style==='I'){c.strokeRect(x+3,y+3,26,26);c.strokeRect(x+7,y+7,18,18)}else{c.beginPath();c.moveTo(x+16,y+3);c.lineTo(x+29,y+16);c.lineTo(x+16,y+29);c.lineTo(x+3,y+16);c.closePath();c.fill();c.stroke()}c.restore();return}
   if(o.type==='saw'){const radius=Math.min(o.w,o.h)/2,cx=x+o.w/2,cy=y+o.h/2;c.beginPath();for(let j=0;j<24;j++){const a0=j*Math.PI/12,r=radius*(j%2?.75:1),xx=cx+Math.cos(a0)*r,yy=cy+Math.sin(a0)*r;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();c.fillStyle=a.ink;c.fill();c.strokeStyle='#fff9';c.stroke();c.beginPath();c.arc(cx,cy,radius*.375,0,Math.PI*2);c.fillStyle=a.color;c.fill();return}
   if(o.type==='pad'&&o.grid){rr(x,y,o.w,o.h,2,o.strength>=1000?'#f39b87':o.strength<=650?'#e7afd3':'#e3b65f','#fff6c2');return}
@@ -637,5 +638,13 @@ function generatedBackdrop(c,visual,cam,W,H,FLOOR){
  }c.restore();
 }
 
-root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
+function polygonObstacle(c,o,x,y,a){
+ c.save();const trace=()=>{c.beginPath();o.vertices.forEach(([px,py],i)=>i?c.lineTo(x+px,y+py):c.moveTo(x+px,y+py));c.closePath()};
+ trace();c.clip();const g=c.createLinearGradient(x,y,x,y+o.h);g.addColorStop(0,a.alt);g.addColorStop(1,a.ink);c.fillStyle=g;c.fillRect(x,y,o.w,o.h);
+ c.strokeStyle=a.ink+'70';c.lineWidth=1.5;
+ for(let k=-o.h;k<o.w;k+=24){c.beginPath();c.moveTo(x+k,y);c.lineTo(x+k+o.h,y+o.h);c.stroke()}
+ trace();c.strokeStyle='#bc4d43';c.lineWidth=7;c.stroke();trace();c.strokeStyle='#ffcfbd';c.lineWidth=2;c.stroke();c.restore();
+}
+
+root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop,polygonObstacle},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
 })(typeof window==='object'?window:globalThis);

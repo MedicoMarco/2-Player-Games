@@ -69,11 +69,33 @@ function gridSpikeHit(o,left,right,top,bottom){
  for(let i=0;i<3;i++){const a=pts[i],b=pts[(i+1)%3];axes.push([a[1]-b[1],b[0]-a[0]])}
  return axes.every(([ax,ay])=>{const a=pts.map(([xx,yy])=>xx*ax+yy*ay),b=rect.map(([xx,yy])=>xx*ax+yy*ay);return Math.max(...a)>Math.min(...b)&&Math.max(...b)>Math.min(...a)})
 }
+// Swept separating-axis test for a convex polygon and a translating player AABB.
+// Vertices are local to the object's bounding rectangle. Strict contact alone is safe.
+function polygonHit(o,left,right,top,bottom,dx=0,dy=0){
+ const pts=o.vertices.map(([x,y])=>[o.x+x,o.y+y]),axes=[[1,0],[0,1]];
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length],ax=a[1]-b[1],ay=b[0]-a[0],len=Math.hypot(ax,ay);
+  if(len>1e-8)axes.push([ax/len,ay/len]);
+ }
+ let enter=0,exit=1;
+ for(const [ax,ay] of axes){
+  let lo=Infinity,hi=-Infinity;
+  for(const [x,y] of pts){const q=x*ax+y*ay;lo=Math.min(lo,q);hi=Math.max(hi,q)}
+  const rlo=(ax>=0?left:right)*ax+(ay>=0?top:bottom)*ay,rhi=(ax>=0?right:left)*ax+(ay>=0?bottom:top)*ay;
+  const v=dx*ax+dy*ay,startLo=rlo-v,startHi=rhi-v;
+  if(Math.abs(v)<1e-10){if(startHi<=lo+1e-7||startLo>=hi-1e-7)return false;continue}
+  const a=(lo+1e-7-startHi)/v,b=(hi-1e-7-startLo)/v;
+  enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+  if(enter>=exit)return false;
+ }
+ return enter<exit;
+}
+
 // Physics use a stable, mode-specific body, not the transparent corners of the rotating sprite.
 const flightBody={ship:[5,8],wave:[7,9],ufo:[4,5]};
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
- const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;p.x+=p.speed*dt;p.musicTime+=dt;
+ const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;const oldX=p.x;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
  const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false;
  // Skip objects beyond the player's collision and activation radius.
@@ -109,7 +131,9 @@ function step(p,held,dt=STEP){
   else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0;if(mode!=='wave')p.rot=0}
  }
  for(let i=first;i<l.objects.length;i++){
-  const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
+  const o=l.objects[i];if(o.x+o.w<left-(p.x-oldX))continue;if(o.x>right)break;
+  if(o.type==='hazard'&&o.vertices){if(polygonHit(o,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop))p.dead=true;continue}
+  if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
   if(o.type==='pad'){if(!fly&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
   else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5)p.dead=true}
   else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+inset[1],p.y+S-inset[1]);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
@@ -119,5 +143,5 @@ function step(p,held,dt=STEP){
  if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit};
 })(typeof window==='object'?window:globalThis);

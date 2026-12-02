@@ -83,3 +83,23 @@ for(const theme of art.themes){
  for(let d=0;d<=a.certificate.lag;d++)assert.ok(replay(ctx,level,actions,d).win);
 }
 console.log('Art direction: 12 themes, render smoke tests, invariant geometry and 108 replay checks passed.');
+
+const polygonHit=ctx.PulseCampaign.polygonHit,triangle={x:0,y:0,w:100,h:100,vertices:[[0,0],[100,0],[0,100]]};
+assert.ok(!polygonHit(triangle,75,90,75,90),'empty corner');
+assert.ok(polygonHit(triangle,10,20,10,20),'inside');
+assert.ok(!polygonHit(triangle,50,60,50,60),'touching only');
+assert.ok(polygonHit(triangle,110,120,10,20,130,0),'swept crossing');
+let diagonalRuns=0;
+for(const phrase of flight.phrases.filter(p=>p.mode==='wave'))for(const [tier,speed] of [267.904,332.352,413.248,499.2].entries()){
+ const difficulty=Math.max(phrase.minDifficulty,tier*3),lag=difficulty<3?8:difficulty<8?6:4,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:'wave',speed,theme:0}],portals:[{x:0,mode:'wave',speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
+ const result=rebuild(ctx,()=>{},{entries:[{level,difficulty,variant:0,flightId:phrase.id,lag}]});
+ const cert=result.data[0],q=result.report[0].flightPhrases[0],l={...level,objects:cert.objects,gaps:cert.gaps},route=cert.route.flatMap(([h,n])=>Array(n).fill(h));
+ assert.ok(q.slopedWalls>0);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(route.length).fill(h)).win);
+ const mock=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get(t,k){return k in t?t[k]:(...args)=>assert.ok(args.every(v=>typeof v!=='number'||Number.isFinite(v)))},set(t,k,v){t[k]=v;return true}});
+ for(const o of l.objects.filter(o=>o.vertices)){assert.ok(o.vertices.every(([x,y])=>x>=0&&x<=o.w&&y>=0&&y<=o.h));ctx.PulseCircuit.VISUAL.polygonObstacle(mock,o,o.x,o.y,art.themes[0].palette)}
+ diagonalRuns+=result.report[0].delayTests;
+}
+assert.equal(diagonalRuns,140);
+assert.ok(air.quality.flightPhrases.some(p=>p.slopedWalls>0));
+console.log('Diagonal geometry: 20 mode/speed fixtures and 140 full replays passed.');
