@@ -1,0 +1,138 @@
+/* Offline deterministic campaign authoring and certification. The game never runs this generator. */
+'use strict';
+function rebuild(ctx,log=()=>{}){
+const {LEVELS,fresh,step}=ctx.PulseCampaign,dt=1/240,F=372,T=32;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const data=[],report=[];
+function input(p,h){if(h&&!p.held)p.buffer=Math.max(p.buffer||0,dt*5);step(p,h,dt)}
+function start(l,lag){return {ps:Array.from({length:lag+1},()=>fresh(l)),q:0,last:0,path:""}}
+function advance(node,h,n){const ps=node.ps.map(p=>({...p}));let q=node.q;for(let i=0;i<n;i++){q=((q<<1)|h)&1023;for(let j=0;j<ps.length;j++){input(ps[j],Boolean((q>>j)&1));if(ps[j].dead)return null}}return {ps,q,last:h,path:node.path+String(h).repeat(n)}}
+function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
+function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
+ const stride=wide?4:8,limit=wide?100:40;
+ while(beam[0].ps[0].x<end){if(++count>650)return null;const map=new Map();for(const n of beam)for(const h of [0,1]){const a=advance(n,h,stride);if(!a)continue;const k=key(a);if(!map.has(k))map.set(k,a)}
+ if(!map.size)return null;
+ const remaining=end-[...map.values()][0].ps[0].x;
+ const rank=n=>{const p=n.ps[0],div=Math.max(...n.ps.map(q=>q.y))-Math.min(...n.ps.map(q=>q.y));return (remaining<100?Math.abs(p.y-340)*.7+Math.abs(p.vy)*.055+(p.on?0:8):Math.abs(p.y-285)*.05+Math.abs(p.vy)*.008)+div*.25+(n.last?1:0)};
+ beam=[...map.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,limit)
+ }
+ const cost=n=>n.ps.reduce((s,p)=>s+Math.abs(p.y-340)+Math.abs(p.vy)*.05,0);
+ return beam.sort((a,b)=>cost(a)-cost(b))[0]
+}
+function groundGeometry(x,kind,hard,mode){
+ const o=[],g=[];const add=(type,t,w,h,y=F-h,extra={})=>o.push({type,x:x+t*T,w:w*T,h,y,...extra});
+ const b=(t,w,h)=>add("block",t,w,h*T),f=(t,w,h)=>add("block",t,w,T,F-h*T,{style:"platform"}),s=(t,h=0,n=1)=>{for(let k=0;k<n;k++)add("spike",t+k,1,30,F-h*T-30)},gap=(t,w)=>g.push({x:x+t*T,w:w*T}),pad=t=>add("pad",t,1,8),orb=(t,h,strength)=>o.push({type:"orb",x:x+t*T+5,w:22,h:22,y:F-h-11,strength}),saw=(t,h)=>add("saw",t,1,32,F-h*T-32);
+ switch(kind){
+ case 0:b(3,3,1);b(6,4,2);b(10,4,3);b(14,3,2);b(17,2,1);break;
+ case 1:gap(4,11);f(4,4,1);f(8,3,2);f(11,4,1);b(15,3,1);break;
+ case 2:b(3,5,1);f(5,5,5);s(11,0,hard?2:1);b(15,4,2);break;
+ case 3:pad(3);b(6,5,3);b(11,4,2);b(15,3,1);break;
+ case 4:b(3,4,1);s(6,1);b(10,4,2);f(14,4,4);b(15,4,1);break;
+ case 5:s(3,0,hard?2:1);orb(8,68,850);gap(9,hard?8:6);f(12,3,1);b(17,3,1);break;
+ case 6:b(3,4,mode==="robot"?2:1);b(7,4,3);gap(11,6);f(12,4,2);b(17,3,1);break;
+ case 7:f(3,5,5);b(5,4,1);s(10);f(12,4,4);b(14,5,2);break;
+ case 8:b(3,4,1);b(7,5,2);s(9,2);b(12,4,1);gap(17,3);break;
+ case 9:b(3,5,1);gap(8,6);f(8,3,2);f(11,3,1);b(15,4,1);break;
+ case 10:b(3,4,1);b(7,5,2);b(12,5,1);break;
+ case 11:b(3,5,1);f(10,5,4);s(12);b(16,3,1);break;
+ // Long approaches and wider ledges preserve timing at the highest speed.
+ case 12:gap(5,6);f(5,6,1);b(13,5,1);break;
+ case 13:b(4,6,1);f(6,5,5);b(13,6,1);break;
+ case 14:gap(5,10);f(5,5,1);f(10,5,1);b(16,3,1);break;
+ case 15:pad(4);b(8,7,3);b(15,4,1);break;
+ case 16:b(4,5,2);f(13,4,5);s(18);break;
+ case 17:f(4,5,6);b(7,6,1);b(16,3,1);break;
+ case 18:b(4,5,1);saw(12,0);f(16,4,5);break;
+ case 19:gap(6,8);f(6,8,2);f(15,4,1);break;
+ case 20:b(4,5,1);f(9,4,5);b(14,5,1);break;
+ case 21:b(6,7,1);f(16,3,5);break;
+ }
+ return {o:o.sort((a,b)=>a.x-b.x),g}
+}
+const patterns=[[0,1,2,9,10,3,7,5],[2,9,3,0,1,8,6,5],[7,1,4,9,2,5,0,8],[6,0,3,1,8,4,9,2],[9,4,1,7,3,8,5,0],[3,7,8,1,6,2,4,9],[1,6,4,0,9,7,5,8],[6,3,9,8,1,4,2,7],[8,1,5,6,4,0,9,7],[7,4,0,9,6,8,1,5],[4,6,8,3,9,5,7,1],[9,8,6,1,4,7,3,5]];
+for(let li=0;li<LEVELS.length;li++){
+ const base=LEVELS[li],lag=li<3?8:li<8?6:4, l={...base,objects:[],gaps:[],practiceStarts:null,practiceGuide:null};
+ let n=start(l,lag),actions="",motifs=[],flights=0;
+ const append=a=>{n={...a,path:""};actions+=a.path};
+ const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
+ for(const [si,sec] of l.sections.entries()){
+  const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end;
+  if(!air){
+   let slot=0;
+   for(let x=st+2*T;x+22*T<=en-3*T;x+=22*T){
+    if(n.ps[0].x<x-2*T)plain(x-2*T);
+    const k=patterns[li][(si*3+slot++)%8],os=l.objects.length,gs=l.gaps.length,fast=sec.speed>=490;
+    let ok=null;
+    const alternate=[12,13,14,15,16,17,18,19,20];
+    const shifted=alternate.slice((si+slot+li)%alternate.length).concat(alternate.slice(0,(si+slot+li)%alternate.length));
+    for(const kind of [...new Set([k,(k+3)%10,...shifted,1,0,10,11,21])]){
+     if(motifs.at(-1)===kind&&kind!==21)continue;
+     const {o,g}=groundGeometry(x,kind,li>4,mode);l.objects.push(...o);l.gaps.push(...g);
+     ok=solve(n,Math.min(x+22*T,en-2*T),false);
+     if(!ok&&fast&&kind>=12)ok=solve(n,Math.min(x+22*T,en-2*T),true);
+     if(ok){motifs.push(kind);break}
+     l.objects.length=os;l.gaps.length=gs;
+    }
+    if(!ok)throw Error(JSON.stringify({error:"ground motif unsolved",li,si,x,mode,k,states:n.ps.map(p=>({x:p.x,y:p.y,vy:p.vy}))}));
+    append(ok);
+   }
+   plain(en);
+  }else{
+   const before=n, snapshots=[], segments=[],length=en-st;
+   const profiles=[[194,286,260,104,75,215,285,194],[194,100,75,225,288,165,90,194],[194,280,105,260,90,285,145,194],[194,90,240,290,130,70,260,194],[194,320,330,180,85,110,275,194],[194,110,270,120,280,100,230,194]];
+   const prof=profiles[(li*2+si)%profiles.length],amp=li<3?.78:li<6?.9:1;
+   let a={...n,path:""},held=0,tick=0;
+   while(a.ps[0].x<en){
+    const p=a.ps[0],u=clamp((p.x-st)/length,0,.999999)*(prof.length-1),idx=Math.floor(u),f0=u-idx,target=194+amp*(prof[idx]+(prof[idx+1]-prof[idx])*f0-194);
+    if(mode==="ship"){const prediction=p.y+p.vy*.24; if(tick%8===0){if(prediction>target+4)held=1;else if(prediction<target-4)held=0}}
+    else if(mode==="wave"){if(tick%8===0){if(p.y>target+6)held=1;else if(p.y<target-6)held=0}}
+    else{held=(tick%8===0&&!p.held&&(p.y+p.vy*.15>target+12||p.y>290))?1:0}
+    const next=advance(a,held,1);if(!next)throw Error("flight simulation "+li+" "+si+" "+tick);a=next;tick++;
+    snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+32))})
+   }
+   let pos=st+5*T,j=0;
+   while(pos<en-5*T){
+    const pattern=[3,5,2,4,6,3,2,5],w=Math.min(pattern[(j+si+li)%8]*T,en-5*T-pos);
+    const range=snapshots.filter(p=>p.x+32>=pos&&p.x<=pos+w);if(!range.length)break;
+    const min=Math.min(...range.map(p=>p.top)),max=Math.max(...range.map(p=>p.bottom)),margin=li<3?31:li<6?23:li<9?17:12;
+    const top=Math.max(54,Math.floor((min-margin)/4)*4),bottom=Math.min(F,Math.ceil((max+margin)/4)*4);
+    const add=(y,h,side)=>{if(h>=8)segments.push({type:"hazard",x:pos,w,h,y,side,style:base.architecture})};
+    if(top-54>=42&&(j+li)%5===2){add(54,top-54-20,"top");add(top-16,16,"island")}
+    else add(54,top-54,"top");
+    if(F-bottom>=42&&(j+si)%5===3){add(bottom,18,"island");add(bottom+22,F-bottom-22,"bottom")}
+    else add(bottom,F-bottom,"bottom");
+    pos+=w+((j%4===2?2:1)*T);j++;
+   }
+   l.objects.push(...segments.sort((a,b)=>a.x-b.x));
+   let replay={...before,path:""};for(const h of a.path){replay=advance(replay,Number(h),1);if(!replay)throw Error("flight geometry collision "+li+" "+si)}
+   append(replay);flights+=j;
+  }
+ }
+ plain(l.end);
+ const route=[];for(const h of actions){const v=Number(h);if(route.at(-1)?.[0]===v)route.at(-1)[1]++;else route.push([v,1])}
+ const practiceStarts={},practiceGuide=[];let elevated=0,flightMin=Infinity,flightMax=-Infinity;
+ for(let delay=0;delay<=lag;delay++){
+  const p=fresh(l);let ci=1,last=false;
+  for(let i=0;i<actions.length&&!p.dead&&!p.win;i++){
+   const h=i>=delay&&actions[i-delay]==="1";input(p,h);
+   if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
+    if(["ship","wave","ufo"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
+    else {if(p.on&&p.support<F)elevated++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
+   }
+  }
+  if(!p.win)throw Error(JSON.stringify({error:"full route failed",li,delay,x:p.x,y:p.y,mode:p.mode,routeLength:actions.length}));
+ }
+ if(!elevated)throw Error("no elevated landings "+li);
+ data.push({objects:l.objects,gaps:l.gaps,route,lag,practiceStarts,practiceGuide});
+ report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
+}
+return {data,report}
+}
+module.exports=rebuild;
+if(require.main===module){
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const root=path.join(__dirname,'..'),ctx=vm.createContext({});ctx.window=ctx;
+ for(const n of ['architecture','level-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(root,'pulse-circuit',n+'.js'),'utf8'),ctx);
+ const {data}=rebuild(ctx,console.log);
+ fs.writeFileSync(path.join(root,'pulse-circuit','verified-layouts.js'),"/* Campaign 7: fixed vertical layouts and physics-verified input certificates. */\\n(function(root){'use strict';\\nconst verified="+JSON.stringify(data)+";\\nroot.PulseVerified={levels:verified};\\n})(typeof window==='object'?window:globalThis);\\n".replaceAll('\\\\n','\\n'));
+}
