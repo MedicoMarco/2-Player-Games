@@ -129,3 +129,16 @@ assert.throws(()=>generate(ctx,{...cfg,minTimingPass:1.1}),/minTimingPass/);
 assert.equal(fairness.shifted([0,0,1,0,0],2,2),null);
 assert.equal(JSON.stringify(fairness.shifted([0,0,0,1,1,1,1],3,-2)),JSON.stringify([0,1,1,1,1,1,1]));
 console.log('Fairness: bounded timing optimization, section probes, shortcut trials and regenerated practice metadata passed.');
+
+const repairModule=require('./pulse-shortcut-repair.cjs');
+for(const result of [a,c,variety,air]){
+ assert.equal(result.quality.shortcutRepair.after,0);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.equal(JSON.stringify(result.level.objects.map(stripVisual)),JSON.stringify(result.certificate.objects));
+}
+assert.ok(c.quality.shortcutRepair.before>0&&c.quality.shortcutRepair.accepted>0);
+assert.ok(c.level.objects.some(o=>o.repair));
+const diagnostic=generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50},{mode:'wave',tiles:50},{mode:'ufo',tiles:50}],maxShortcutRepairs:0,strictShortcuts:false,attempts:1});
+assert.ok(diagnostic.quality.shortcutRepair.after>0);
+assert.throws(()=>generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50},{mode:'wave',tiles:50},{mode:'ufo',tiles:50}],maxShortcutRepairs:0,attempts:1}),/Shortcut quality gate/);
+console.log('Shortcut repair: local correction, strict rejection, diagnostic mode and collision metadata passed.');

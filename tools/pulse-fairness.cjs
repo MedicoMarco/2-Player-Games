@@ -5,7 +5,7 @@ const decode=route=>route.flatMap(([h,n])=>Array(n).fill(h));
 function encode(actions){const out=[];for(const h of actions){if(out.at(-1)?.[0]===h)out.at(-1)[1]++;else out.push([h,1])}return out}
 function tick(ctx,p,h){if(h&&!p.held)p.buffer=Math.max(p.buffer||0,STEP*5);ctx.PulseCampaign.step(p,!!h,STEP)}
 function run(ctx,level,actions,delay=0,start=null,from=0,until=Infinity){
- const p=start?{...start}:ctx.PulseCampaign.fresh(level);let i=from;
+ const p=start?{...start,level}:ctx.PulseCampaign.fresh(level);let i=from;
  for(;i<actions.length&&!p.dead&&!p.win&&p.x<until;i++)tick(ctx,p,i>=delay?actions[i-delay]:0);
  return {p,tick:i,win:!!p.win,reached:!p.dead&&(p.win||p.x>=until)};
 }
