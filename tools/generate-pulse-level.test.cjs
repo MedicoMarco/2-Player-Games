@@ -198,3 +198,18 @@ assert.ok(optionalPad.items[0].usedDelays.length);
 assert.equal(interaction.scan(ctx,{...padLevel,gaps:[{x:105,w:95}]},padCert,{maxSearches:0}).referenceDependent,1);
 assert.throws(()=>generate(ctx,{...cfg,interactionSearches:17}),/interactionSearches/);
 console.log('Interaction audit: suppression, actual activation, verified optional witness and reference dependence passed.');
+
+const cleanup=require('./pulse-interaction-cleanup.cjs');
+const cleanupCfg={name:'Interaction variety',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}],searchAlternatives:false,interactionSearches:0};
+const unclean=generate(ctx,{...cleanupCfg,maxUnusedInteractions:0}),cleaned=generate(ctx,cleanupCfg);
+assert.equal(cleaned.quality.interactionCleanup.removed,1);
+assert.equal(cleaned.quality.interactionAudit.referenceDependent,1);
+assert.equal(cleaned.quality.interactionAudit.items.length,1);
+assert.equal(unclean.level.objects.length-cleaned.level.objects.length,1);
+const cleanRoute=fairness.decode(cleaned.certificate.route),beforeTrace=fairness.trace(ctx,unclean.level,cleanRoute),afterTrace=fairness.trace(ctx,cleaned.level,cleanRoute);
+assert.equal(JSON.stringify(beforeTrace.states.map(p=>[p.x,p.y,p.vy])),JSON.stringify(afterTrace.states.map(p=>[p.x,p.y,p.vy])));
+assert.equal(JSON.stringify(afterTrace.practiceStarts),JSON.stringify(cleaned.certificate.practiceStarts));
+assert.equal(JSON.stringify(cleaned.level.objects.map(stripVisual)),JSON.stringify(cleaned.certificate.objects));
+for(let d=0;d<=cleaned.certificate.lag;d++)assert.ok(replay(ctx,cleaned.level,cleanRoute,d).win);
+assert.throws(()=>generate(ctx,{...cfg,maxUnusedInteractions:33}),/maxUnusedInteractions/);
+console.log('Interaction cleanup: redundant orb removed, required reference retained, identical trajectory and checkpoint reindexing passed.');
