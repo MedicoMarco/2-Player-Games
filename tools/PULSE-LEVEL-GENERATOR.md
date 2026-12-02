@@ -87,3 +87,5 @@ Spider wechselt bei einer neuen Eingabe am Boden oder an der Decke sofort zur n�
 
 ## Swing-Modus v23
 Swing kehrt die Flugschwerkraft bei jeder neuen Eingabe auch in der Luft um; die momentane Vertikalgeschwindigkeit bleibt erhalten. Eigene Hitbox und Darstellung, sichere Boden-/Deckenkontakte, Editorportal j und aktualisierte Firebase-Regelvorlage. Live-Regeln müssen separat bereitgestellt werden. Vier zusätzliche Flugphrasen (Bögen, Kammern, Rotoren, Inseln) stehen in der gemeinsamen Flugbibliothek bereit. Der Generator verwendet einen vorausschauenden Schwerkraftregler und die geprüfte Mehrverzögerungs-Hülle zur Konstruktion der Flugwände. Explizite Swing-Abschnitte oder `includeSwing:true` sind möglich. Schwierigkeitsprofil und Trainingshinweise berücksichtigen Swing. Kampagnenlayouts bleiben unverändert.
+
+Swing-Referenzeingaben nutzen sechs gehaltene Ticks statt Einzeltick-Impulse; dadurch bleiben die Flips identisch auslösbar und unabhängige Timing-Verschiebungen werden sinnvoller prüfbar. Die vollständige Generator-Zertifizierung wurde für einen reinen Swing-Abschnitt und einen gemischten Cube/Swing/Robot-Kandidaten nachgewiesen.

@@ -46,7 +46,7 @@ const flight=require('./pulse-flight-catalog.cjs');
 assert.equal(flight.phrases.length,20);
 assert.equal(new Set(flight.phrases.map(p=>p.id)).size,20);
 assert.equal(catalog.motifs.length+flight.phrases.length,60);
-for(const phrase of flight.phrases){
+for(const phrase of flight.phrases.filter(p=>p.mode!=='swing')){
  const speed=267.904,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:phrase.mode,speed,theme:0}],portals:[{x:0,mode:phrase.mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
  const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:phrase.minDifficulty,variant:0,flightId:phrase.id,lag:8}]});
  const cert=result.data[0],report=result.report[0],built={...level,objects:cert.objects,gaps:cert.gaps};
@@ -404,3 +404,14 @@ for(const phrase of flight.phrases.filter(p=>p.mode==='swing'))for(let tier=0;ti
  for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
 }
 console.log('Swing authoring: four flight templates at four speeds, all delayed replays.');
+
+const swingIntegration={name:'Swing integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2};
+for(const sections of [[{mode:'swing',tiles:60}],[{mode:'cube',tiles:50},{mode:'swing',tiles:60},{mode:'robot',tiles:50}]]){
+ const result=generate(ctx,{...swingIntegration,sections});
+ assert.ok(result.quality.flightPhrases.some(p=>p.mode==='swing'));
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.ok(result.quality.nearTimingPassRatio>=.7);
+ assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='swing'));
+}
+console.log('Full Swing generator and mixed-mode integration passed.');

@@ -161,7 +161,7 @@ for(const entry of entries){
     const p=a.ps[0],u=clamp((p.x-st)/length,0,.999999)*(prof.length-1),idx=Math.floor(u),f0=u-idx,target=194+amp*(prof[idx]+(prof[idx+1]-prof[idx])*f0-194);
     if(mode==="ship"){const prediction=p.y+p.vy*.24; if(tick%8===0){if(prediction>target+4)held=1;else if(prediction<target-4)held=0}}
     else if(mode==="wave"){if(tick%8===0){if(p.y>target+6)held=1;else if(p.y<target-6)held=0}}
-    else if(mode==="swing"){const predicted=p.y+p.vy*.24;held=tick%8===0&&!p.held&&((p.gravity>0&&predicted>target+8)||(p.gravity<0&&predicted<target-8))?1:0}
+    else if(mode==="swing"){const predicted=p.y+p.vy*.24;if(tick%12===0)held=!p.held&&((p.gravity>0&&predicted>target+8)||(p.gravity<0&&predicted<target-8))?1:0;else if(tick%12===6)held=0}
     else{held=(tick%8===0&&!p.held&&(p.y+p.vy*.15>target+12||p.y>290))?1:0}
     const next=advance(a,held,1);if(!next)throw Error("flight simulation "+li+" "+si+" "+tick);a=next;tick++;
     snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+32))})
