@@ -224,3 +224,30 @@ for(let d=0;d<=afterPlacement.certificate.lag;d++)assert.ok(replay(ctx,afterPlac
 assert.equal(afterPlacement.quality.interactionAudit.referenceDependent,beforePlacement.quality.interactionAudit.referenceDependent);
 assert.throws(()=>generate(ctx,{...cfg,maxOrbMoves:17}),/maxOrbMoves/);
 console.log('Orb positioning: measured activation clearance improved while certified route remains identical.');
+
+const timingWindows=require('./pulse-timing-windows.cjs');
+for(const result of [a,c,variety,air]){
+ const actions=fairness.decode(result.certificate.route),t=fairness.trace(ctx,result.level,actions),q=result.quality.timingWindows;
+ assert.equal(q.edges,timingWindows.edgesFor(result.level,actions,t).length);
+ assert.ok(q.simulatedTicks<=q.budget);
+ assert.equal(q.globalTimingProven,false);
+ for(const w of q.windows){
+  assert.equal(w.offsets[q.radiusTicks],'pass');
+  assert.equal(w.spanTicks,w.earlyTicks+w.lateTicks);
+  for(let d=-w.earlyTicks;d<=w.lateTicks;d++)assert.equal(w.offsets[d+q.radiusTicks],'pass');
+ }
+ for(const w of q.windows.slice(0,3))for(let d=-q.radiusTicks;d<=q.radiusTicks;d++){
+  const state=w.offsets[d+q.radiusTicks];if(state!=='pass'&&state!=='fail')continue;
+  const copy=timingWindows.shifted(actions,w.tick,d,+t.states[0].held);
+  assert.ok(copy);
+  assert.equal(replay(ctx,result.level,copy).win,state==='pass');
+ }
+}
+assert.equal(JSON.stringify(timingWindows.shifted([1,1,1,0,0],0,1,0)),JSON.stringify([0,1,1,0,0]));
+assert.equal(timingWindows.shifted([0,0,1,0,0],2,1,0),null);
+const budgetTrace=fairness.trace(ctx,cleaned.level,fairness.decode(cleaned.certificate.route));
+const budgetWindows=timingWindows.scan(ctx,cleaned.level,fairness.decode(cleaned.certificate.route),budgetTrace,{radius:2,budget:0});
+assert.equal(budgetWindows.replays,0);
+assert.ok(budgetWindows.unmeasured>0);
+assert.throws(()=>generate(ctx,{...cfg,timingWindowRadius:17}),/timingWindowRadius/);
+console.log('Timing windows: per-edge coverage, exact contiguous intervals, independent replay and budget enforcement passed.');

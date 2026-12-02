@@ -10,6 +10,7 @@ const complex=require('./pulse-complex-repair.cjs');
 const interactions=require('./pulse-interaction-audit.cjs');
 const cleanup=require('./pulse-interaction-cleanup.cjs');
 const placement=require('./pulse-orb-placement.cjs');
+const windows=require('./pulse-timing-windows.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -109,6 +110,8 @@ function generate(ctx,config={}){
  const maxComplexRepairs=integer(config.maxComplexRepairs??1,0,3,'maxComplexRepairs');
  const maxUnusedInteractions=integer(config.maxUnusedInteractions??8,0,32,'maxUnusedInteractions');
  const maxOrbMoves=integer(config.maxOrbMoves??4,0,16,'maxOrbMoves');
+ const timingWindowRadius=integer(config.timingWindowRadius??8,1,16,'timingWindowRadius');
+ const timingWindowBudget=integer(config.timingWindowBudget??2000000,0,8000000,'timingWindowBudget');
  const interactionSearches=integer(config.interactionSearches??4,0,16,'interactionSearches');
  const searchWidth=integer(config.searchWidth??24,8,64,'searchWidth'),searchStride=integer(config.searchStride??12,4,24,'searchStride');
  const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
@@ -135,6 +138,7 @@ function generate(ctx,config={}){
    quality.interactionCleanup=cleaned.cleanup;
    quality.orbPlacement=placed.placement;
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
+   quality.timingWindows=windows.scan(ctx,level,tuned.actions,tuned.trace,{radius:timingWindowRadius,budget:timingWindowBudget});
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
