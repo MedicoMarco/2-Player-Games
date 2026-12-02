@@ -665,11 +665,12 @@ const clearInput=()=>{Object.keys(K).forEach(k=>delete K[k]);Object.keys(PT).for
 addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();last=0});
 const textAt=(text,x,y,size=18,color='#f8fafc',weight='600')=>{c.font=weight+' '+size+'px system-ui';c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=color;c.fillText(text,x,y)};
-const highScore=()=>S.high?.[gdef.id+'-'+S.d]||0;
+const highScoreKey=()=>gdef.id==='bball'?'fr-bball-v2-'+S.d+'-'+S.t:gdef.id+'-'+S.d;
+const highScore=()=>S.high?.[highScoreKey()]||0;
 function friendRankOpen(id){if(!window.FriendRanks?.eligible(id))return;if(ON){toast('Ranglisten sind im Hauptmenü verfügbar.');return}if(cur&&!idle&&!over){let safe=false;try{if(id==='pulsecircuit'){safe=['home','grid','select','icons','pause','win'].includes(cur.dbg().mode)}else if(id==='tdefense'){const q=cur.dbg.st();safe=q.scene==='select'||!!q.res;}}catch(_){}if(!safe){toast('Rangliste nach der Runde oder im Spielmenü öffnen.');return}}let level=0;try{if(id==='pulsecircuit'&&cur&&gdef.id===id)level=cur.dbg().selected||0}catch(_){}window.FriendRanks.open(id,{defaults:{d:S.d,t:S.t,level},clearInput,state:()=>({uid:OL.me,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{}})})}
 const soloHud=(score,sub)=>{LS=[score,0];textAt(score,400,39,32,'#f8fafc','800');textAt('SOLO  ·  BESTE '+Math.max(score,highScore())+'  ·  '+sub,400,60,12,'#a8b9cf')};
 function finSolo(score,detail=''){
-  if(window.NOFIN||over)return;over=1;cur.draw();const old=highScore();adSolo(score,old);S.high=S.high||{};S.high[gdef.id+'-'+S.d]=Math.max(old,score);if(gdef.id==='bball')window.FriendRanks?.recordBest(S,'fr-bball-'+S.d+'-'+S.t,Math.max(0,Math.round(score)));S.pl=(S.pl||0)+1;save();ach('solo','Solo-Runde beendet');if(score>old&&old>0)ach('newhs','Highscore gebrochen');S.sp=(S.sp||0)+1;if(S.sp>=10)ach('solo10','10 Solo-Runden');save();
+  if(window.NOFIN||over)return;over=1;cur.draw();const old=highScore();adSolo(score,old);S.high=S.high||{};S.high[highScoreKey()]=Math.max(old,score);S.pl=(S.pl||0)+1;save();ach('solo','Solo-Runde beendet');if(score>old&&old>0)ach('newhs','Highscore gebrochen');S.sp=(S.sp||0)+1;if(S.sp>=10)ach('solo10','10 Solo-Runden');save();
   showOv(`<div class=kick>Solo · ${gdef.n}</div><h2>${score>old?'Neuer Highscore!':'Runde beendet'}</h2><p style="font-size:48px;font-weight:800;margin:0">${score} Punkte</p><p>${detail} · Bestleistung ${Math.max(old,score)}</p><div><button class=btn id=soloAgain>Nochmal spielen</button> <button class="btn r" id=soloMenu>Menü</button></div>`);
   bd('soloAgain',()=>start(gdef.id,1));bd('soloMenu',toMenu);snd(660,.2,'triangle');
 }
@@ -3298,6 +3299,8 @@ const bball=()=>{
   }
   function step(dt){
     if(finished)return;elapsed+=dt;noticeT=Math.max(0,noticeT-dt);
+    // The global input reset also clears pointer state on focus loss.
+    if(typeof PT!=='undefined')for(const [id,t] of touches)if(!PT[id]){if(t.kind==='action'){P[t.i].action=false;P[t.i].charge=0}touches.delete(id)}
     if(!ot)time=Math.max(0,time-dt);
     if(check>0){check=Math.max(0,check-dt);if(check===0)give(checkOwner)}
     else if(time>0||ot){
@@ -3357,7 +3360,7 @@ const bball=()=>{
       circ(l.ax,y,34,p.action?'#4f906f':co);textAt(ball.owner===i?'WURF':'BLOCK',l.ax,y+4,11,'#142537','900');textAt(ball.owner===i?'HALTEN':'STEAL',l.ax,478,10,'#b7c8db','700');
       circ(l.sx,y,28,p.sprint?'#8de6bd':'#304359');textAt('SPRINT',l.sx,y+4,10,p.sprint?'#142537':'#fff','800');
     }
-    if(cpu)textAt('Treffer '+stats[0].made+'/'+stats[0].shots+'  ·  Steals '+stats[0].steals+'  ·  Blocks '+stats[0].blocks,385,421,11,'#c4d2e2','700');
+    if(cpu){textAt('Treffer '+stats[0].made+'/'+stats[0].shots+'  ·  Steals '+stats[0].steals+'  ·  Blocks '+stats[0].blocks,385,421,11,'#c4d2e2','700');if(solo)textAt('BESTE '+Math.max(highScore(),sc[0]),385,442,11,'#f3d09c','800')}
     LS=[...sc];
   }
   return {

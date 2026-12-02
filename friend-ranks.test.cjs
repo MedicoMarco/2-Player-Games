@@ -9,6 +9,7 @@ assert.equal(rules.users.$uid.progress['.read'],undefined);assert.equal(rules.us
 const regex=new RegExp(read.match(/\$score\.matches\(\/(.+)\/\)$/)[1]);
 let count=0;for(const id of Object.keys(R.names)){let selections=[[]];for(const field of R.options(id))selections=selections.flatMap(v=>field.items.map(q=>[...v,q.id]));for(const v of selections){const m=R.metric(id,v);assert.ok(R.keyRE.test(m.key));assert.ok(regex.test(m.key));count++}}
 for(const k of ['td-prog','pulsecircuit-v4-attempts-0','secret','factory','st','rc','fr-pulse-12','fr-bball-1-9','poker-1'])assert.ok(!R.keyRE.test(k)&&!regex.test(k),k);
+assert.equal(R.metric('bball',['1','5']).key,'fr-bball-v2-1-5');assert.ok(regex.test('fr-bball-1-5'));assert.ok(!regex.test('fr-bball-v2-1-9'));
 const s={high:{}};let saves=0;assert.ok(R.recordBest(s,'snakes-1',42,()=>saves++));assert.ok(!R.recordBest(s,'snakes-1',30,()=>saves++));assert.ok(!R.recordBest(s,'bad',999));assert.equal(saves,1);
 const rows=[{uid:'a',name:'A',value:20},{uid:'b',name:'B',value:30},{uid:'c',name:'C',value:30},{uid:'d',name:'D',value:null},{uid:'e',name:'E',value:1}];
 assert.equal(JSON.stringify(R.rank(rows,R.metric('snakes',['1'])).map(r=>[r.uid,r.place])),JSON.stringify([['b',1],['c',1],['a',3],['e',4]]));
