@@ -9,7 +9,7 @@ const data=[],report=[];
 function input(p,h){if(h&&!p.held)p.buffer=Math.max(p.buffer||0,dt*5);step(p,h,dt)}
 function start(l,lag){return {ps:Array.from({length:lag+1},()=>fresh(l)),q:0,last:0,path:""}}
 function advance(node,h,n){const ps=node.ps.map(p=>({...p}));let q=node.q;for(let i=0;i<n;i++){q=((q<<1)|h)&1023;for(let j=0;j<ps.length;j++){input(ps[j],Boolean((q>>j)&1));if(ps[j].dead)return null}}return {ps,q,last:h,path:node.path+String(h).repeat(n)}}
-function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
+function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.gravity||1,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
 function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
  const stride=wide?4:8,limit=wide?100:40;
  while(beam[0].ps[0].x<end){if(++count>650)return null;const map=new Map();for(const n of beam)for(const h of [0,1]){const a=advance(n,h,stride);if(!a)continue;const k=key(a);if(!map.has(k))map.set(k,a)}
@@ -82,7 +82,31 @@ for(const entry of entries){
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
   const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
-  if(!air){
+  if(mode==="ball"){
+   const before=n,snapshots=[],segments=[];let a={...n,path:""},flip=0;
+   const spacing=Math.max(sec.speed*.90,(localDifficulty<4?12:localDifficulty<8?10:9)*T);
+   const positions=[];for(let x=st+3*T;x+sec.speed*.57+4*T<en;x+=spacing)positions.push(x);
+   if(positions.length<2)throw Error("ball section too short for two switches");
+   while(a.ps[0].x<en){
+    let pulse=0;
+    if(flip<positions.length&&a.ps.every(p=>p.mode==='ball'&&p.on)&&a.ps[0].x>=positions[flip]){pulse=1;flip++}
+    const next=advance(a,pulse,1);if(!next)throw Error("ball route simulation failed");a=next;
+    snapshots.push({x:a.ps[0].x,gravity:a.ps[0].gravity,on:a.ps.every(p=>p.on&&p.gravity===a.ps[0].gravity)});
+   }
+   for(let j=0;j<positions.length;j++){
+    const x0=positions[j],x1=positions[j+1]??en,gravity=j%2===0?-1:1;
+    const settled=snapshots.filter(s=>s.x>=x0&&s.x<x1&&s.gravity===gravity&&s.on);
+    if(!settled.length)throw Error("ball route missing settled contact");
+    const start=Math.ceil((settled[0].x+8)/4)*4,end=Math.floor((Math.min(settled.at(-1).x,x1-36)-4)/4)*4;
+    if(end-start<24)throw Error("ball route missing safe gate "+JSON.stringify({j,start,end,spacing,mode,localDifficulty}));
+    const width=Math.min(end-start,(j%3===0?3:j%3===1?2:4)*T),x=start;
+    const h=localDifficulty<4?68:localDifficulty<8?88:108;
+    segments.push({type:'hazard',x,w:width,h,y:gravity<0?F-h:54,side:gravity<0?'bottom':'top',style:base.architecture,ballGate:true});
+   }
+   l.objects.push(...segments);
+   let replay={...before,path:""};for(const h of a.path){replay=advance(replay,Number(h),1);if(!replay)throw Error("ball geometry collision "+li+" "+si)}
+   append(replay);flights+=segments.length;
+  }else if(!air){
    let slot=0;
    for(let x=st+2*T;x+22*T<=en-3*T;x+=22*T){
     if(n.ps[0].x<x-2*T)plain(x-2*T);

@@ -20,7 +20,8 @@ const entries=[
  {id:'pulse-ground-architecture-v1',title:'Pulse Circuit – neue Bodenarchitektur',body:'112 zusätzliche Hindernisse in Cube- und Robot-Passagen: niedrige Überhänge, Spitzen auf Plattformen, Bodenzacken und schwebende Sägen. Referenzrouten und Checkpoints erneut geprüft.'},
  {id:'pulse-saw-render-size-v1',title:'Pulse Circuit – präzisere Darstellung',body:'Sägen werden jetzt entsprechend ihrer tatsächlichen Größe dargestellt.'},
  {id:'pulse-diagonal-geometry-v1',title:'Pulse Circuit – diagonale Geometrie',body:'Die Level-Engine unterstützt schräge Gefahrenflächen mit passenden Hitboxen für zukünftige Level.'},
- {id:'pulse-ramp-geometry-v1',title:'Pulse Circuit – Rampenphysik',body:'Die Level-Engine unterstützt begehbare Rampen und geneigte Oberflächen für zukünftige Level.'}
+ {id:'pulse-ramp-geometry-v1',title:'Pulse Circuit – Rampenphysik',body:'Die Level-Engine unterstützt begehbare Rampen und geneigte Oberflächen für zukünftige Level.'},
+ {id:'pulse-ball-mode-v1',title:'Pulse Circuit – Ball',body:'Neuer Ball-Modus im Level-Editor: Wechsle am Boden und an der Decke die Schwerkraft.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

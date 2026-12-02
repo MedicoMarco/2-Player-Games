@@ -18,7 +18,7 @@ const plans=[
  ['Redline','EXTREM',158,'c:chain w:slalom r:high s:weave c:islands u:slalom w:slalom c:sync s:slalom c:final'],
  ['Zero Gravity','EXTREM',162,'c:orb s:slalom w:slalom u:slalom r:high c:chain w:zig s:slalom r:steps u:weave c:final']
 ];
-const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299'};
+const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot',ball:'Ball'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299',ball:'#d6a0ad'};
 function build(plan,index){
  const [name,tag,bpm,sequence]=plan,[color,alt,sky,ink]=palettes[index];let cursor=0,seconds=0;
  const objects=[],gaps=[],portals=[],checkpoints=[0],sections=[],difficulty=index/11;
@@ -57,7 +57,7 @@ function build(plan,index){
  const end=cursor+T*6;seconds+=T*6/portals.at(-1).speed;
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
-function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false}
+function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball')p.gravity=1;else delete p.gravity}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
@@ -106,13 +106,18 @@ function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;const oldX=p.x;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
- const mode=p.mode,fly=['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false;
+ const mode=p.mode,ball=mode==='ball',fly=ball||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength;p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength*(ball?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
  else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*.85;p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
+ else if(ball){
+  p.gravity=p.gravity||1;
+  if(edge&&p.on&&!orbUsed){p.gravity=-p.gravity;p.vy=0;p.on=false;p.buffer=0}
+  const gravity=G*p.gravity;p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=clamp(p.vy+gravity*dt,-1050,1050);p.rot+=p.gravity*p.speed*dt/16;p.on=false;
+ }
  else{
   if((held||edge)&&p.on&&!orbUsed){p.vy=mode==='robot'?-510:-J;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
   const following=p.on&&!orbUsed;
@@ -141,16 +146,21 @@ function step(p,held,dt=STEP){
    if(p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)floor=Math.min(floor,o.y);
    if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);
   }
-  p.on=Number.isFinite(floor);p.support=p.on?floor:null;
-  if(p.on){p.y=floor-S;p.vy=0;if(mode!=='wave')p.rot=0}
-  else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0;if(mode!=='wave')p.rot=0}
+  if(ball){
+   p.on=p.gravity>0?Number.isFinite(floor):Number.isFinite(ceiling);p.support=p.on?(p.gravity>0?floor:ceiling):null;
+   if(Number.isFinite(floor)){p.y=floor-S;p.vy=0}else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0}
+  }else{
+   p.on=Number.isFinite(floor);p.support=p.on?floor:null;
+   if(p.on){p.y=floor-S;p.vy=0;if(mode!=='wave')p.rot=0}
+   else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0;if(mode!=='wave')p.rot=0}
+  }
  }
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x+o.w<left-(p.x-oldX))continue;if(o.x>right)break;
   if(o.type==='ramp'){if(polygonHit(o,left,right,p.y+(fly?inset[1]:2),p.y+S-(fly?inset[1]:.5)))p.dead=true;continue}
   if(o.type==='hazard'&&o.vertices){if(polygonHit(o,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop))p.dead=true;continue}
   if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
-  if(o.type==='pad'){if(!fly&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
+  if(o.type==='pad'){if((!fly||ball&&p.gravity>0)&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
   else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5)p.dead=true}
   else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+inset[1],p.y+S-inset[1]);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
   else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+inset[1],p.y+S-inset[1]))p.dead=true}

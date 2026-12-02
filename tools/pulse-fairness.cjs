@@ -18,7 +18,7 @@ function trace(ctx,level,actions){
   tick(ctx,p,h);
   while(ci<level.checkpoints.length&&p.x>=level.checkpoints[ci]){const {level:ignored,...state}=p;practiceStarts[level.checkpoints[ci++]]={tick:i+1,state}}
   if(['ship','wave','ufo'].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'flight'})}
-  else {if(p.on&&p.support<372)elevatedTicks++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'press'})}last=h;
+  else {if(p.mode!=='ball'&&p.on&&p.support<372)elevatedTicks++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:'press'})}last=h;
  }
  return {states,edges,practiceStarts,practiceGuide,elevatedTicks,rampContactTicks,flightRange:Number.isFinite(flightMin)?Math.round(flightMax-flightMin):0,win:p.win};
 }

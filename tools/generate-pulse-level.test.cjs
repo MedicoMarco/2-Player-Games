@@ -353,3 +353,13 @@ const unknownChallenge=challengePolicy.assess({...challengeFixture,sections:[{..
 assert.equal(challengePolicy.better(challengeInitial,unknownChallenge,0),false);
 assert.throws(()=>generate(ctx,{...cfg,raiseChallenge:'yes'}),/raiseChallenge/);
 console.log('Challenge policy: mode-specific targets, multiple indicators, bounded increase, locks and missing evidence protection passed.');
+
+for(let tier=0;tier<4;tier++){
+ const ballPlan=plan(ctx,{difficulty:tier*3,sections:[{mode:'ball',tiles:60,speedTier:tier}]});
+ const ballBuilt=rebuild(ctx,()=>{},{entries:[{level:ballPlan.level,difficulty:tier*3,variant:0,random:()=>.1}]});
+ const cert=ballBuilt.data[0],l={...ballPlan.level,objects:cert.objects,gaps:cert.gaps},actions=fairness.decode(cert.route);
+ assert.ok(l.objects.every(o=>o.ballGate));assert.ok(l.objects.some(o=>o.side==='top')&&l.objects.some(o=>o.side==='bottom'));
+ for(let delay=0;delay<=cert.lag;delay++)assert.ok(replay(ctx,l,actions,delay).win);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
+}
+console.log('Ball authoring: alternating gravity gates at four speeds, certified delayed replays.');
