@@ -3152,37 +3152,197 @@ RULES.racing='Beide fahren gleichzeitig dieselbe Zufallsstrecke (Split-Screen) m
 GAMES.push({id:'racing',n:'Racing',ic:'🏎️',d:'Split-Screen-Rennen über drei Strecken.',cat:'Arcade',mk:racing,h:'Spieler 1: W Gas, S Bremse, A/D lenken · Spieler 2: ↑ Gas, ↓ Bremse, ←/→ lenken · Touch: linke/rechte Seite der eigenen Hälfte lenkt und gibt Gas, Mitte bremst'});
 /* ===== Basketball Duel ===== */
 const bball=()=>{
-  const solo=isSolo(),count=solo?1:2,courtWidth=solo?800:400,seconds=30+S.t*5,G=850,RAD=11,sc=[0,0],players=[],gestures={};let time=seconds,elapsed=0,overtime=false,finished=false;
-  const hoop=(i,t=elapsed)=>({x:i*courtWidth+courtWidth/2+Math.sin(t*(.8+DI()*.18)+i*.7)*LV([25,53,76]),y:166+Math.sin(t*.66)*LV([0,9,18])});
-  const reset=i=>{const q=players[i],lane=[-.28,0,.28][q.shots%3];q.x=i*courtWidth+courtWidth*(.5+lane);q.y=405;q.vx=q.vy=0;q.live=false;q.wait=0;q.clock=6;q.shotAge=0;q.rim=false;q.scored=false;q.value=lane===0?2:3;q.ai=.7+rnd(0,.5);q.keyHold=null};
-  for(let i=0;i<count;i++){players.push({combo:0,shots:0,notice:'WISCHE NACH OBEN',noticeTime:2});reset(i)}
-  const human=i=>!(S.cpu&&i===1),valid=i=>i<count&&human(i)&&!finished;
-  const shoot=(i,dx,dy,duration)=>{const q=players[i];if(!q||q.live||q.wait>0||time<=0||dy>-25)return;const len=Math.hypot(dx,dy),speed=cl(len/Math.max(duration,100),.25,1.5),force=cl(len*3.1+speed*95,440,940);q.vx=dx/len*force;q.vy=dy/len*force;q.live=true;q.clock=0;q.shotAge=0;q.rim=false;q.scored=false;delete gestures[i];snd(280,.04)};
-  const result=(i,hit,points=0)=>{const q=players[i];if(hit){q.combo++;const bonus=q.combo>=3?2:0,swish=q.rim?0:1;sc[i]+=points+bonus+swish;q.notice=(swish?'SWISH! ':'KORB! ')+'+'+(points+bonus+swish)+(q.combo>=3?' · ON FIRE':'');q.noticeTime=1.4;spark(q.x,q.y,'#f8cb73',22);snd(750+q.combo*35,.12)}else{q.combo=0;q.notice='NEUER VERSUCH';q.noticeTime=.8;snd(180,.05)}q.wait=.5;q.live=false;q.shots++};
-  return{dragStart(x,y,p,id){const i=solo?0:p;if(!valid(i))return;const q=players[i];if(!q.live&&q.wait<=0&&Math.hypot(x-q.x,y-q.y)<65)gestures[i]={x,y,t:now(),id}},dragMove(x,y,p,id){const u=gestures[solo?0:p];if(u&&u.id===id){u.ex=x;u.ey=y}},dragEnd(x,y,p,id){const i=solo?0:p,u=gestures[i];if(u&&u.id===id){shoot(i,x-u.x,y-u.y,now()-u.t);delete gestures[i]}},dragCancel(p,id){delete gestures[solo?0:p]},
-    key(k){for(let i=0;i<count;i++){if(!human(i))continue;if(k===(i?'Enter':'Space')||S.cpu&&i===0&&k==='Enter'){const q=players[i];if(!q.live&&!q.wait&&!q.keyHold)q.keyHold={key:k,t:0}}}},
-    update(dt){if(finished)return;elapsed+=dt;time=Math.max(0,time-dt);players.forEach((q,i)=>{q.noticeTime=Math.max(0,q.noticeTime-dt);if(q.wait>0){q.wait-=dt;if(q.wait<=0&&time>0)reset(i);return}
-      if(!q.live){if(time<=0)return;q.clock-=dt;if(q.keyHold){q.keyHold.t+=dt;if(!K[q.keyHold.key]){const power=cl(q.keyHold.t/.8,.2,1),h=hoop(i),dx=(h.x-q.x)*.6+kx(i)*50;shoot(i,dx,-(130+power*100),300);q.keyHold=null}}if(!human(i)){q.ai-=dt;if(q.ai<=0){const duration=1.35,h=hoop(i,elapsed+duration),error=LV([42,22,9]);q.vx=(h.x-q.x+rnd(-error,error))/duration;q.vy=(h.y-q.y-.5*G*duration*duration)/duration;q.live=true;q.shotAge=0;q.clock=0}}if(q.clock<=0&&!q.live){q.notice='SHOT CLOCK!';result(i,false)}return}
-      q.shotAge+=dt;const steps=4;for(let j=0;j<steps&&q.live;j++){const h=dt/steps,oldY=q.y;q.vy+=G*h;q.x+=q.vx*h;q.y+=q.vy*h;const rim=hoop(i);
-        if(!q.scored&&q.vy>0&&oldY<rim.y&&q.y>=rim.y&&Math.abs(q.x-rim.x)<24-RAD*.45){q.scored=true;result(i,true,q.value);break}
-        for(const side of[-1,1]){const rx=rim.x+side*26,dx=q.x-rx,dy=q.y-rim.y,d=Math.hypot(dx,dy);if(d<RAD+3&&d>0){const nx=dx/d,ny=dy/d,normal=q.vx*nx+q.vy*ny;if(normal<0){q.vx-=1.6*normal*nx;q.vy-=1.6*normal*ny;q.x=rx+nx*(RAD+3);q.y=rim.y+ny*(RAD+3);q.rim=true;snd(350,.03)}}}
-        if(DI()>0&&!q.scored){const bx=i*courtWidth+courtWidth/2+Math.sin(elapsed*1.75+i)*85,by=275;if(q.vy<0&&Math.abs(q.x-bx)<23&&Math.abs(q.y-by)<25){q.vy=Math.abs(q.vy)*.35;q.vx+=(q.x<bx?-100:100);q.rim=true;q.notice='GEBLOCKT!';q.noticeTime=.7}}
-        if(q.y>H+RAD||q.x<i*courtWidth-RAD||q.x>(i+1)*courtWidth+RAD||q.shotAge>3.2){result(i,false);break}
-      }
-    });if(time<=0&&players.every(q=>!q.live)){if(solo){finished=true;finSolo(sc[0],players[0].shots+' Würfe');return}if(sc[0]===sc[1]){time=12;overtime=true;players.forEach((q,i)=>{reset(i);q.notice='VERLÄNGERUNG';q.noticeTime=2})}else{finished=true;fin(sc[0]>sc[1]?1:2)}}
-    },
-    draw(){bg('#16202e','#243348');for(let i=0;i<count;i++){const off=i*courtWidth,q=players[i],h=hoop(i),col=i?R:B;rr(off+12,80,courtWidth-24,390,18,'#b98659');for(let x=off+24;x<off+courtWidth-12;x+=24){c.strokeStyle='#8e63472b';c.lineWidth=1;c.beginPath();c.moveTo(x,84);c.lineTo(x,470);c.stroke()}c.strokeStyle='#f2dfbc70';c.lineWidth=3;c.beginPath();c.arc(off+courtWidth/2,150,courtWidth*.38,0,Math.PI);c.stroke();c.strokeRect(off+courtWidth/2-63,85,126,188);rr(off+courtWidth/2-49,91,98,17,4,'#263d50');
-        rr(h.x-44,h.y-45,88,48,5,'#e4e9df');c.strokeStyle='#43505d';c.lineWidth=2;c.strokeRect(h.x-18,h.y-26,36,24);c.strokeStyle='#fff9';for(let j=-2;j<=2;j++){c.beginPath();c.moveTo(h.x+j*10,h.y);c.lineTo(h.x+j*7,h.y+30);c.stroke()}c.strokeStyle='#ec683e';c.lineWidth=5;c.beginPath();c.ellipse(h.x,h.y,26,6,0,0,Math.PI*2);c.stroke();
-        if(DI()>0){const bx=off+courtWidth/2+Math.sin(elapsed*1.75+i)*85;circ(bx+3,299,20,'#0002');rr(bx-17,275,34,36,10,'#46596b');circ(bx,267,11,'#d9af86');c.strokeStyle='#46596b';c.lineWidth=8;c.beginPath();c.moveTo(bx-12,286);c.lineTo(bx-22,251);c.moveTo(bx+12,286);c.lineTo(bx+22,251);c.stroke()}
-        if(!q.wait)drawBall(q.x,q.y,RAD,q.combo>=3?'#ffb84d':'#ed8847');if(!q.live&&!q.wait){c.strokeStyle='#fff7';c.lineWidth=2;c.beginPath();c.arc(q.x,q.y,27,-Math.PI/2,-Math.PI/2+Math.PI*2*cl(q.clock/6,0,1));c.stroke();textAt(q.value+' PT',q.x,449,13,'#ffedcc');const u=gestures[i],power=u?cl(Math.hypot((u.ex||u.x)-u.x,(u.ey||u.y)-u.y)/260,0,1):q.keyHold?cl(q.keyHold.t/.8,0,1):0;if(power){rr(off+courtWidth/2-70,356,140,7,4,'#503a32');rr(off+courtWidth/2-70,356,140*power,7,4,'#ffe083')}}
-        if(q.noticeTime>0){rr(off+courtWidth/2-134,314,268,29,7,'#193044e8');textAt(q.notice,off+courtWidth/2,334,14,'#ffe6a0')}
-        textAt('SERIE '+q.combo+(q.combo>=3?' · +2 FEUERBONUS':''),off+courtWidth/2,101,11,'#203447');
-      }rr(12,9,776,59,14,'#0f1927');if(solo){textAt(sc[0]+' PUNKTE',160,45,26);textAt('BESTE '+Math.max(highScore(),sc[0]),640,44,15,'#b8c9db')}else{textAt(n1+'  '+sc[0],170,44,24,'#93c5fd');textAt(n2()+'  '+sc[1],630,44,24,'#fca5a5')}textAt(Math.ceil(time)+(overtime?' OT':' s'),400,45,30,time<10?'#ffb189':'#fff');LS=[...sc];
+  // All modes share the same fixed-step projectile and collision model.
+  const solo=isSolo(),count=solo?1:2,cw=solo?800:400,seconds=30+S.t*5,G=850,RAD=11,STEP=1/120,sc=[0,0],players=[],gestures={};
+  const difficulty=DI(),amplitude=LV([20,43,65]),vertical=LV([0,7,13]),hoopSpeed=LV([.68,.88,1.06]),blockSpeed=LV([1.2,1.45,1.85]);
+  let time=seconds,elapsed=0,acc=0,overtime=0,finished=false;
+  const center=i=>(i+.5)*cw,lanes=[0,-1,1,-1,0,1],laneOffset=Math.min(108,cw*.24);
+  const hoop=(i,t=elapsed)=>({x:center(i)+Math.sin(t*hoopSpeed)*amplitude,y:168+Math.sin(t*.66)*vertical});
+  const blocker=(i,t=elapsed)=>({x:center(i)+Math.sin(t*blockSpeed+1.6)*Math.min(96,cw*.24),y:272+Math.sin(t*blockSpeed*2+.4)*6});
+  const human=i=>!(S.cpu&&i===1),ready=q=>!finished&&time>0&&!q.live&&q.wait<=0;
+  const valid=i=>i>=0&&i<count&&human(i)&&ready(players[i]);
+  function reset(i){
+    const q=players[i],lane=lanes[q.shots%lanes.length];
+    Object.assign(q,{x:center(i)+lane*laneOffset,y:405,vx:0,vy:0,live:false,wait:0,clock:6,shotAge:0,rim:false,blocked:false,spin:0,value:lane===0?2:3,ai:LV([1.65,1.15,.85])+rnd(0,.35),keyHold:null,aim:hoop(i).x,trail:[]});
+    delete gestures[i];
+  }
+  for(let i=0;i<count;i++){players.push({combo:0,bestCombo:0,shots:0,made:0,swishes:0,blocks:0,notice:'ZIEH DEN BALL NACH OBEN',noticeTime:2});reset(i)}
+  // Touch and keyboard share the same launch envelope. Strength is derived from
+  // swipe distance with a small speed contribution, not unpredictable randomness.
+  function swipeVector(dx,dy,ms){
+    if(!Number.isFinite(dx)||!Number.isFinite(dy)||dy>=-25||Math.hypot(dx,dy)<35)return null;
+    const power=cl((Math.hypot(dx,dy)-35)/215,0,1),speed=cl(Math.hypot(dx,dy)/Math.max(ms,90),0,1.5);
+    const up=cl(610+power*145+speed*8,610,765);
+    return {vx:cl(dx/-dy,-1.15,1.15)*up*.55,vy:-up,power:cl((up-610)/155,0,1)};
+  }
+  function aimedVector(q,i,power,target=q.aim){
+    const vy=-(650+115*cl(power,0,1)),height=q.y-hoop(i).y;
+    const duration=(-vy+Math.sqrt(Math.max(0,vy*vy-2*G*height)))/G;
+    return {vx:cl((target-q.x)/Math.max(.5,duration),-320,320),vy,power:cl(power,0,1)};
+  }
+  function launch(i,v){
+    const q=players[i];if(!q||!ready(q)||!v||!Number.isFinite(v.vx)||!Number.isFinite(v.vy))return false;
+    Object.assign(q,{vx:v.vx,vy:v.vy,live:true,clock:0,shotAge:0,rim:false,blocked:false,keyHold:null,trail:[]});
+    delete gestures[i];snd(285,.045,'triangle');return true;
+  }
+  // Resolve a circular contact against a moving collider in its own frame.
+  function contact(q,x,y,vx,vy,r,restitution){
+    const dx=q.x-x,dy=q.y-y,d=Math.hypot(dx,dy),limit=RAD+r;
+    if(d>=limit)return false;
+    const nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:-1,normal=(q.vx-vx)*nx+(q.vy-vy)*ny;
+    q.x=x+nx*(limit+.01);q.y=y+ny*(limit+.01);
+    if(normal>=0)return false;
+    q.vx-=(1+restitution)*normal*nx;q.vy-=(1+restitution)*normal*ny;return true;
+  }
+  function flight(q,i,t,dt,active=false){
+    const prev=hoop(i,t),rim=hoop(i,t+dt),oldX=q.x,oldY=q.y,oldVy=q.vy;
+    q.x+=q.vx*dt;q.y+=q.vy*dt+.5*G*dt*dt;q.vy+=G*dt;q.shotAge+=dt;
+    const rvx=(rim.x-prev.x)/dt,rvy=(rim.y-prev.y)/dt;
+    for(const side of [-1,1]){
+      if(contact(q,rim.x+side*26,rim.y,rvx,rvy,3,.60)){q.rim=true;if(active)snd(350,.035,'triangle')}
     }
+    if(difficulty>0){
+      const b0=blocker(i,t),b=blocker(i,t+dt),bv=(b.x-b0.x)/dt,bvy=(b.y-b0.y)/dt;
+      // The defender's raised hands can deflect an ascending shot only.
+      if(oldVy<0&&!q.blocked&&contact(q,b.x,b.y,bv,bvy,18,.48)){
+        q.blocked=true;q.rim=true;q.vy=Math.max(65,q.vy);q.vx+=q.x<b.x?-35:35;
+        if(active){q.blocks++;q.notice='GEBLOCKT';q.noticeTime=.65;snd(145,.06)}
+      }
+    }
+    const a=oldY-prev.y,b=q.y-rim.y;
+    if(q.vy-rvy>0&&oldVy>0&&a<0&&b>=0){
+      const f=cl(-a/(b-a),0,1),crossX=oldX+(q.x-oldX)*f,hoopX=prev.x+(rim.x-prev.x)*f;
+      if(Math.abs(crossX-hoopX)<26-RAD-3)return 'hit';
+    }
+    if(q.y>480+RAD||q.x<i*cw-RAD||q.x>(i+1)*cw+RAD||q.shotAge>4)return 'miss';
+    return null;
+  }
+  function result(i,outcome){
+    const q=players[i],hit=outcome==='hit';
+    if(hit){
+      q.made++;q.combo++;q.bestCombo=Math.max(q.bestCombo,q.combo);
+      const swish=q.rim?0:1,bonus=q.combo>=3?2:0,points=q.value+swish+bonus;
+      q.swishes+=swish;sc[i]+=points;
+      q.notice=(swish?'SWISH':'KORB')+' +'+points+(bonus?' · ON FIRE':'');q.noticeTime=1.25;
+      spark(q.x,q.y,'#ffd181',18);snd(710+Math.min(q.combo,10)*24,.10,'triangle');
+    }else{
+      q.combo=0;q.notice=outcome==='clock'?'SHOT CLOCK':q.blocked?'GEBLOCKT':'DANEBEN';q.noticeTime=.8;snd(170,.06);
+    }
+    q.shots++;q.live=false;q.wait=hit?.42:.55;q.keyHold=null;delete gestures[i];
+  }
+  // CPU searches a few legal arc strengths, then uses the same flight() as the
+  // player. Difficulty controls its aim error and reaction delay.
+  function cpuVector(q,i){
+    let best=null,quality=-Infinity;
+    for(const up of [655,680,705,730,755]){
+      const vy=-up,height=q.y-hoop(i).y;
+      const duration=(up+Math.sqrt(Math.max(0,up*up-2*G*height)))/G;
+      const target=hoop(i,elapsed+duration).x;
+      const v={vx:(target-q.x)/duration,vy};
+      const sim={x:q.x,y:q.y,...v,shotAge:0,rim:false,blocked:false};
+      let outcome=null;
+      for(let j=0;j<480&&!outcome;j++)outcome=flight(sim,i,elapsed+j*STEP,STEP);
+      const score=(outcome==='hit'?100:0)+(sim.rim?0:8)-(sim.blocked?30:0)+rnd(0,3);
+      if(score>quality){quality=score;best=v}
+    }
+    const error=LV([33,17,7]);return {vx:best.vx+rnd(-error,error),vy:best.vy+rnd(-error*.35,error*.35)};
+  }
+  function step(dt){
+    if(finished)return;
+    const t=elapsed;elapsed+=dt;time=Math.max(0,time-dt);
+    for(let i=0;i<count;i++){
+      const q=players[i];q.noticeTime=Math.max(0,q.noticeTime-dt);
+      if(q.wait>0){q.wait=Math.max(0,q.wait-dt);if(q.wait===0&&time>0)reset(i);continue}
+      if(q.live){
+        if(S.anim&&(!q.trail.length||q.shotAge-q.trail[q.trail.length-1].t>.045)){q.trail.push({x:q.x,y:q.y,t:q.shotAge});if(q.trail.length>8)q.trail.shift()}
+        const outcome=flight(q,i,t,dt,true);q.spin+=q.vx*dt/48;
+        if(outcome)result(i,outcome);continue;
+      }
+      if(time<=0){q.keyHold=null;delete gestures[i];continue}
+      q.clock=Math.max(0,q.clock-dt);
+      if(q.clock===0){result(i,'clock');continue}
+      if(human(i)){
+        if(q.keyHold){q.keyHold.t=Math.min(1.05,q.keyHold.t+dt);q.aim=cl(q.aim+kx(i)*dt*145,i*cw+40,(i+1)*cw-40);
+          if(!K[q.keyHold.key]){launch(i,aimedVector(q,i,q.keyHold.t/1.05));q.keyHold=null}}
+        else if(kx(i))q.aim=cl(q.aim+kx(i)*dt*145,i*cw+40,(i+1)*cw-40);
+      }else if((q.ai-=dt)<=0)launch(i,cpuVector(q,i));
+    }
+    if(time<=0&&players.every(q=>!q.live)){
+      if(solo){finished=true;const q=players[0];finSolo(sc[0],q.made+'/'+q.shots+' Treffer · '+(q.shots?Math.round(q.made/q.shots*100):0)+'% · Beste Serie '+q.bestCombo)}
+      else if(sc[0]===sc[1]){time=12;overtime++;players.forEach((q,i)=>{reset(i);q.notice='VERLÄNGERUNG '+overtime;q.noticeTime=2})}
+      else{finished=true;fin(sc[0]>sc[1]?1:2)}
+    }
+  }
+  function guide(q,i,v){
+    if(!v)return;const duration=[.82,.52,.25][difficulty]??.52;
+    for(let t=.10;t<=duration;t+=.085){
+      const x=q.x+v.vx*t,y=q.y+v.vy*t+.5*G*t*t;
+      if(x>i*cw+18&&x<(i+1)*cw-18&&y>79&&y<456)circ(x,y,Math.max(1.6,3-t),'#fff9');
+    }
+  }
+  function ball(q){
+    if(S.anim&&q.live)q.trail.forEach((p,j)=>{c.globalAlpha=.05+.22*j/q.trail.length;circ(p.x,p.y,RAD*(.4+.5*j/q.trail.length),q.combo>=3?'#ffc062':'#f18b46')});c.globalAlpha=1;
+    const g=c.createRadialGradient(q.x-4,q.y-5,1,q.x,q.y,RAD);g.addColorStop(0,'#ffd291');g.addColorStop(.45,q.combo>=3?'#ffaf3d':'#ed873f');g.addColorStop(1,'#a74722');
+    circ(q.x+2,q.y+4,RAD,'#0004');circ(q.x,q.y,RAD,g);
+    c.save();c.translate(q.x,q.y);c.rotate(q.spin);c.strokeStyle='#69311e';c.lineWidth=1.3;c.beginPath();c.arc(0,0,RAD-.5,0,Math.PI*2);c.moveTo(-RAD,0);c.lineTo(RAD,0);c.moveTo(0,-RAD);c.lineTo(0,RAD);c.moveTo(-7,-8);c.quadraticCurveTo(-1,0,-7,8);c.moveTo(7,-8);c.quadraticCurveTo(1,0,7,8);c.stroke();c.restore();
+  }
+  function draw(){
+    bg('#101924','#28394b');
+    for(let i=0;i<count;i++){
+      const off=i*cw,mid=center(i),q=players[i],h=hoop(i),col=i?'#fb8b83':'#82bfff';
+      const floor=c.createLinearGradient(0,78,0,470);floor.addColorStop(0,'#c89b68');floor.addColorStop(1,'#936043');
+      rr(off+10,77,cw-20,393,14,'#263746');rr(off+15,82,cw-30,383,10,floor);
+      c.save();c.beginPath();c.rect(off+15,82,cw-30,383);c.clip();
+      for(let x=off+16,j=0;x<off+cw-15;x+=24,j++){c.fillStyle=j%3===0?'#fff08c0a':'#5c32260c';c.fillRect(x,82,24,383);c.strokeStyle='#5e382c32';c.lineWidth=1;c.beginPath();c.moveTo(x,82);c.lineTo(x,465);c.stroke()}
+      c.strokeStyle='#fff0d3a0';c.lineWidth=2.2;c.strokeRect(mid-65,84,130,184);c.beginPath();c.arc(mid,153,Math.min(cw*.39,174),0,Math.PI);c.stroke();c.beginPath();c.arc(mid,268,65,0,Math.PI);c.stroke();c.strokeRect(off+24,88,cw-48,370);
+      c.restore();
+      // Backboard and net, behind the projectile.
+      rr(h.x-46,h.y-47,92,48,5,'#263746');rr(h.x-43,h.y-44,86,42,4,'#d7e5e9');
+      c.strokeStyle='#526476';c.lineWidth=2;c.strokeRect(h.x-18,h.y-28,36,25);
+      c.strokeStyle='#fff9';c.lineWidth=1.4;for(let j=-2;j<=2;j++){c.beginPath();c.moveTo(h.x+j*10,h.y);c.lineTo(h.x+j*6,h.y+29);c.stroke();c.beginPath();c.moveTo(h.x+j*10,h.y+2);c.lineTo(h.x+(j-1)*6,h.y+29);c.stroke()}
+      for(let j=1;j<=3;j++){c.beginPath();c.ellipse(h.x,h.y+j*8,26-j*3,3,0,0,Math.PI*2);c.stroke()}
+      if(difficulty>0){
+        const b=blocker(i),x=b.x,y=b.y;circ(x+3,y+43,21,'#0003');rr(x-15,y+10,30,31,9,'#354e6b');circ(x,y+5,10,'#c69675');
+        c.strokeStyle='#354e6b';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(x-12,y+23);c.lineTo(x-15,y);c.moveTo(x+12,y+23);c.lineTo(x+15,y);c.stroke();c.lineCap='butt';circ(x-15,y-2,5,'#d6a580');circ(x+15,y-2,5,'#d6a580');
+      }
+      if(!q.live&&!q.wait&&time>0){
+        const u=gestures[i],v=u?swipeVector(u.ex-u.x,u.ey-u.y,now()-u.t):q.keyHold?aimedVector(q,i,q.keyHold.t/1.05):null;
+        guide(q,i,v);if(v){rr(mid-72,365,144,6,3,'#392b2a');rr(mid-72,365,144*v.power,6,3,'#ffe19a')}
+        if(q.keyHold||kx(i)){c.strokeStyle='#fff9';c.lineWidth=1.5;c.beginPath();c.arc(q.aim,h.y-9,7,0,Math.PI*2);c.stroke()}
+        c.strokeStyle='#38292b88';c.lineWidth=3;c.beginPath();c.arc(q.x,q.y,24,0,Math.PI*2);c.stroke();
+        c.strokeStyle=q.clock<=2?'#ff6756':'#fff4cf';c.beginPath();c.arc(q.x,q.y,24,-Math.PI/2,-Math.PI/2+Math.PI*2*cl(q.clock/6,0,1));c.stroke();
+        textAt(q.value+' PT · '+Math.ceil(q.clock)+'s',q.x,450,12,'#fff5dc','800');
+      }
+      if(!q.wait)ball(q);
+      // Rim foreground matches the two physical rim contact points.
+      c.strokeStyle='#a64428';c.lineWidth=6;c.beginPath();c.ellipse(h.x,h.y,26,6,0,0,Math.PI*2);c.stroke();
+      c.strokeStyle='#ff965c';c.lineWidth=3;c.beginPath();c.ellipse(h.x,h.y-1,26,5,0,0,Math.PI);c.stroke();
+      rr(off+24,88,Math.min(cw-48,220),23,6,'#283646e8');
+      textAt('SERIE '+q.combo+'  ·  '+q.made+'/'+q.shots+' TREFFER',off+24+Math.min(cw-48,220)/2,104,11,'#f2e9db','800');
+      if(q.combo>=3){rr(off+cw-108,88,84,23,6,'#9b492a');textAt('ON FIRE',off+cw-66,104,11,'#fff1c1','800')}
+      if(q.noticeTime>0){rr(mid-128,319,256,28,8,'#172635e8');textAt(q.notice,mid,338,13,'#ffe6ad','800')}
+      if(!q.live&&!q.wait&&!gestures[i]&&!q.keyHold&&q.noticeTime===0&&time>0)textAt('Wischen oder Wurf aufladen',mid,386,11,'#f8e6d6');
+      c.fillStyle=col;c.fillRect(off+24,459,cw-48,3);
+    }
+    rr(12,9,776,59,13,'#101d2c');
+    const shortName=x=>String(x).length>14?String(x).slice(0,13)+'…':String(x);
+    textAt(solo?'PUNKTE':shortName(n1),150,28,11,'#91b9d8','800');textAt(sc[0],150,56,28,'#a9d1ff','900');
+    textAt(solo?'BESTLEISTUNG':shortName(n2()),650,28,11,'#e1aaa5','800');textAt(solo?Math.max(highScore(),sc[0]):sc[1],650,56,28,solo?'#f4dbab':'#ffb4a9','900');
+    textAt(overtime?'OVERTIME '+overtime:'SPIELZEIT',400,26,10,'#a6bacf','800');textAt(Math.ceil(time)+(time<=0?'':' s'),400,56,28,time<10?'#ffb189':'#fff','900');LS=[...sc];
+  }
+  return {
+    dragStart(x,y,p,id){const i=solo?0:p;if(!valid(i))return;const q=players[i];if(!gestures[i]&&!q.keyHold&&Math.hypot(x-q.x,y-q.y)<55)gestures[i]={x,y,ex:x,ey:y,t:now(),id}},
+    dragMove(x,y,p,id){const i=solo?0:p,u=gestures[i];if(u&&u.id===id){u.ex=x;u.ey=y}},
+    dragEnd(x,y,p,id){const i=solo?0:p,u=gestures[i];if(u&&u.id===id){launch(i,swipeVector(x-u.x,y-u.y,now()-u.t));delete gestures[i]}},
+    dragCancel(p,id){const i=solo?0:p;if(gestures[i]?.id===id)delete gestures[i]},
+    key(k){for(let i=0;i<count;i++){if(!valid(i)||gestures[i])continue;if(k===(i?'Enter':'Space')||(S.cpu&&i===0&&k==='Enter')){const q=players[i];if(!q.keyHold)q.keyHold={key:k,t:0}}}},
+    update(dt){if(!Number.isFinite(dt)||dt<=0||finished)return;acc+=Math.min(.25,dt);while(acc+1e-9>=STEP&&!finished){acc-=STEP;step(STEP)}},
+    draw,
+    dbg:()=>({time,elapsed,overtime,finished,score:[...sc],players:players.map(q=>({...q,trail:[...q.trail]}))})
   };
 };
-RULES.bball='Streetball unter Zeitdruck: Wische den Ball Richtung Korb. Richtung, Länge und Tempo deines Wischers bestimmen den Wurf, ohne Flugbahn-Vorschau. Der Korb bewegt sich; ab Normal kommt ein Blocker dazu. Weite Positionen geben 3, mittlere 2 Punkte. Ein Swish gibt +1, ab drei Treffern in Folge gibt jeder Korb +2 Feuerbonus. Pro Wurf hast du 6 Sekunden. Beim Buzzer zählt der letzte Ball noch; Gleichstand führt zu 12 Sekunden Verlängerung.';
-GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'Streetball mit bewegtem Korb, Shot Clock und Serien.',cat:'Geschick',mk:bball,h:'Vom Ball Richtung Korb wischen und loslassen · Tastatur: Leertaste / Enter halten für Kraft, A/D bzw. ←/→ für Richtung, loslassen wirft · Solo oder Duell'});
+RULES.bball='Streetball: Wische vom Ball nach oben oder halte die Wurftaste und ziele mit links/rechts. Wischlänge und Richtung bzw. Ladezeit und Ziel bestimmen den Bogen. Die kurze Flugbahnhilfe wird mit der Schwierigkeit kürzer. Beide Duellseiten haben gleiche Wurfpositionen und Korbbewegungen. Ab Normal kann ein beweglicher Verteidiger aufsteigende Würfe blocken. Seitliche Positionen geben 3, mittlere 2 Punkte. Swish +1; ab drei Treffern in Folge +2 Feuerbonus. 6 Sekunden pro Wurf, Trefferquote und Serie werden angezeigt. Der letzte fliegende Ball zählt nach dem Buzzer; Gleichstand führt zu 12 Sekunden Verlängerung.';
+GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'Streetball mit präziser Wurfphysik, Verteidiger, Serien und Shot Clock.',cat:'Geschick',mk:bball,h:'Touch: Ball nach oben wischen · Spieler 1: Leertaste halten, A/D zielen, loslassen · Spieler 2: Enter halten, ←/→ zielen · Solo oder Duell'});
 
 /* ===== Elfmeterschießen ===== */
 const elf=()=>{
@@ -3278,7 +3438,7 @@ spot:GI(`<rect x="4" y="9" width="18" height="24" rx="3" fill="${Wh}"/><rect x="
 target:GI(`<circle cx="22" cy="26" r="17" fill="${Wh}"/><circle cx="22" cy="26" r="11" fill="${Rd}"/><circle cx="22" cy="26" r="5" fill="${Wh}"/><path d="M22 26L40 8M33 7h7v7"/>`),
 blocks:GI(`<path d="M5 7h30v11H25v11H15V18H5z" fill="${Bl}"/><path d="M15 7v11M25 7v11M15 18h10" stroke-width="1.8"/><rect x="28" y="31" width="14" height="11" rx="2" fill="${Rd}"/>`),
 curling:GI(`<ellipse cx="24" cy="33" rx="17" ry="9" fill="#9aa3ad"/><path d="M13 31c3 4 19 4 22 0" stroke-opacity=".5"/><rect x="18" y="15" width="12" height="9" rx="4" fill="${Rd}"/><path d="M20 24l-1 5M28 24l1 5"/>`)};
-const NM={tennis:['Tischtennis','Echtes 3D-Tischtennis mit Netz, Spin und Aufschlag.'],ludo:['Mensch ärgere dich nicht','Würfeln, ziehen, rauswerfen: 2–4 Spieler, auch online.'],pong:['Pong','Tischtennis-Klassiker: Wer den Ball verpasst, verliert den Punkt.'],hockey:['Air Hockey','Schnelles Puck-Duell auf Eis.'],snakes:['Snake Duell','Zwei Schlangen, ein Feld – wer überlebt?'],sumo:['Sumo Lava-Arena','Bröckelnder Boden, Sprünge, Meteore: Wirf den Gegner in die Lava.'],ttt:['Tic Tac Toe','Drei in einer Reihe.'],react:['Reaktionsduell','Wer drückt zuerst auf das Signal?'],tug:['Tauziehen','Tippe so schnell du kannst und zieh ihn rüber.'],volley:['Beach Volleyball','Baggern, springen, punkten.'],elf:['Elfmeter','Schütze gegen Torwart.'],bball:['Basketball','Würfe aus drei Zonen auf den Gegnerkorb.'],racing:['Straßenrennen','Zufallsstrecken, Turbo-Pads und Item-Boxen im Split-Screen.'],micro:['Micro Racers','Rundkurs mit Drift und Abkürzung.'],ice:['Eisbahn-Rennen','Rutschen, ausweichen, boosten.'],mini:['Minigolf','Fünf Bahnen mit Sand, Wasser und Windmühle.'],pool:['Billard','8-Ball mit allen Grundregeln.'],chess:['Schach','Klassisches Schach mit allen Regeln.'],memory:['Memory','Wer findet mehr Paare?'],clash:['Farbduell','Erobere das Raster Farbe für Farbe.'],spinner:['Kreisel-Kampf','Spin-Energie und schrumpfende Arena.'],target:['Zielscheiben-Duell','Triff bewegte Ziele schneller.'],spot:['Fehlersuche','Finde die Unterschiede in zwei Bildern – schneller als dein Gegner.'],blocks:['Block Battle','Block-Duell mit zusätzlichen Reihen.'],curling:['Curling','Schieb deine Steine zur Mitte.']};
+const NM={tennis:['Tischtennis','Echtes 3D-Tischtennis mit Netz, Spin und Aufschlag.'],ludo:['Mensch ärgere dich nicht','Würfeln, ziehen, rauswerfen: 2–4 Spieler, auch online.'],pong:['Pong','Tischtennis-Klassiker: Wer den Ball verpasst, verliert den Punkt.'],hockey:['Air Hockey','Schnelles Puck-Duell auf Eis.'],snakes:['Snake Duell','Zwei Schlangen, ein Feld – wer überlebt?'],sumo:['Sumo Lava-Arena','Bröckelnder Boden, Sprünge, Meteore: Wirf den Gegner in die Lava.'],ttt:['Tic Tac Toe','Drei in einer Reihe.'],react:['Reaktionsduell','Wer drückt zuerst auf das Signal?'],tug:['Tauziehen','Tippe so schnell du kannst und zieh ihn rüber.'],volley:['Beach Volleyball','Baggern, springen, punkten.'],elf:['Elfmeter','Schütze gegen Torwart.'],bball:['Basketball','Streetball-Duell mit drei Wurfpositionen und präziser Ballphysik.'],racing:['Straßenrennen','Zufallsstrecken, Turbo-Pads und Item-Boxen im Split-Screen.'],micro:['Micro Racers','Rundkurs mit Drift und Abkürzung.'],ice:['Eisbahn-Rennen','Rutschen, ausweichen, boosten.'],mini:['Minigolf','Fünf Bahnen mit Sand, Wasser und Windmühle.'],pool:['Billard','8-Ball mit allen Grundregeln.'],chess:['Schach','Klassisches Schach mit allen Regeln.'],memory:['Memory','Wer findet mehr Paare?'],clash:['Farbduell','Erobere das Raster Farbe für Farbe.'],spinner:['Kreisel-Kampf','Spin-Energie und schrumpfende Arena.'],target:['Zielscheiben-Duell','Triff bewegte Ziele schneller.'],spot:['Fehlersuche','Finde die Unterschiede in zwei Bildern – schneller als dein Gegner.'],blocks:['Block Battle','Block-Duell mit zusätzlichen Reihen.'],curling:['Curling','Schieb deine Steine zur Mitte.']};
 /* ===== Mensch ärgere dich nicht: 2–4 Spieler, lokal und online (Firebase-Raum, Host berechnet, alle sehen dasselbe) ===== */
 const LU={
   TR:[[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],[10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]],
@@ -5698,7 +5858,7 @@ const revised={
   snakes:{n:'Snake Garden',d:'Wischen, Äpfel sammeln, immer länger werden.',solo:true,soloRules:'Eine Schlange, das ganze Feld: Sammle Äpfel für Punkte und wachse. Jede Schwierigkeit hat einen eigenen Highscore. Wände und dein eigener Körper beenden die Runde. Wische in die gewünschte Richtung; eine direkte Kehrtwende ist nicht möglich.',h:'Wischen: direkt in die gewünschte Richtung · Spieler 1: WASD, Spieler 2: Pfeile · Solo: ganzes Feld und beide Tastensätze'},
   blocks:{n:'Block Battle',d:'Solo-Marathon oder Duell mit Müllreihen.',solo:true,soloRules:'Spiele allein mit einem Feld und ohne Gegner. Volle Reihen geben Punkte, mehrere Reihen gleichzeitig einen Bonus. Das Tempo steigt mit jedem Level. Spiele bis das Feld voll ist; dein bester Punktestand wird je Schwierigkeit gespeichert.',h:'A/D oder ←/→ bewegen · W/↑ drehen · S/↓ schneller · Leertaste / Enter: sofort fallen · Touch: äußere Drittel bewegen, Mitte oben dreht, Mitte unten beschleunigt'},
   elf:{n:'Elfmeterschießen',d:'Wisch-Schüsse und Torwartreflexe im richtigen Moment.'},
-  bball:{n:'Street Basketball',d:'Shot Clock, bewegter Korb und heiße Serien.',solo:true,soloRules:'Sammle vor dem Buzzer möglichst viele Punkte. Wische vom Ball Richtung Korb: Länge und Tempo geben Kraft. Der Korb bewegt sich, ab Normal stört ein Blocker. Swish +1, ab drei Treffern in Folge +2 Feuerbonus pro Korb. Jeder Wurf hat 6 Sekunden. Dein letzter fliegender Ball zählt noch; der Highscore wird je Schwierigkeit gespeichert.'},
+  bball:{n:'Street Basketball',d:'Präzise Wurfphysik, bewegter Korb, Verteidiger und Serien.',solo:true,soloRules:'Sammle vor dem Buzzer möglichst viele Punkte. Wische vom Ball nach oben oder lade den Wurf mit Leertaste und ziele mit A/D. Eine kurze Flugbahnhilfe unterstützt dich. Ab Normal stört ein Verteidiger. Swish +1, ab drei Treffern in Folge +2 Feuerbonus. Jeder Wurf hat 6 Sekunden. Der letzte fliegende Ball zählt noch; Trefferquote und beste Serie werden angezeigt, der Highscore je Schwierigkeit gespeichert.'},
   micro:{n:'Micro Racers',d:'Direkte Lenkung, natürliches Driften, viele zufällige Strecken.'},
   clash:{n:'Color Clash',d:'Match-3-Duell: Farbaufträge, Reihen-Blasts und Kaskaden.'},
   spinner:{n:'Spinner War',d:'Kreisel-Duell mit Turbo, Panzer und Spin-Upgrades.'}
