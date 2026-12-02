@@ -65,3 +65,21 @@ assert.equal(air.quality.distinctFlightPhrases,4);
 assert.equal(air.quality.distinctFlightFamilies,4);
 assert.ok(air.quality.referenceReplayPasses>=5);
 console.log('Flight library: 16 individually certified phrases, 144 fixture replays and a four-phrase mixed level passed.');
+
+const art=require('./pulse-art-direction.cjs');
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit/game.js'),'utf8'),ctx);
+assert.equal(art.themes.length,12);
+assert.equal(new Set(art.themes.map(t=>t.pattern)).size,12);
+assert.throws(()=>generate(ctx,{...cfg,artTheme:'unknown'}),/Unknown art theme/);
+const stripVisual=o=>{const {visual,...rest}=o;return rest};
+const actions=a.certificate.route.flatMap(([h,n])=>Array(n).fill(h));
+for(const theme of art.themes){
+ const level=art.decorate({...a.level,objects:a.certificate.objects},theme.id,a.candidateSeed);
+ assert.equal(JSON.stringify(level.objects.map(stripVisual)),JSON.stringify(a.certificate.objects));
+ assert.equal(JSON.stringify(level),JSON.stringify(art.decorate({...a.level,objects:a.certificate.objects},theme.id,a.candidateSeed)));
+ const mock=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get(t,k){return k in t?t[k]:(...args)=>assert.ok(args.every(v=>typeof v!=='number'||Number.isFinite(v)))},set(t,k,v){t[k]=v;return true}});
+ ctx.PulseCircuit.VISUAL.generatedBackdrop(mock,level.visual,300,800,480,372);
+ for(const o of level.objects.filter(o=>o.visual))assert.ok(ctx.PulseCircuit.VISUAL.generatedBlock(mock,o,o.x,o.y,level.visual.palette));
+ for(let d=0;d<=a.certificate.lag;d++)assert.ok(replay(ctx,level,actions,d).win);
+}
+console.log('Art direction: 12 themes, render smoke tests, invariant geometry and 108 replay checks passed.');

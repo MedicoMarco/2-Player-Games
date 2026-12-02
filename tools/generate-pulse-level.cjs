@@ -2,6 +2,7 @@
 'use strict';
 const rebuild=require('./rebuild-pulse-campaign.cjs');
 const flight=require('./pulse-flight-catalog.cjs');
+const art=require('./pulse-art-direction.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -91,13 +92,15 @@ function analyze(ctx,level,certificate,report){
 }
 function generate(ctx,config={}){
  const planned=plan(ctx,config),{seed,difficulty}=planned;
+ const artTheme=art.themeFor(config.artTheme??config.theme??0).id;
  const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];
  for(let attempt=0;attempt<attempts;attempt++){
   const candidateSeed=(seed+Math.imul(attempt,2654435761))>>>0;
   try{
    const {data,report}=rebuild(ctx,()=>{},{entries:[{level:planned.level,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
-   const certificate=data[0],level={...planned.level,objects:certificate.objects,gaps:certificate.gaps,practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide};
+   const certificate=data[0],level=art.decorate({...planned.level,objects:certificate.objects,gaps:certificate.gaps,practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
    const quality=analyze(ctx,level,certificate,report[0]);
+   quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
  }
