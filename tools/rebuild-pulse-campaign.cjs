@@ -82,7 +82,26 @@ for(const entry of entries){
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
   const mode=sec.mode,air=["ship","wave","ufo"].includes(mode),st=sec.start,en=sec.end,localDifficulty=sec.designDifficulty??li;
-  if(mode==="ball"){
+  if(mode==="spider"){
+   const before=n,segments=[],switches=[];let a={...n,path:""},nextSwitch=st+4*T;
+   const spacing=Math.max(sec.speed*.55,(localDifficulty<4?9:localDifficulty<8?8:7)*T);
+   while(a.ps[0].x<en){
+    let pulse=0;if(a.ps[0].x>=nextSwitch&&a.ps[0].x<en-7*T&&a.ps.every(p=>p.mode==="spider"&&p.on)){pulse=1;switches.push(a.ps[0].x);nextSwitch+=spacing}
+    const next=advance(a,pulse,1);if(!next)throw Error("spider simulation failed");a=next;
+   }
+   if(switches.length<2)throw Error("spider section too short");
+   for(let j=0;j<switches.length;j++){
+    const up=j%2===0,start=Math.ceil((switches[j]+sec.speed*lag*dt+40)/4)*4,end=Math.floor((Math.min(switches[j+1]??en,en-2*T)-40)/4)*4;
+    if(end-start<32)throw Error("spider gate too narrow");
+    const width=Math.min(end-start,(j%3===0?3:j%3===1?2:4)*T),h=localDifficulty<4?64:localDifficulty<8?88:112;
+    if(j%3===1){const size=32;segments.push({type:"saw",x:start+(width-size)/2,w:size,h:size,y:up?F-size:54,spiderGate:true});}
+    else if(j%3===2){for(let x=start;x+T<=start+width;x+=T)segments.push({type:"spike",direction:up?"up":"down",x,w:T,h:30,y:up?F-30:54,spiderGate:true});}
+    else segments.push({type:"hazard",x:start,w:width,h,y:up?F-h:54,side:up?"bottom":"top",style:base.architecture,spiderGate:true});
+   }
+   l.objects.push(...segments);let replay={...before,path:""};
+   for(const h of a.path){replay=advance(replay,Number(h),1);if(!replay)throw Error("spider geometry collision "+li+" "+si)}
+   append(replay);flights+=segments.length;
+  }else if(mode==="ball"){
    const before=n,snapshots=[],segments=[];let a={...n,path:""},flip=0;
    const spacing=Math.max(sec.speed*.90,(localDifficulty<4?12:localDifficulty<8?10:9)*T);
    const positions=[];for(let x=st+3*T;x+sec.speed*.57+4*T<en;x+=spacing)positions.push(x);

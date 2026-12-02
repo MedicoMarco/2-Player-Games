@@ -68,7 +68,7 @@ const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0')
 assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
 const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
 assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
-for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGh'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhi'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
 const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
 for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
 const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
@@ -114,3 +114,17 @@ assert.ok(!ballPlayer.dead&&ballPlayer.on);assert.equal(ballPlayer.gravity,-1);a
 step(ballPlayer,false,STEP);step(ballPlayer,true,STEP);for(let i=0;i<150;i++)step(ballPlayer,false,STEP);
 assert.ok(!ballPlayer.dead&&ballPlayer.on);assert.equal(ballPlayer.gravity,1);assert.equal(ballPlayer.y,340);
 console.log('Ball mode: editor portal, gravity switch, held input and surface contact passed.');
+
+const spiderDraft=GRID.paintCell(GRID.blankDraft(0),12,5,'i');
+assert.ok(validDraft(spiderDraft));assert.equal(customLevel(spiderDraft).portals[1].mode,'spider');
+assert.ok(GRID.TOOL_PAGES.every(page=>page.length<=10));
+const spiderFixture=(objects=[],gaps=[])=>fresh({rev:2,speed:300,portals:[{x:0,mode:'spider',speed:300,reset:true}],objects,gaps,end:10000});
+let spiderPlayer=spiderFixture();step(spiderPlayer,true,STEP);
+assert.equal(spiderPlayer.y,54);assert.equal(spiderPlayer.gravity,-1);assert.ok(spiderPlayer.on&&!spiderPlayer.dead);
+for(let i=0;i<40;i++)step(spiderPlayer,true,STEP);assert.equal(spiderPlayer.y,54);
+step(spiderPlayer,false,STEP);step(spiderPlayer,true,STEP);assert.equal(spiderPlayer.y,340);assert.ok(!spiderPlayer.dead);
+spiderPlayer=spiderFixture([{type:'block',x:0,y:140,w:100,h:32}]);step(spiderPlayer,true,STEP);assert.equal(spiderPlayer.y,172);assert.ok(!spiderPlayer.dead);
+spiderPlayer=spiderFixture([{type:'hazard',x:0,y:54,w:100,h:30}]);step(spiderPlayer,true,STEP);assert.ok(spiderPlayer.dead);
+spiderPlayer=spiderFixture([{type:'hazard',x:0,y:160,w:100,h:32,vertices:[[0,0],[100,0],[100,32],[0,32]]}]);step(spiderPlayer,true,STEP);assert.ok(!spiderPlayer.dead);assert.equal(spiderPlayer.y,54);
+spiderPlayer=spiderFixture([], [{x:-100,w:1000}]);spiderPlayer.y=54;spiderPlayer.gravity=-1;spiderPlayer.on=true;step(spiderPlayer,true,STEP);assert.ok(spiderPlayer.dead);
+console.log('Spider: instant surfaces, nearest block, held input, target collision, missing floor and teleport sweep passed.');

@@ -373,3 +373,14 @@ for(const sections of [[{mode:'ball',tiles:60}],[{mode:'cube',tiles:50},{mode:'b
  assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='ball'));
 }
 console.log('Full Ball generator and mixed-mode integration passed.');
+
+for(let tier=0;tier<4;tier++){
+ const spiderPlan=plan(ctx,{difficulty:tier*3,sections:[{mode:'spider',tiles:60,speedTier:tier}]});
+ const spiderBuilt=rebuild(ctx,()=>{},{entries:[{level:spiderPlan.level,difficulty:tier*3,variant:0,random:()=>.1}]});
+ const cert=spiderBuilt.data[0],l={...spiderPlan.level,objects:cert.objects,gaps:cert.gaps},actions=fairness.decode(cert.route);
+ assert.ok(l.objects.every(o=>o.spiderGate));
+ assert.ok(new Set(l.objects.map(o=>o.type)).size>=2);
+ for(let delay=0;delay<=cert.lag;delay++)assert.ok(replay(ctx,l,actions,delay).win);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
+}
+console.log('Spider authoring: certified alternating gates at four speeds.');
