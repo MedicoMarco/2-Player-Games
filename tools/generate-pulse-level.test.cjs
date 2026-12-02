@@ -12,7 +12,7 @@ assert.ok(a.quality.constantInputBypasses.every(x=>!x));
 assert.ok(a.quality.sectionDensity.every(x=>x.objects>0));
 assert.ok(replay(ctx,a.level,a.certificate.route.flatMap(([h,n])=>Array(n).fill(h))).win);
 assert.equal(ctx.PulseCampaign.LEVELS.length,12);
-assert.throws(()=>plan(ctx,{sections:[{mode:'ball',tiles:50}]}),/Unsupported mode/);
+assert.throws(()=>plan(ctx,{sections:[{mode:'unsupported-mode',tiles:50}]}),/Unsupported mode/);
 assert.throws(()=>plan(ctx,{sections:[{mode:'cube',tiles:2}]}),/tiles/);
 const musical=plan(ctx,{bpm:120,sections:[{mode:'cube',beats:24},{mode:'ship',beats:24,speedTier:1}]}).level;
 assert.ok(Math.abs(musical.sections[1].startTime-12)<1e-8);
@@ -20,7 +20,7 @@ assert.ok(Math.abs((musical.sections[1].end-musical.sections[1].start)/musical.s
 const c=generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50},{mode:'wave',tiles:50},{mode:'ufo',tiles:50}]});
 assert.ok(c.quality.referenceReplayPasses>=5);
 assert.notEqual(JSON.stringify(a.level.objects),JSON.stringify(c.level.objects));
-console.log('General generator: five modes, deterministic seed, replay, nontrivial routes, beat timing and validation passed.');
+console.log('General generator: supported modes, deterministic seed, replay, nontrivial routes, beat timing and validation passed.');
 
 const catalog=require('./pulse-ground-catalog.cjs'),rebuild=require('./rebuild-pulse-campaign.cjs');
 assert.equal(catalog.motifs.length,40);
@@ -363,3 +363,13 @@ for(let tier=0;tier<4;tier++){
  for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
 }
 console.log('Ball authoring: alternating gravity gates at four speeds, certified delayed replays.');
+
+const ballIntegration={name:'Ball integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2};
+for(const sections of [[{mode:'ball',tiles:60}],[{mode:'cube',tiles:50},{mode:'ball',tiles:60},{mode:'robot',tiles:50}]]){
+ const result=generate(ctx,{...ballIntegration,sections});
+ assert.ok(result.level.objects.some(o=>o.ballGate));
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='ball'));
+}
+console.log('Full Ball generator and mixed-mode integration passed.');
