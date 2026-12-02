@@ -119,5 +119,5 @@ function step(p,held,dt=STEP){
  if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:6}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors};
 })(typeof window==='object'?window:globalThis);

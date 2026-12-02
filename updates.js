@@ -11,7 +11,8 @@ const entries=[
  {id:'streetball-v2',title:'Basketball – neues 1v1',body:'Gemeinsames Spielfeld, freie Bewegung, Wurftiming, Sprint, Steals, Blocks, Rebounds und Golden Basket. Neue Highscores werden getrennt von alten gespeichert.'},
  {id:'unread-updates',title:'Play2Gether',body:'Alle noch ungelesenen Änderungen erscheinen gesammelt beim nächsten Laden.'},
  {id:'pulse-editor-grid-v2',title:'Pulse Circuit – neuer Level-Editor',body:'Echtes zweidimensionales Raster mit zehn Höhenreihen, mehr als 30 Bauteilen, frei platzierbaren Plattformen, Spitzen, Sägen, Orbs, Pads, Portalen und Deko.'},
- {id:'pulse-flight-collisions-v1',title:'Pulse Circuit – Physik',body:'Ship, Wave und UFO können Boden, Decken und sichere Plattformen berühren. Präzisere Hitboxen für Flugmodi; Spitzen, Sägen und gefährliche Blöcke bleiben gefährlich.'}
+ {id:'pulse-flight-collisions-v1',title:'Pulse Circuit – Physik',body:'Ship, Wave und UFO können Boden, Decken und sichere Plattformen berühren. Präzisere Hitboxen für Flugmodi; Spitzen, Sägen und gefährliche Blöcke bleiben gefährlich.'},
+ {id:'pulse-vertical-campaign-v7',title:'Pulse Circuit – neue Kampagne',body:'Alle zwölf Strecken neu aufgebaut: mehrstöckige Plattformen, Brücken, Höhenwechsel und abwechslungsreiche Flugpassagen. Neue Routen und Checkpoints physikalisch geprüft. Bestehende Rekorde bleiben erhalten.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

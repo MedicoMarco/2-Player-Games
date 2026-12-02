@@ -8,10 +8,11 @@ function input(p,held){if(held&&!p.held)p.buffer=Math.max(p.buffer||0,STEP*5);st
 let runs=0,starts=0;
 for(let i=0;i<LEVELS.length;i++){
  const l=LEVELS[i],v=verified[i],actions=v.route.flatMap(([h,n])=>Array(n).fill(Boolean(h)));
- assert.equal(l.layoutVersion,6);
+ assert.equal(l.layoutVersion,7);
  assert.ok(l.objects.every((o,j)=>!j||o.x>=l.objects[j-1].x),'sorted objects');
+ assert.ok(l.objects.some(o=>o.type==='block'&&o.y+o.h<372),'elevated platform');
  assert.ok(l.objects.filter(o=>o.type==='block'||o.type==='hazard').length>l.objects.filter(o=>o.type==='spike').length,'structures dominate');
- for(const delay of [0,Math.floor(v.lag/2),v.lag]){
+ for(let delay=0;delay<=v.lag;delay++){
   const p=fresh(l);
   for(let j=0;j<actions.length&&!p.dead&&!p.win;j++)input(p,j>=delay?actions[j-delay]:false);
   assert.ok(p.win,l.name+' failed delay '+delay+' at '+p.x);assert.equal(p.portalIndex,l.portals.length);runs++;
