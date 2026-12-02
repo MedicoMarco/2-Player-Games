@@ -25,4 +25,12 @@ m=make(1,true,2);g=m.g;g.test.give(1);m.advance(7);ck(g.dbg().stats[1].shots>0,"
 m=make(0,true,2);g=m.g;g.test.setTime(.01);m.advance(.02);ck(g.dbg().finished&&m.ended()?.s===0,"Solo finishes and records score");
 for(let d=0;d<3;d++){m=make(d,true,2);m.advance(50);ck(m.g.dbg().finished&&Number.isFinite(m.g.dbg().score[1]),"Full solo match difficulty "+d)}
 
+// Bots must not instantly react, and the player must have a movement advantage.
+for(let d=0;d<3;d++){
+ m=make(d,true,2);g=m.g;p=g.test.P[0];o=g.test.P[1];
+ p.x=300;p.y=237;o.x=330;o.y=237;p.protect=0;m.advance(.10);
+ ck(g.test.ball.owner===0&&g.test.stats[1].steals===0,"CPU reaction delay "+d);
+ m=make(d,true,2);g=m.g;p=g.test.P[0];o=g.test.P[1];m.keys.KeyW=1;m.advance(.8);
+ ck(Math.hypot(o.vx,o.vy)<184,"CPU base speed below player "+d);
+}
 console.log('Street Basketball: '+passed+' regression checks passed.');
