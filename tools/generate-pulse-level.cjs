@@ -1,6 +1,7 @@
 /* General offline Pulse Circuit authoring API. No campaign files are overwritten. */
 'use strict';
 const rebuild=require('./rebuild-pulse-campaign.cjs');
+const flight=require('./pulse-flight-catalog.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -37,7 +38,8 @@ function plan(ctx,config){
   if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
   if(i)checkpoints.push(cursor);
   const kind=phase<.15?'intro':phase<.35?'development':phase<.6?'drop':phase<.8?'variation':'finale';
-  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,startTime:time,beats:beats??length/speed*bpm/60});
+  if(s.flightPhrase!==undefined&&!flight.phrases.some(p=>p.id===s.flightPhrase&&p.mode===s.mode&&p.minDifficulty<=difficulty))throw Error('Invalid or unavailable flight phrase in section '+i);
+  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
   portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:true,kind});
   cursor+=length;time+=length/speed;
  }
@@ -64,6 +66,8 @@ function analyze(ctx,level,certificate,report){
  const passive=[replay(ctx,level,blank).win,replay(ctx,level,held).win];
  if(passive.some(Boolean))throw Error('Trivial constant-input completion');
  const families=new Set(report.groundPhrases.map(p=>p.family));
+ const flightIds=new Set(report.flightPhrases.map(p=>p.id));
+ const flightFamilies=new Set(report.flightPhrases.map(p=>p.family));
  const phrases=new Set(report.motifs),minimum=Math.min(3,report.motifs.length);
  if(phrases.size<minimum)throw Error('Insufficient ground motif variety');
  const density=level.sections.map(s=>({mode:s.mode,objects:level.objects.filter(o=>o.x>=s.start&&o.x<s.end).length}));
@@ -83,7 +87,7 @@ function analyze(ctx,level,certificate,report){
    earlyLate.push({tick,delta,win:replay(ctx,level,changed).win});
   }
  }
- return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
+ return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,distinctFlightPhrases:flightIds.size,distinctFlightFamilies:flightFamilies.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
 }
 function generate(ctx,config={}){
  const planned=plan(ctx,config),{seed,difficulty}=planned;

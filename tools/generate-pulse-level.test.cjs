@@ -41,3 +41,27 @@ const variety=generate(ctx,{name:'Ground variety',seed:208,difficulty:2,bpm:130,
 assert.ok(variety.quality.distinctGroundFamilies>=3);
 assert.ok(variety.quality.groundPhrases.some(p=>p.id>=22));
 console.log('Ground library: 23 mode/motif certifications and 207 complete fixture replays passed.');
+
+const flight=require('./pulse-flight-catalog.cjs');
+assert.equal(flight.phrases.length,16);
+assert.equal(new Set(flight.phrases.map(p=>p.id)).size,16);
+assert.equal(catalog.motifs.length+flight.phrases.length,50);
+for(const phrase of flight.phrases){
+ const speed=267.904,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:phrase.mode,speed,theme:0}],portals:[{x:0,mode:phrase.mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
+ const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:phrase.minDifficulty,variant:0,flightId:phrase.id,lag:8}]});
+ const cert=result.data[0],report=result.report[0],built={...level,objects:cert.objects,gaps:cert.gaps};
+ const actions=cert.route.flatMap(([h,n])=>Array(n).fill(h));
+ assert.equal(report.delayTests,9);
+ assert.equal(report.flightPhrases[0].id,phrase.id);
+ assert.ok(report.flightPhrases[0].verticalRange>=120);
+ assert.ok(report.flightPhrases[0].objects>=6);
+ for(const h of [0,1])assert.ok(!replay(ctx,built,Array(actions.length).fill(h)).win,phrase.id+' constant-input bypass');
+ if(phrase.geometry==='rotors')assert.ok(built.objects.some(o=>o.type==='saw'));
+ if(phrase.geometry==='islands')assert.ok(built.objects.some(o=>o.side==='island'));
+}
+assert.throws(()=>plan(ctx,{sections:[{mode:'ship',tiles:60,flightPhrase:'wave-long'}]}),/flight phrase/);
+const air=generate(ctx,{name:'Flight diversity',seed:99,difficulty:2,bpm:140,sections:[{mode:'ship',tiles:60,flightPhrase:'ship-rotors'},{mode:'wave',tiles:60,flightPhrase:'wave-island'},{mode:'ufo',tiles:60,flightPhrase:'ufo-fall'},{mode:'ship',tiles:60,flightPhrase:'ship-rise'}]});
+assert.equal(air.quality.distinctFlightPhrases,4);
+assert.equal(air.quality.distinctFlightFamilies,4);
+assert.ok(air.quality.referenceReplayPasses>=5);
+console.log('Flight library: 16 individually certified phrases, 144 fixture replays and a four-phrase mixed level passed.');
