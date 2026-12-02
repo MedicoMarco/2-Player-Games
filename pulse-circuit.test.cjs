@@ -9,6 +9,13 @@ let runs=0,starts=0,orbCourses=0;
 for(let i=0;i<LEVELS.length;i++){
  const l=LEVELS[i],v=verified[i],actions=v.route.flatMap(([h,n])=>Array(n).fill(Boolean(h)));
  assert.equal(l.layoutVersion,7);
+ if(v.flightRevision){
+  for(const sec of l.sections.filter(s=>['ship','wave','ufo'].includes(s.mode))){
+   const features=l.objects.filter(o=>o.flightFeature&&o.x>=sec.start&&o.x<sec.end);
+   assert.ok(features.length>=2,l.name+' flight features');
+   assert.ok(features.every(o=>['spike','saw','hazard'].includes(o.type)));
+  }
+ }
  if(v.orbRevision){
   const indices=l.objects.map((o,j)=>o.phrase==='verified-orb'?j:-1).filter(j=>j>=0);
   assert.ok(indices.length>=1);
