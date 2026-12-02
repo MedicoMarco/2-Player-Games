@@ -200,7 +200,7 @@ assert.throws(()=>generate(ctx,{...cfg,interactionSearches:17}),/interactionSear
 console.log('Interaction audit: suppression, actual activation, verified optional witness and reference dependence passed.');
 
 const cleanup=require('./pulse-interaction-cleanup.cjs');
-const cleanupCfg={name:'Interaction variety',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}],searchAlternatives:false,interactionSearches:0};
+const cleanupCfg={name:'Interaction variety',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0};
 const unclean=generate(ctx,{...cleanupCfg,maxUnusedInteractions:0}),cleaned=generate(ctx,cleanupCfg);
 assert.equal(cleaned.quality.interactionCleanup.removed,1);
 assert.equal(cleaned.quality.interactionAudit.referenceDependent,1);
@@ -251,3 +251,14 @@ assert.equal(budgetWindows.replays,0);
 assert.ok(budgetWindows.unmeasured>0);
 assert.throws(()=>generate(ctx,{...cfg,timingWindowRadius:17}),/timingWindowRadius/);
 console.log('Timing windows: per-edge coverage, exact contiguous intervals, independent replay and budget enforcement passed.');
+
+const timingRepair=require('./pulse-timing-repair.cjs');
+for(const result of [a,c,variety,air]){
+ const repair=result.quality.timingRepair;
+ assert.ok(repair.accepted<=1);
+ for(const change of repair.changes)assert.ok(change.afterTicks>change.beforeTicks);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+}
+assert.equal(timingRepair.variants({type:'ramp',vertices:[[0,0],[32,0],[32,32]],x:0,y:0,w:32,h:32}).length,0);
+assert.throws(()=>generate(ctx,{...cfg,maxTimingRepairs:4}),/maxTimingRepairs/);
+console.log('Timing repair: bounded geometry candidates and conservative acceptance gates checked.');
