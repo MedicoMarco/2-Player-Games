@@ -274,3 +274,25 @@ for(let d=0;d<=centered.certificate.lag;d++)assert.ok(replay(ctx,centered.level,
 assert.equal(centered.quality.shortcutAudit.sectionBypasses,0);
 assert.throws(()=>generate(ctx,{...cfg,maxCenterMoves:4}),/maxCenterMoves/);
 console.log('Timing centering: real fixture improves symmetric timing margin without geometry changes.');
+
+const demand=require('./pulse-difficulty-profile.cjs');
+assert.equal(demand.peak([0,119,120,239,240],120),2);
+assert.equal(demand.coverage([[0,40],[20,60],[80,120]],0,100),.8);
+const unknownDemand=demand.timing([{earlyTicks:0,lateTicks:0,leftBound:'unmeasured',rightBound:'unmeasured',complete:false,offsets:['unmeasured','unmeasured','pass','unmeasured','unmeasured']}],2);
+assert.equal(unknownDemand.nearFailureRate,null);
+assert.equal(unknownDemand.nearCoverage,0);
+assert.equal(unknownDemand.tightCollisionEdges,0);
+for(const result of [a,c,variety,air]){
+ const profile=result.quality.difficultyProfile;
+ assert.equal(profile.sections.length,result.level.sections.length);
+ assert.equal(profile.humanDifficultyCalibrated,false);
+ assert.equal(profile.automaticDifficultyScore,null);
+ for(const sec of profile.sections){
+  const source=result.quality.timingWindows.windows.filter(w=>w.section===sec.section&&w.x<result.level.sections[sec.section].end+.01);
+  assert.equal(sec.input.presses,source.filter(w=>w.kind==='press').length);
+  assert.equal(sec.input.transitions,source.length);
+  assert.ok(sec.architecture.hazardHorizontalCoverage>=0&&sec.architecture.hazardHorizontalCoverage<=1);
+ }
+ for(const change of profile.transitions)if(!change.sameMode)assert.equal(change.timingFailureRateChange,null);
+}
+console.log('Difficulty profile: measured input density, coverage-aware timing, geometry union and honest cross-mode comparisons passed.');

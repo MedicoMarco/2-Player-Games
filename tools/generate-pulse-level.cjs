@@ -13,6 +13,7 @@ const placement=require('./pulse-orb-placement.cjs');
 const windows=require('./pulse-timing-windows.cjs');
 const timingRepair=require('./pulse-timing-repair.cjs');
 const centering=require('./pulse-timing-centering.cjs');
+const demand=require('./pulse-difficulty-profile.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -147,6 +148,7 @@ function generate(ctx,config={}){
    quality.timingCentering=centered.centering;
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
    quality.timingWindows=windows.scan(ctx,level,tuned.actions,tuned.trace,{radius:timingWindowRadius,budget:timingWindowBudget});
+   quality.difficultyProfile=demand.profile(level,tuned.trace,quality.timingWindows,{...quality.interactionAudit,referenceCount:certificate.lag+1},difficulty);
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
