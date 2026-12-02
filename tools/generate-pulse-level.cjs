@@ -14,6 +14,7 @@ const windows=require('./pulse-timing-windows.cjs');
 const timingRepair=require('./pulse-timing-repair.cjs');
 const centering=require('./pulse-timing-centering.cjs');
 const demand=require('./pulse-difficulty-profile.cjs');
+const progressionPolicy=require('./pulse-progression-policy.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -112,6 +113,9 @@ function generate(ctx,config={}){
  const planned=plan(ctx,config),{seed,difficulty}=planned;
  const artTheme=art.themeFor(config.artTheme??config.theme??0).id;
  const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];
+ const maxProgressionAdjustments=integer(config.maxProgressionAdjustments??(planned.progression==='arc'?1:0),0,3,'maxProgressionAdjustments');
+ const targets=planned.level.sections.map(s=>s.designDifficulty),adjustments=[];
+ let candidatePlan=planned.level,best=null,adjustedSeed=null;
  const maxRepairs=integer(config.maxShortcutRepairs??4,0,8,'maxShortcutRepairs');
  const strictShortcuts=config.strictShortcuts??true;
  if(typeof strictShortcuts!=='boolean')throw Error('strictShortcuts must be boolean');
@@ -129,10 +133,10 @@ function generate(ctx,config={}){
  const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
  if(typeof minTimingPass!=='number'||!Number.isFinite(minTimingPass)||minTimingPass<0||minTimingPass>1)throw Error('minTimingPass must be 0..1');
  for(let attempt=0;attempt<attempts;attempt++){
-  const candidateSeed=(seed+Math.imul(attempt,2654435761))>>>0;
+  const candidateSeed=adjustedSeed??((seed+Math.imul(attempt,2654435761))>>>0);
   try{
-   const {data,report}=rebuild(ctx,()=>{},{entries:[{level:planned.level,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
-   const raw=data[0],base={...planned.level,objects:raw.objects,gaps:raw.gaps};
+   const {data,report}=rebuild(ctx,()=>{},{entries:[{level:candidatePlan,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
+   const raw=data[0],base={...candidatePlan,objects:raw.objects,gaps:raw.gaps};
    const initial=fairness.optimize(ctx,base,raw,report[0]);
    const fixed=shortcutRepair.repair(ctx,base,initial,{maxRepairs,minTimingPass});
    if(strictShortcuts&&fixed.repair.after)throw Error('Shortcut quality gate: '+JSON.stringify(fixed.repair.remaining));
@@ -158,9 +162,21 @@ function generate(ctx,config={}){
    quality.difficultyProfile=demand.profile(level,tuned.trace,quality.timingWindows,{...quality.interactionAudit,referenceCount:certificate.lag+1},difficulty);
    quality.progression={strategy:planned.progression,requestedDifficulty:difficulty,sections:level.sections.map((s,i)=>({section:i,phase:s.kind,mode:s.mode,designDifficulty:s.designDifficulty,speed:s.speed,measured:quality.difficultyProfile.sections[i]})),humanDifficultyCalibrated:false};
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
-   return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
-  }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}
+   const assessment=progressionPolicy.assess(quality.difficultyProfile,targets);
+   quality.progression.assessment=assessment;
+   quality.progression.designThresholdsProvisional=true;
+   const result={format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
+   if(!best||progressionPolicy.better(best.quality.progression.assessment,assessment))best=result;
+   if(adjustments.length){adjustments.at(-1).accepted=best===result;adjustments.at(-1).after={issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[adjustments.at(-1).section].issues};}
+   if(!assessment.issueCount||adjustments.length>=maxProgressionAdjustments||attempt+1>=attempts||best!==result)break;
+   const proposal=progressionPolicy.propose(candidatePlan,assessment,config.sections);
+   if(!proposal)break;
+   adjustments.push({...proposal,accepted:false,before:{issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[proposal.section].issues}});
+   candidatePlan={...candidatePlan,sections:candidatePlan.sections.map((s,i)=>i===proposal.section?{...s,designDifficulty:proposal.to}:s)};
+   adjustedSeed=candidateSeed;
+  }catch(e){failures.push({candidateSeed,error:String(e.message||e)});if(best){if(adjustments.length)adjustments.at(-1).failure=String(e.message||e);break;}}
  }
+ if(best){best.quality.progression.adjustments=adjustments;best.quality.progression.attemptedAdjustments=adjustments.length;best.quality.progression.acceptedAdjustments=adjustments.filter(a=>a.accepted).length;return best;}
  throw new Error('No certified level after '+attempts+' attempts: '+JSON.stringify(failures));
 }
 module.exports={generate,plan,replay,analyze,MODES};

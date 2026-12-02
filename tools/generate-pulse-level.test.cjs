@@ -314,3 +314,28 @@ for(let delay=0;delay<=arcCert.lag;delay++)assert.ok(replay(ctx,arcLevel,arcActi
 for(const p of arcBuilt.report[0].groundPhrases)assert.ok(catalog.byId(p.id).minDifficulty<=arcLevel.sections[p.section].designDifficulty);
 for(const p of arcBuilt.report[0].flightPhrases)assert.ok(flight.phrases.find(f=>f.id===p.id).minDifficulty<=arcLevel.sections[p.section].designDifficulty);
 console.log('Section progression: local design difficulty, mode eligibility, legacy flat plans and full arc replays passed.');
+
+const progressionPolicy=require('./pulse-progression-policy.cjs');
+const adaptiveCfg={name:'Adaptive test',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}],progression:'flat',searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2,maxProgressionAdjustments:1};
+const adaptive=generate(ctx,adaptiveCfg);
+assert.equal(adaptive.quality.progression.acceptedAdjustments,1);
+const adjustment=adaptive.quality.progression.adjustments[0];
+assert.equal(adjustment.section,1);
+assert.equal(adjustment.from,2);
+assert.equal(adjustment.to,1);
+assert.ok(adjustment.after.excess<adjustment.before.excess);
+assert.equal(adaptive.level.sections[0].designDifficulty,2);
+assert.equal(adaptive.level.sections[1].designDifficulty,1);
+const adaptiveActions=fairness.decode(adaptive.certificate.route);
+for(let delay=0;delay<=adaptive.certificate.lag;delay++)assert.ok(replay(ctx,adaptive.level,adaptiveActions,delay).win);
+const policyFixture={sections:[{mode:'cube',designDifficulty:2,timing:{nearProbes:{pass:16,fail:4,unmeasured:0},nearRadiusTicks:2,edges:10,tightCollisionEdges:2}},{mode:'robot',designDifficulty:2,timing:{nearProbes:{pass:0,fail:0,unmeasured:20},nearRadiusTicks:2,edges:10,tightCollisionEdges:0}}],transitions:[]};
+const initialPolicy=progressionPolicy.assess(policyFixture,[2,2]);
+assert.equal(initialPolicy.issueCount,2);
+assert.equal(initialPolicy.unknownSections[0],1);
+const policyLevel={sections:[{mode:'cube',designDifficulty:2},{mode:'robot',designDifficulty:2}]};
+assert.equal(progressionPolicy.propose(policyLevel,initialPolicy).to,1);
+assert.equal(progressionPolicy.propose(policyLevel,initialPolicy,[{difficulty:2}]),null);
+const unknownPolicy=progressionPolicy.assess({...policyFixture,sections:policyFixture.sections.map(s=>({...s,timing:{...s.timing,nearProbes:{pass:0,fail:0,unmeasured:20},tightCollisionEdges:0}}))},[2,2]);
+assert.equal(progressionPolicy.better(initialPolicy,unknownPolicy),false);
+assert.throws(()=>generate(ctx,{...cfg,maxProgressionAdjustments:4}),/maxProgressionAdjustments/);
+console.log('Adaptive progression: measured overload, bounded recertified regeneration, explicit locks and missing-evidence protection passed.');
