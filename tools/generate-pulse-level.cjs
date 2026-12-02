@@ -15,6 +15,7 @@ const timingRepair=require('./pulse-timing-repair.cjs');
 const centering=require('./pulse-timing-centering.cjs');
 const demand=require('./pulse-difficulty-profile.cjs');
 const progressionPolicy=require('./pulse-progression-policy.cjs');
+const challenge=require('./pulse-challenge-policy.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -114,6 +115,8 @@ function generate(ctx,config={}){
  const artTheme=art.themeFor(config.artTheme??config.theme??0).id;
  const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];
  const maxProgressionAdjustments=integer(config.maxProgressionAdjustments??(planned.progression==='arc'?1:0),0,3,'maxProgressionAdjustments');
+ const raiseChallenge=config.raiseChallenge??(planned.progression==='arc');
+ if(typeof raiseChallenge!=='boolean')throw Error('raiseChallenge must be boolean');
  const targets=planned.level.sections.map(s=>s.designDifficulty),adjustments=[];
  let candidatePlan=planned.level,best=null,adjustedSeed=null;
  const maxRepairs=integer(config.maxShortcutRepairs??4,0,8,'maxShortcutRepairs');
@@ -164,14 +167,17 @@ function generate(ctx,config={}){
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    const assessment=progressionPolicy.assess(quality.difficultyProfile,targets);
    quality.progression.assessment=assessment;
+   const challengeReport=challenge.assess(quality.difficultyProfile,targets);
+   quality.progression.challenge=challengeReport;
    quality.progression.designThresholdsProvisional=true;
    const result={format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
-   if(!best||progressionPolicy.better(best.quality.progression.assessment,assessment))best=result;
-   if(adjustments.length){adjustments.at(-1).accepted=best===result;adjustments.at(-1).after={issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[adjustments.at(-1).section].issues};}
-   if(!assessment.issueCount||adjustments.length>=maxProgressionAdjustments||attempt+1>=attempts||best!==result)break;
-   const proposal=progressionPolicy.propose(candidatePlan,assessment,config.sections);
+   const lastAdjustment=adjustments.at(-1);
+   if(!best||(lastAdjustment?.direction==='up'?challenge.better(best.quality.progression.challenge,challengeReport,lastAdjustment.section):progressionPolicy.better(best.quality.progression.assessment,assessment)))best=result;
+   if(adjustments.length){adjustments.at(-1).accepted=best===result;adjustments.at(-1).after={issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[adjustments.at(-1).section].issues,challenge:challengeReport.sections[adjustments.at(-1).section]};}
+   if(adjustments.length>=maxProgressionAdjustments||attempt+1>=attempts||best!==result)break;
+   const proposal=assessment.issueCount?progressionPolicy.propose(candidatePlan,assessment,config.sections):raiseChallenge?challenge.propose(candidatePlan,challengeReport,difficulty,config.sections):null;
    if(!proposal)break;
-   adjustments.push({...proposal,accepted:false,before:{issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[proposal.section].issues}});
+   adjustments.push({...proposal,accepted:false,before:{issueCount:assessment.issueCount,excess:assessment.excess,issues:assessment.sections[proposal.section].issues,challenge:challengeReport.sections[proposal.section]}});
    candidatePlan={...candidatePlan,sections:candidatePlan.sections.map((s,i)=>i===proposal.section?{...s,designDifficulty:proposal.to}:s)};
    adjustedSeed=candidateSeed;
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)});if(best){if(adjustments.length)adjustments.at(-1).failure=String(e.message||e);break;}}

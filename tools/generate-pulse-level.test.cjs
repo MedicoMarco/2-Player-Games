@@ -339,3 +339,17 @@ const unknownPolicy=progressionPolicy.assess({...policyFixture,sections:policyFi
 assert.equal(progressionPolicy.better(initialPolicy,unknownPolicy),false);
 assert.throws(()=>generate(ctx,{...cfg,maxProgressionAdjustments:4}),/maxProgressionAdjustments/);
 console.log('Adaptive progression: measured overload, bounded recertified regeneration, explicit locks and missing-evidence protection passed.');
+
+const challengePolicy=require('./pulse-challenge-policy.cjs');
+const challengeFixture={sections:[{mode:'ship',designDifficulty:2,seconds:6,input:{pressesPerSecond:.5},architecture:{verticalRangePx:70,hazardHorizontalCoverage:.6},timing:{nearProbes:{pass:40,fail:0,unmeasured:0},nearRadiusTicks:2,edges:10,tightCollisionEdges:0}}],transitions:[]};
+const challengeInitial=challengePolicy.assess(challengeFixture,[2]);
+const challengeImproved=challengePolicy.assess({...challengeFixture,sections:[{...challengeFixture.sections[0],designDifficulty:3,input:{pressesPerSecond:1},architecture:{verticalRangePx:130,hazardHorizontalCoverage:.6}}]},[2]);
+assert.equal(challengeInitial.count,1);
+assert.equal(challengeImproved.count,0);
+assert.ok(challengePolicy.better(challengeInitial,challengeImproved,0));
+assert.equal(challengePolicy.propose({sections:[{mode:'ship',designDifficulty:2}]},challengeInitial,6).to,3);
+assert.equal(challengePolicy.propose({sections:[{mode:'ship',designDifficulty:2}]},challengeInitial,6,[{difficulty:2}]),null);
+const unknownChallenge=challengePolicy.assess({...challengeFixture,sections:[{...challengeFixture.sections[0],timing:{...challengeFixture.sections[0].timing,nearProbes:{pass:0,fail:0,unmeasured:40}}}]},[2]);
+assert.equal(challengePolicy.better(challengeInitial,unknownChallenge,0),false);
+assert.throws(()=>generate(ctx,{...cfg,raiseChallenge:'yes'}),/raiseChallenge/);
+console.log('Challenge policy: mode-specific targets, multiple indicators, bounded increase, locks and missing evidence protection passed.');
