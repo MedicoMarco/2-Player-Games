@@ -18,7 +18,7 @@ const plans=[
  ['Redline','EXTREM',158,'c:chain w:slalom r:high s:weave c:islands u:slalom w:slalom c:sync s:slalom c:final'],
  ['Zero Gravity','EXTREM',162,'c:orb s:slalom w:slalom u:slalom r:high c:chain w:zig s:slalom r:steps u:weave c:final']
 ];
-const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot',ball:'Ball',spider:'Spider',swing:'Swing',dual:'Dual Ship'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299',ball:'#d6a0ad',spider:'#b9a2c9',swing:'#9abbd0',dual:'#e2b87d'};
+const names={c:'cube',s:'ship',w:'wave',u:'ufo',r:'robot'},modeLabels={cube:'Cube',ship:'Ship',wave:'Wave',ufo:'UFO',robot:'Robot',ball:'Ball',spider:'Spider',swing:'Swing',dual:'Dual Ship',dualWave:'Dual Ship + Wave'},modeColors={cube:'#d8c99a',ship:'#7fa8c4',wave:'#a99cc8',ufo:'#d8a77e',robot:'#8ab299',ball:'#d6a0ad',spider:'#b9a2c9',swing:'#9abbd0',dual:'#e2b87d',dualWave:'#b5b1d5'};
 function build(plan,index){
  const [name,tag,bpm,sequence]=plan,[color,alt,sky,ink]=palettes[index];let cursor=0,seconds=0;
  const objects=[],gaps=[],portals=[],checkpoints=[0],sections=[],difficulty=index/11;
@@ -57,7 +57,7 @@ function build(plan,index){
  const end=cursor+T*6;seconds+=T*6/portals.at(-1).speed;
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
-function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo','swing','dual'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'){p.y=106;const {level,...state}=p;p.dual={...state,mode:'ship',y:250,objectStart:0}}}
+function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset)return;p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
@@ -106,7 +106,7 @@ function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;const oldX=p.x;p.x+=p.speed*dt;p.musicTime+=dt;
  while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
- const second=p.mode==='dual'?p.dual:null;
+ const second=p.dual??null;
  stepBody(p,held,dt,edge,oldX);
  if(second){
   const q={...second,level:l,x:p.x,speed:p.speed,musicTime:p.musicTime,portalIndex:p.portalIndex};
@@ -118,7 +118,7 @@ function step(p,held,dt=STEP){
  return p;
 }
 function stepBody(p,held,dt,edge,oldX){
- const l=p.level,mode=p.mode==='dual'?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false;
+ const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
  if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength*((ball||swing)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
