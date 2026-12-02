@@ -384,3 +384,13 @@ for(let tier=0;tier<4;tier++){
  for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
 }
 console.log('Spider authoring: certified alternating gates at four speeds.');
+
+const spiderIntegration={name:'Spider integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2};
+for(const sections of [[{mode:'spider',tiles:60}],[{mode:'cube',tiles:50},{mode:'spider',tiles:60},{mode:'ball',tiles:60},{mode:'robot',tiles:50}]]){
+ const result=generate(ctx,{...spiderIntegration,sections});
+ assert.ok(result.level.objects.some(o=>o.spiderGate));
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.ok(result.quality.difficultyProfile.sections.some(s=>s.mode==='spider'));
+}
+console.log('Full Spider generator and mixed-mode integration passed.');
