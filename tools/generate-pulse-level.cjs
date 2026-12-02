@@ -3,6 +3,7 @@
 const rebuild=require('./rebuild-pulse-campaign.cjs');
 const flight=require('./pulse-flight-catalog.cjs');
 const art=require('./pulse-art-direction.cjs');
+const fairness=require('./pulse-fairness.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -56,7 +57,7 @@ function replay(ctx,level,actions,delay=0){
  }
  return {win:p.win,dead:p.dead,portals:p.portalIndex,ticks,x:p.x};
 }
-function analyze(ctx,level,certificate,report){
+function analyze(ctx,level,certificate,report,tuned=null){
  const actions=certificate.route.flatMap(([h,n])=>Array(n).fill(h)),passes=[];
  for(let delay=0;delay<=certificate.lag;delay++){
   const result=replay(ctx,level,actions,delay);
@@ -88,18 +89,25 @@ function analyze(ctx,level,certificate,report){
    earlyLate.push({tick,delta,win:replay(ctx,level,changed).win});
   }
  }
- return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,distinctFlightPhrases:flightIds.size,distinctFlightFamilies:flightFamilies.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
+ return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,distinctFlightPhrases:flightIds.size,distinctFlightFamilies:flightFamilies.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false,...(tuned?{timingOptimization:tuned.optimization,timingAudit:fairness.summarize(level,tuned.audit,tuned.trace),timingProbes:tuned.audit.probes,shortcutAudit:fairness.shortcuts(ctx,level,tuned.actions,tuned.trace)}:{})};
 }
 function generate(ctx,config={}){
  const planned=plan(ctx,config),{seed,difficulty}=planned;
  const artTheme=art.themeFor(config.artTheme??config.theme??0).id;
  const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];
+ const minTimingPass=config.minTimingPass??(difficulty<4?.70:difficulty<8?.60:.50);
+ if(typeof minTimingPass!=='number'||!Number.isFinite(minTimingPass)||minTimingPass<0||minTimingPass>1)throw Error('minTimingPass must be 0..1');
  for(let attempt=0;attempt<attempts;attempt++){
   const candidateSeed=(seed+Math.imul(attempt,2654435761))>>>0;
   try{
    const {data,report}=rebuild(ctx,()=>{},{entries:[{level:planned.level,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
-   const certificate=data[0],level=art.decorate({...planned.level,objects:certificate.objects,gaps:certificate.gaps,practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
-   const quality=analyze(ctx,level,certificate,report[0]);
+   const raw=data[0],base={...planned.level,objects:raw.objects,gaps:raw.gaps};
+   const tuned=fairness.optimize(ctx,base,raw,report[0]),certificate=tuned.certificate;
+   const level=art.decorate({...base,practiceStarts:certificate.practiceStarts,practiceGuide:certificate.practiceGuide},artTheme,candidateSeed);
+   const quality=analyze(ctx,level,certificate,tuned.report,tuned);
+   const near=tuned.audit.probes.filter(p=>Math.abs(p.delta)===2),ratio=near.length?near.filter(p=>p.win).length/near.length:0;
+   quality.nearTimingPassRatio=ratio;quality.minimumTimingPassRatio=minTimingPass;
+   if(ratio<minTimingPass)throw Error('Timing quality gate: '+ratio.toFixed(3)+' < '+minTimingPass);
    quality.artTheme=level.visual.theme;quality.styledStructures=level.objects.filter(o=>o.visual).length;
    return {format:'pulse-generated-v1',seed,candidateSeed,difficulty,attempt:attempt+1,level,certificate,quality,failures};
   }catch(e){failures.push({candidateSeed,error:String(e.message||e)})}

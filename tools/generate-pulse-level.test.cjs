@@ -111,3 +111,21 @@ for(const mode of ['cube','robot'])for(const speed of [267.904,332.352,413.248,4
  assert.ok(p.win&&p.on&&Math.abs(p.y-340)<.01&&contact>=50);
 }
 console.log('Ramp traversal: eight mode/speed combinations passed.');
+
+const fairness=require('./pulse-fairness.cjs');
+for(const result of [a,c,variety,air]){
+ const q=result.quality,cert=result.certificate,route=fairness.decode(cert.route);
+ assert.ok(q.timingOptimization.afterPassed>=q.timingOptimization.beforePassed);
+ assert.ok(q.nearTimingPassRatio>=q.minimumTimingPassRatio);
+ assert.equal(q.shortcutAudit.tests,result.level.sections.length*7);
+ assert.equal(q.shortcutAudit.exhaustive,false);
+ assert.equal(q.timingAudit.sections.length,result.level.sections.length);
+ for(let d=0;d<=cert.lag;d++)assert.ok(replay(ctx,result.level,route,d).win);
+ const t=fairness.trace(ctx,result.level,route);
+ assert.equal(JSON.stringify(t.practiceStarts),JSON.stringify(cert.practiceStarts));
+ assert.equal(JSON.stringify(t.practiceGuide),JSON.stringify(cert.practiceGuide));
+}
+assert.throws(()=>generate(ctx,{...cfg,minTimingPass:1.1}),/minTimingPass/);
+assert.equal(fairness.shifted([0,0,1,0,0],2,2),null);
+assert.equal(JSON.stringify(fairness.shifted([0,0,0,1,1,1,1],3,-2)),JSON.stringify([0,1,1,1,1,1,1]));
+console.log('Fairness: bounded timing optimization, section probes, shortcut trials and regenerated practice metadata passed.');
