@@ -20,7 +20,7 @@ function plan(ctx,config){
  if(specs===undefined){
   const pool=MODES.filter(m=>difficulty>=2||m!=='wave');
   const count=integer(config.sectionCount??5,2,12,'sectionCount');
-  specs=Array.from({length:count},(_,i)=>({mode:i===0||i===count-1?'cube':pool[Math.floor(random()*pool.length)],beats:24}));
+  specs=Array.from({length:count},(_,i)=>({mode:i===0||i===count-1?'cube':pool[Math.floor(random()*pool.length)]}));
  }
  if(!Array.isArray(specs)||!specs.length||specs.length>12)throw new Error('Provide 1..12 sections');
  const sections=[],portals=[],checkpoints=[0];let cursor=0,time=0;
@@ -30,7 +30,8 @@ function plan(ctx,config){
   const tier=integer(s.speedTier??Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0)),0,3,'speedTier');
   const speed=SPEEDS[tier];
   if(s.tiles!==undefined&&s.beats!==undefined)throw new Error('Choose tiles or beats, not both');
-  const beats=s.tiles===undefined?integer(s.beats??24,8,64,'beats'):null;
+  const defaultBeats=Math.max(8,Math.min(64,Math.round(64*TILE/speed*bpm/60)));
+  const beats=s.tiles===undefined?integer(s.beats??defaultBeats,8,64,'beats'):null;
   // Beat-defined sections keep exact time. Geometry still uses local 32px units.
   const length=beats===null?integer(s.tiles,30,128,'tiles')*TILE:speed*beats*60/bpm;
   if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
