@@ -262,3 +262,15 @@ for(const result of [a,c,variety,air]){
 assert.equal(timingRepair.variants({type:'ramp',vertices:[[0,0],[32,0],[32,32]],x:0,y:0,w:32,h:32}).length,0);
 assert.throws(()=>generate(ctx,{...cfg,maxTimingRepairs:4}),/maxTimingRepairs/);
 console.log('Timing repair: bounded geometry candidates and conservative acceptance gates checked.');
+
+const centerCfg={name:'Centering',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0};
+const centerBase=generate(ctx,centerCfg),centered=generate(ctx,{...centerCfg,maxCenterMoves:1});
+assert.ok(centered.quality.timingCentering.accepted>0);
+assert.equal(JSON.stringify(centerBase.level.objects),JSON.stringify(centered.level.objects));
+for(const c of centered.quality.timingCentering.changes)assert.ok(c.after.symmetric>c.before.symmetric);
+const centerRoute=fairness.decode(centered.certificate.route),centerTrace=fairness.trace(ctx,centered.level,centerRoute);
+assert.equal(JSON.stringify(centerTrace.practiceStarts),JSON.stringify(centered.certificate.practiceStarts));
+for(let d=0;d<=centered.certificate.lag;d++)assert.ok(replay(ctx,centered.level,centerRoute,d).win);
+assert.equal(centered.quality.shortcutAudit.sectionBypasses,0);
+assert.throws(()=>generate(ctx,{...cfg,maxCenterMoves:4}),/maxCenterMoves/);
+console.log('Timing centering: real fixture improves symmetric timing margin without geometry changes.');
