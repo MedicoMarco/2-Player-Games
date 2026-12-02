@@ -14,7 +14,8 @@ const entries=[
  {id:'pulse-flight-collisions-v1',title:'Pulse Circuit – Physik',body:'Ship, Wave und UFO können Boden, Decken und sichere Plattformen berühren. Präzisere Hitboxen für Flugmodi; Spitzen, Sägen und gefährliche Blöcke bleiben gefährlich.'},
  {id:'pulse-vertical-campaign-v7',title:'Pulse Circuit – neue Kampagne',body:'Alle zwölf Strecken neu aufgebaut: mehrstöckige Plattformen, Brücken, Höhenwechsel und abwechslungsreiche Flugpassagen. Neue Routen und Checkpoints physikalisch geprüft. Bestehende Rekorde bleiben erhalten.'},
  {id:'streetball-cpu-balance-v1',title:'Basketball – fairere Bots',body:'Langsamere KI, spürbare Reaktionszeit, weniger aggressive Steals und Blocks sowie ungenauere Würfe je nach Schwierigkeit.'},
- {id:'pulse-orb-course-v1',title:'Pulse Circuit – neue Orb-Passagen',body:'8 Kampagnenlevel mit neuen Orb-Herausforderungen über lange Abgründe. Flugbahnen, Eingabeverzögerungen und Trainings-Checkpoints erneut geprüft.'}
+ {id:'pulse-orb-course-v1',title:'Pulse Circuit – neue Orb-Passagen',body:'8 Kampagnenlevel mit neuen Orb-Herausforderungen über lange Abgründe. Flugbahnen, Eingabeverzögerungen und Trainings-Checkpoints erneut geprüft.'},
+ {id:'pulse-orb-course-v2',title:'Pulse Circuit – weitere Orb-Routen',body:'4 weitere Level mit geprüften Orb-Abgründen. Insgesamt 12 von 12 Leveln mit neuen Orb-Herausforderungen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

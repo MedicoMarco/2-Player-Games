@@ -23,22 +23,22 @@ function upgrade(ctx){
  for(let li=0;li<LEVELS.length;li++){
   const l=LEVELS[li],v=old[li],actions=v.route.flatMap(([h,n])=>Array(n).fill(h)),original=run(l,actions,0,true),trace=original.trace;
   if(!original.p.win)throw Error('Baseline failed '+l.name);
+  if(v.orbRevision){output.push(v);report.push({name:l.name,existing:true});continue}
   const at=x=>{let lo=0,hi=trace.length;while(lo<hi){const m=(lo+hi)>>1;if(trace[m].x<x)lo=m+1;else hi=m}return lo};
   let accepted=null;
   const slots=l.sections.filter(s=>s.mode==='cube').flatMap(sec=>{const out=[];for(let x=sec.start+2*T;x+22*T<=sec.end-3*T;x+=22*T)out.push({x,sec});return out});
   // Different strengths, landing heights and two-orb variants at moderate speeds.
   for(const {x,sec} of slots){
    if(accepted)break;
-   const a=at(x+T),b0=at(x+20*T),b1=at(x+23*T);
-   if(!trace[a]?.on||trace[a].y!==340||trace[a].held)continue;
+   const a=at(Math.max(sec.start+2,x-1.5*T)),b0=at(x+19*T),b1=at(Math.min(sec.end-2,x+24*T));
    let b=b0;while(b<b1&&(!trace[b]?.on||trace[b].y!==340||trace[b].held||trace[b].mode!=='cube'))b++;
    if(b>=b1)continue;
    const retained=l.objects.filter(o=>o.x<x||o.x>=x+22*T),gaps=l.gaps.filter(g=>g.x<x||g.x>=x+22*T);
    const vpx=sec.speed,normalReach=vpx*2*582/2460;
-   const variations=li>=3&&vpx<=340?[[2,740,700],[1,820],[1,740]]:[[1,li%3===0?760:li%3===1?850:790],[1,850],[1,760]];
+   const variations=li>=3&&vpx<=340?[[2,740,700],[1,820],[1,740],[1,900],[1,930],[1,700]]:[[1,li%3===0?760:li%3===1?850:790],[1,850],[1,760],[1,900],[1,930],[1,700]];
    for(const [count,power,power2] of variations){
     if(accepted)break;
-    for(const offset of [2.4,2.0,2.8]){
+    for(const offset of [2.4,2.0,2.8,3.2,3.6,4.0,4.4]){
      if(accepted)break;
      const jump=at(x+offset*T),orbTick=jump+Math.round(.22/STEP),second=orbTick+Math.round(.47/STEP);
      const eventTicks=count===2?[orbTick,second]:[orbTick];
@@ -59,7 +59,7 @@ function upgrade(ctx){
      const flight=(lastPower+Math.sqrt(lastPower*lastPower+2*2460*(340-lastOrbY)))/2460;
      const gapStart=Math.ceil((trace[jump].x+52)/T)*T;
      const gapEnd=Math.floor((lastOrbX+flight*vpx-40)/T)*T;
-     if(gapEnd-gapStart<normalReach+24||gapEnd>x+18.5*T)continue;
+     if(gapEnd-gapStart<normalReach+24||gapEnd>x+20.5*T)continue;
      const phraseGap={x:gapStart,w:gapEnd-gapStart};
      for(const landing of [li%2?32:0,0]){
       const geometry=newObjects.slice();
@@ -91,7 +91,7 @@ if(require.main===module){
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  const root=path.join(__dirname,'..'),ctx=vm.createContext({});ctx.window=ctx;
  for(const n of ['architecture','level-layouts','verified-layouts','campaign','game'])vm.runInContext(fs.readFileSync(path.join(root,'pulse-circuit',n+'.js'),'utf8'),ctx);
- if(ctx.PulseVerified.levels.some(v=>v.orbRevision))throw Error('Use an unmodified campaign-7 certificate as input.');
+ // Existing certified courses are kept unchanged; the tool can be rerun safely.
  const {data,report}=upgrade(ctx);console.log(JSON.stringify(report,null,2));
  fs.writeFileSync(path.join(root,'pulse-circuit','verified-layouts.js'),"/* Campaign 7 + certified orb phrases. */\n(function(root){'use strict';\nconst verified="+JSON.stringify(data)+";\nroot.PulseVerified={levels:verified};\n})(typeof window==='object'?window:globalThis);\n");
 }

@@ -34,7 +34,7 @@ for(let i=0;i<LEVELS.length;i++){
   assert.ok(p.win,l.name+' failed checkpoint '+x+' at '+p.x);starts++;
  }
 }
-assert.ok(orbCourses>=8,'certified orb courses retained');
+assert.ok(orbCourses>=12,'certified orb courses retained');
 console.log('Verified orb courses: '+orbCourses);
 console.log('Verified '+runs+' complete campaign runs and '+starts+' practice checkpoint restarts.');
 
