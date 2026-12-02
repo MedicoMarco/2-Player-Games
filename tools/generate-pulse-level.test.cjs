@@ -452,3 +452,20 @@ for(let tier=0;tier<4;tier++)for(let variant=0;variant<2;variant++){
  for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
 }
 console.log('Asymmetric Dual: two Ship/Wave reference profiles at four speeds, all delayed replays passed.');
+
+const dualWaveIntegration={name:'Dual Wave integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:3};
+for(const sections of [[{mode:'dualWave',tiles:50}],[{mode:'cube',tiles:50},{mode:'dualWave',tiles:60},{mode:'robot',tiles:50}]]){
+ const result=generate(ctx,{...dualWaveIntegration,sections});
+ const actions=fairness.decode(result.certificate.route);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.ok(result.quality.nearTimingPassRatio>=.7);
+ assert.ok(result.quality.difficultyProfile.sections.find(s=>s.mode==='dualWave').architecture.secondaryVerticalRangePx>0);
+ for(const [x,cp] of Object.entries(result.certificate.practiceStarts)){
+  const player=ctx.PulseCampaign.fresh(result.level,Number(x));
+  if(player.mode==='dualWave')assert.equal(player.dual.mode,'wave');
+  assert.ok(fairness.run(ctx,result.level,actions,0,player,cp.tick).win);
+ }
+ if(sections.length>1)assert.ok(Object.values(result.certificate.practiceStarts).some(cp=>cp.state.dual?.mode==='wave'));
+}
+console.log('Full asymmetric Dual generation, timing gates and secondary checkpoints passed.');
