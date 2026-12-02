@@ -21,3 +21,23 @@ const c=generate(ctx,{...cfg,seed:456,sections:[{mode:'robot',tiles:50},{mode:'w
 assert.ok(c.quality.referenceReplayPasses>=5);
 assert.notEqual(JSON.stringify(a.level.objects),JSON.stringify(c.level.objects));
 console.log('General generator: five modes, deterministic seed, replay, nontrivial routes, beat timing and validation passed.');
+
+const catalog=require('./pulse-ground-catalog.cjs'),rebuild=require('./rebuild-pulse-campaign.cjs');
+assert.equal(catalog.motifs.length,34);
+assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,34);
+let certifications=0;
+for(const motif of catalog.motifs.filter(m=>m.id>=22))for(const mode of motif.modes){
+ const speed=267.904,level={name:motif.name,rev:2,speed,sections:[{start:0,end:960,mode,speed,theme:0}],portals:[{x:0,mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:1152};
+ const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:motif.minDifficulty,variant:0,motifIds:[motif.id],lag:8}]});
+ assert.equal(result.report[0].motifs[0],motif.id);
+ assert.equal(result.report[0].groundPhrases[0].family,motif.family);
+ assert.equal(result.report[0].delayTests,9);
+ certifications++;
+}
+assert.equal(certifications,23);
+assert.ok(!catalog.candidates({mode:'robot',difficulty:11,used:[],random:()=>0}).includes(24));
+assert.ok(!catalog.candidates({mode:'cube',difficulty:0,used:[],random:()=>0}).includes(32));
+const variety=generate(ctx,{name:'Ground variety',seed:208,difficulty:2,bpm:130,sections:[{mode:'cube',tiles:72},{mode:'robot',tiles:72}]});
+assert.ok(variety.quality.distinctGroundFamilies>=3);
+assert.ok(variety.quality.groundPhrases.some(p=>p.id>=22));
+console.log('Ground library: 23 mode/motif certifications and 207 complete fixture replays passed.');

@@ -4,6 +4,7 @@ on:
     paths:
       - 'factory-empire/**'
       - 'pulse-circuit/**'
+      - 'tools/*pulse*.cjs'
       - 'friend-ranks.js'
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
@@ -22,6 +23,7 @@ on:
     paths:
       - 'factory-empire/**'
       - 'pulse-circuit/**'
+      - 'tools/*pulse*.cjs'
       - 'friend-ranks.js'
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
@@ -49,6 +51,7 @@ jobs:
       - run: node factory-empire.test.cjs
       - run: node save-progress.test.cjs
       - run: node pulse-circuit.test.cjs
+      - run: node tools/generate-pulse-level.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node updates.test.cjs

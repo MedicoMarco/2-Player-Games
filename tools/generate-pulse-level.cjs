@@ -63,6 +63,7 @@ function analyze(ctx,level,certificate,report){
  const blank=Array(actions.length).fill(0),held=Array(actions.length).fill(1);
  const passive=[replay(ctx,level,blank).win,replay(ctx,level,held).win];
  if(passive.some(Boolean))throw Error('Trivial constant-input completion');
+ const families=new Set(report.groundPhrases.map(p=>p.family));
  const phrases=new Set(report.motifs),minimum=Math.min(3,report.motifs.length);
  if(phrases.size<minimum)throw Error('Insufficient ground motif variety');
  const density=level.sections.map(s=>({mode:s.mode,objects:level.objects.filter(o=>o.x>=s.start&&o.x<s.end).length}));
@@ -82,7 +83,7 @@ function analyze(ctx,level,certificate,report){
    earlyLate.push({tick,delta,win:replay(ctx,level,changed).win});
   }
  }
- return {...report,distinctGroundMotifs:phrases.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
+ return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false};
 }
 function generate(ctx,config={}){
  const planned=plan(ctx,config),{seed,difficulty}=planned;

@@ -1,5 +1,6 @@
 /* Offline deterministic campaign authoring and certification. The game never runs this generator. */
 'use strict';
+const catalog=require('./pulse-ground-catalog.cjs');
 function rebuild(ctx,log=()=>{},options={}){
 const {LEVELS,fresh,step}=ctx.PulseCampaign,dt=1/240,F=372,T=32;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -46,6 +47,19 @@ function groundGeometry(x,kind,hard,mode){
  case 19:gap(6,8);f(6,8,2);f(15,4,1);break;
  case 20:b(4,5,1);f(9,4,5);b(14,5,1);break;
  case 21:b(6,7,1);f(16,3,5);break;
+ case 22:gap(4,12);f(4,4,1);f(8,4,2);f(12,4,3);b(16,3,1);break;
+ case 23:b(3,4,1);f(7,7,5);b(10,4,1);s(16);b(18,2,1);break;
+ case 24:b(3,5,1);b(8,6,2);saw(10,2);b(14,3,1);s(19);break;
+ case 25:gap(4,4);f(4,4,1);b(8,3,1);gap(11,7);f(11,3,2);f(14,4,1);b(18,2,1);break;
+ case 26:pad(3);f(7,6,3);b(13,3,2);b(16,4,1);break;
+ case 27:b(3,4,1);b(7,4,2);f(11,6,5);b(13,4,1);s(19);break;
+ case 29:b(3,4,1);gap(7,5);f(7,5,1);saw(10,1);b(13,5,1);break;
+ case 30:b(3,3,1);b(6,3,2);b(10,3,1);b(14,4,2);b(18,2,1);break;
+ case 31:b(3,4,1);saw(9,4);b(10,5,1);gap(16,4);f(16,4,1);break;
+ case 32:b(3,3,1);orb(7,85,740);gap(8,9);f(10,3,2);orb(14,90,760);b(17,3,2);break;
+ case 34:gap(3,15);f(3,5,1);f(9,4,2);f(14,4,1);b(18,2,1);break;
+ case 36:b(3,4,1);s(5,1);b(9,4,2);saw(15,0);b(18,3,1);break;
+ default:throw Error('Unknown ground motif '+kind);
  }
  return {o:o.sort((a,b)=>a.x-b.x),g}
 }
@@ -55,7 +69,7 @@ for(const entry of entries){
  const {level:base,difficulty:li,variant=li}=entry;
  const random=entry.random;
  const lag=entry.lag??(li<3?8:li<8?6:4), l={...base,objects:[],gaps:[],practiceStarts:null,practiceGuide:null};
- let n=start(l,lag),actions="",motifs=[],flights=0;
+ let n=start(l,lag),actions="",motifs=[],groundPhrases=[],flights=0;
  const append=a=>{n={...a,path:""};actions+=a.path};
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
@@ -68,13 +82,18 @@ for(const entry of entries){
     let ok=null;
     const alternate=[12,13,14,15,16,17,18,19,20];
     const shifted=alternate.slice((si+slot+li)%alternate.length).concat(alternate.slice(0,(si+slot+li)%alternate.length));
-    const candidates=random?Array.from({length:22},(_,i)=>i).map(k=>({k,r:random(),used:motifs.filter(m=>m===k).length})).sort((a,b)=>a.used-b.used||a.r-b.r).map(q=>q.k):[k,(k+3)%10,...shifted,1,0,10,11,21];
+    const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:li,used:motifs,random}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
     for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
      const {o,g}=groundGeometry(x,kind,li>4,mode);l.objects.push(...o);l.gaps.push(...g);
      ok=solve(n,Math.min(x+22*T,en-2*T),false);
      if(!ok&&fast&&kind>=12)ok=solve(n,Math.min(x+22*T,en-2*T),true);
-     if(ok){motifs.push(kind);break}
+     if(ok){
+      motifs.push(kind);
+      const meta=catalog.byId(kind);
+      groundPhrases.push({id:kind,name:meta.name,family:meta.family,mode,start:x,end:Math.min(x+22*T,en-2*T),section:si,objectCount:o.length,gapCount:g.length,referenceOrbUsed:ok.ps[0].orb>=os&&ok.ps[0].orb<os+o.length,referencePadUsed:ok.ps[0].pad>=os&&ok.ps[0].pad<os+o.length});
+      break
+     }
      l.objects.length=os;l.gaps.length=gs;
     }
     if(!ok)throw Error(JSON.stringify({error:"ground motif unsolved",li,si,x,mode,k,states:n.ps.map(p=>({x:p.x,y:p.y,vy:p.vy}))}));
@@ -128,7 +147,7 @@ for(const entry of entries){
  }
  if(!elevated&&l.sections.some(s=>['cube','robot'].includes(s.mode)))throw Error("no elevated landings "+li);
  data.push({objects:l.objects,gaps:l.gaps,route,lag,practiceStarts,practiceGuide});
- report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
+ report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,groundPhrases,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
 }
 return {data,report}
 }
