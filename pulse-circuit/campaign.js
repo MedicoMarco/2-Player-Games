@@ -176,17 +176,18 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up,pairs=[]){
 // Visual-only trigger tracks, reconstructed from the level clock.
 function visualState(o,time,level,baseColor='#ffffff'){
  const defaults={rotation:0,scale:1,opacity:1,color:baseColor};
- if(o.type!=='deco'||o.visualGroup===undefined)return defaults;
+ const group=o.physicalGroup??o.visualGroup,physical=o.physicalGroup!==undefined;
+ if(group===undefined||(!physical&&o.type!=='deco'))return defaults;
  const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
  const rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));
  defaults.color=hex(baseColor)?baseColor:'#ffffff';
- const track=(level.visualTriggers??[]).filter(q=>q.group===o.visualGroup&&Number.isFinite(q.time)&&q.time<=time).sort((a,b)=>a.time-b.time);
+ const track=(level.visualTriggers??[]).filter(q=>q.group===group&&Number.isFinite(q.time)&&q.time<=time).sort((a,b)=>a.time-b.time);
  const mix=(a,b,u)=>u<=0?a:u>=1?b:typeof a==='number'?a+(b-a)*u:'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*u).toString(16).padStart(2,'0')).join('');
  const channels={};
  const value=(key,at)=>{const a=channels[key];if(!a)return defaults[key];let u=a.duration?clamp((at-a.time)/a.duration,0,1):1;if(a.ease!=='linear')u=u*u*(3-2*u);return mix(a.from,a.to,u)};
  for(const q of track){
   const key=q.property;
-  if(!Object.hasOwn(defaults,key))continue;
+  if(!Object.hasOwn(defaults,key)||physical&&!['rotation','scale'].includes(key))continue;
   const v=q.value,duration=q.duration??0;
   if(!Number.isFinite(duration)||duration<0||duration>60)continue;
   if(key==='color'?!hex(v):!Number.isFinite(v)||key==='scale'&&(v<.25||v>3)||key==='opacity'&&(v<0||v>1)||key==='rotation'&&Math.abs(v)>36000)continue;
@@ -238,6 +239,50 @@ function movingHit(o,old,next,left,right,top,bottom,dx,dy,teleported){
  if(o.type==='spike'){
   const w=next.w,h=next.h,vertices=o.direction==='down'?[[0,0],[w,0],[w/2,h]]:o.direction==='left'?[[w,0],[w,h],[0,h/2]]:o.direction==='right'?[[0,0],[0,h],[w,h/2]]:[[0,h],[w,h],[w/2,0]];
   return polygonHit({...next,vertices},left,right,top,bottom,rx,ry);
+ }
+ return false;
+}
+// Physical transforms share the trigger clock with rendering. Only convex
+// hazards are transformed; solid floors and platforms retain their contacts.
+function physicalVertices(o){
+ if(o.vertices)return o.vertices;
+ const w=o.w,h=o.h;
+ if(o.type==='spike')return o.direction==='down'?[[0,0],[w,0],[w/2,h]]:o.direction==='left'?[[w,0],[w,h],[0,h/2]]:o.direction==='right'?[[0,0],[0,h],[w,h/2]]:[[0,h],[w,h],[w/2,0]];
+ return [[0,0],[w,0],[w,h],[0,h]];
+}
+function physicalPose(o,time,level){
+ const p=motionPosition(o,time,level),v=visualState(o,time,level);
+ const cx=p.x+p.w/2,cy=p.y+p.h/2,angle=v.rotation*Math.PI/180,cs=Math.cos(angle),sn=Math.sin(angle);
+ if(o.type==='saw')return {...p,x:cx-p.w*v.scale/2,y:cy-p.h*v.scale/2,w:p.w*v.scale,h:p.h*v.scale,angle,collisionRadius:Math.max(1,o.w/2-2)*v.scale,cx,cy,scale:v.scale};
+ const pts=physicalVertices(o).map(([x,y])=>{x=(x-o.w/2)*v.scale;y=(y-o.h/2)*v.scale;return [cx+x*cs-y*sn,cy+x*sn+y*cs]});
+ const x=Math.min(...pts.map(p=>p[0])),y=Math.min(...pts.map(p=>p[1])),w=Math.max(...pts.map(p=>p[0]))-x,h=Math.max(...pts.map(p=>p[1]))-y;
+ return {...p,type:'hazard',x,y,w,h,vertices:pts.map(p=>[p[0]-x,p[1]-y]),cx,cy,angle,scale:v.scale};
+}
+function physicalHit(o,time,dt,level,left,right,top,bottom,dx,dy,teleported){
+ const hit=(p,l,r,t,b,pad=0)=>p.type==='saw'?sweptCircle(p.cx,p.cy,p.cx,p.cy,l-pad,r+pad,t-pad,b+pad,p.collisionRadius):polygonHit(p,l-pad,r+pad,t-pad,b+pad);
+ const end=physicalPose(o,time,level);
+ if(hit(end,left,right,top,bottom))return true;
+ if(teleported||dt<=0)return false;
+ const start=time-dt,radius=Math.hypot(o.w,o.h)/2;
+ // Split at trigger boundaries, testing both sides of instantaneous changes.
+ const cuts=[start,...new Set((level.visualTriggers??[]).filter(q=>q.group===o.physicalGroup&&['rotation','scale'].includes(q.property)&&q.time>start&&q.time<time).map(q=>q.time)),time].sort((a,b)=>a-b);
+ const check=(p,t,pad=0)=>{const u=(time-t)/dt;return hit(p,left-dx*u,right-dx*u,top-dy*u,bottom-dy*u,pad)};
+ const speed=o.motion?Math.hypot(o.motion.dx??0,o.motion.dy??0)*Math.PI/(o.motion.period??2):0;
+ for(let i=1;i<cuts.length;i++){
+  const a=cuts[i-1],b=cuts[i],duration=b-a;
+  const first=physicalPose(o,a,level),last=physicalPose(o,Math.max(a,b-1e-10),level);
+  if(check(first,a)||check(last,b))return true;
+  // Within a trigger interval, each transform channel is monotonic. The
+  // maximum angular/scale variation and translation speed bound the swept
+  // shape; adapt subdivision to keep conservative padding below ~1 px.
+  const bound=speed*duration+radius*(Math.abs(last.scale-first.scale)+Math.max(first.scale,last.scale)*Math.abs(last.angle-first.angle))+Math.hypot(dx,dy)*duration/dt;
+  const steps=Math.max(1,Math.min(4096,Math.ceil(bound*3)));
+  for(let j=0;j<steps;j++){
+   const ta=a+duration*j/steps,tb=a+duration*(j+1)/steps,mid=(ta+tb)/2;
+   const pa=physicalPose(o,ta,level),pb=physicalPose(o,Math.max(ta,tb-1e-10),level),pm=physicalPose(o,mid,level);
+   const pad=(speed+Math.hypot(dx,dy)/dt)*(tb-ta)/2+radius*(Math.abs(pb.scale-pa.scale)+Math.max(pa.scale,pb.scale)*Math.abs(pb.angle-pa.angle));
+   if(check(pm,mid,pad))return true;
+  }
  }
  return false;
 }
@@ -363,6 +408,12 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  // Solid moving platform sides and crushing contacts remain lethal.
  for(const {next:o} of pairs)if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5){p.dead=true;break}
  if(pairs.length&&(p.y<54-.05||p.y+S>F+.05))p.dead=true;
+ // Physical transforms are checked independently from static geometry.
+ for(const o of l.physicalHazards??[]){
+  const radius=3*Math.hypot(o.w,o.h)/2,cx=o.x+o.w/2,dx=o.motion?.dx??0;
+  if(cx+Math.max(0,dx)+radius<left-(p.x-oldX)||cx+Math.min(0,dx)-radius>right)continue;
+  if(physicalHit(o,p.musicTime,dt,l,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop,teleported)){p.dead=true;break}
+ }
  // Moving hazards are independent from the sorted static collision index.
  for(const o of l.movingHazards??[]){
   const dx=o.motion?.dx??0;if(o.x+Math.max(0,dx)+o.w<oldX-32||o.x+Math.min(0,dx)>right+32)continue;
@@ -372,5 +423,5 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,rampCeiling,motionPosition,movingHit,visualState,bodyMode,individualModes};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,rampCeiling,motionPosition,movingHit,visualState,physicalPose,physicalHit,bodyMode,individualModes};
 })(typeof window==='object'?window:globalThis);

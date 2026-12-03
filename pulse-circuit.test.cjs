@@ -510,3 +510,26 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  assert.ok(!validDraft({...GRID.blankDraft(0),params:'124,0,0,0,20,0,0,0'}));
  console.log('Per-object parameters: motion, groups, visual triggers, validation, serialization, copy, mirror, prefabs, erase and reset passed.');
 }
+
+{
+ const {physicalPose,physicalHit}=ctx.PulseCampaign;
+ const o={type:'hazard',x:100,y:100,w:32,h:32,physicalGroup:'visual-2'};
+ const l={visualTriggers:[{group:'visual-2',time:0,property:'rotation',value:90,duration:1,ease:'linear'},{group:'visual-2',time:0,property:'scale',value:2,duration:1,ease:'linear'},{group:'visual-2',time:0,property:'opacity',value:0}]};
+ const p=physicalPose(o,.5,l);assert.ok(Math.abs(p.w-48*Math.SQRT2)<1e-8);assert.ok(Math.abs(p.cx-116)<1e-8);assert.equal(ctx.PulseCampaign.visualState(o,1,l).opacity,1);
+ assert.ok(physicalHit(o,.5,1/240,l,140,146,110,120,0,0,false));
+ assert.ok(!physicalHit(o,.5,1/240,l,180,185,110,120,0,0,false));
+ const bar={...o,w:100,h:4,physicalGroup:1};
+ const turn={visualTriggers:[{group:1,time:0,property:'rotation',value:360,duration:1/240,ease:'linear'}]};
+ assert.ok(physicalHit(bar,1/240,1/240,turn,148,152,138,142,0,0,false),'full turn crosses player although endpoints miss');
+ assert.ok(!physicalHit(bar,1/240,1/240,turn,148,152,138,142,0,0,true),'teleport checks only final pose');
+ const jump={visualTriggers:[{group:1,time:.002,property:'rotation',value:180,duration:0}]};
+ assert.ok(!physicalHit(bar,1/240,1/240,jump,148,152,138,142,0,0,false),'instant transform does not sweep intermediate rotation');
+ const saw={...o,type:'saw'};assert.equal(physicalPose(saw,1,l).collisionRadius,28);
+ let draft=GRID.blankDraft(0);for(const [x,y,code] of [[12,4,'H'],[13,5,'1'],[14,4,'z'],[10,2,'!'],[11,2,'?']])draft=GRID.paintCell(draft,x,y,code);
+ for(const [x,y,a] of [[12,4,[2,0,0,0,0,0,0]],[13,5,[2,0,0,0,0,0,0]],[14,4,[9,2,0,18,0,0,3]],[10,2,[2,0,0,10,0,1,180]],[11,2,[2,0,0,10,0,1,200]]])draft=GRID.setCellParams(draft,x,y,a);
+ assert.ok(validDraft(draft));const level=customLevel(draft);assert.equal(level.physicalHazards.length,3);assert.equal(level.movingHazards.length,0);assert.ok(level.physicalHazards.every(o=>o.physicalGroup==='visual-2'));
+ const moving=level.physicalHazards.find(o=>o.motion);assert.equal(moving.motion.dx,64);assert.ok(physicalPose(moving,5,level).scale===2);
+ const fixture={rev:2,speed:300,portals:[{x:0,mode:'cube',speed:300,reset:true}],objects:[],physicalHazards:[{type:'hazard',x:30,y:290,w:32,h:32,physicalGroup:1}],visualTriggers:[{group:1,time:0,property:'scale',value:3,duration:0}],gaps:[],end:2000};
+ const q=fresh(fixture);for(let i=0;i<30&&!q.dead;i++)step(q,false,STEP);assert.ok(q.dead,'grown hazard kills through transformed surface');
+ console.log('Physical transforms: geometry, continuous full-turn sweep, instantaneous transition, teleport, saw radius, editor groups, movement combination and runtime passed.');
+}

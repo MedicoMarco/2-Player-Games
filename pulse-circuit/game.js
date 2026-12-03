@@ -125,7 +125,7 @@ const title=d=>TITLE_A[Math.floor(d.title/TITLE_B.length)]+' '+TITLE_B[d.title%T
 const columns=d=>d.tiles.length/(d.v===2?ROWS:1);
 // Optional compact per-cell settings, backwards compatible with v2 drafts.
 const PARAM_LIMIT=160,PARAM_COLORS=['#efaa75','#70c6e8','#94d5a5','#c6a2e9','#f4e3a1','#ffffff','#536b91','#ee8585'];
-const paramKind=code=>!code?null:'-yz'.includes(code)?'motion':code==='+'?'start':'!?:~'.includes(code)?'visual':'RYZI'.includes(code)?'deco':null;
+const paramKind=code=>!code?null:'-yz'.includes(code)?'motion':code==='+'?'start':'!?:~'.includes(code)?'visual':'RYZI'.includes(code)?'deco':'H Q1MLWX,;'.replace(' ','').includes(code)?'physical':null;
 function paramDefaults(code,row){
  const k=paramKind(code);if(!k)return null;
  if(k==='motion')return [0,code==='z'?2:0,code==='z'?0:row>=5?2:-2,code==='z'?18:16,0,0,0];
@@ -137,7 +137,7 @@ function validParams(code,row,a){
  const [group,dx,dy,period,delay,flags,value]=a;
  if(!int(group,0,k==='motion'?9:8))return false;
  if(k==='motion'){
-  if(!int(dx,-8,8)||!int(dy,-8,8)||!int(period,5,600)||!int(delay,0,600)||!int(flags,0,3)||value!==0)return false;
+  if(!int(dx,-8,8)||!int(dy,-8,8)||!int(period,5,600)||!int(delay,0,600)||!int(flags,0,3)||!int(value,0,code==='-'?0:9))return false;
   if(code==='-'){const y=FLOOR-(row+1)*TILE+10;if(dx!==0||y+dy*TILE<54||y+dy*TILE+12>FLOOR||y<54)return false}
   return true;
  }
@@ -175,10 +175,10 @@ function configuredObject(o,code,a){
  if(!a)return o;
  const [group,dx,dy,period,delay,flags,value]=a,k=paramKind(code);
  const motionGroup=group===0?'editor':'motion-'+group,visualGroup=group===0?'editor-deco':'visual-'+group;
- if(k==='motion')return {...o,configuredMotion:true,motion:{dx:dx*TILE,dy:dy*TILE,period:period/10,startTime:delay/10,once:flags>=2,ease:flags%2?'linear':'smooth',...(group!==9?{group:motionGroup}:{})}};
+ if(k==='motion')return {...o,configuredMotion:true,...(value?{physicalGroup:value===1?'editor-deco':'visual-'+(value-1)}:{}),motion:{dx:dx*TILE,dy:dy*TILE,period:period/10,startTime:delay/10,once:flags>=2,ease:flags%2?'linear':'smooth',...(group!==9?{group:motionGroup}:{})}};
  if(k==='start')return {...o,triggerGroup:motionGroup};
  if(k==='visual')return {...o,triggerGroup:visualGroup,visualTrigger:{...o.visualTrigger,value:code===':'?PARAM_COLORS[value]:code==='?'||code==='~'?value/100:value,duration:period/10,ease:flags?'linear':'smooth'}};
- return {...o,visualGroup};
+ return k==='physical'?{...o,physicalGroup:visualGroup}:{...o,visualGroup};
 }
 const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-z+!?:~@#%&*=,;|-]+0{60}$/.test(d.tiles))&&parseParams(d)!==null;
 const cleanDraft=d=>({v:d.v,title:d.title,theme:d.theme,speed:d.speed,bpm:d.bpm,tiles:d.tiles,...(d.params!==undefined?{params:d.params}:{})});
@@ -335,7 +335,7 @@ function gridObject(code,x,row){
  return null;
 }
 function gridLevel(d){
- const speed=SPEEDS[d.speed],theme=THEMES[d.theme],objects=[],movingHazards=[],movingPlatforms=[],motionTriggers=[],visualTriggers=[],gaps=[],checkpoints=[0],portals=[],sections=[];
+ const speed=SPEEDS[d.speed],theme=THEMES[d.theme],objects=[],movingHazards=[],movingPlatforms=[],physicalHazards=[],motionTriggers=[],visualTriggers=[],gaps=[],checkpoints=[0],portals=[],sections=[];
  const params=parseParams(d)??new Map();
  let m='cube',tier=d.speed,sectionStart=0,seconds=0,gravity=1,size=32,pair=null;
  const finish=x=>{if(x>sectionStart){sections.push({start:sectionStart,end:x,mode:m,speed:SPEEDS[tier],theme:d.theme,...(pair?{dualModes:pair.slice()}:{}),...(gravity===-1?{gravity}:{}),...(size===20?{size}:{})});seconds+=(x-sectionStart)/SPEEDS[tier];sectionStart=x}};
@@ -351,17 +351,17 @@ function gridLevel(d){
    if(isSize(code)){sizeCode=code;if(!modeCode&&!speedCode&&!gravityCode)portalRow=row;continue}
    if(isTeleport(code)){teleportRow=row;continue}
    if(isDualPartner(code)){if(row<dualPartners.length)partnerRow=row;continue}
-   const raw=gridObject(code,x,row),o=raw&&configuredObject(raw,code,params.get(col*ROWS+row));if(o){if(o.motionTrigger)motionTriggers.push({x,group:o.triggerGroup??'editor'});else if(o.visualTrigger)visualTriggers.push({x,group:o.triggerGroup??'editor-deco',...o.visualTrigger});else (o.motion?(o.type==='block'?movingPlatforms:movingHazards):objects).push(o)}
+   const raw=gridObject(code,x,row),o=raw&&configuredObject(raw,code,params.get(col*ROWS+row));if(o){if(o.motionTrigger)motionTriggers.push({x,group:o.triggerGroup??'editor'});else if(o.visualTrigger)visualTriggers.push({x,group:o.triggerGroup??'editor-deco',...o.visualTrigger});else (o.physicalGroup!==undefined?physicalHazards:o.motion?(o.type==='block'?movingPlatforms:movingHazards):objects).push(o)}
   }
   if(modeCode||speedCode||gravityCode||sizeCode||teleportRow!==null||partnerRow!==null){finish(x);const prevPrimary=pair?.[0]??(['dual','dualWave'].includes(m)?'ship':m);if(modeCode){m=MODES[modeCode];pair=null;gravity=1;size=32}if(partnerRow!==null){const a=modeCode?(['dual','dualWave'].includes(m)?'ship':m):prevPrimary;pair=[a,dualPartners[partnerRow]];m='dualCustom';gravity=1;size=32}if(speedCode)tier='DEFG'.indexOf(speedCode);if(gravityCode&&['cube','robot'].includes(pair?.[0]??m))gravity=gravityCode==='m'?-1:1;if(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m))size=sizeCode==='o'?20:32;
    portals.push({x,mode:m,speed:SPEEDS[tier],speedTier:tier,reset:!!modeCode||partnerRow!==null,...(pair?{dualModes:pair.slice()}:{}),kind:teleportRow!==null?'teleport':partnerRow!==null||modeCode?'mode':gravityCode?'gravity':sizeCode?'size':'speed',...(teleportRow!==null?{teleportY:FLOOR-(teleportRow+.5)*TILE}:{}),...(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m)?{size}:{}),...(gravityCode&&['cube','robot'].includes(pair?.[0]??m)?{gravity}:{}),y:FLOOR-(portalRow+.5)*TILE});if(modeCode||partnerRow!==null)checkpoints.push(x)}
  }
  const end=columns(d)*TILE;finish(end);
- if(motionTriggers.length){for(const trigger of motionTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of [...movingPlatforms,...movingHazards])if(!o.configuredMotion&&motionTriggers.some(q=>q.group==='editor'))o.motion={...o.motion,group:'editor'}}
- if(!motionTriggers.some(q=>q.group==='editor'))for(const o of [...movingPlatforms,...movingHazards])if(o.configuredMotion&&o.motion.group==='editor')delete o.motion.group;
+ if(motionTriggers.length){for(const trigger of motionTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of [...movingPlatforms,...movingHazards,...physicalHazards.filter(o=>o.motion)])if(!o.configuredMotion&&motionTriggers.some(q=>q.group==='editor'))o.motion={...o.motion,group:'editor'}}
+ if(!motionTriggers.some(q=>q.group==='editor'))for(const o of [...movingPlatforms,...movingHazards,...physicalHazards.filter(o=>o.motion)])if(o.configuredMotion&&o.motion.group==='editor')delete o.motion.group;
  if(visualTriggers.length){for(const trigger of visualTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of objects)if(o.type==='deco'&&o.visualGroup===undefined)o.visualGroup='editor-deco'}
  objects.sort((a,b)=>a.x-b.x||a.y-b.y);
- return {name:title(d),tag:'COMMUNITY',bpm:d.bpm,speed,color:theme[0],alt:theme[1],themeIndex:d.theme,beat:speed*60/d.bpm,objects,movingHazards,movingPlatforms,motionTriggers,visualTriggers,gaps,checkpoints,end,custom:true,rev:2,portals,sections,seconds};
+ return {name:title(d),tag:'COMMUNITY',bpm:d.bpm,speed,color:theme[0],alt:theme[1],themeIndex:d.theme,beat:speed*60/d.bpm,objects,movingHazards,movingPlatforms,physicalHazards,motionTriggers,visualTriggers,gaps,checkpoints,end,custom:true,rev:2,portals,sections,seconds};
 }
 function customLevel(d){
  if(!validDraft(d))throw Error('Ungültiges Level');
@@ -531,6 +531,7 @@ function create(opts){
  }
  function scene(l,cam,hero,cover=false){background(l,cam);floor(l,cam);for(let i=0;i<l.objects.length;i++){const o=l.objects[i];if(o.type==='orb'&&i===hero.orb&&!cover){c.save();c.globalAlpha=.38;obstacle(o,l,cam);c.restore()}else drawLevelObject(o,l,cam,hero.musicTime??0)}
   for(const o of [...(l.movingPlatforms??[]),...(l.movingHazards??[])])obstacle(root.PulseCampaign.motionPosition(o,hero.musicTime??0,l),l,cam);
+  for(const o of l.physicalHazards??[]){const p=root.PulseCampaign.physicalPose(o,hero.musicTime??0,l);if(p.type==='saw'){const x=p.cx-cam;c.save();c.translate(x,p.cy);c.rotate(p.angle);c.translate(-x,-p.cy);obstacle(p,l,cam);c.restore()}else obstacle(p,l,cam)}
   if(l.rev===2){const sec=l.sections.find(q=>hero.x>=q.start&&hero.x<q.end);if(sec&&(sec.gravity===-1||hero.gravity===-1||hero.dual||['ship','wave','ufo','ball','spider','swing','dual','dualWave'].includes(sec.mode))){c.fillStyle=scheme(l,hero.x).ink;c.fillRect(0,48,W,6)}for(const q of l.portals){if(q.x===0)continue;const x=q.x-cam;if(x<-35||x>W+35)continue;const col=q.kind==='teleport'?'#b09ae8':q.kind==='size'?'#a1ce91':q.kind==='gravity'?'#86b4c6':root.PulseCampaign.modeColors[q.mode],cy=q.teleportY??q.y??(['ship','wave','ufo','ball','spider','swing','dual','dualWave'].includes(q.mode)?210:FLOOR-62);c.beginPath();c.ellipse(x,cy,12,58,0,0,Math.PI*2);c.strokeStyle='#fffdf4';c.lineWidth=8;c.stroke();c.strokeStyle=col;c.lineWidth=4;c.stroke();rr(x-47,cy-88,94,24,6,'#405363');text((q.kind==='teleport'?'TELEPORT':q.kind==='size'?(q.size===20?'MINI':'NORMAL'):q.kind==='gravity'?(q.gravity===-1?'GRAV ↑':'GRAV ↓'):q.kind==='speed'?'TEMPO':q.mode==='dualCustom'?q.dualModes.map(m=>root.PulseCampaign.modeLabels[m]).join('/') :root.PulseCampaign.modeLabels[q.mode])+' '+['0.8×','1×','1.25×','1.5×'][q.speedTier],x,cy-76,11,'#fff',750,'center')}}
   const fx=l.end-cam;if(fx>-30&&fx<W+30){c.strokeStyle='#b8a164';c.lineWidth=6;c.beginPath();c.ellipse(fx+12,FLOOR-60,16,64,0,0,Math.PI*2);c.stroke()}
   if(practice&&!cover&&l.practiceGuide){c.save();for(const q of l.practiceGuide){const x=q.x-cam;if(x<-20||x>W+20)continue;if(q.kind==='flight'){c.fillStyle='#ffffff90';c.beginPath();c.arc(x,q.y,2.4,0,Math.PI*2);c.fill()}else{c.strokeStyle='#fff9df';c.fillStyle='#a57532';c.lineWidth=1.5;c.beginPath();c.moveTo(x,q.y+19);c.lineTo(x-6,q.y+28);c.lineTo(x+6,q.y+28);c.closePath();c.fill();c.stroke()}}c.restore()}
@@ -554,7 +555,7 @@ function create(opts){
  function buildCell(x,y){if(x<GRID_X||x>=GRID_X+COLS*CELL||y<GRID_Y||y>=GRID_Y+ROWS*CELL)return null;const col=offset+Math.floor((x-GRID_X)/CELL),row=ROWS-1-Math.floor((y-GRID_Y)/CELL);return int(col,8,columns(draft)-7)?{col,row}:null}
  function propertyFields(code){
   const k=paramKind(code),group=['Gruppe',0,0,k==='motion'?9:8,1];
-  if(k==='motion')return [group,...(code==='-'?[]:[['X (Felder)',1,-8,8,1]]),['Y (Felder)',2,-8,8,1],['Periode (s)',3,5,600,1],['Wartezeit (s)',4,0,600,1],['Bewegung',5,0,3,1]];
+  if(k==='motion')return [group,...(code==='-'?[]:[['X (Felder)',1,-8,8,1]]),['Y (Felder)',2,-8,8,1],['Periode (s)',3,5,600,1],['Wartezeit (s)',4,0,600,1],['Bewegung',5,0,3,1],...(code==='-'?[]:[['Form-Gruppe',6,0,9,1]])];
   if(k==='visual')return [group,['Dauer (s)',3,0,600,1],['Übergang',5,0,1,1],code==='!'?['Winkel',6,-3600,3600,15]:code==='?'?['Größe %',6,25,300,5]:code===':'?['Farbe',6,0,7,1]:['Sichtbar %',6,0,100,5]];
   return [group];
  }
@@ -567,19 +568,19 @@ function create(opts){
   const p=propertyValues();if(!p){propertyCell=null;return}
   text('Objektparameter',705,138,12,'#405b67',800,'center');
   p.fields.forEach(([label,i],j)=>{
-   const y=151+j*31,v=p.a[i];let val=String(v);
+   const stride=p.fields.length>6?27:31,y=151+j*stride,v=p.a[i];let val=String(v);
    if(i===0)val=v===9?'Immer':v===0?'Standard':String(v);
    if(i===3||i===4)val=(v/10).toFixed(1);
    if(i===5)val=paramKind(p.code)==='motion'?['Loop weich','Loop linear','Einmal weich','Einmal linear'][v]:v?'Linear':'Weich';
-   if(i===6&&p.code===':')val=PARAM_COLORS[v];
-   text(label,705,y+5,9,'#405b67',750,'center');button(631,y+12,26,18,'−',false,'#dfbd80',11);button(751,y+12,26,18,'+',false,'#dfbd80',11);text(val,705,y+21,10,'#405b67',800,'center');
+   if(i===6&&p.code===':')val=PARAM_COLORS[v];if(i===6&&paramKind(p.code)==='motion')val=v===0?'Aus':v===1?'Standard':String(v-1);
+   text(label,705,y+5,9,'#405b67',750,'center');button(631,y+10,26,16,'−',false,'#dfbd80',11);button(751,y+10,26,16,'+',false,'#dfbd80',11);text(val,705,y+18,10,'#405b67',800,'center');
   });
-  button(631,347,71,25,'Zurück',false,'#dfbd80',10);button(706,347,71,25,'Reset',false,'#dfbd80',10);
+  button(631,347,71,25,'Zurück',false,'#dfbd80',10);button(706,347,71,25,paramKind(p.code)==='physical'&&!parseParams(draft)?.has(p.col*ROWS+p.row)?'Aktivieren':'Reset',false,'#dfbd80',10);
  }
  function propertyClick(x,y){
   const p=propertyValues();if(!p)return;
-  if(y>=347&&y<373){if(x<706)propertyCell=null;else change(setCellParams(draft,p.col,p.row,null));return}
-  const j=Math.floor((y-151)/31),f=p.fields[j];if(!f||y<151+j*31+12||y>=151+j*31+30||x>=657&&x<751)return;
+  if(y>=347&&y<373){if(x<706)propertyCell=null;else change(setCellParams(draft,p.col,p.row,paramKind(p.code)==='physical'&&!parseParams(draft)?.has(p.col*ROWS+p.row)?p.a:null));return}
+  const stride=p.fields.length>6?27:31,j=Math.floor((y-151)/stride),f=p.fields[j];if(!f||y<151+j*stride+10||y>=151+j*stride+26||x>=657&&x<751)return;
   const [,i,min,max,step]=f,a=p.a.slice();a[i]=clamp(a[i]+(x<657?-step:step),min,max);
   const next=setCellParams(draft,p.col,p.row,a);if(next===draft){status('Parameter ungültig oder Limit erreicht.');return}change(next);
  }
@@ -624,7 +625,7 @@ function create(opts){
   else if(y>=347&&y<373)libraryAction(x<706?'back':'save');
  }
  function chooseBuild(action){
-  if(action==='props'){if(!selection||selection.w!==1||selection.h!==1||!paramKind(codeAt(draft,selection.x,selection.y))){status('Ein bewegliches Objekt, Trigger oder Deko markieren.');return}propertyCell={col:selection.x,row:selection.y};libraryOpen=false;return}
+  if(action==='props'){if(!selection||selection.w!==1||selection.h!==1||!paramKind(codeAt(draft,selection.x,selection.y))){status('Ein Hindernis, bewegliches Objekt, Trigger oder Deko markieren.');return}propertyCell={col:selection.x,row:selection.y};libraryOpen=false;return}
   if(action==='library'){libraryOpen=true;confirmStructureDelete=false;return}
   if(action==='save'){saveSelection();return}
   if(action==='select'||action==='clear'){selection=null;selectionStart=null;buildAction='select';status('Bereich durch Ziehen markieren.');return}
