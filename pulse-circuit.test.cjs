@@ -274,3 +274,35 @@ tp=fresh(tpFixture('cube',180,[{type:'hazard',x:0,y:240,w:80,h:40,vertices:[[0,0
 tp=fresh(tpFixture('dual',140));const oldSecond=tp.dual;step(tp,true,STEP);assert.equal(tp.y,124);assert.equal(tp.dual.y,268);assert.equal(oldSecond.y,250);assert.ok(!tp.dead);
 tp=fresh(tpFixture('dualWave',330));step(tp,false,STEP);assert.ok(tp.dead,'dual target outside the playfield must fail');
 console.log('Teleport portals: eight modes, dual offsets, size, target collision, no sweep, one-shot activation and editor passed.');
+
+const {motionPosition,movingHit}=ctx.PulseCampaign;
+const movingSaw={type:'saw',x:200,y:200,w:32,h:32,motion:{dx:64,dy:-64,period:2,ease:'linear'}};
+assert.equal(motionPosition(movingSaw,0).x,200);
+assert.equal(motionPosition(movingSaw,.5).x,232);
+assert.equal(motionPosition(movingSaw,1).y,136);
+assert.equal(motionPosition(movingSaw,2).x,200);
+assert.equal(movingSaw.x,200);
+const triggered={...movingSaw,motion:{dx:64,period:2,startTime:3,once:true,ease:'linear'}};
+assert.equal(motionPosition(triggered,2).x,200);
+assert.equal(motionPosition(triggered,4).x,232);
+assert.equal(motionPosition(triggered,8).x,264);
+assert.throws(()=>motionPosition({...movingSaw,motion:{period:0}},1),/Invalid motion/);
+for(const code of ['y','z']){
+ const draft=GRID.paintCell(GRID.blankDraft(0),12,5,code),l=customLevel(draft);
+ assert.ok(validDraft(draft));assert.equal(l.movingHazards.length,1);assert.equal(l.objects.length,0);
+ assert.ok(l.movingHazards[0].motion);
+}
+for(const type of ['hazard','saw','spike']){
+ const o={type,x:0,y:100,w:32,h:32},old={...o,x:-40},next={...o,x:50};
+ assert.ok(movingHit(o,old,next,0,20,105,125,0,0,false),type+' swept contact');
+ assert.ok(!movingHit(o,old,next,0,20,105,125,0,0,true),type+' teleport target only');
+ assert.ok(!movingHit(o,old,next,0,20,220,240,0,0,false),type+' distant');
+}
+function motionFixture(o){return {rev:2,speed:300,portals:[{x:0,mode:'cube',speed:300,reset:true}],objects:[],movingHazards:[o],gaps:[],end:2000}}
+let mover={type:'hazard',x:50,y:300,w:32,h:32,motion:{dx:-64,dy:32,period:.5,ease:'linear'}};
+let mp=fresh(motionFixture(mover));for(let i=0;i<60&&!mp.dead;i++)step(mp,false,STEP);assert.ok(mp.dead);
+let safe=fresh(motionFixture({...mover,y:100,motion:{dx:-64,dy:0,period:.5,ease:'linear'}}));for(let i=0;i<100;i++)step(safe,false,STEP);assert.ok(!safe.dead);
+const snapshot={...safe},replayed={...snapshot};
+for(let i=0;i<60;i++){step(safe,false,STEP);step(replayed,false,STEP)}
+assert.deepEqual(safe,replayed);
+console.log('Moving hazards: editor, deterministic clock, triggered one-shot, swept circle/polygon, target-only teleport and runtime passed.');

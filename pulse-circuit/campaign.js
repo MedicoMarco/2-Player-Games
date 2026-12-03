@@ -152,6 +152,52 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up){
  }
  return target;
 }
+// Motion is a pure function of the level clock. Never mutate the authored object.
+function motionPosition(o,time){
+ const m=o.motion;if(!m)return o;
+ const elapsed=Math.max(0,time-(m.startTime??0)),period=m.period??2;
+ if(!Number.isFinite(period)||period<.5||period>60||!Number.isFinite(m.dx??0)||!Number.isFinite(m.dy??0)||Math.abs(m.dx??0)>256||Math.abs(m.dy??0)>256||!Number.isFinite(m.startTime??0)||!Number.isFinite(m.phase??0))throw Error('Invalid motion');
+ const phase=time<(m.startTime??0)?0:elapsed/period+(m.phase??0);
+ const unit=m.once?clamp(phase,0,1):1-Math.abs(2*((phase%1+1)%1)-1);
+ const u=m.ease==='linear'?unit:.5-.5*Math.cos(Math.PI*unit);
+ return {...o,x:o.x+(m.dx??0)*u,y:o.y+(m.dy??0)*u};
+}
+// Relative sweep of a circle against the player's rectangle (rounded corners).
+function sweptCircle(ax,ay,bx,by,left,right,top,bottom,r){
+ const dx=bx-ax,dy=by-ay;
+ function strip(l,h,t,b){
+  let lo=0,hi=1;
+  for(const [a,v,min,max] of [[ax,dx,l,h],[ay,dy,t,b]]){
+   if(Math.abs(v)<1e-10){if(a<=min||a>=max)return false;continue}
+   const x=(min-a)/v,y=(max-a)/v;lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));if(lo>=hi)return false;
+  }
+  return lo<hi;
+ }
+ if(strip(left-r,right+r,top,bottom)||strip(left,right,top-r,bottom+r))return true;
+ const len=dx*dx+dy*dy;
+ for(const x of [left,right])for(const y of [top,bottom]){
+  const u=len?clamp(((x-ax)*dx+(y-ay)*dy)/len,0,1):0;
+  if((ax+u*dx-x)**2+(ay+u*dy-y)**2<r*r)return true;
+ }
+ return false;
+}
+function movingHit(o,old,next,left,right,top,bottom,dx,dy,teleported){
+ // For teleports only the destination matters, not the intervening space.
+ const rx=teleported?0:dx-(next.x-old.x),ry=teleported?0:dy-(next.y-old.y);
+ if(o.type==='saw'){
+  const x=next.x+next.w/2,y=next.y+next.h/2;
+  return sweptCircle(x+rx,y+ry,x,y,left,right,top,bottom,Math.max(1,next.w/2-2));
+ }
+ if(o.type==='hazard'){
+  const poly={...next,vertices:next.vertices??[[0,0],[next.w,0],[next.w,next.h],[0,next.h]]};
+  return polygonHit(poly,left,right,top,bottom,rx,ry);
+ }
+ if(o.type==='spike'){
+  const w=next.w,h=next.h,vertices=o.direction==='down'?[[0,0],[w,0],[w/2,h]]:o.direction==='left'?[[w,0],[w,h],[0,h/2]]:o.direction==='right'?[[0,0],[0,h],[w,h/2]]:[[0,h],[w,h],[w/2,0]];
+  return polygonHit({...next,vertices},left,right,top,bottom,rx,ry);
+ }
+ return false;
+}
 function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  const S=p.size??32,scale=S/32,jumpScale=S===20?.9:1;
  const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=portalTeleport,inverted=groundMode&&p.gravity===-1;
@@ -238,8 +284,14 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+inset[1],p.y+S-inset[1]))p.dead=true}
   else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-inset[1]>tip+3&&p.y+inset[1]<o.y+o.h-2)p.dead=true}}
  }
+ // Moving hazards are independent from the sorted static collision index.
+ for(const o of l.movingHazards??[]){
+  const dx=o.motion?.dx??0;if(o.x+Math.max(0,dx)+o.w<oldX-32||o.x+Math.min(0,dx)>right+32)continue;
+  const next=motionPosition(o,p.musicTime),old=motionPosition(o,p.musicTime-dt);
+  if(movingHit(o,old,next,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop,teleported)){p.dead=true;break}
+ }
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,motionPosition,movingHit};
 })(typeof window==='object'?window:globalThis);
