@@ -24,9 +24,9 @@ console.log('General generator: supported modes, deterministic seed, replay, non
 
 const catalog=require('./pulse-ground-catalog.cjs'),rebuild=require('./rebuild-pulse-campaign.cjs');
 assert.equal(catalog.motifs.length,41);
-assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,40);
+assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,41);
 let certifications=0;
-for(const motif of catalog.motifs.filter(m=>m.id>=22))for(const mode of motif.modes){
+for(const motif of catalog.motifs.filter(m=>m.id>=22&&!m.special))for(const mode of motif.modes){
  const speed=267.904,level={name:motif.name,rev:2,speed,sections:[{start:0,end:960,mode,speed,theme:0}],portals:[{x:0,mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:1152};
  const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:motif.minDifficulty,variant:0,motifIds:[motif.id],lag:8}]});
  assert.equal(result.report[0].motifs[0],motif.id);
@@ -516,3 +516,15 @@ for(const sections of [...['cube','robot','ship','wave'].map(mode=>[{mode,size:2
  }
 }
 console.log('Mini generation: four modes, four speeds, full quality gates and checkpoints passed.');
+
+assert.ok(!catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0}).includes(44));
+assert.equal(catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0,specialInteractions:true})[0],44);
+for(const tiles of [32,72]){
+ const result=generate(ctx,{seed:123,difficulty:6,bpm:120,sections:[{mode:'robot',specialInteractions:true,tiles,speedTier:2}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2});
+ assert.ok(result.quality.motifs.includes(44));assert.equal(result.quality.referenceReplayPasses,7);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);assert.ok(result.quality.nearTimingPassRatio>=.6);
+ const pads=result.quality.interactionAudit.items.filter(o=>o.effect==='gravity');
+ assert.equal(pads.length,2);
+ for(const pad of pads){assert.equal(pad.usedDelays.length,7);assert.equal(pad.referencePassesWithout.length,0);assert.equal(pad.status,'reference-dependent')}
+}
+console.log('Opt-in gravity transfer chamber: short and mixed motif levels, reference dependence and quality gates passed.');
