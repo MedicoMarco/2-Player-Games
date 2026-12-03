@@ -8,11 +8,11 @@ function samples(ctx,level,actions,delay){
   const h=i>=delay?actions[i-delay]:0,oldOrb=p.orb,y=p.y,portal=p.portalIndex;
   if(h&&!p.held)p.buffer=Math.max(p.buffer||0,5*STEP);
   ctx.PulseCampaign.step(p,!!h,STEP);
-  if(p.orb!==oldOrb&&p.orb>=0&&!hits.has(p.orb)&&portal===p.portalIndex)hits.set(p.orb,{tick:i,x:p.x+16,y:y+16});
+  if(p.orb!==oldOrb&&p.orb>=0&&!hits.has(p.orb)&&portal===p.portalIndex)hits.set(p.orb,{tick:i,x:p.x+(p.size??32)/2,y:y+(p.size??32)/2,radius:p.size===20?43:49});
  }
  return {win:p.win,hits};
 }
-function clearance(o,points){return 49-Math.max(...points.map(p=>Math.hypot(p.x-o.x-o.w/2,p.y-o.y-o.h/2)))}
+function clearance(o,points){return Math.min(...points.map(p=>(p.radius??49)-Math.hypot(p.x-o.x-o.w/2,p.y-o.y-o.h/2)))}
 function options(level,o,points,phrase){
  const section=level.sections.find(s=>o.x>=s.start&&o.x<s.end);
  if(!section)return [];

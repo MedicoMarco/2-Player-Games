@@ -980,7 +980,7 @@
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 90 && newData.val() <= 180"
         },
         "tiles": {
-          ".validate": "newData.isString() && ((newData.parent().child('v').val() === 1 && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)) || (newData.parent().child('v').val() === 2 && newData.val().length >= 480 && newData.val().length <= 4800 && newData.val().length % 10 === 0 && newData.val().matches(/^0{80}[0-9A-Za-n]+0{60}$/) && newData.val().matches(/.*[1-9A-Za-n].*/)))"
+          ".validate": "newData.isString() && ((newData.parent().child('v').val() === 1 && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)) || (newData.parent().child('v').val() === 2 && newData.val().length >= 480 && newData.val().length <= 4800 && newData.val().length % 10 === 0 && newData.val().matches(/^0{80}[0-9A-Za-p]+0{60}$/) && newData.val().matches(/.*[1-9A-Za-p].*/)))"
         },
         "owner": {
           ".validate": "newData.isString() && newData.val() === auth.uid"

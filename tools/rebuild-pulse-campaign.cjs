@@ -233,8 +233,8 @@ for(const entry of entries){
   for(let i=0;i<actions.length&&!p.dead&&!p.win;i++){
    const h=i>=delay&&actions[i-delay]==="1";input(p,h);
    if(delay===0){while(ci<l.checkpoints.length&&p.x>=l.checkpoints[ci]){const {level,...state}=p;practiceStarts[l.checkpoints[ci++]]={tick:i+1,state}}
-    if(["ship","wave","ufo","swing","dual","dualWave"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"flight"})}
-    else {if(p.on&&(p.gravity===-1&&['cube','robot'].includes(p.mode)?p.support>54:p.support<F))elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+16),y:Math.round(p.y+16),kind:"press"})}last=h;
+    if(["ship","wave","ufo","swing","dual","dualWave"].includes(p.mode)){flightMin=Math.min(flightMin,p.y);flightMax=Math.max(flightMax,p.y);if(i%24===0)practiceGuide.push({x:Math.round(p.x+(p.size??32)/2),y:Math.round(p.y+(p.size??32)/2),kind:"flight"})}
+    else {if(p.on&&(p.gravity===-1&&['cube','robot'].includes(p.mode)?p.support>54:p.support<F))elevated++;if(p.on&&p.rampSupport)rampContactTicks++;if(h&&!last)practiceGuide.push({x:Math.round(p.x+(p.size??32)/2),y:Math.round(p.y+(p.size??32)/2),kind:"press"})}last=h;
    }
   }
   if(!p.win)throw Error(JSON.stringify({error:"full route failed",li,delay,x:p.x,y:p.y,mode:p.mode,routeLength:actions.length}));

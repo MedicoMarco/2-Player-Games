@@ -175,3 +175,23 @@ for(const mode of ['cube','robot']){
  while(p.x<750)step(p,false,STEP);assert.ok(!p.dead);assert.equal(p.y,340);assert.equal(p.gravity,1);
 }
 console.log('Gravity portals: Cube and Robot, momentum-preserving flip, ceiling jump, restoration and editor passed.');
+
+let miniDraft=GRID.paintCell(GRID.blankDraft(0),12,4,'o');
+miniDraft=GRID.paintCell(miniDraft,12,5,'E');
+miniDraft=GRID.paintCell(miniDraft,12,6,'m');
+miniDraft=GRID.paintCell(miniDraft,30,4,'p');
+assert.ok(validDraft(miniDraft));
+const miniLevel=customLevel(miniDraft);
+assert.equal(miniLevel.portals[1].size,20);assert.equal(miniLevel.portals[1].gravity,-1);assert.equal(miniLevel.portals[1].reset,false);
+assert.equal(miniLevel.portals[2].size,32);
+assert.ok(miniLevel.sections.some(s=>s.size===20));
+const miniReplacement=GRID.paintCell(miniDraft,12,7,'p');
+assert.equal(GRID.codeAt(miniReplacement,12,4),'0');
+const miniFixture={rev:2,speed:300,portals:[{x:0,mode:'cube',speed:300,reset:true},{x:120,mode:'cube',speed:300,reset:false,size:20},{x:420,mode:'cube',speed:300,reset:false,size:32}],objects:[],gaps:[],end:2000};
+const miniPlayer=fresh(miniFixture);while(miniPlayer.x<130)step(miniPlayer,false,STEP);assert.equal(miniPlayer.size,20);assert.equal(miniPlayer.y,352);assert.ok(miniPlayer.on);
+while(miniPlayer.x<430)step(miniPlayer,false,STEP);assert.equal(miniPlayer.size,32);assert.equal(miniPlayer.y,340);assert.ok(miniPlayer.on);
+for(const size of [20,32]){
+ const player=fresh({rev:2,speed:300,portals:[{x:0,mode:'cube',speed:300,reset:true,size}],objects:[{type:'hazard',x:0,y:330,w:100,h:15}],gaps:[],end:2000});
+ step(player,false,STEP);assert.equal(player.dead,size===32);
+}
+console.log('Mini portals: body size, collision clearance, floor anchors and editor coexistence passed.');
