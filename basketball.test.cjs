@@ -34,3 +34,14 @@ for(let d=0;d<3;d++){
  ck(Math.hypot(o.vx,o.vy)<184,"CPU base speed below player "+d);
 }
 console.log('Street Basketball: '+passed+' regression checks passed.');
+
+// Cover is the actual game renderer on a dedicated throwaway instance.
+{
+ const m=make(),g=m.g;g.renderCover();const p=g.dbg();
+ ck(p.players[0].x===583&&p.players[1].x===633&&p.ball.owner===-1&&p.ball.z===81,'Cover depicts real players and airborne ball');
+ ck(p.score[0]===6&&p.score[1]===4&&p.time===18,'Cover stages actual game scoreboard');
+ ck(!m.ended(),'Cover does not end a match');
+ ck(!/"bball":\s*"[A-Za-z0-9+/=]{100,}"/.test(html),'Stale embedded cover removed');
+ ck(html.includes('g.th=basketballCover()'),'Game menu uses actual basketball cover');
+}
+console.log('Street Basketball cover checks passed.');
