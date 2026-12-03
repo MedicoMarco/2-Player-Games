@@ -1,0 +1,379 @@
+{
+  "name": "Prism Lab",
+  "difficulty": 3,
+  "bpm": 120,
+  "theme": 1,
+  "minTimingPass": 0.7,
+  "requiredInteractions": [
+    {
+      "section": 0,
+      "type": "orb",
+      "effect": "teleport",
+      "min": 1
+    },
+    {
+      "section": 1,
+      "type": "orb",
+      "effect": "gravity",
+      "min": 1
+    },
+    {
+      "section": 2,
+      "type": "orb",
+      "effect": "dash",
+      "min": 1
+    },
+    {
+      "section": 3,
+      "type": "orb",
+      "effect": "gravityDash",
+      "min": 1
+    }
+  ],
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 4,
+    "sections": [
+      {
+        "tiles": 16,
+        "mode": "cube",
+        "objects": [
+          {
+            "type": "orb",
+            "effect": "teleport",
+            "x": 96,
+            "y": 345,
+            "w": 22,
+            "h": 22,
+            "strength": 220
+          },
+          {
+            "type": "hazard",
+            "x": 220,
+            "y": 280,
+            "w": 150,
+            "h": 92
+          }
+        ]
+      },
+      {
+        "tiles": 16,
+        "mode": "cube",
+        "reset": true,
+        "objects": [
+          {
+            "type": "orb",
+            "effect": "gravity",
+            "x": 96,
+            "y": 345,
+            "w": 22,
+            "h": 22,
+            "strength": 220
+          },
+          {
+            "type": "hazard",
+            "x": 250,
+            "y": 280,
+            "w": 150,
+            "h": 92
+          }
+        ]
+      },
+      {
+        "tiles": 16,
+        "mode": "cube",
+        "reset": true,
+        "objects": [
+          {
+            "type": "orb",
+            "effect": "dash",
+            "x": 96,
+            "y": 345,
+            "w": 22,
+            "h": 22,
+            "strength": 220
+          }
+        ],
+        "gaps": [
+          {
+            "x": 144,
+            "w": 76
+          }
+        ]
+      },
+      {
+        "tiles": 16,
+        "mode": "cube",
+        "reset": true,
+        "objects": [
+          {
+            "type": "orb",
+            "effect": "gravityDash",
+            "x": 96,
+            "y": 345,
+            "w": 22,
+            "h": 22,
+            "strength": 220
+          },
+          {
+            "type": "hazard",
+            "x": 380,
+            "y": 280,
+            "w": 64,
+            "h": 92
+          }
+        ]
+      },
+      {
+        "tiles": 20,
+        "mode": "ship",
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 200,
+            "y": 54,
+            "w": 64,
+            "h": 36,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 420,
+            "y": 320,
+            "w": 64,
+            "h": 52,
+            "side": "bottom"
+          }
+        ]
+      },
+      {
+        "tiles": 20,
+        "mode": "wave",
+        "speedTier": 1,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 200,
+            "y": 54,
+            "w": 64,
+            "h": 36,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 420,
+            "y": 320,
+            "w": 64,
+            "h": 52,
+            "side": "bottom"
+          }
+        ]
+      },
+      {
+        "tiles": 20,
+        "mode": "ufo",
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 200,
+            "y": 54,
+            "w": 64,
+            "h": 36,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 420,
+            "y": 320,
+            "w": 64,
+            "h": 52,
+            "side": "bottom"
+          }
+        ]
+      },
+      {
+        "tiles": 20,
+        "mode": "swing",
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 200,
+            "y": 54,
+            "w": 64,
+            "h": 36,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 420,
+            "y": 320,
+            "w": 64,
+            "h": 52,
+            "side": "bottom"
+          }
+        ]
+      }
+    ],
+    "route": [
+      [
+        0,
+        65
+      ],
+      [
+        1,
+        32
+      ],
+      [
+        0,
+        427
+      ],
+      [
+        1,
+        32
+      ],
+      [
+        0,
+        426
+      ],
+      [
+        1,
+        169
+      ],
+      [
+        0,
+        290
+      ],
+      [
+        1,
+        151
+      ],
+      [
+        0,
+        267
+      ],
+      [
+        1,
+        56
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        59
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        45
+      ],
+      [
+        1,
+        73
+      ],
+      [
+        0,
+        73
+      ],
+      [
+        1,
+        73
+      ],
+      [
+        0,
+        73
+      ],
+      [
+        1,
+        73
+      ],
+      [
+        0,
+        130
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        171
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        171
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        216
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        183
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        183
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        120
+      ]
+    ]
+  }
+}

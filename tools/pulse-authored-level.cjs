@@ -165,11 +165,13 @@ function certifyRoute(ctx,config,compiled){
  const audit=fairness.audit(ctx,final,actions,trace),near=audit.probes.filter(p=>Math.abs(p.delta)===2),ratio=near.length?near.filter(p=>p.win).length/near.length:0;
  const min=num(config.minTimingPass??.7,0,1,'minimum timing pass');
  check(ratio>=min,'timing pass '+ratio.toFixed(3)+' < '+min);
+ const interactions=config.requiredInteractions===undefined?null:require('./pulse-required-interactions.cjs').scan(ctx,final,actions,lag,config.requiredInteractions);
+ if(interactions)check(interactions.passed,'required interaction not activated on every delayed route');
  const shortcuts=fairness.shortcuts(ctx,final,actions,trace);
  if(config.strictShortcuts===true)check(shortcuts.sectionBypasses===0,'sampled section bypass');
  const deep=config.deepShortcuts===undefined?null:require('./pulse-deep-shortcuts.cjs').scan(ctx,final,actions,trace,config.deepShortcuts);
  if(deep?.limits.strict){check(!deep.incomplete,'deep shortcut search incomplete');check(!deep.periodicFullWins&&!deep.simplifications,'deep shortcut witness');}
- return {format:'pulse-generated-v1',source:'authored-blueprint',seed,difficulty,level:final,certificate,quality:{...(deep?{deepShortcutAudit:deep}:{}),referenceReplayPasses:delays.length,checkpointReplayPasses:final.checkpoints.length-1,constantInputBypasses,sectionDensity,nearTimingPassRatio:ratio,minimumTimingPassRatio:min,edgeShiftTests:audit.tests,edgeShiftPassed:audit.passed,shortcutAudit:shortcuts,strictShortcuts:config.strictShortcuts===true,manualPlaytestRequired:true,uniqueRouteProven:false,artTheme:level.visual.theme,mechanics:{movingHazards:level.movingHazards.length,movingPlatforms:level.movingPlatforms.length,physicalHazards:level.physicalHazards.length,visualTriggers:level.visualTriggers.length,motionTriggers:level.motionTriggers.length,dualPairs:level.sections.filter(s=>s.dualModes).map(s=>s.dualModes)}}};
+ return {format:'pulse-generated-v1',source:'authored-blueprint',seed,difficulty,level:final,certificate,quality:{...(interactions?{requiredInteractions:interactions}:{}),...(deep?{deepShortcutAudit:deep}:{}),referenceReplayPasses:delays.length,checkpointReplayPasses:final.checkpoints.length-1,constantInputBypasses,sectionDensity,nearTimingPassRatio:ratio,minimumTimingPassRatio:min,edgeShiftTests:audit.tests,edgeShiftPassed:audit.passed,shortcutAudit:shortcuts,strictShortcuts:config.strictShortcuts===true,manualPlaytestRequired:true,uniqueRouteProven:false,artTheme:level.visual.theme,mechanics:{movingHazards:level.movingHazards.length,movingPlatforms:level.movingPlatforms.length,physicalHazards:level.physicalHazards.length,visualTriggers:level.visualTriggers.length,motionTriggers:level.motionTriggers.length,dualPairs:level.sections.filter(s=>s.dualModes).map(s=>s.dualModes)}}};
 }
 function certify(ctx,config,compiled=compile(ctx,config)){
  if(config.blueprint.route!==undefined)return certifyRoute(ctx,config,compiled);

@@ -215,3 +215,7 @@ Die automatische Bauplanreparatur unterstützt `strategy:'structures'|'add'|'mix
 
 ## Abschnittsbezogene Reparatur v54
 Die Reparatur unterstützt `sections:[index,...]` als optionale Begrenzung der bearbeiteten Abschnitte (nullbasiert). Die Qualitätsprüfung bleibt global; auch außerhalb der Zielabschnitte neu gefundene periodische Siege werden abgelehnt. Foundry r4: gezielte Prüfung des Finales, 4 → 2 erkannte Schwachstellen, 1 akzeptierte Änderungen. Inaktive Revision 5 gespeichert. Keine Live-Aktivierung.
+
+
+## Mechanik-Aktivierungsnachweis v56
+Optional `requiredInteractions:[{section:0,type:'orb',effect:'teleport',min:1}]` verlangt tatsächliche Aktivierung unterschiedlicher Objekte in jedem zertifizierten Eingabeverzögerungsdurchlauf. Berichtet Objektindex, Körper, Tick, Abschnitt, Effekt und beobachtete Spielmodi. Nicht vorhandene oder nicht benutzte Interaktionen werden abgelehnt. Prism Lab ist ein separater Mechanik-Testbauplan, keine Kampagnenrevision: vier Spezial-Orbs (Teleport, Gravity, Dash, Gravity Dash) und Ship, Wave, UFO, Swing in fünf vollständigen Replays; sieben Checkpoints; 81.0 % Timing, gewählte Untergrenze 0.7. Keine Freigabe und kein Beweis, dass eine Interaktion für alle möglichen Routen zwingend ist. Foundry r6 bleibt unverändert (ein offener Vereinfachungszeuge).
