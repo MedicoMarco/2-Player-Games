@@ -195,3 +195,7 @@ Neben der automatischen Motivauswahl akzeptiert `generate(ctx,{name,seed,difficu
 
 ## Neuer unabhängiger Mechanik-Referenzentwurf v48
 Foundry Trial (Slot 0, Revision 1, nicht aktiv): eigenständig gezeichneter Bauplan unter `tools/pulse-blueprints/foundry-trial.json`. Die Route wurde automatisch gesucht und anschließend für reproduzierbare Zertifizierung gespeichert. 4 Abschnitte (cube, robot, dualCustom, cube), 13.1 Sekunden. 5 vollständige verzögerte Replays, 3 Checkpoint-Replays, 78.6 % der ±2-Tick-Proben bestanden. Bewegungsgruppen, Lifte, physische Formtrigger, visuelle Trigger und wiederverwendbare Strukturen im selben Entwurf; das Vorhandensein einer Mechanik beweist nicht ihre zwingende Nutzung. Keine Freigabe, keine Änderung der live gespielten Kampagne. Prüfung über `pulse-circuit/review.html`; manueller Spieltest und visuelle Beurteilung bleiben erforderlich.
+
+
+## Foundry Trial: gezielte Abkürzungsreparatur v49
+Revision 2: 3 zusätzliche Hindernisse schließen getestete Abkürzungen, ohne die ursprüngliche Route oder Timing-Toleranz zu verschlechtern. 5 vollständige verzögerte Replays, 3 Checkpoint-Replays, 78.6 % Timing. Verbleibende einfache Abschnitts-Bypässe: 0 von vier Abschnitten. strictShortcuts:true aktiviert. Neuer Regressionstest für diesen Entwurf. Die Suche ist nicht erschöpfend; keine Freigabe und kein Beweis einer eindeutigen Route. Live-Kampagne unverändert.

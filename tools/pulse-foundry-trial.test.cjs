@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const authored=require('./pulse-authored-level.cjs'),installer=require('./install-pulse-campaign.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const config=require('./pulse-blueprints/foundry-trial.json'),a=authored.certify(ctx,config);
+assert.equal(a.quality.shortcutAudit.sectionBypasses,0);
+assert.ok(a.quality.nearTimingPassRatio>=.785);
+assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,3);
+const reg=installer.parse(fs.readFileSync(path.join(__dirname,'../pulse-circuit/authored-campaign.js'),'utf8'));
+assert.ok(reg.entries.some(e=>e.slot===0&&e.revision===2&&!e.reviewed));
+assert.equal(reg.active[0],undefined);
+const old=reg.entries.find(e=>e.slot===0&&e.revision===1);
+assert.throws(()=>authored.certify(ctx,{...old.config,strictShortcuts:true}),/sampled section bypass/);
+console.log('Foundry Trial: shortcut regression, replay and revision isolation passed.');
