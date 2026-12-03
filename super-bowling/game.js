@@ -84,33 +84,47 @@ function tick(s,dt=DT){
  return s.time>7;
 }
 function simulate(pins,x,t,p,h){const s=sim(pins,x,t,p,h);for(let i=0;i<1681;i++)if(tick(s))break;return {count:s.pins.filter(p=>p.down).length,pins:s.pins.filter(p=>!p.down)}}
-// The gesture itself determines launch speed, heading and hook. No random aim error.
+// A backswing followed by a forward stroke. Release at the marked foul line.
+const RELEASE_Y=224,RELEASE_HALF=17;
+function swingProgress(points){
+ const a=points[0];let turn=0;
+ for(let i=1;i<points.length;i++)if(points[i].y>=points[turn].y)turn=i;
+ return {turn,pull:points[turn].y-a.y,forward:points[turn].y-points.at(-1).y};
+}
 function swipeShot(points,position){
- if(points.length<2)return null;
- const a=points[0],b=points.at(-1),dy=a.y-b.y,dx=b.x-a.x,duration=b.t-a.t;
- if(dy<65||duration<.055||duration>1.8)return null;
- const speed=dy/Math.max(.09,duration),power=clamp((speed-110)/760,0,1)*clamp(dy/125,.45,1);
+ if(points.length<3)return null;
+ const {turn,pull,forward:dy}=swingProgress(points),a=points[turn],b=points.at(-1),duration=b.t-a.t;
+ if(pull<20||dy<95||duration<.075||duration>1.5||b.t-points[0].t>3)return null;
+ const speed=dy/Math.max(.09,duration);
+ // Measured forward release heading; last half of the stroke matters more than the backswing.
  let mid=null;
- for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i],v=a.y-dy/2;if(p.y>=v&&q.y<=v&&p.y!==q.y){mid=p.x+(q.x-p.x)*(p.y-v)/(p.y-q.y);break}}
- const bend=mid===null?0:(a.x+dx*.5-mid);
- const spin=clamp(bend/26,-.85,.85);
- const target=clamp(position+dx/dy*1.35,-1.15,1.15);
- return {power,target,spin};
+ for(let i=turn+1;i<points.length;i++){const p=points[i-1],q=points[i],v=a.y-dy/2;if(p.y>=v&&q.y<=v&&p.y!==q.y){mid=p.x+(q.x-p.x)*(p.y-v)/(p.y-q.y);break}}
+ if(mid===null)mid=(a.x+b.x)/2;
+ const dx=b.x-a.x,bend=a.x+dx*.5-mid;
+ const spin=clamp(bend/29,-.85,.85);
+ const target=clamp(position+(.55*dx/dy+.45*(b.x-mid)/(dy/2))*1.35,-1.15,1.15);
+ const releaseError=Math.abs(b.y-RELEASE_Y);
+ const releaseQuality=clamp(1-Math.max(0,releaseError-5)/65,.25,1);
+ const tempoQuality=clamp(1-Math.abs(speed-780)/780,.12,1);
+ const power=clamp(pull/34,.35,1)*releaseQuality*tempoQuality;
+ return {power,target,spin,releaseError,releaseQuality,tempoQuality,pull,speed};
 }
 const triangle=t=>1-Math.abs(2*((t%1+1)%1)-1);
 const powerMeter=t=>.08+.92*triangle(t/1.35);
-// Begin outside the target zone, so rapid clicks cannot select a centered throw.
 const directionMeter=t=>-.68*Math.cos(t*3.65);
 function create(o){
  const {ctx:c,settings:S,preview=false}=o;
  const mode=preview?0:S.cpu,players=mode===2?1:2,frames=Array.from({length:players},()=>Array.from({length:10},()=>[])),ballColors=['#346ba6','#c36047'];
- let player=0,index=0,pins=rack(),phase='aim',position=0,target=.08,power=.76,spin=0,simu=null,acc=0,wait=0,lastCount=0,callout='',drag=null,clock=0,finished=false,impactCooldown=0,gesture=null,meterTime=0,notice='',shotInfo=null,keyboard=false;
+ let player=0,index=0,pins=rack(),phase='aim',position=0,target=.08,power=.76,spin=0,simu=null,acc=0,wait=0,lastCount=0,callout='',drag=null,clock=0,finished=false,impactCooldown=0,gesture=null,meterTime=0,notice='',shotInfo=null,keyboard=false,aimOffset=0,aimDrift=0,shotFeedback=null,approachDuration=1.8;
  const bot=()=>mode===1&&player===1;
  const active=()=>frames[player][index];
- function resetAim(){position=0;target=0;power=0;spin=0;phase='aim';wait=0;drag=null;gesture=null;simu=null;meterTime=0;notice='';shotInfo=null;keyboard=false}
+ function resetAim(){position=0;target=0;power=0;spin=0;phase='aim';wait=0;drag=null;gesture=null;simu=null;meterTime=0;notice='';shotInfo=null;keyboard=false;aimOffset=0;aimDrift=0;shotFeedback=null}
  function sound(f,d=.08,t='triangle'){if(!preview&&S.snd)o.sound?.(f,d,t)}
- function launch(manual=false){if(finished||!['aim','charge','release'].includes(phase))return;simu=sim(pins,position,target,power,spin,manual);shotInfo={speed:simu.ball.vz*3.6,target,spin};phase='roll';acc=0;drag=null;gesture=null;sound(145,.12,'sine')}
- function timing(){if(bot()||finished||gesture)return;if(phase==='aim'){keyboard=true;phase='charge';meterTime=0;notice=''}else if(phase==='charge'){power=powerMeter(meterTime);phase='release';meterTime=0;sound(440,.05)}else if(phase==='release'){target=directionMeter(meterTime);spin=0;launch(true)}}
+ function launch(manual=false){if(finished||!['aim','charge','release'].includes(phase))return;simu=sim(pins,position,target,power,spin,manual);shotInfo={speed:simu.ball.vz*3.6,target,spin,...(shotFeedback||{})};phase='roll';acc=0;drag=null;gesture=null;sound(145,.12,'sine')}
+ function timing(){if(bot()||finished||gesture)return;if(phase==='aim'){keyboard=true;phase='charge';meterTime=0;aimOffset=position;spin=0;notice=''}else if(phase==='charge'){power=powerMeter(meterTime);phase='release';meterTime=0;aimDrift=directionMeter(0);sound(440,.05)}else if(phase==='release'){releaseKeyboard(false)}}
+ function releaseKeyboard(late){target=clamp(aimOffset+aimDrift,-1.15,1.15);const releaseQuality=late?.35:clamp(1-Math.abs(meterTime-.9)/.95,.35,1);power*=releaseQuality;shotFeedback={releaseQuality,tempoQuality:power,method:'keyboard'};launch(true)}
+ function keyboardAim(dt){const keys=o.keys?.()||{};const horizontal=Number(!!(keys.ArrowRight||keys.KeyD))-Number(!!(keys.ArrowLeft||keys.KeyA));aimOffset=clamp(aimOffset+horizontal*dt*.95,-.85,.85);const hook=Number(!!keys.KeyE)-Number(!!keys.KeyQ);spin=clamp(spin+hook*dt*1.1,-.85,.85);aimDrift=.26*Math.sin(meterTime*5.4)+.09*Math.sin(meterTime*10.1)-.68*Math.exp(-meterTime*7);if(meterTime>=approachDuration)releaseKeyboard(true)}
+
  function finishRoll(){
   const before=pins.length;lastCount=clamp(simu.pins.filter(p=>p.down).length,0,allowed(active(),index));
   const f=active();f.push(lastCount);const m=marks(f,index).at(-1);
@@ -140,6 +154,7 @@ function create(o){
  }
  function update(dt){
   clock+=dt;if(phase==='charge'||phase==='release')meterTime+=dt;impactCooldown=Math.max(0,impactCooldown-dt);if(preview)return;
+  if(phase==='release')keyboardAim(Math.min(dt,.1));
   if(phase==='aim'&&bot()){wait+=dt;if(wait>.75)ai()}
   else if(phase==='roll'){acc+=Math.min(dt,.05);while(acc>=DT&&phase==='roll'){const done=tick(simu,DT);if(simu.impact>.36&&impactCooldown===0){sound(100+Math.min(300,simu.impact*55),.065,'triangle');impactCooldown=.07}acc-=DT;if(done)finishRoll()}}
   else if(phase==='result'){wait-=dt;if(wait<=0)advance()}
@@ -181,6 +196,7 @@ function create(o){
  function aimGuide(){
   // Only short alignment marks, never the predicted impact or full trajectory.
   if(phase==='aim'&&!gesture){line(project(position,.25),project(position,2.1),'#ffffff85',2)}
+  if(gesture){const progress=swingProgress(gesture.points),ready=progress.pull>=20;rect(150,RELEASE_Y-RELEASE_HALF,500,RELEASE_HALF*2,5,ready?'#65cdb533':'#e9c27e22',ready?'#88d7bc':'#e9c27e');label(ready?'HIER LOSLASSEN':'ZUERST AUSHOLEN',400,RELEASE_Y-25,12,'#fff6df',850,'center')}
   if(gesture){const pts=gesture.points;if(pts.length>1){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.strokeStyle='#c8f2eb';c.lineWidth=3;c.stroke()}}
  }
  function scoreboard(){
@@ -202,8 +218,10 @@ function create(o){
   c.save();lane();const ps=simu?simu.pins:pins;
   const b=simu?simu.ball:{x:position,z:.12,angle:0};
   if(phase==='aim'&&!preview&&!bot())aimGuide();
-  const items=ps.map(p=>({z:p.z,kind:'pin',p}));if(b.active!==false)items.push({z:b.z,kind:'ball',p:b});items.sort((a,b)=>b.z-a.z);
+  if(phase==='release'&&!preview&&!bot()){const tx=clamp(aimOffset+aimDrift,-.8,.8);const mark=project(tx,7);line({x:mark.x,y:mark.y-20},{x:mark.x,y:mark.y+20},'#e9c27e',2);oval(mark.x,mark.y,5,5,'#fff5d9')}
+  const items=ps.map(p=>({z:p.z,kind:'pin',p}));if(b.active!==false&&!gesture)items.push({z:b.z,kind:'ball',p:b});items.sort((a,b)=>b.z-a.z);
   for(const it of items)it.kind==='pin'?pin(it.p):ball(it.p,ballColors[player]);
+  if(gesture){const tip=gesture.points.at(-1),pull=swingProgress(gesture.points).pull,r=17;const gr=c.createRadialGradient(tip.x-6,tip.y-7,1,tip.x,tip.y,r);gr.addColorStop(0,'#b7d4e3');gr.addColorStop(.4,ballColors[player]);gr.addColorStop(1,'#172e48');oval(tip.x,tip.y,r,r,gr);oval(tip.x-4,tip.y-5,2.4,2.1,'#192c3d');oval(tip.x+4,tip.y-5,2.4,2.1,'#192c3d');rect(322,270,156,8,3,'#304452');rect(322,270,156*clamp(pull/34,0,1),8,3,'#88d7bc');label(pull>=20?'SCHWINGEN':'AUSHOLEN',400,289,11,'#fff6df',800,'center')}
   if(preview){rect(180,16,440,53,12,'#192936e8');label('SUPER BOWLING',400,42,31,'#fff7e6',900,'center');c.restore();return}
   scoreboard();
   if(phase==='result'){rect(279,151,242,51,9,'#20333ce9');label(callout,400,176,25,'#ffdf9e',900,'center')}
@@ -213,36 +231,34 @@ function create(o){
    else{
     slider(28,424,145,'STARTPOSITION',(position+.38)/.76,'#8fb5d2');
     if(phase==='aim'){
-     label('KUGEL WISCHEN',205,414,13,'#f3dfb9',850);
-     label('Von der Kugel schnell nach oben ziehen.',205,436,12,'#dce4e8',600);
-     label(notice||'Richtung, Tempo und Kurve bestimmen den Wurf.',205,456,10,'#b8cbd6',600);
+     label('AUSHOLEN · SCHWINGEN · LOSLASSEN',205,414,12,'#f3dfb9',850);
+     label('Kugel nach unten ziehen, dann nach oben schwingen.',205,436,11,'#dce4e8',600);
+     label(notice||'Im markierten Feld loslassen. Kurve = Drall.',205,456,10,'#b8cbd6',600);
     }else{
-     const charge=phase==='charge',v=charge?powerMeter(meterTime):(directionMeter(meterTime)+.68)/1.36,x=205,w=365;
-     label(charge?'1 · KRAFT TREFFEN':'2 · WURFRICHTUNG TREFFEN',x,414,12,'#f3dfb9',800);
+     const charge=phase==='charge',v=charge?powerMeter(meterTime):clamp((aimOffset+aimDrift+.85)/1.7,0,1),x=205,w=365;
+     label(charge?'1 · KRAFT TREFFEN':'2 · AKTIV ZIELEN UND LOSLASSEN',x,414,12,'#f3dfb9',800);
      rect(x,428,w,12,4,'#526575');
-     if(charge)rect(x+w*.86,428,w*.14,12,3,'#87b8a0');
-     else {if(pins.length===10)rect(x+w*.43,428,w*.14,12,3,'#87b8a0');for(const p of pins){const marker=x+w*clamp((p.x+.68)/1.36,0,1);rect(marker-1,421,2,5,1,'#e3cf9c')}}
+     if(charge)rect(x+w*.92,428,w*.08,12,3,'#87b8a0');else{if(pins.length===10)rect(x+w*.46,428,w*.08,12,3,'#87b8a0');for(const p of pins){const marker=x+w*clamp((p.x+.85)/1.7,0,1);rect(marker-1,421,2,5,1,'#e3cf9c')}rect(x,444,w*clamp(meterTime/approachDuration,0,1),3,1,'#e9c27e');rect(x+w*.45,444,w*.1,3,1,'#87b8a0')}
      rect(x+w*v-3,424,6,20,2,'#fff7e6');
-     label(charge?'Kraft im grünen Bereich treffen':'Goldene Markierungen = verbliebene Pins',x,457,10,'#b8cbd6',600);
-     label('Abbrechen',594,409,10,'#d7e3e5',700,'right');
+     label(charge?'Hohe Kraft im grünen Bereich treffen':'←/→ zielen · Q/E Drall · goldene Pins · grünes Zeitfenster',x,457,10,'#b8cbd6',600);label('Abbrechen',594,409,10,'#d7e3e5',700,'right');
     }
-    rect(610,405,165,51,8,'#e9c27e');label(phase==='aim'?'TIMING START':phase==='charge'?'KRAFT STOPP':'WURF AUSLÖSEN',692,428,14,'#22313c',900,'center');
-    label('Leertaste / Tippen',692,445,10,'#35424a',650,'center');
+    rect(610,405,165,51,8,'#304452','#526575');label(phase==='aim'?'TASTATUR':phase==='charge'?'KRAFT STOPP':'WURF AUSLÖSEN',692,421,12,'#f3dfb9',850,'center');
+    label(phase==='release'?'Drall '+(spin>=0?'+':'')+Math.round(spin*100)+' % · SPACE':'Leertaste',692,443,10,'#dce4e8',650,'center');
    }
   }else{
    label(phase==='roll'?'Die Kugel rollt …':phase==='finished'?'Spiel beendet':callout,400,420,19,'#f5dfb9',800,'center');
-   label(shotInfo&&phase!=='finished'?Math.round(shotInfo.speed)+' km/h · '+(Math.abs(shotInfo.spin)>.12?(shotInfo.spin>0?'Rechtsdrall':'Linksdrall'):'Gerader Wurf')+' · Frame '+Math.min(index+1,10)+' / 10':'Frame '+Math.min(index+1,10)+' / 10',400,451,11,'#b8cbd6',600,'center');
+   label(shotInfo&&phase!=='finished'?Math.round(shotInfo.speed)+' km/h · '+(Math.abs(shotInfo.spin)>.12?(shotInfo.spin>0?'Rechtsdrall':'Linksdrall'):'Gerader Wurf')+(shotInfo.releaseQuality!==undefined?' · Abwurf '+Math.round(shotInfo.releaseQuality*100)+' %':'')+' · Frame '+Math.min(index+1,10)+' / 10':'Frame '+Math.min(index+1,10)+' / 10',400,451,11,'#b8cbd6',600,'center');
   }
   c.restore()
  }
  function adjust(x){position=clamp((x-28)/145,0,1)*.76-.38}
- function cancelTiming(){if(phase==='charge'||phase==='release'){phase='aim';meterTime=0;keyboard=false;notice=''}}
- function click(x,y){if(bot()||finished)return;if((phase==='charge'||phase==='release')&&x>=532&&x<610&&y>=395&&y<=419){cancelTiming();return}if(y>=398&&y<=470&&x>=610){timing();return}}
+ function cancelTiming(){if(phase==='charge'||phase==='release'){phase='aim';meterTime=0;keyboard=false;notice='';aimOffset=0;aimDrift=0;spin=0}}
+ function click(x,y){if(bot()||finished)return;if((phase==='charge'||phase==='release')&&x>=532&&x<610&&y>=395&&y<=419){cancelTiming();return}if(y>=398&&y<=470&&x>=610&&phase==='aim'){notice='Für Tastaturwürfe Leertaste drücken.';return}}
  function dragStart(x,y,p,id){
   if(phase!=='aim'||bot()||gesture||finished)return;
   if(y>=401&&y<=452&&x>=20&&x<=185){drag={id};adjust(x);return}
   const a=project(position,.12);
-  if(y>=258&&y<=390&&Math.abs(x-a.x)<=78){gesture={id,points:[{x,y,t:clock}]};notice='';}
+  if(y>=292&&y<=390&&Math.abs(x-a.x)<=62){gesture={id,points:[{x,y,t:clock}]};notice='';}
  }
  function dragMove(x,y,p,id){if(phase!=='aim'||bot())return;if(drag?.id===id)adjust(x);if(gesture?.id===id){const pts=gesture.points,last=pts.at(-1);if(Math.hypot(x-last.x,y-last.y)>=2&&pts.length<240)pts.push({x,y,t:clock})}}
  function dragEnd(x,y,p,id){
@@ -252,17 +268,18 @@ function create(o){
   if(phase!=='aim'||bot())return;
   pts.push({x,y,t:clock});
   const shot=swipeShot(pts,position);
-  if(!shot){notice='Weiter und schneller nach oben wischen.';return}
-  ({power,target,spin}=shot);keyboard=false;launch(true);
+  if(!shot){notice='Erst mind. 20 px ausholen, dann vorwärts schwingen.';return}
+  ({power,target,spin}=shot);shotFeedback={releaseQuality:shot.releaseQuality,tempoQuality:shot.tempoQuality,method:'swing'};keyboard=false;launch(true);
  }
  function key(k){if(bot()||finished)return;
   if(k==='Escape'){cancelTiming();return}
   if(k==='Space'||k==='Enter'){timing();return}
-  if(phase!=='aim'||gesture)return;
+  if(phase==='release'||gesture)return;
+  if(phase!=='aim')return;
   if(k==='ArrowLeft'||k==='KeyA')position=clamp(position-.045,-.38,.38);
   else if(k==='ArrowRight'||k==='KeyD')position=clamp(position+.045,-.38,.38);
  }
- return {update,draw,click,key,dragStart,dragMove,dragEnd,dragCancel(p,id){if(drag?.id===id)drag=null;if(gesture?.id===id)gesture=null},who:()=>finished?9:player,inputPlayer:()=>player,dbg:()=>({frames,index,player,phase,pins,simu,lastCount,position,target,power,spin,meterTime,notice,shotInfo,keyboard})}
+ return {update,draw,click,key,dragStart,dragMove,dragEnd,dragCancel(p,id){if(drag?.id===id)drag=null;if(gesture?.id===id)gesture=null},who:()=>finished?9:player,inputPlayer:()=>player,dbg:()=>({frames,index,player,phase,pins,simu,lastCount,position,target,power,spin,meterTime,notice,shotInfo,keyboard,aimOffset,aimDrift})}
 }
-root.SuperBowling={create,rack,sim,tick,simulate,swipeShot,powerMeter,directionMeter,scores,marks,frameDone,allowed,resetRack};
+root.SuperBowling={create,rack,sim,tick,simulate,swipeShot,swingProgress,RELEASE_Y,RELEASE_HALF,powerMeter,directionMeter,scores,marks,frameDone,allowed,resetRack};
 })(typeof window==='object'?window:globalThis);
