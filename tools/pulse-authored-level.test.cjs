@@ -36,3 +36,32 @@ reject([{tiles:32,mode:'cube',objects:[{type:'hazard',x:100,y:340,w:32,h:32,phys
 reject([{tiles:32,mode:'cube',objects:[{type:'hazard',x:100,y:340,w:32,h:32,vertices:[[0,0],[32,32],[32,0],[0,32]]}]}]);
 reject([{tiles:32,mode:'dualCustom',dualModes:['cube','invalid']}]);
 console.log('Authored level API: certified reference roundtrip, checkpoints, reusable structures, all 64 dual pairs, dynamic groups, portals and rejection tests passed.');
+
+{
+ const {search}=require('./pulse-route-search.cjs');
+ // New assembly: ground jumps, a rotating/scaling hazard and a custom
+ // mirrored dual pair, with no supplied input sequence.
+ const cfg={name:'Automatic mixed mechanics',difficulty:2,minTimingPass:0.5,routeSearch:{width:48,budget:4000000,strides:[12,8,4]},blueprint:{lag:4,tailTiles:4,sections:[
+  {tiles:24,mode:'cube',objects:[
+   {type:'hazard',x:64,y:220,w:64,h:55},
+   {type:'spike',direction:'up',x:240,y:342,w:32,h:30},
+   {type:'hazard',x:480,y:336,w:32,h:32,physicalGroup:'shape'}
+  ],triggers:[{x:320,group:'shape',property:'rotation',value:90,duration:1},{x:352,group:'shape',property:'scale',value:1.2,duration:1}]},
+  {tiles:24,mode:'dualCustom',dualModes:['cube','cube'],objects:[
+   {type:'spike',direction:'up',x:240,y:342,w:32,h:30},
+   {type:'spike',direction:'down',x:240,y:54,w:32,h:30},
+   {type:'spike',direction:'up',x:544,y:342,w:32,h:30},
+   {type:'spike',direction:'down',x:544,y:54,w:32,h:30}
+  ]}
+ ]}};
+ const result=certify(ctx,cfg);
+ assert.equal(result.quality.referenceReplayPasses,5);assert.equal(result.quality.checkpointReplayPasses,1);
+ assert.ok(result.quality.routeSearch.automatic);assert.deepEqual(result.quality.constantInputBypasses,[false,false]);
+ assert.ok(result.quality.nearTimingPassRatio>=.5);assert.equal(result.quality.mechanics.physicalHazards,1);assert.deepEqual(result.quality.mechanics.dualPairs,[['cube','cube']]);
+ const repeat=certify(ctx,cfg);assert.equal(JSON.stringify(result),JSON.stringify(repeat));
+ const limited=search(ctx,compile(ctx,cfg).level,4,{budget:1,width:8,strides:[8]});
+ assert.equal(limited.routes.length,0);assert.ok(limited.report.simulatedTicks<=1);assert.equal(limited.report.attempts[0].status,'budget-exhausted');
+ assert.throws(()=>certify(ctx,{...cfg,routeSearch:{budget:1,width:8,strides:[8]}}),/no certified automatic route within search limits/);
+ assert.throws(()=>search(ctx,compile(ctx,cfg).level,4,{width:0}),/invalid width/);
+ console.log('Automatic route search:',JSON.stringify({replays:result.quality.referenceReplayPasses,checkpoints:result.quality.checkpointReplayPasses,timing:result.quality.nearTimingPassRatio,search:result.quality.routeSearch}));
+}

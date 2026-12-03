@@ -138,7 +138,7 @@ function compile(ctx,config){
  level=art.decorate(level,art.themeFor(config.artTheme??theme).id,seed);
  return {level,seed,difficulty};
 }
-function certify(ctx,config,compiled=compile(ctx,config)){
+function certifyRoute(ctx,config,compiled){
  const {level,seed,difficulty}=compiled,b=config.blueprint;
  const route=array(b.route,'reference input runs',60000);check(route.length>0,'reference route required');
  let ticks=0;
@@ -168,5 +168,19 @@ function certify(ctx,config,compiled=compile(ctx,config)){
  const shortcuts=fairness.shortcuts(ctx,final,actions,trace);
  if(config.strictShortcuts===true)check(shortcuts.sectionBypasses===0,'sampled section bypass');
  return {format:'pulse-generated-v1',source:'authored-blueprint',seed,difficulty,level:final,certificate,quality:{referenceReplayPasses:delays.length,checkpointReplayPasses:final.checkpoints.length-1,constantInputBypasses,sectionDensity,nearTimingPassRatio:ratio,minimumTimingPassRatio:min,edgeShiftTests:audit.tests,edgeShiftPassed:audit.passed,shortcutAudit:shortcuts,strictShortcuts:config.strictShortcuts===true,manualPlaytestRequired:true,uniqueRouteProven:false,artTheme:level.visual.theme,mechanics:{movingHazards:level.movingHazards.length,movingPlatforms:level.movingPlatforms.length,physicalHazards:level.physicalHazards.length,visualTriggers:level.visualTriggers.length,motionTriggers:level.motionTriggers.length,dualPairs:level.sections.filter(s=>s.dualModes).map(s=>s.dualModes)}}};
+}
+function certify(ctx,config,compiled=compile(ctx,config)){
+ if(config.blueprint.route!==undefined)return certifyRoute(ctx,config,compiled);
+ const lag=int(config.blueprint.lag??6,0,8,'lag ticks');
+ const {routes,report}=require('./pulse-route-search.cjs').search(ctx,compiled.level,lag,config.routeSearch);
+ const failures=[];
+ for(const route of routes){
+  try{
+   const result=certifyRoute(ctx,{...config,blueprint:{...config.blueprint,route}},compiled);
+   result.quality.routeSearch={...report,rejectedCandidates:failures,automatic:true};
+   return result;
+  }catch(e){failures.push(String(e.message||e))}
+ }
+ throw Error('Blueprint: no certified automatic route within search limits '+JSON.stringify({...report,failures}));
 }
 module.exports={compile,certify};
