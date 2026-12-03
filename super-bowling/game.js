@@ -66,19 +66,19 @@ function tick(s,dt=DT){
   }
   b.x+=b.vx*dt;b.z+=b.vz*dt;b.angle+=b.vz*dt/BR;
   if(b.z>L+2.2||b.z<-.5||s.time>5)b.active=false;
-  if(!b.gutter)for(const p of s.pins){const j=collide(b,p,BR+PR,1/6.5,1/1.5,.43);if(j>.65){fall(p);s.hit=true;s.impact=Math.max(s.impact,j)}}
+  if(!b.gutter)for(const p of s.pins){const j=collide(b,p,BR+PR,1/6.5,1/1.5,.43);if(j>2.5){fall(p);s.hit=true;s.impact=Math.max(s.impact,j)}}
  }
  for(const p of s.pins){
   p.x+=p.vx*dt;p.z+=p.vz*dt;
-  const drag=Math.exp(-(p.down?3.8:3.3)*dt);p.vx*=drag;p.vz*=drag;
+  const drag=Math.exp(-(p.down?5:4.5)*dt);p.vx*=drag;p.vz*=drag;
   if(p.down)p.fall=Math.min(1,p.fall+dt*4.8);
-  if(!p.down&&Math.hypot(p.vx,p.vz)>1.5)fall(p);
+  if(!p.down&&Math.hypot(p.vx,p.vz)>4.2)fall(p);
   if(Math.abs(p.x)>.84||p.z>L+2.1||p.z<L-1.4)fall(p);
  }
  for(let i=0;i<s.pins.length;i++)for(let j=i+1;j<s.pins.length;j++){
   const a=s.pins[i],q=s.pins[j];const r=PR*2+((a.down||q.down) ? .025 : 0);
   const imp=collide(a,q,r,1/1.5,1/1.5,.45);
-  if(imp>1.0){fall(a);fall(q);s.hit=true;s.impact=Math.max(s.impact,imp)}
+  if(imp>3.7){fall(a);fall(q);s.hit=true;s.impact=Math.max(s.impact,imp)}
  }
  if(!b.active){s.settle+=dt;if(s.settle>1.05||s.settle>.36&&s.pins.every(p=>Math.hypot(p.vx,p.vz)<.12))return true}
  return s.time>7;
@@ -219,9 +219,9 @@ function create(o){
      const charge=phase==='charge',v=charge?powerMeter(meterTime):(directionMeter(meterTime)+.68)/1.36,x=205,w=365;
      label(charge?'1 · KRAFT TREFFEN':'2 · WURFRICHTUNG TREFFEN',x,414,12,'#f3dfb9',800);
      rect(x,428,w,12,4,'#526575');
-     rect(x+w*(charge?.76:.43),428,w*(charge?.15:.14),12,3,'#87b8a0');
+     rect(x+w*(charge?.86:.43),428,w*(charge?.14:.14),12,3,'#87b8a0');
      rect(x+w*v-3,424,6,20,2,'#fff7e6');
-     label(charge?'Im grünen Bereich stoppen':'Mitte oder gewünschten Winkel treffen',x,457,11,'#b8cbd6',600);
+     label(charge?'Hohe Kraft im grünen Bereich treffen':'Winkel für die verbliebenen Pins treffen',x,457,11,'#b8cbd6',600);
     }
     rect(610,405,165,51,8,'#e9c27e');label(phase==='aim'?'TIMING START':phase==='charge'?'KRAFT STOPP':'WURF AUSLÖSEN',692,428,14,'#22313c',900,'center');
     label('Leertaste / Tippen',692,445,10,'#35424a',650,'center');
