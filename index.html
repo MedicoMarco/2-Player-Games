@@ -3230,7 +3230,7 @@ const bball=()=>{
     const p=P[i],v={x:0,y:0,run:false};
     if(i===ai)return bot(i);
     v.x=kx(i);v.y=ky(i);
-    const sprintKey=i?'KeyL':'KeyE';v.run=!!K[sprintKey];
+    v.run=i?!!(K.ShiftRight||K.BasketGuestSprint):!!(K.ShiftLeft||cpu&&K.ShiftRight);
     for(const t of touches.values())if(t.i===i){if(t.kind==='move'){v.x=cl((t.x-t.x0)/37,-1,1);v.y=cl((t.y-t.y0)/37,-1,1)}if(t.kind==='sprint')v.run=true}
     return v;
   }
@@ -3422,7 +3422,7 @@ const bball=()=>{
   };
 };
 RULES.bball='Echtes Arcade-Streetball: Beide Spieler bewegen sich auf einem gemeinsamen Feld und greifen jeweils den gegenüberliegenden Korb an. Halte die Wurftaste, bis die Anzeige im grünen Bereich ist, und lasse los. Die Trefferchance hängt von Distanz, Timing und Verteidigerdruck ab. Nahe Körbe zählen 2, außerhalb der Dreierlinie 3 Punkte. Ohne Ball: Aktion zum Stehlen oder Springen/Blocken. Sprint verbraucht Ausdauer; nach einem Fehlwurf ist der Ball frei für Rebounds. 12 Sekunden pro Ballbesitz, nach einem Treffer erhält der Gegner den Ball. Im Duell entscheidet bei Gleichstand der nächste Korb. Solo spielst du gegen die KI auf Highscore.';
-GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'1v1 Streetball mit Dribbling, Würfen, Steals und Blocks.',cat:'Geschick',mk:bball,h:'P1: WASD, Leertaste Wurf/Block, E Sprint · P2: Pfeile, Enter Wurf/Block, L Sprint · Touch: Joystick, Wurf/Block und Sprint'});
+GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'1v1 Streetball mit Dribbling, Würfen, Steals und Blocks.',cat:'Geschick',mk:bball,h:'P1: WASD, Leertaste Wurf/Block, linke Shift-Taste Sprint · P2: Pfeile, Enter Wurf/Block, rechte Shift-Taste Sprint · Touch: Joystick, Wurf/Block und Sprint'});
 
 /* ===== Elfmeterschießen ===== */
 const elf=()=>{
@@ -7098,12 +7098,13 @@ function olLeave(msg){
   /* Gast: WASD/Leertaste werden zu den Tasten von Spieler 2 (Pfeile/Enter) */
   const GM={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown',Space:'Enter'};
   addEventListener('keydown',e=>{
-    const s=gs();if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code))return;
+    const s=gs();if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
+    if((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code)){const first=!s.keys.ShiftLeft&&!s.keys.ShiftRight;s.keys[e.code]=1;if(first)olSend(s.ctl,{k:'BasketGuestSprint',d:1});return}
     if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();
     const k=GM[e.code]||e.code;s.keys[k]=1;olSend(s.ctl,{k,d:1});
   });
-  addEventListener('keyup',e=>{const s=gs();if(!s)return;const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
-  addEventListener('blur',()=>{const s=gs();if(!s)return;for(const k in s.keys)olSend(s.ctl,{k,d:0});s.keys={}});
+  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
+  addEventListener('blur',()=>{const s=gs();if(!s)return;if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
 })();
 
 $('#ov').addEventListener('click',e=>{

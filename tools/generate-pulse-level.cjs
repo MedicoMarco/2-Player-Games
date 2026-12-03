@@ -118,6 +118,7 @@ function analyze(ctx,level,certificate,report,tuned=null){
  return {...report,distinctGroundMotifs:phrases.size,distinctGroundFamilies:families.size,distinctFlightPhrases:flightIds.size,distinctFlightFamilies:flightFamilies.size,sectionDensity:density,constantInputBypasses:passive,referenceReplayPasses:passes.length,edgeShiftTests:earlyLate.length,edgeShiftPassed:earlyLate.filter(e=>e.win).length,failedEdgeShifts:earlyLate.filter(e=>!e.win),manualPlaytestRequired:true,uniqueRouteProven:false,...(tuned?{timingOptimization:tuned.optimization,timingAudit:fairness.summarize(level,tuned.audit,tuned.trace),timingProbes:tuned.audit.probes,shortcutAudit:fairness.shortcuts(ctx,level,tuned.actions,tuned.trace)}:{})};
 }
 function generate(ctx,config={}){
+ if(config.blueprint!==undefined)return require('./pulse-authored-level.cjs').certify(ctx,config);
  const planned=plan(ctx,config),{seed,difficulty}=planned;
  const artTheme=art.themeFor(config.artTheme??config.theme??0).id;
  const attempts=integer(config.attempts??4,1,12,'attempts'),failures=[];

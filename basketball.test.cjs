@@ -10,7 +10,7 @@ function make(diff=1,solo=false,cpu=solo?2:0){
 let passed=0;
 function ck(x,n){if(!x)throw Error(n);passed++}
 let m=make(),g=m.g,p=g.test.P[0],o=g.test.P[1];
-m.keys.KeyD=1;m.advance(.5);ck(p.x>330,"Free player movement");m.keys.KeyE=1;const energy=p.energy;m.advance(.3);ck(p.energy<energy,"Sprint consumes stamina");delete m.keys.KeyD;delete m.keys.KeyE;m.advance(.5);ck(p.energy>energy-10,"Stamina regenerates");
+m.keys.KeyD=1;m.advance(.5);ck(p.x>330,"Free player movement");m.keys.ShiftLeft=1;const energy=p.energy;m.advance(.3);ck(p.energy<energy,"Sprint consumes stamina");delete m.keys.KeyD;delete m.keys.ShiftLeft;m.advance(.5);ck(p.energy>energy-10,"Stamina regenerates");
 m=make();g=m.g;p=g.test.P[0];o=g.test.P[1];p.x=600;p.y=237;o.x=400;o.y=300;p.charge=g.test.rating(0).target;ck(g.test.shoot(0),"Open timed shot launches");m.advance(1.2);ck(g.dbg().score[0]===2&&g.dbg().check>0,"Made two pointer and inbound");m.advance(.7);ck(g.dbg().ball.owner===1,"Opponent possession after score");
 m=make();g=m.g;p=g.test.P[0];o=g.test.P[1];p.x=430;p.y=237;o.x=250;o.y=300;p.charge=g.test.rating(0).target;g.test.shoot(0);m.advance(1.15);ck(g.dbg().score[0]===3,"Three pointer outside arc");
 m=make();g=m.g;p=g.test.P[0];o=g.test.P[1];p.x=600;p.y=237;o.x=400;o.y=300;p.charge=.02;g.test.shoot(0);m.advance(.85);ck(g.dbg().score[0]===0&&g.dbg().ball.owner===-1&&!g.dbg().ball.shot,"Mistimed shot becomes loose rebound");
@@ -45,3 +45,9 @@ console.log('Street Basketball: '+passed+' regression checks passed.');
  ck(html.includes('g.th=basketballCover()'),'Game menu uses actual basketball cover');
 }
 console.log('Street Basketball cover checks passed.');
+
+{
+ const m=make(),p=m.g.test.P[0],q=m.g.test.P[1];m.keys.KeyW=1;m.keys.ArrowDown=1;m.keys.ShiftLeft=1;m.advance(.2);ck(p.sprint&&!q.sprint,'Left Shift sprints player 1 only');delete m.keys.ShiftLeft;m.keys.ShiftRight=1;m.advance(.2);ck(!p.sprint&&q.sprint,'Right Shift sprints player 2 only');delete m.keys.ShiftRight;m.keys.KeyE=1;m.keys.KeyL=1;m.advance(.2);ck(!p.sprint&&!q.sprint,'Old sprint keys disabled');m.keys.BasketGuestSprint=1;m.advance(.2);ck(q.sprint&&!p.sprint,'Online guest sprint independent');
+ const solo=make(1,true,2);solo.keys.KeyD=1;solo.keys.ShiftRight=1;solo.advance(.2);ck(solo.g.test.P[0].sprint,'Either Shift works in solo');
+}
+console.log('Keyboard sprint remapping passed.');
