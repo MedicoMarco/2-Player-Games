@@ -199,3 +199,7 @@ Foundry Trial (Slot 0, Revision 1, nicht aktiv): eigenständig gezeichneter Baup
 
 ## Foundry Trial: gezielte Abkürzungsreparatur v49
 Revision 2: 3 zusätzliche Hindernisse schließen getestete Abkürzungen, ohne die ursprüngliche Route oder Timing-Toleranz zu verschlechtern. 5 vollständige verzögerte Replays, 3 Checkpoint-Replays, 78.6 % Timing. Verbleibende einfache Abschnitts-Bypässe: 0 von vier Abschnitten. strictShortcuts:true aktiviert. Neuer Regressionstest für diesen Entwurf. Die Suche ist nicht erschöpfend; keine Freigabe und kein Beweis einer eindeutigen Route. Live-Kampagne unverändert.
+
+
+## Erweiterte Abkürzungsdiagnostik v50
+Individuelle Baupläne unterstützen optional `deepShortcuts:{width:24,stride:12,budget:180000,strict:true}`. Die neue Analyse variiert 120 periodische Eingabepolitiken pro Abschnitt (Perioden, Tastendauer und Phase), prüft lokale Durchgänge separat von vollständigen Siegen und verwendet zusätzlich begrenzte alternative Routensuche. Bei strict:true führen vollständige periodische Siege, materielle Vereinfachungszeugen oder unvollständige Suche zur Ablehnung. Normale alternative Routen sind Diagnose, kein automatischer Fehler. Die bisherige Standardzertifizierung und archivierte Revisionen bleiben kompatibel. Foundry Trial r2: 480 periodische Proben, 25 lokale Durchgänge, 17 vollständige periodische Siege, 10 alternative Beam-Zeugen, davon 2 Vereinfachungen. Die strikte neue Prüfung lehnt r2 ab; sie wird nicht aktiviert. Die Suche ist begrenzt und beweist keine eindeutige Route.

@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const authored=require('./pulse-authored-level.cjs'),deep=require('./pulse-deep-shortcuts.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const cfg=require('./pulse-blueprints/foundry-trial.json'),opt={width:24,stride:12,budget:180000};
+const a=authored.certify(ctx,{...cfg,deepShortcuts:opt}),q=a.quality.deepShortcutAudit;
+assert.equal(a.quality.shortcutAudit.sectionBypasses,0);
+assert.ok(q.tests>=400);assert.equal(q.sections.length,4);assert.equal(q.incomplete,false);
+assert.ok(q.simplifications>0);assert.equal(q.uniqueRouteProven,false);
+assert.throws(()=>authored.certify(ctx,{...cfg,deepShortcuts:{...opt,strict:true}}),/deep shortcut witness/);
+assert.throws(()=>deep.options({width:0}),/invalid search limit/);
+const limited=authored.certify(ctx,{...cfg,deepShortcuts:{...opt,budget:1000}}).quality.deepShortcutAudit;
+assert.equal(limited.incomplete,true);
+assert.throws(()=>authored.certify(ctx,{...cfg,deepShortcuts:{...opt,budget:1000,strict:true}}),/search incomplete/);
+console.log('Advanced shortcut policies, beam witnesses, strict rejection and budget handling passed.');
