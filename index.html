@@ -3479,6 +3479,85 @@ const elf=()=>{
 RULES.elf='Vier Schussarten: platziert, Vollspann, Heber und Effet. Wähle eine Art, halte den Ball und ziehe in Zielrichtung oder halte direkt einen Punkt im Tor. Lass im grünen Kraftbereich los. Tastatur: 1–4 für Schussart, WASD/Pfeile zum Zielen, Leertaste/Enter zum Laden und Loslassen. Torwart: beim Anlauf seitlich bewegen, im Ballflug einmal gezielt springen (Tippen/Wischen oder Richtungstaste, Aktion für hohen Mittelsprung). Ballkurve, Reichweite, Timing und Pfosten entscheiden. Online wird der Ballflug leicht verlängert, damit beide mehr Reaktionszeit haben. Beide schießen abwechselnd; bei Gleichstand folgt Stechen.';
 GAMES.push({id:'elf',n:'Elfmeterschießen',ic:'⚽',d:'Vier Schussarten, Präzisionstiming und echte Torwartduelle.',cat:'Sport',mk:elf,h:'Schussart 1–4 · Zielen und im grünen Bereich loslassen · Torwart: beim Anlauf positionieren, im Flug springen'});
 
+/* ===== Tischkicker ===== */
+const kicker=()=>{
+  const L=63,RX=737,T0=91,B0=385,CY=238,GH=54,BR=8,G=Math.max(1,S.t|0),scores=[0,0],selected=[2,2],shots=[0,0],touches=new Map();
+  const specs=[[110,1],[190,2],[350,5],[510,3]],spacing={1:[0],2:[-69,69],3:[-94,0,94],5:[-112,-56,0,56,112]};
+  const rods=[0,1].map(p=>specs.map(([x,n],i)=>({p,i,x:p?800-x:x,ys:spacing[n],y:CY,goal:CY,vy:0,cd:0,swing:0,hit:false})));
+  const all=rods.flat(),names=['TOR','ABWEHR','MITTE','STURM'],col=p=>p?R:B,dir=p=>p?-1:1,clampRod=(r,y)=>cl(y,T0+15-r.ys[0],B0-15-r.ys[r.ys.length-1]);
+  let ball={x:400,y:CY,vx:0,vy:0},phase='serve',timer=.85,serveP=0,stuck=0,last=-1,aiT=0,elapsed=0,acc=0,trail=[],flash=0,goalP=-1,serveCount=0;
+  const human=p=>!S.cpu||p===0,nearRod=(p,x)=>rods[p].reduce((a,r)=>Math.abs(r.x-x)<Math.abs(a.x-x)?r:a),nearest=x=>all.reduce((a,r)=>Math.abs(r.x-x)<Math.abs(a.x-x)?r:a);
+  const target=(r,y)=>r.goal=clampRod(r,y);
+  function setServe(p){phase='serve';timer=.78;serveP=p;stuck=0;last=-1;trail=[];ball={x:400,y:CY+((serveCount++%3)-1)*27,vx:0,vy:0};for(const r of all){r.goal=r.y=CY;r.vy=r.cd=r.swing=0;r.hit=false}selected[0]=selected[1]=2;touches.clear()}
+  function launch(){phase='play';ball.vx=dir(1-serveP)*188;ball.vy=(serveCount%2?1:-1)*65;timer=0;snd(420,.055)}
+  function kick(r){if(phase!=='play'||r.cd>0)return false;r.cd=.34;r.swing=.19;r.hit=false;shots[r.p]++;snd(210,.035,'triangle');return true}
+  function choose(p,i){selected[p]=cl(i,0,3)}
+  function goal(p){if(phase!=='play')return;scores[p]++;goalP=p;phase='goal';timer=1.35;ball.vx=ball.vy=0;touches.clear();spark(p?L:RX,CY,col(p),26);snd(780,.22,'triangle')}
+  function step(h){
+    for(const r of all){const prev=r.y;r.y+=cl(r.goal-r.y,-335*h,335*h);r.vy=(r.y-prev)/h;r.cd=Math.max(0,r.cd-h);r.swing=Math.max(0,r.swing-h)}
+    if(phase!=='play')return;
+    const b=ball;b.x+=b.vx*h;b.y+=b.vy*h;
+    if(b.y<T0+BR){b.y=T0+BR;b.vy=Math.abs(b.vy)*.83}if(b.y>B0-BR){b.y=B0-BR;b.vy=-Math.abs(b.vy)*.83}
+    // End boards and two goal openings. The entire ball must cross the line.
+    if(b.x<L+BR||b.x>RX-BR){const left=b.x<400,edge=left?L:RX,opening=Math.abs(b.y-CY)<GH-BR;if(opening){if(left?b.x<=L-BR:b.x>=RX+BR){goal(left?1:0);return}}else{b.x=edge+(left?BR:-BR);b.vx=(left?1:-1)*Math.abs(b.vx)*.84}}
+    for(const r of all){const active=r.swing>0,ext=active?Math.sin(Math.PI*(1-r.swing/.19))*20:0,fx=r.x+dir(r.p)*ext;
+      if(Math.abs(b.x-fx)>23)continue;
+      for(const off of r.ys){const fy=r.y+off,dx=b.x-fx,dy=b.y-fy,d=Math.hypot(dx,dy),rad=BR+11;if(d>=rad)continue;
+        const nx=d>.001?dx/d:dir(r.p),ny=d>.001?dy/d:0;b.x=fx+nx*(rad+.12);b.y=fy+ny*(rad+.12);
+        if(active&&!r.hit){r.hit=true;const a=cl(dy/rad,-.9,.9);b.vx=dir(r.p)*(510+100*(1-Math.abs(a)));b.vy=a*340+r.vy*.24;last=r.p;flash=.12;spark(b.x,b.y,col(r.p),5);snd(310,.045,'triangle')}
+        else{const rvx=b.vx,rvy=b.vy-r.vy,dot=rvx*nx+rvy*ny;if(dot<0){b.vx-=1.65*dot*nx;b.vy-=1.65*dot*ny;b.vy+=r.vy*.19;last=r.p}if(Math.hypot(b.vx,b.vy)<32){b.vx+=nx*23;b.vy+=ny*23}}
+      }
+    }
+    const speed=Math.hypot(b.vx,b.vy),drag=Math.exp(-.60*h),cap=Math.min(1,720/Math.max(1,speed));b.vx*=drag*cap;b.vy*=drag*cap;
+    stuck=speed<25?stuck+h:0;
+    if(stuck>2.1){phase='dead';timer=.8;serveP=last<0?1-serveP:1-last;touches.clear()}
+  }
+  function cpu(dt){aiT-=dt;if(aiT>0||phase!=='play')return;aiT=LV([.17,.105,.065])+rnd(0,.035);
+    const p=1,b=ball,forecast=cl(b.x+b.vx*LV([.10,.17,.22]),L,RX);
+    let r=rods[p].reduce((a,z)=>Math.abs(z.x-forecast)<Math.abs(a.x-forecast)?z:a);
+    choose(p,r.i);
+    const t=cl((r.x-b.x)/(Math.abs(b.vx)>30?b.vx:30),0,.38),fy=cl(b.y+b.vy*t,T0+BR,B0-BR);
+    const err=LV([29,16,7]);let best=r.ys.reduce((a,z)=>Math.abs(clampRod(r,fy-z)+z-fy)<Math.abs(clampRod(r,fy-a)+a-fy)?z:a);
+    target(r,fy-best+rnd(-err,err));if(Math.abs(b.x-r.x)<LV([25,32,38])&&r.ys.some(z=>Math.abs(r.y+z-b.y)<LV([20,25,28]))&&rnd(0,1)<LV([.66,.86,.97]))kick(r)
+  }
+  function button(x,y){if(y<402||y>476)return null;return x<400?{p:0,x}:{p:1,x}}
+  function inputPlayer(x,y){if(S.cpu)return 0;const q=button(x,y);return q?q.p:nearest(x).p}
+  setServe(0);
+  return{free:true,inputPlayer,first(p){setServe(p)},dbg(){return{phase,ball:{...ball},scores:[...scores],selected:[...selected],shots:[...shots],rods:all.map(r=>({...r,ys:[...r.ys]})),goalP}},
+    dragStart(x,y,p,id){if(!human(p))return;const q=button(x,y);if(q){const xx=p?x-400:x;if(xx>=260){kick(rods[p][selected[p]]);return}if(xx>=12&&xx<252){choose(p,Math.floor((xx-12)/60));return}return}
+      if(y<T0-12||y>B0+12)return;const r=nearRod(p,x);choose(p,r.i);touches.set(id,{p,r,x,y,base:r.y,moved:false});},
+    dragMove(x,y,p,id){const t=touches.get(id);if(!t||t.p!==p)return;target(t.r,t.base+y-t.y);if(Math.abs(x-t.x)>28){if(!t.moved){kick(t.r);t.moved=true}}},
+    dragEnd(x,y,p,id){const t=touches.get(id);if(!t||t.p!==p)return;touches.delete(id);if(!t.moved&&Math.abs(x-t.x)<14&&Math.abs(y-t.y)<12)kick(t.r)},
+    dragCancel(p,id){touches.delete(id)},
+    key(k){for(let p=0;p<2;p++){if(!human(p))continue;const m=KM[p],alias=S.cpu&&p===0;if(k===m[0]||alias&&k==='ArrowLeft')choose(p,selected[p]-dir(p));else if(k===m[1]||alias&&k==='ArrowRight')choose(p,selected[p]+dir(p));else if(k===(p?'Enter':'Space')||alias&&k==='Enter')kick(rods[p][selected[p]])}},
+    update(dt){dt=cl(dt,0,.06);elapsed+=dt;flash=Math.max(0,flash-dt);
+      if(phase==='done')return;
+      if(phase==='goal'||phase==='dead'){timer-=dt;if(timer<=0){if(phase==='goal'&&scores[goalP]>=G){phase='done';fin(goalP+1);return}setServe(phase==='goal'?1-goalP:serveP)}return}
+      if(phase==='serve'){timer-=dt;if(timer<=0)launch()}
+      for(let p=0;p<2;p++)if(human(p)){const r=rods[p][selected[p]],v=ky(p);if(v)target(r,r.goal+v*300*dt)}
+      if(S.cpu)cpu(dt);
+      acc+=dt;while(acc>=1/240){step(1/240);acc-=1/240;if(phase==='goal'||phase==='dead')break}
+      if(phase==='play'){trail.push({x:ball.x,y:ball.y});if(trail.length>6)trail.shift()}
+    },
+    draw(){
+      bg('#111c28','#22384a');rr(25,70,750,326,18,'#0c141c');rr(32,74,736,318,15,'#92633e');rr(38,80,724,306,12,'#ba8b57');
+      const turf=c.createLinearGradient(0,T0,0,B0);turf.addColorStop(0,'#2c774b');turf.addColorStop(1,'#205d40');c.fillStyle=turf;c.fillRect(L,T0,RX-L,B0-T0);
+      for(let i=0;i<10;i++){c.fillStyle=i%2?'#ffffff07':'#00000006';c.fillRect(L+i*(RX-L)/10,T0,(RX-L)/10,B0-T0)}
+      c.strokeStyle='#e2f0d7a0';c.lineWidth=2;c.strokeRect(L+1,T0+1,RX-L-2,B0-T0-2);c.beginPath();c.moveTo(400,T0);c.lineTo(400,B0);c.arc(400,CY,47,-Math.PI/2,Math.PI*1.5);c.stroke();circ(400,CY,3,'#e1f1dc');
+      for(const p of [0,1]){const x=p?RX:L,sign=p?-1:1;c.strokeStyle='#e2f0d7a0';c.strokeRect(p?RX-89:L,CY-86,89,172);c.strokeRect(p?RX-39:L,CY-55,39,110);rr(p?RX: L-24,CY-GH,24,GH*2,4,'#10252b');c.strokeStyle='#b8d7d36b';c.lineWidth=1;for(let y=CY-GH+8;y<CY+GH;y+=12){c.beginPath();c.moveTo(x,y);c.lineTo(x-sign*21,y);c.stroke()}c.strokeStyle='#eef2dc';c.lineWidth=4;c.beginPath();c.moveTo(x,CY-GH);c.lineTo(x-sign*21,CY-GH);c.lineTo(x-sign*21,CY+GH);c.lineTo(x,CY+GH);c.stroke()}
+      for(const r of all){const own=selected[r.p]===r.i,ext=r.swing>0?Math.sin(Math.PI*(1-r.swing/.19))*20:0;c.fillStyle='#061d2470';c.fillRect(r.x+3,T0,5,B0-T0);const steel=c.createLinearGradient(r.x-3,0,r.x+4,0);steel.addColorStop(0,'#627b83');steel.addColorStop(.45,'#e7edf0');steel.addColorStop(1,'#63757d');c.fillStyle=steel;c.fillRect(r.x-3,82,6,311);rr(r.x-8,r.p?81:376,16,13,4,'#293943');if(own){rr(r.x-13,76,26,10,4,col(r.p));rr(r.x-13,390,26,8,4,col(r.p))}
+        for(const z of r.ys){const y=r.y+z,fx=r.x+dir(r.p)*ext;circ(fx+3,y+4,12,'#0004');rr(Math.min(r.x,fx)-7,y-7,Math.abs(fx-r.x)+14,14,5,col(r.p));circ(fx,y,11,col(r.p));circ(fx-2,y-2,5,'#eaf1e58a');if(own){c.strokeStyle='#ffffffb0';c.lineWidth=1.5;c.beginPath();c.arc(fx,y,13,0,Math.PI*2);c.stroke()}}
+      }
+      for(let i=0;i<trail.length;i++)circ(trail[i].x,trail[i].y,BR*(i+1)/trail.length,'rgba(255,255,255,'+(.025+i*.028)+')');circ(ball.x+2,ball.y+4,BR,'#0005');circ(ball.x,ball.y,BR,flash?'#fff5b4':'#faf2dc');circ(ball.x-2,ball.y-2,2.4,'#aaa99d');
+      for(let p=0;p<2;p++){const x=p*400,active=selected[p];for(let i=0;i<4;i++){rr(x+12+i*60,410,56,28,5,i===active?col(p):'#2a3945');textAt(names[i],x+40+i*60,428,9,'#fff','800')}const r=rods[p][active];rr(x+260,405,126,37,8,r.cd>0?'#34434a':col(p));textAt(r.cd>0?'LÄDT':'SCHUSS',x+323,429,13,'#fff','800');textAt(p?(S.cpu?'COMPUTER':'← → Stange · ↑ ↓ Schieben · Enter'):'A / D Stange · W / S Schieben · Space',x+200,464,11,'#c2d0d6')}
+      hud(scores[0],scores[1],'TISCHKICKER · zuerst '+G+' Tore');
+      if(phase==='serve'||phase==='dead'||phase==='goal'||phase==='done'){rr(271,192,258,76,12,'#101e2deb');textAt(phase==='serve'?'EINWURF':phase==='dead'?'BALL IM AUSSTAND':'TOOOR!',400,225,25,'#f5e5bb','900');textAt(phase==='goal'||phase==='done'?(goalP?n2():n1)+' trifft':phase==='dead'?'Neuer Einwurf':'Bereit machen',400,248,13,'#dbe6dd')}
+    }
+  };
+};
+RULES.kicker='Jedes Team hat vier Stangen mit insgesamt elf Figuren. Wähle eine Stange, verschiebe sie seitlich und schieße aktiv im richtigen Moment. Schüsse prallen an Figuren und Banden ab; nach einem Tor folgt ein Einwurf. Bei einem blockierten Ball gibt es einen neuen Einwurf. Wer zuerst die eingestellte Torzahl erreicht, gewinnt. Touch/Maus: eigene Stange antippen, vertikal ziehen und zum Schießen kurz antippen oder horizontal wischen; alternativ Schussknopf verwenden. Tastatur: A/D und Pfeile links/rechts wählen die Stange, W/S bzw. Pfeile hoch/runter verschieben sie, Leertaste bzw. Enter schießt.';
+GAMES.push({id:'kicker',n:'Tischkicker',ic:'⚽',d:'Elf Figuren pro Team, vier bewegliche Stangen und aktive Schüsse.',cat:'Sport',mk:kicker,h:'A/D oder ←/→: Stange wählen · W/S oder ↑/↓: verschieben · Space/Enter: Schuss · Touch: Stange ziehen, tippen oder horizontal wischen'});
+
 /* ===== Volleyball ===== */
 const volley=()=>{const G=S.t,FL=410,RB=18,RP=46,GR=1500,BG=1050,NX=400,NT=260,JY=300,s=[0,0];let b,p,w,sv=0,ht=0;
 const rs=sd=>{b={x:sd?600:200,y:170,vx:0,vy:0,a:0};p=[{x:200,y:FL,vx:0,vy:0},{x:600,y:FL,vx:0,vy:0}];w=.9;sv=sd};rs(0);
@@ -3541,7 +3620,7 @@ spot:GI(`<rect x="4" y="9" width="18" height="24" rx="3" fill="${Wh}"/><rect x="
 target:GI(`<circle cx="22" cy="26" r="17" fill="${Wh}"/><circle cx="22" cy="26" r="11" fill="${Rd}"/><circle cx="22" cy="26" r="5" fill="${Wh}"/><path d="M22 26L40 8M33 7h7v7"/>`),
 blocks:GI(`<path d="M5 7h30v11H25v11H15V18H5z" fill="${Bl}"/><path d="M15 7v11M25 7v11M15 18h10" stroke-width="1.8"/><rect x="28" y="31" width="14" height="11" rx="2" fill="${Rd}"/>`),
 curling:GI(`<ellipse cx="24" cy="33" rx="17" ry="9" fill="#9aa3ad"/><path d="M13 31c3 4 19 4 22 0" stroke-opacity=".5"/><rect x="18" y="15" width="12" height="9" rx="4" fill="${Rd}"/><path d="M20 24l-1 5M28 24l1 5"/>`)};
-const NM={tennis:['Tischtennis','Echtes 3D-Tischtennis mit Netz, Spin und Aufschlag.'],ludo:['Mensch ärgere dich nicht','Würfeln, ziehen, rauswerfen: 2–4 Spieler, auch online.'],pong:['Pong','Tischtennis-Klassiker: Wer den Ball verpasst, verliert den Punkt.'],hockey:['Air Hockey','Schnelles Puck-Duell auf Eis.'],snakes:['Snake Duell','Zwei Schlangen, ein Feld – wer überlebt?'],sumo:['Sumo Lava-Arena','Bröckelnder Boden, Sprünge, Meteore: Wirf den Gegner in die Lava.'],ttt:['Tic Tac Toe','Drei in einer Reihe.'],react:['Reaktionsduell','Wer drückt zuerst auf das Signal?'],tug:['Tauziehen','Tippe so schnell du kannst und zieh ihn rüber.'],volley:['Beach Volleyball','Baggern, springen, punkten.'],elf:['Elfmeter','Präzision, Krafttiming und Torwartduelle.'],bball:['Basketball','Echtes 1v1-Streetball mit Angriff, Verteidigung und Wurftiming.'],racing:['Straßenrennen','Zufallsstrecken, Turbo-Pads und Item-Boxen im Split-Screen.'],micro:['Micro Racers','Rundkurs mit Drift und Abkürzung.'],ice:['Eisbahn-Rennen','Rutschen, ausweichen, boosten.'],mini:['Minigolf','Fünf Bahnen mit Sand, Wasser und Windmühle.'],pool:['Billard','8-Ball mit allen Grundregeln.'],chess:['Schach','Klassisches Schach mit allen Regeln.'],memory:['Memory','Wer findet mehr Paare?'],clash:['Farbduell','Erobere das Raster Farbe für Farbe.'],spinner:['Kreisel-Kampf','Spin-Energie und schrumpfende Arena.'],target:['Zielscheiben-Duell','Triff bewegte Ziele schneller.'],spot:['Fehlersuche','Finde die Unterschiede in zwei Bildern – schneller als dein Gegner.'],blocks:['Block Battle','Block-Duell mit zusätzlichen Reihen.'],curling:['Curling','Schieb deine Steine zur Mitte.']};
+const NM={tennis:['Tischtennis','Echtes 3D-Tischtennis mit Netz, Spin und Aufschlag.'],ludo:['Mensch ärgere dich nicht','Würfeln, ziehen, rauswerfen: 2–4 Spieler, auch online.'],pong:['Pong','Tischtennis-Klassiker: Wer den Ball verpasst, verliert den Punkt.'],hockey:['Air Hockey','Schnelles Puck-Duell auf Eis.'],snakes:['Snake Duell','Zwei Schlangen, ein Feld – wer überlebt?'],sumo:['Sumo Lava-Arena','Bröckelnder Boden, Sprünge, Meteore: Wirf den Gegner in die Lava.'],ttt:['Tic Tac Toe','Drei in einer Reihe.'],react:['Reaktionsduell','Wer drückt zuerst auf das Signal?'],tug:['Tauziehen','Tippe so schnell du kannst und zieh ihn rüber.'],volley:['Beach Volleyball','Baggern, springen, punkten.'],elf:['Elfmeter','Präzision, Krafttiming und Torwartduelle.'],kicker:['Tischkicker','Vier Stangen, elf Figuren und aktive Schüsse.'],bball:['Basketball','Echtes 1v1-Streetball mit Angriff, Verteidigung und Wurftiming.'],racing:['Straßenrennen','Zufallsstrecken, Turbo-Pads und Item-Boxen im Split-Screen.'],micro:['Micro Racers','Rundkurs mit Drift und Abkürzung.'],ice:['Eisbahn-Rennen','Rutschen, ausweichen, boosten.'],mini:['Minigolf','Fünf Bahnen mit Sand, Wasser und Windmühle.'],pool:['Billard','8-Ball mit allen Grundregeln.'],chess:['Schach','Klassisches Schach mit allen Regeln.'],memory:['Memory','Wer findet mehr Paare?'],clash:['Farbduell','Erobere das Raster Farbe für Farbe.'],spinner:['Kreisel-Kampf','Spin-Energie und schrumpfende Arena.'],target:['Zielscheiben-Duell','Triff bewegte Ziele schneller.'],spot:['Fehlersuche','Finde die Unterschiede in zwei Bildern – schneller als dein Gegner.'],blocks:['Block Battle','Block-Duell mit zusätzlichen Reihen.'],curling:['Curling','Schieb deine Steine zur Mitte.']};
 /* ===== Mensch ärgere dich nicht: 2–4 Spieler, lokal und online (Firebase-Raum, Host berechnet, alle sehen dasselbe) ===== */
 const LU={
   TR:[[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[5,0],[6,0],[6,1],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[10,4],[10,5],[10,6],[9,6],[8,6],[7,6],[6,6],[6,7],[6,8],[6,9],[6,10],[5,10],[4,10],[4,9],[4,8],[4,7],[4,6],[3,6],[2,6],[1,6],[0,6],[0,5]],
@@ -5961,6 +6040,7 @@ const revised={
   snakes:{n:'Snake Garden',d:'Wischen, Äpfel sammeln, immer länger werden.',solo:true,soloRules:'Eine Schlange, das ganze Feld: Sammle Äpfel für Punkte und wachse. Jede Schwierigkeit hat einen eigenen Highscore. Wände und dein eigener Körper beenden die Runde. Wische in die gewünschte Richtung; eine direkte Kehrtwende ist nicht möglich.',h:'Wischen: direkt in die gewünschte Richtung · Spieler 1: WASD, Spieler 2: Pfeile · Solo: ganzes Feld und beide Tastensätze'},
   blocks:{n:'Block Battle',d:'Solo-Marathon oder Duell mit Müllreihen.',solo:true,soloRules:'Spiele allein mit einem Feld und ohne Gegner. Volle Reihen geben Punkte, mehrere Reihen gleichzeitig einen Bonus. Das Tempo steigt mit jedem Level. Spiele bis das Feld voll ist; dein bester Punktestand wird je Schwierigkeit gespeichert.',h:'A/D oder ←/→ bewegen · W/↑ drehen · S/↓ schneller · Leertaste / Enter: sofort fallen · Touch: äußere Drittel bewegen, Mitte oben dreht, Mitte unten beschleunigt'},
   elf:{n:'Elfmeterschießen',d:'Vier Schussarten, präzises Krafttiming, Ballkurven und Torwartparaden.'},
+  kicker:{n:'Tischkicker',d:'Klassischer Tischfußball mit beweglichen Stangen, Ballphysik und aktiven Schüssen.'},
   bball:{n:'Street Basketball',d:'Echtes 1v1: Dribbling, Wurftiming, Blocks und Rebounds.',solo:true,soloRules:'Spiele auf einem gemeinsamen Feld gegen die KI. Laufe dich frei, halte den Wurf bis zur grünen Zone und lasse los. Ohne Ball kannst du stehlen und blocken. Nutze Sprint, sichere Rebounds und beachte die 12-Sekunden-Shot-Clock. Sammle bis zum Buzzer möglichst viele Punkte.'},
   micro:{n:'Micro Racers',d:'Direkte Lenkung, natürliches Driften, viele zufällige Strecken.'},
   clash:{n:'Color Clash',d:'Match-3-Duell: Farbaufträge, Reihen-Blasts und Kaskaden.'},
