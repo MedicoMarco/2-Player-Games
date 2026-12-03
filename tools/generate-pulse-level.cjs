@@ -16,6 +16,7 @@ const centering=require('./pulse-timing-centering.cjs');
 const demand=require('./pulse-difficulty-profile.cjs');
 const progressionPolicy=require('./pulse-progression-policy.cjs');
 const challenge=require('./pulse-challenge-policy.cjs');
+const rhythm=require('./pulse-rhythm-audit.cjs');
 const TILE=32, STEP=1/240, SPEEDS=[267.904,332.352,413.248,499.2];
 const MODES=['cube','ship','wave','ufo','robot','ball','spider','swing','dual','dualWave'];
 const THEMES=['masonry','industrial','arches','crystal','garden','city','station'];
@@ -166,6 +167,7 @@ function generate(ctx,config={}){
    quality.timingRepair=timed.repair;
    quality.timingCentering=centered.centering;
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
+   quality.rhythm=rhythm.audit(level,tuned.trace,tuned.actions);
    quality.timingWindows=windows.scan(ctx,level,tuned.actions,tuned.trace,{radius:timingWindowRadius,budget:timingWindowBudget});
    quality.difficultyProfile=demand.profile(level,tuned.trace,quality.timingWindows,{...quality.interactionAudit,referenceCount:certificate.lag+1},difficulty);
    quality.progression={strategy:planned.progression,requestedDifficulty:difficulty,sections:level.sections.map((s,i)=>({section:i,phase:s.kind,mode:s.mode,designDifficulty:s.designDifficulty,speed:s.speed,measured:quality.difficultyProfile.sections[i]})),humanDifficultyCalibrated:false};
