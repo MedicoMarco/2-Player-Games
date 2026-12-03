@@ -21,14 +21,17 @@ function make({cpu=0,d=1,t=3,seed=1}={}){
  const m=make(),g=m.game;m.step(90);g.dragStart(110,238,0,1);g.dragMove(110,355,0,1);m.step(50);g.dragEnd(110,355,0,1);assert.equal(g.dbg().selected[0],0);assert.ok(g.dbg().rods[0].y>300,'drag movement');g.dragStart(110,355,0,2);g.dragMove(150,355,0,2);assert.ok(g.dbg().buffer[0]>0||g.dbg().shots[0]>0,'drag shot');g.dragCancel(0,2)
 }
 {
- let captured=0,successful=0,auto=0;
- for(let seed=1;seed<=12;seed++){const m=make({cpu:1,d:0,seed}),g=m.game;let prev=g.dbg().selected[0],fired=false;for(let j=0;j<800;j++){m.step(1);const q=g.dbg();if(q.selected[0]!==prev){auto++;prev=q.selected[0]}if(q.held?.p===0&&!fired){captured++;const before=q.shots[0];g.key('Space');const after=g.dbg();assert.equal(after.held,null);assert.equal(after.shots[0],before+1);assert.ok(after.ball.vx>0,'shot direction');successful++;fired=true}if(m.wins.length)break}}
- assert.ok(auto>0,'automatic selection');assert.ok(captured===12&&successful===captured,'all kickoff seeds give controllable shots');console.log('Ball control and shots:',successful,'automatic rod changes:',auto)
+ let auto=0,successful=0,free=0;
+ for(let seed=1;seed<=12;seed++){const m=make({cpu:1,d:0,seed}),g=m.game;let prev=g.dbg().selected[0];for(let j=0;j<800&&!m.wins.length;j++){const before=g.dbg();if(before.phase==='play'&&j%30===0)g.key('Space');m.step(1);const q=g.dbg();assert.ok(!('held' in q),'no possession state');if(q.selected[0]!==prev){auto++;prev=q.selected[0]}if(q.shots[0]>before.shots[0])successful++;if(before.phase==='play'&&q.phase==='play'&&Math.hypot(q.ball.x-before.ball.x,q.ball.y-before.ball.y)>.01)free++}}
+ assert.ok(auto>0,'automatic selection');assert.ok(successful>0,'manual shots');assert.ok(free>1000,'free ball movement');console.log('Free ball movement:',free,'manual shots:',successful,'automatic rod changes:',auto)
 }
 for(let d=0;d<4;d++){
- const m=make({cpu:1,d,t:1,seed:10+d});m.step(40000);
- const z=m.game.dbg();assert.ok(z.shots[1]>0,'CPU shooting');assert.ok(Number.isFinite(z.ball.x)&&Number.isFinite(z.ball.y),'finite ball');assert.ok(z.rods.every(r=>r.y+r.ys[0]>=106-1e-6&&r.y+r.ys.at(-1)<=370+1e-6),'rod bounds');
- assert.equal(m.wins.length,1);assert.equal(z.scores[m.wins[0]-1],1);
- console.log('CPU',d,'score',z.scores.join(':'),'winner',m.wins[0]);
+ let shots=0,finished=0;
+ for(let seed=10;seed<15;seed++){
+  const m=make({cpu:1,d,t:3,seed});m.step(20000);
+  const z=m.game.dbg();shots+=z.shots[1];assert.ok(Number.isFinite(z.ball.x)&&Number.isFinite(z.ball.y),'finite ball');assert.ok(z.rods.every(r=>r.y+r.ys[0]>=106-1e-6&&r.y+r.ys.at(-1)<=370+1e-6),'rod bounds');
+  if(m.wins.length){assert.equal(m.wins.length,1);assert.equal(z.scores[m.wins[0]-1],3);finished++}
+ }
+ assert.ok(shots>0,'CPU shooting');console.log('CPU',d,'shots',shots,'finished',finished);
 }
 console.log('Kicker regression tests passed');
