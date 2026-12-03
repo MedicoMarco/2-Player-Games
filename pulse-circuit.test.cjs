@@ -306,3 +306,34 @@ const snapshot={...safe},replayed={...snapshot};
 for(let i=0;i<60;i++){step(safe,false,STEP);step(replayed,false,STEP)}
 assert.deepEqual(safe,replayed);
 console.log('Moving hazards: editor, deterministic clock, triggered one-shot, swept circle/polygon, target-only teleport and runtime passed.');
+
+const lift={type:'block',x:0,y:300,w:400,h:12,motion:{dy:-64,period:2,ease:'linear'}};
+const liftLevel=(mode='cube',gravity=1,platform=lift,objects=[])=>({rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true,gravity}],objects,movingPlatforms:[platform],gaps:[],end:2000});
+for(const mode of ['cube','robot','ball','spider','ship','wave','ufo','swing']){
+ const p=fresh(liftLevel(mode));p.y=268;p.on=true;p.support=300;p.vy=0;
+ step(p,false,STEP);assert.ok(!p.dead,mode+' lift contact');assert.ok(Math.abs(p.y+32-motionPosition(lift,p.musicTime).y)<.01,mode+' lands on moving lift');
+}
+for(const mode of ['cube','robot']){
+ const p=fresh(liftLevel(mode));p.y=268;p.on=true;p.support=300;
+ for(let i=0;i<100;i++){step(p,false,STEP);assert.ok(!p.dead&&p.on);assert.ok(Math.abs(p.y+32-motionPosition(lift,p.musicTime).y)<.01)}
+ step(p,true,STEP);assert.ok(!p.on&&p.vy<0&&!p.dead);
+ const down={...lift,y:220,motion:{dy:64,period:2,ease:'linear'}},q=fresh(liftLevel(mode,1,down));q.y=188;q.on=true;q.support=220;
+ for(let i=0;i<100;i++){step(q,false,STEP);assert.ok(!q.dead&&q.on);assert.ok(Math.abs(q.y+32-motionPosition(down,q.musicTime).y)<.01)}
+ const inv=fresh(liftLevel(mode,-1,down));inv.y=232;inv.on=true;inv.support=232;
+ for(let i=0;i<100;i++){step(inv,false,STEP);assert.ok(!inv.dead&&inv.on);assert.ok(Math.abs(inv.y-motionPosition(down,inv.musicTime).y-12)<.01)}
+}
+let side=fresh(liftLevel('cube',1,{...lift,x:10,y:340,w:48,motion:{dy:0}}));step(side,false,STEP);assert.ok(side.dead);
+const group={...lift,motion:{dy:-64,period:2,ease:'linear',group:2,startTime:.5}};
+const triggerLevel={motionTriggers:[{group:2,time:1},{group:2,time:3},{group:3,time:0}]};
+assert.equal(motionPosition(group,1.4,triggerLevel).y,300);
+assert.equal(motionPosition(group,2,triggerLevel).y,268);
+assert.equal(motionPosition(group,10,{motionTriggers:[]}).y,300);
+let liftDraft=GRID.paintCell(GRID.blankDraft(0),16,2,'-');
+assert.ok(validDraft(liftDraft));assert.equal(customLevel(liftDraft).movingPlatforms.length,1);
+liftDraft=GRID.paintCell(liftDraft,12,4,'+');
+liftDraft=GRID.paintCell(liftDraft,8,2,'F');
+const liftCustom=customLevel(liftDraft);
+assert.ok(validDraft(liftDraft));assert.equal(liftCustom.motionTriggers.length,1);
+assert.equal(liftCustom.movingPlatforms[0].motion.group,'editor');
+assert.ok(Math.abs(liftCustom.motionTriggers[0].time-(8*32/ctx.PulseCircuit.PHYSICS.SPEEDS[1]+4*32/ctx.PulseCircuit.PHYSICS.SPEEDS[2]))<1e-8);
+console.log('Moving platforms: all single modes, normal/inverted support, riding, jumping, side collision, group activation and editor passed.');

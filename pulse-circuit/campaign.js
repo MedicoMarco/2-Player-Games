@@ -140,7 +140,7 @@ function step(p,held,dt=STEP){
  return p;
 }
 // Find the first reachable solid surface in the direction of a vertical teleport.
-function oppositeSurface(l,first,left,right,center,top,bottom,up){
+function oppositeSurface(l,first,left,right,center,top,bottom,up,pairs=[]){
  let target=up?54:(l.gaps.some(g=>center>=g.x&&center<g.x+g.w)?Infinity:F);
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x>=right)break;
@@ -150,14 +150,17 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up){
   if(up&&face<=top+.05)target=Math.max(target,face);
   else if(!up&&face>=bottom-.05)target=Math.min(target,face);
  }
+ for(const {next:o} of pairs){const face=up?o.y+o.h:o.y;if(up&&face<=top+.05)target=Math.max(target,face);else if(!up&&face>=bottom-.05)target=Math.min(target,face)}
  return target;
 }
 // Motion is a pure function of the level clock. Never mutate the authored object.
-function motionPosition(o,time){
+function motionPosition(o,time,level=null){
  const m=o.motion;if(!m)return o;
- const elapsed=Math.max(0,time-(m.startTime??0)),period=m.period??2;
+ const trigger=m.group===undefined?null:(level?.motionTriggers??[]).filter(q=>q.group===m.group&&Number.isFinite(q.time)).reduce((a,q)=>Math.min(a,q.time),Infinity);
+ if(trigger===Infinity)return o;
+ const start=(trigger??0)+(m.startTime??0),elapsed=Math.max(0,time-start),period=m.period??2;
  if(!Number.isFinite(period)||period<.5||period>60||!Number.isFinite(m.dx??0)||!Number.isFinite(m.dy??0)||Math.abs(m.dx??0)>256||Math.abs(m.dy??0)>256||!Number.isFinite(m.startTime??0)||!Number.isFinite(m.phase??0))throw Error('Invalid motion');
- const phase=time<(m.startTime??0)?0:elapsed/period+(m.phase??0);
+ const phase=time<start?0:elapsed/period+(m.phase??0);
  const unit=m.once?clamp(phase,0,1):1-Math.abs(2*((phase%1+1)%1)-1);
  const u=m.ease==='linear'?unit:.5-.5*Math.cos(Math.PI*unit);
  return {...o,x:o.x+(m.dx??0)*u,y:o.y+(m.dy??0)*u};
@@ -198,13 +201,37 @@ function movingHit(o,old,next,left,right,top,bottom,dx,dy,teleported){
  }
  return false;
 }
+// Moving solid platforms intentionally travel vertically: horizontal progress
+// remains controlled by the active speed portal, never by a platform.
+function platformPairs(level,time,dt,left,right){
+ const out=[];
+ for(const o of level.movingPlatforms??[]){
+  if(o.motion?.dx)throw Error('Moving platforms require vertical motion');
+  if(o.x>=right||o.x+o.w<=left)continue;
+  const old=motionPosition(o,time-dt,level),next=motionPosition(o,time,level);
+  if(next.y<54||next.y+next.h>F)throw Error('Moving platform outside playfield');
+  out.push({old,next});
+ }
+ return out;
+}
+function platformFace(pairs,oldFace,newFace,up,following){
+ let best=up?-Infinity:Infinity;
+ for(const {old,next} of pairs){
+  const a=old.y+(up?old.h:0),b=next.y+(up?next.h:0);
+  const crossed=up?oldFace>=a-.05&&newFace<=b+.001:oldFace<=a+.05&&newFace>=b-.001;
+  const carried=following&&Math.abs(oldFace-a)<.06;
+  if(crossed||carried)best=up?Math.max(best,b):Math.min(best,b);
+ }
+ return best;
+}
 function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  const S=p.size??32,scale=S/32,jumpScale=S===20?.9:1;
  const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=portalTeleport,inverted=groundMode&&p.gravity===-1;
+ const pairs=platformPairs(l,p.musicTime,dt,left,right),wasOn=p.on;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
  if(p.dash>0&&!held)delete p.dash;
- if(!teleported&&!p.dash&&edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(['gravity','dash','gravityDash','teleport'].includes(o.effect)&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='dash'||o.effect==='gravityDash'){if(o.effect==='gravityDash'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1}p.dash=.65;p.vy=0;p.support=null;p.rampSupport=false}else if(o.effect==='teleport'){const up=!inverted,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up);if(!Number.isFinite(target)){p.dead=true;return p}p.gravity=up?-1:1;inverted=up;p.y=up?target:target-S;p.vy=0;p.support=target;p.rampSupport=false;p.rot=up?Math.PI:0;p.air=0;teleported=true}else if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=teleported;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(!teleported&&!p.dash&&edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(['gravity','dash','gravityDash','teleport'].includes(o.effect)&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='dash'||o.effect==='gravityDash'){if(o.effect==='gravityDash'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1}p.dash=.65;p.vy=0;p.support=null;p.rampSupport=false}else if(o.effect==='teleport'){const up=!inverted,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up,pairs);if(!Number.isFinite(target)){p.dead=true;return p}p.gravity=up?-1:1;inverted=up;p.y=up?target:target-S;p.vy=0;p.support=target;p.rampSupport=false;p.rot=up?Math.PI:0;p.air=0;teleported=true}else if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=teleported;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(teleported){/* Target contact is resolved above; collision checks still run below. */}
  else if(p.dash>0){p.dash=Math.max(0,p.dash-dt);if(p.dash<1e-8)delete p.dash;p.vy=0;p.on=false;p.support=null;p.rampSupport=false;p.rot=0;p.buffer=0}
  else if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
@@ -219,7 +246,7 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   p.gravity=p.gravity||1;
   if(edge&&p.on&&!orbUsed){p.gravity=-p.gravity;p.vy=0;p.on=false;p.buffer=0;
    if(spider){
-    const up=p.gravity<0,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up);
+    const up=p.gravity<0,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up,pairs);
     if(!Number.isFinite(target)){p.dead=true;return p}
     p.y=up?target:target-S;p.vy=0;p.on=true;p.support=target;p.rot=up?Math.PI:0;teleported=true;
    }
@@ -233,6 +260,7 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   let surface=-Infinity;
   if(p.vy<=0&&oldTop>=54-.05&&p.y<=54+.001)surface=54;
   for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;if((o.type==='block'||o.type==='ramp')&&p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)surface=Math.max(surface,o.y+o.h)}
+  surface=Math.max(surface,platformFace(pairs,oldTop,p.y,true,wasOn&&!held&&!edge&&!orbUsed&&p.vy<=0));
   p.on=Number.isFinite(surface);p.support=p.on?surface:null;p.rampSupport=false;
   if(p.on){p.y=surface;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot-=Math.PI/(2*(2*J/G))*dt}
  }
@@ -248,6 +276,8 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
     const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX));
     if(y!==null&&y<surface&&((following&&Math.abs(oldBottom-y)<=reach)||(oldBottom<=(prev??y)+.05&&p.y+S>=y-.001))){surface=y;ramp=o}
    }}
+  const movingFloor=platformFace(pairs,oldBottom,p.y+S,false,following&&p.vy>=0);
+  if(movingFloor<surface){surface=movingFloor;ramp=null}
   p.rampSupport=!!ramp;p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=ramp?rampAngle(ramp):Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
  }
  if(fly&&!teleported){
@@ -264,6 +294,8 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
    if(p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)floor=Math.min(floor,o.y);
    if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);
   }
+  floor=Math.min(floor,platformFace(pairs,oldBottom,p.y+S,false,wasOn&&p.vy>=0&&!(ball&&edge)&&!orbUsed));
+  ceiling=Math.max(ceiling,platformFace(pairs,oldTop,p.y,true,wasOn&&p.vy<=0&&!(ball&&edge)&&!orbUsed));
   if(ball){
    p.on=p.gravity>0?Number.isFinite(floor):Number.isFinite(ceiling);p.support=p.on?(p.gravity>0?floor:ceiling):null;
    if(Number.isFinite(floor)){p.y=floor-S;p.vy=0}else if(Number.isFinite(ceiling)){p.y=ceiling;p.vy=0}
@@ -284,10 +316,13 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+inset[1],p.y+S-inset[1]))p.dead=true}
   else if(o.type==='spike'){const lo=Math.max(left+1,o.x+2),hi=Math.min(right-1,o.x+o.w-2);if(lo<hi){const q=clamp(o.x+o.w/2,lo,hi),tip=o.y+Math.abs(q-o.x-o.w/2)*o.h/(o.w/2);if(p.y+S-inset[1]>tip+3&&p.y+inset[1]<o.y+o.h-2)p.dead=true}}
  }
+ // Solid moving platform sides and crushing contacts remain lethal.
+ for(const {next:o} of pairs)if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5){p.dead=true;break}
+ if(pairs.length&&(p.y<54-.05||p.y+S>F+.05))p.dead=true;
  // Moving hazards are independent from the sorted static collision index.
  for(const o of l.movingHazards??[]){
   const dx=o.motion?.dx??0;if(o.x+Math.max(0,dx)+o.w<oldX-32||o.x+Math.min(0,dx)>right+32)continue;
-  const next=motionPosition(o,p.musicTime),old=motionPosition(o,p.musicTime-dt);
+  const next=motionPosition(o,p.musicTime,l),old=motionPosition(o,p.musicTime-dt,l);
   if(movingHit(o,old,next,left,right,p.y+inset[1],p.y+S-inset[1],p.x-oldX,p.y-oldTop,teleported)){p.dead=true;break}
  }
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
