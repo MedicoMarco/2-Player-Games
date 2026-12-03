@@ -454,3 +454,31 @@ let partnerDraft=GRID.paintCell(GRID.blankDraft(0),12,2,'|'),part=GRID.readRegio
 assert.equal(GRID.codeAt(GRID.eraseRegion(regionDraft,bounds),12,2),'0');assert.equal(GRID.codeAt(regionDraft,12,2),'@');
 console.log('Region editor: selection, copy, paste, overlapping move, mirror, rotation, atomic conflicts and protected zones passed.');
 }
+
+{
+ const lib=GRID.BUILTIN_STRUCTURES;
+ assert.equal(lib.length,8);
+ for(const a of lib){
+  const clip=GRID.cleanStructureClip(a.clip);assert.ok(clip,a.name);
+  const row=a.name==='Deckenkeile'?5:0;
+  const q=GRID.writeRegion(GRID.blankDraft(0),clip,12,row);
+  assert.ok(q.ok,a.name+': '+q.reason);
+  assert.ok(validDraft(q.draft));assert.ok(customLevel(q.draft).objects.length+customLevel(q.draft).movingPlatforms.length>0);
+ }
+ const clip=lib[0].clip;let list=GRID.addStructure([],clip);
+ assert.equal(list.length,1);assert.equal(list[0].id,1);assert.ok(list[0].clip!==clip);
+ for(let i=1;i<24;i++)list=GRID.addStructure(list,clip);
+ assert.equal(list.length,24);assert.equal(GRID.addStructure(list,clip),null);
+ assert.equal(GRID.addStructure([], {w:1,h:1,cells:[]}),null);
+ assert.equal(GRID.cleanStructureClip({w:1,h:1,cells:[{x:0,y:0,code:'$',sourceRow:0}]}),null);
+ assert.equal(GRID.cleanStructureClip({w:1,h:1,cells:[{x:0,y:0,code:'2',sourceRow:0},{x:0,y:0,code:'3',sourceRow:0}]}),null);
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ assert.ok(GRID.writeStructures('one',list,storage));
+ assert.deepEqual(GRID.readStructures('one',storage),list);assert.deepEqual(GRID.readStructures('two',storage),[]);
+ data.set('pulse-structures-v1:one','bad json');assert.deepEqual(GRID.readStructures('one',storage),[]);
+ assert.ok(!GRID.writeStructures('one',list,{setItem(){throw Error('quota')}}));
+ const combined=GRID.writeRegion(GRID.blankDraft(0),lib[0].clip,12,0);
+ assert.ok(combined.ok);assert.ok(GRID.writeRegion(combined.draft,lib[2].clip,26,0).ok);
+ assert.ok(!GRID.writeRegion(combined.draft,lib[2].clip,12,0).ok);
+ console.log('Structure library: eight prefabs, validation, composition, 24 custom slots, persistence, account isolation and quota fallback passed.');
+}
