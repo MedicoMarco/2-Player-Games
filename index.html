@@ -6775,6 +6775,8 @@ function olInvites(){
 }
 async function olInvite(u,gid,t){
   if(!olCanContact(u))return;
+  if(typeof RTCPeerConnection!=='function'||typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
+  t=[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
   if(!OL.F[u]||OL.P[u]?.g){toast(olNameOf(u)+' ist gerade nicht frei.');return}
   const me=OL.me,mid=OL.db.ref('matches').push().key;
@@ -6812,7 +6814,13 @@ async function olDecline(u,quiet){
   }
   if(!quiet)olCards();
 }
+const olAccepting=new Set();
 async function olAccept(u){
+  if(!olCanContact(u)||olAccepting.size)return;
+  olAccepting.add(u);
+  try{await olAcceptOnce(u)}finally{olAccepting.delete(u)}
+}
+async function olAcceptOnce(u){
   if(!olCanContact(u))return;
   const v=OL.INV[u];if(!olInviteValid(v)||OL.sess||OL.out)return;
   const invite='invites/'+OL.me+'/'+u;
@@ -6824,12 +6832,14 @@ async function olAccept(u){
     return
   }
   try{
+    if(typeof RTCPeerConnection!=='function'){toast('Dieser Browser unterstützt keine direkte Online-Verbindung.');return}
     const path='matches/'+v.mid;
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
+    if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
-    olGuest(v.mid,Object.assign(m,{gc}));
+    await olGuest(v.mid,Object.assign(m,{gc}));
   }catch(e){toast(olMsg(e))}
 }
 
@@ -6891,42 +6901,59 @@ function olIce(ss,v,from){
   for(const k in l){if(ss.seen[k])continue;ss.seen[k]=1;ss.pend.push(l[k])}
   olFlush(ss);
 }
-/* Chrome startet Video mit ~300 kbit/s und baut die Auflösung nur langsam auf – für das Spielbild gleich hoch starten */
-function olBoost(d){
-  try{
-    const L=d.sdp.split('\r\n'),out=[],P='x-google-start-bitrate=2500;x-google-min-bitrate=1200;x-google-max-bitrate=4000';
-    let v=0;
-    L.forEach(l=>{
-      if(l.startsWith('m='))v=l.startsWith('m=video');
-      const f=/^a=fmtp:(\d+) (.*)$/.exec(l);
-      if(v&&f&&!/apt=/.test(f[2])){out.push(l+';'+P);return}
-      out.push(l);
-      const r=/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\//.exec(l);
-      if(v&&r&&!L.some(x=>x.startsWith('a=fmtp:'+r[1]+' ')))out.push('a=fmtp:'+r[1]+' '+P);
-    });
-    return {type:d.type,sdp:out.join('\r\n')};
-  }catch(e){return d}
+function olFlush(ss){
+  if(!ss.ready||ss.flushing)return ss.flushing;
+  ss.flushing=(async()=>{
+    while(ss.pend.length&&OL.sess===ss&&!ss.dead){
+      const candidate=ss.pend.shift();
+      try{await ss.pc.addIceCandidate(candidate)}catch(e){console.warn('ICE candidate rejected',e?.name||'error')}
+    }
+  })().finally(()=>{ss.flushing=null;if(ss.pend.length&&OL.sess===ss&&!ss.dead)olFlush(ss)});
+  return ss.flushing;
 }
-function olFlush(ss){if(!ss.ready)return;while(ss.pend.length)ss.pc.addIceCandidate(ss.pend.shift()).catch(()=>{})}
+function olSignalError(ss,stage,error){
+  if(OL.sess!==ss||ss.dead)return;
+  console.warn('Online signaling failed:',stage,error?.code||error?.name||'error');
+  const message='Online-Verbindung fehlgeschlagen ('+stage+').';
+  if(ss.live)olOppLeft(message);else olLeave(message+' '+olMsg(error));
+}
+function olWatchSignal(ss,from,description,apply){
+  ss.ref.on('value',async snap=>{
+    if(OL.sess!==ss||ss.dead)return;
+    const v=snap.val();
+    if(!v){if(ss.live)olOppLeft('Der Mitspieler hat das Match verlassen.');else olLeave('Die Einladung ist nicht mehr verfügbar.');return}
+    olIce(ss,v,from);
+    if(!v[description]||ss.remoteStarted)return;
+    ss.remoteStarted=true;
+    try{
+      await ss.pc.setRemoteDescription(JSON.parse(v[description]));
+      if(OL.sess!==ss||ss.dead)return;
+      ss.ready=1;await olFlush(ss);
+      if(OL.sess===ss&&!ss.dead)await apply();
+    }catch(error){olSignalError(ss,description,error)}
+  },error=>olSignalError(ss,'Signalisierung',error));
+}
 
 function olNew(role,mid,gid,names,t){
   const ss=OL.sess={role,mid,gid,names,t,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
-  ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
   ss.ref=OL.db.ref('matches/'+mid);
-  ss.pc.onicecandidate=e=>{if(e.candidate&&!ss.live)ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())};
+  ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
+  ss.pc.onicecandidate=e=>{if(e.candidate&&OL.sess===ss&&!ss.dead)Promise.resolve(ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())).catch(error=>olSignalError(ss,'ICE',error))};
   ss.pc.onconnectionstatechange=()=>{
-    const st=ss.pc.connectionState;if(OL.sess!==ss)return;
+    const st=ss.pc.connectionState;if(OL.sess!==ss||ss.dead)return;
     if(st=='failed')ss.live?olOppLeft('Die Verbindung wurde unterbrochen.'):olLeave('Verbindung fehlgeschlagen. Möglicherweise blockiert das Netzwerk direkte Verbindungen (TURN-Server nötig).');
+    else if(st=='connected'){clearTimeout(ss.dc)}
     else if(st=='disconnected'){clearTimeout(ss.dc);ss.dc=setTimeout(()=>{if(OL.sess===ss&&ss.pc.connectionState!='connected')ss.live?olOppLeft('Die Verbindung wurde unterbrochen.'):olLeave('Verbindung fehlgeschlagen.')},30000)}
   };
-  ss.to=setTimeout(()=>{if(OL.sess===ss&&!ss.live)olLeave('Verbindung fehlgeschlagen. Möglicherweise blockiert das Netzwerk direkte Verbindungen (TURN-Server nötig).')},25000);
+  ss.to=setTimeout(()=>{if(OL.sess===ss&&!ss.live)olLeave('Verbindung fehlgeschlagen. Möglicherweise blockiert das Netzwerk direkte Verbindungen (TURN-Server nötig).')},45000);
   olUpdateGame();olClose();olCards();
   return ss;
 }
 
 /* ---- Host (Spieler 1, blau, links) ---- */
 async function olHost(o,m){
-  const names=[OL.name,olNameOf(o.uid)],ss=olNew(0,o.mid,o.gid,names,o.t);ss.peer=o.uid;
+  const names=[m.hn||OL.name,m.gn||olNameOf(o.uid)];
+  let ss;try{ss=olNew(0,o.mid,o.gid,names,o.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=o.uid;
   ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
   S.cpu=0;S.t=o.t;n1=names[0];skin();document.body.classList.add('onl');
   try{
@@ -6934,19 +6961,15 @@ async function olHost(o,m){
     ss.snd=ss.pc.addTrack(tr,st);
     ss.ctl=ss.pc.createDataChannel('ctl');ss.mv=ss.pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});
     ss.ctl.onmessage=ss.mv.onmessage=e=>{try{olHostMsg(JSON.parse(e.data))}catch(x){}};
-    ss.ctl.onopen=olLive;
-    ss.ref.on('value',async s=>{
-      const v=s.val();if(!v||OL.sess!==ss||ss.live)return;
-      if(v.answer&&!ss.ans){ss.ans=1;await ss.pc.setRemoteDescription(olBoost(JSON.parse(v.answer)));ss.ready=1;olFlush(ss)}
-      olIce(ss,v,'g');
-    });
+    ss.ctl.onopen=()=>{if(OL.sess===ss)olLive()};
+    olWatchSignal(ss,'g','answer',async()=>{});
     await ss.pc.setLocalDescription(await ss.pc.createOffer());
-    await ss.ref.child('offer').set(JSON.stringify(ss.pc.localDescription));
-  }catch(e){olLeave('Verbindung konnte nicht aufgebaut werden.')}
+    if(OL.sess===ss)await ss.ref.child('offer').set(JSON.stringify(ss.pc.localDescription));
+  }catch(e){olSignalError(ss,'Angebot',e)}
 }
 function olLive(){
   const ss=OL.sess;if(!ss||ss.live)return;
-  ss.live=1;clearTimeout(ss.to);ss.ref.off();
+  ss.live=1;clearTimeout(ss.to);
   const keepReportContext=()=>{
     if(OL.sess!==ss||ss.dead||ss.ctl?.readyState!=='open')return;
     OL.db.ref().update({['matches/'+ss.mid+'/ts']:olTS(),['expiry/matches/'+ss.mid]:olTS()}).catch(()=>{});
@@ -7002,32 +7025,25 @@ function olRecord(k){
 
 /* ---- Gast (Spieler 2, rot, rechts) ---- */
 async function olGuest(mid,m){
-  const names=[m.hn,m.gn],ss=olNew(1,mid,m.game,names,m.t);ss.peer=m.host;
+  const names=[m.hn,m.gn];let ss;try{ss=olNew(1,mid,m.game,names,m.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=m.host;
   ON={role:1,names,cols:olCols(m.hc,m.gc).map(i=>PAL[i].c),leave:()=>olLeave()};skin();
   document.body.classList.add('onl-guest');
   const pc=ss.pc;
   pc.ontrack=e=>{const v=$('#gv');v.srcObject=e.streams[0]||new MediaStream([e.track]);const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})};
   pc.ondatachannel=e=>{
+    if(OL.sess!==ss)return;
     const ch=e.channel;
-    if(ch.label=='ctl'){ss.ctl=ch;ch.onmessage=ev=>{try{olGuestMsg(JSON.parse(ev.data))}catch(x){}};ch.onopen=olGuestOpen;if(ch.readyState=='open')olGuestOpen()}
+    if(ch.label=='ctl'){ss.ctl=ch;ch.onmessage=ev=>{if(OL.sess===ss)try{olGuestMsg(JSON.parse(ev.data))}catch(x){}};ch.onopen=()=>{if(OL.sess===ss)olGuestOpen()};if(ch.readyState=='open')olGuestOpen()}
     else ss.mv=ch;
   };
-  ss.ref.on('value',async s=>{
-    const v=s.val();if(!v||OL.sess!==ss||ss.live)return;
-    if(v.offer&&!ss.got){
-      ss.got=1;
-      try{
-        await pc.setRemoteDescription(JSON.parse(v.offer));ss.ready=1;olFlush(ss);
-        await pc.setLocalDescription(await pc.createAnswer());
-        await ss.ref.child('answer').set(JSON.stringify(pc.localDescription));
-      }catch(e){olLeave('Verbindung konnte nicht aufgebaut werden.')}
-    }
-    olIce(ss,v,'h');
+  olWatchSignal(ss,'h','offer',async()=>{
+    await pc.setLocalDescription(await pc.createAnswer());
+    if(OL.sess===ss&&!ss.dead)await ss.ref.child('answer').set(JSON.stringify(pc.localDescription));
   });
 }
 function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
-  ss.live=1;clearTimeout(ss.to);ss.ref.off();
+  ss.live=1;clearTimeout(ss.to);
   $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';
   olCards();
   window.gameChat?.peer(ss);
@@ -7046,7 +7062,7 @@ function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
 
 /* ---- Ende / Aufräumen ---- */
 function olOppLeft(msg){
-  const ss=OL.sess;if(!ss||ss.dead)return;ss.dead=1;clearTimeout(ss.cd);clearInterval(ss.reportPulse);window.gameChat?.stop();ss.ref.remove().catch(()=>{});
+  const ss=OL.sess;if(!ss||ss.dead)return;ss.dead=1;clearTimeout(ss.cd);clearTimeout(ss.to);clearTimeout(ss.dc);clearInterval(ss.reportPulse);window.gameChat?.stop();ss.ref.off();ss.ref.remove().catch(()=>{});
   if(!ss.role){over=1;idle=0}
   $('#ov').innerHTML=`<div class=kick>Online-Match</div><h2>${msg}</h2><div><button class="btn r" data-a=leave>Zum Menü</button></div>`;$('#ov').style.display='flex';
 }

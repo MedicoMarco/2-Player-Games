@@ -10,6 +10,7 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'online-join.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -32,6 +33,7 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'online-join.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -71,5 +73,6 @@ jobs:
       - run: node tools/pulse-structure-repair.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
+      - run: node online-join.test.cjs
       - run: node super-bowling.test.cjs
       - run: node updates.test.cjs
