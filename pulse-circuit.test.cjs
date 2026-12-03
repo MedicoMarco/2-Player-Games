@@ -337,3 +337,28 @@ assert.ok(validDraft(liftDraft));assert.equal(liftCustom.motionTriggers.length,1
 assert.equal(liftCustom.movingPlatforms[0].motion.group,'editor');
 assert.ok(Math.abs(liftCustom.motionTriggers[0].time-(8*32/ctx.PulseCircuit.PHYSICS.SPEEDS[1]+4*32/ctx.PulseCircuit.PHYSICS.SPEEDS[2]))<1e-8);
 console.log('Moving platforms: all single modes, normal/inverted support, riding, jumping, side collision, group activation and editor passed.');
+
+const {visualState}=ctx.PulseCampaign;
+const decoration={type:'deco',visualGroup:7,x:0,y:100,w:32,h:32};
+const visualLevel={visualTriggers:[
+ {group:7,time:1,property:'rotation',value:180,duration:2,ease:'linear'},
+ {group:7,time:2,property:'rotation',value:0,duration:2,ease:'linear'},
+ {group:7,time:1,property:'scale',value:2,duration:2},
+ {group:7,time:1,property:'color',value:'#ffffff',duration:2,ease:'linear'},
+ {group:7,time:1,property:'opacity',value:0,duration:2,ease:'linear'},
+ {group:8,time:0,property:'scale',value:3},
+ {group:7,time:0,property:'scale',value:100}
+]};
+assert.deepEqual(visualState(decoration,0,visualLevel,'#000000'),{rotation:0,scale:1,opacity:1,color:'#000000'});
+assert.deepEqual(visualState(decoration,2,visualLevel,'#000000'),{rotation:90,scale:1.5,opacity:.5,color:'#808080'});
+assert.deepEqual(visualState(decoration,3,visualLevel,'#000000'),{rotation:45,scale:2,opacity:0,color:'#ffffff'});
+assert.equal(visualState(decoration,4,visualLevel).rotation,0);
+assert.deepEqual(visualState({...decoration,type:'hazard'},3,visualLevel),{rotation:0,scale:1,opacity:1,color:'#ffffff'});
+assert.equal(decoration.x,0);assert.equal(decoration.w,32);
+let vd=GRID.paintCell(GRID.blankDraft(0),16,5,'R');
+for(const [i,code] of ['!','?',':','~'].entries())vd=GRID.paintCell(vd,8+i,3,code);
+assert.ok(validDraft(vd));const vl=customLevel(vd);
+assert.equal(vl.visualTriggers.length,4);assert.equal(vl.objects.length,1);assert.equal(vl.objects[0].visualGroup,'editor-deco');
+assert.equal(visualState(vl.objects[0],100,vl).rotation,180);assert.equal(visualState(vl.objects[0],100,vl).scale,1.6);assert.equal(visualState(vl.objects[0],100,vl).opacity,.15);
+let vp=fresh(vl);for(let i=0;i<240&&!vp.dead;i++)step(vp,false,STEP);assert.ok(!vp.dead);
+console.log('Visual triggers: rotation, scale, color, alpha, overlapping transitions, group isolation, editor and non-solid decoration passed.');

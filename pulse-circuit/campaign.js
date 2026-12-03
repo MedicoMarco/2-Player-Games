@@ -154,6 +154,27 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up,pairs=[]){
  return target;
 }
 // Motion is a pure function of the level clock. Never mutate the authored object.
+// Visual-only trigger tracks, reconstructed from the level clock.
+function visualState(o,time,level,baseColor='#ffffff'){
+ const defaults={rotation:0,scale:1,opacity:1,color:baseColor};
+ if(o.type!=='deco'||o.visualGroup===undefined)return defaults;
+ const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+ const rgb=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));
+ defaults.color=hex(baseColor)?baseColor:'#ffffff';
+ const track=(level.visualTriggers??[]).filter(q=>q.group===o.visualGroup&&Number.isFinite(q.time)&&q.time<=time).sort((a,b)=>a.time-b.time);
+ const mix=(a,b,u)=>u<=0?a:u>=1?b:typeof a==='number'?a+(b-a)*u:'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*u).toString(16).padStart(2,'0')).join('');
+ const channels={};
+ const value=(key,at)=>{const a=channels[key];if(!a)return defaults[key];let u=a.duration?clamp((at-a.time)/a.duration,0,1):1;if(a.ease!=='linear')u=u*u*(3-2*u);return mix(a.from,a.to,u)};
+ for(const q of track){
+  const key=q.property;
+  if(!Object.hasOwn(defaults,key))continue;
+  const v=q.value,duration=q.duration??0;
+  if(!Number.isFinite(duration)||duration<0||duration>60)continue;
+  if(key==='color'?!hex(v):!Number.isFinite(v)||key==='scale'&&(v<.25||v>3)||key==='opacity'&&(v<0||v>1)||key==='rotation'&&Math.abs(v)>36000)continue;
+  channels[key]={from:value(key,q.time),to:v,time:q.time,duration,ease:q.ease};
+ }
+ return Object.fromEntries(Object.keys(defaults).map(key=>[key,value(key,time)]));
+}
 function motionPosition(o,time,level=null){
  const m=o.motion;if(!m)return o;
  const trigger=m.group===undefined?null:(level?.motionTriggers??[]).filter(q=>q.group===m.group&&Number.isFinite(q.time)).reduce((a,q)=>Math.min(a,q.time),Infinity);
@@ -328,5 +349,5 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,motionPosition,movingHit};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,motionPosition,movingHit,visualState};
 })(typeof window==='object'?window:globalThis);
