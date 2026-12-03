@@ -28,7 +28,7 @@ const make=(cpu=2)=>B.create({ctx:{},settings:{cpu,snd:false,d:1}});
 const game=make();
 game.click(700,429);assert.equal(game.dbg().phase,'charge');
 game.update(.675);game.key('Space');assert.equal(game.dbg().phase,'release');assert.ok(game.dbg().power>.99);
-game.update(.43);game.key('Space');assert.equal(game.dbg().phase,'roll');assert.ok(game.dbg().target>.6);
+game.update(.8);game.key('Space');assert.equal(game.dbg().phase,'roll');assert.ok(game.dbg().target>.6);
 const miss=make();miss.dragStart(400,335,0,1);miss.update(.2);miss.dragEnd(400,330,0,1);assert.equal(miss.dbg().phase,'aim');
 miss.dragStart(400,335,0,1);miss.update(.2);miss.dragCancel(0,1);miss.dragEnd(400,180,0,1);assert.equal(miss.dbg().phase,'aim');
 const swipe=make();swipe.dragStart(400,335,0,1);swipe.update(.1);swipe.dragMove(400,260,0,1);swipe.update(.1);swipe.dragEnd(400,185,0,1);assert.equal(swipe.dbg().phase,'roll');
@@ -38,8 +38,15 @@ let final=null;
 const full=B.create({ctx:{},settings:{cpu:2,snd:false},soloEnd:n=>{final=n}});
 for(let i=0;i<30&&full.dbg().phase!=='finished';i++){
  assert.equal(full.dbg().phase,'aim');
- full.key('Space');full.update(.675);full.key('Space');full.update(Math.asin(.075/.68)/3.65);full.key('Space');
+ full.key('Space');full.update(.675);full.key('Space');full.update(Math.acos(-.075/.68)/3.65);full.key('Space');
  for(let j=0;j<600&&full.dbg().phase!=='aim'&&full.dbg().phase!=='finished';j++)full.update(1/60);
 }
 assert.equal(full.dbg().phase,'finished');assert.equal(final,300);
 console.log('Bowling: gesture, power/direction timing, pin skill curve, gutters and ten-frame scoring passed.');
+
+assert.equal(B.directionMeter(0),-.68);
+const spam=make();for(let i=0;i<3;i++)spam.key('Space');assert.equal(spam.dbg().phase,'roll');assert.equal(spam.dbg().target,-.68);
+for(let i=0;i<1200&&spam.dbg().phase==='roll';i++)spam.update(1/120);
+assert.equal(spam.dbg().phase,'result');assert.equal(spam.dbg().lastCount,0);
+const cancelled=make();cancelled.click(700,429);cancelled.click(570,409);assert.equal(cancelled.dbg().phase,'aim');
+console.log('Bowling: rapid-click bypass rejected; pointer cancellation passed.');

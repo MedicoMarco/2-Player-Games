@@ -99,7 +99,8 @@ function swipeShot(points,position){
 }
 const triangle=t=>1-Math.abs(2*((t%1+1)%1)-1);
 const powerMeter=t=>.08+.92*triangle(t/1.35);
-const directionMeter=t=>.68*Math.sin(t*3.65);
+// Begin outside the target zone, so rapid clicks cannot select a centered throw.
+const directionMeter=t=>-.68*Math.cos(t*3.65);
 function create(o){
  const {ctx:c,settings:S,preview=false}=o;
  const mode=preview?0:S.cpu,players=mode===2?1:2,frames=Array.from({length:players},()=>Array.from({length:10},()=>[])),ballColors=['#346ba6','#c36047'];
@@ -219,9 +220,11 @@ function create(o){
      const charge=phase==='charge',v=charge?powerMeter(meterTime):(directionMeter(meterTime)+.68)/1.36,x=205,w=365;
      label(charge?'1 · KRAFT TREFFEN':'2 · WURFRICHTUNG TREFFEN',x,414,12,'#f3dfb9',800);
      rect(x,428,w,12,4,'#526575');
-     rect(x+w*(charge?.86:.43),428,w*(charge?.14:.14),12,3,'#87b8a0');
+     if(charge)rect(x+w*.86,428,w*.14,12,3,'#87b8a0');
+     else {if(pins.length===10)rect(x+w*.43,428,w*.14,12,3,'#87b8a0');for(const p of pins){const marker=x+w*clamp((p.x+.68)/1.36,0,1);rect(marker-1,421,2,5,1,'#e3cf9c')}}
      rect(x+w*v-3,424,6,20,2,'#fff7e6');
-     label(charge?'Hohe Kraft im grünen Bereich treffen':'Winkel für die verbliebenen Pins treffen',x,457,11,'#b8cbd6',600);
+     label(charge?'Kraft im grünen Bereich treffen':'Goldene Markierungen = verbliebene Pins',x,457,10,'#b8cbd6',600);
+     label('Abbrechen',594,409,10,'#d7e3e5',700,'right');
     }
     rect(610,405,165,51,8,'#e9c27e');label(phase==='aim'?'TIMING START':phase==='charge'?'KRAFT STOPP':'WURF AUSLÖSEN',692,428,14,'#22313c',900,'center');
     label('Leertaste / Tippen',692,445,10,'#35424a',650,'center');
@@ -233,7 +236,8 @@ function create(o){
   c.restore()
  }
  function adjust(x){position=clamp((x-28)/145,0,1)*.76-.38}
- function click(x,y){if(bot()||finished)return;if(y>=398&&y<=470&&x>=610){timing();return}}
+ function cancelTiming(){if(phase==='charge'||phase==='release'){phase='aim';meterTime=0;keyboard=false;notice=''}}
+ function click(x,y){if(bot()||finished)return;if((phase==='charge'||phase==='release')&&x>=532&&x<610&&y>=395&&y<=419){cancelTiming();return}if(y>=398&&y<=470&&x>=610){timing();return}}
  function dragStart(x,y,p,id){
   if(phase!=='aim'||bot()||gesture||finished)return;
   if(y>=401&&y<=452&&x>=20&&x<=185){drag={id};adjust(x);return}
@@ -252,7 +256,7 @@ function create(o){
   ({power,target,spin}=shot);keyboard=false;launch(true);
  }
  function key(k){if(bot()||finished)return;
-  if(k==='Escape'&&(phase==='charge'||phase==='release')){phase='aim';meterTime=0;return}
+  if(k==='Escape'){cancelTiming();return}
   if(k==='Space'||k==='Enter'){timing();return}
   if(phase!=='aim'||gesture)return;
   if(k==='ArrowLeft'||k==='KeyA')position=clamp(position-.045,-.38,.38);
