@@ -2,6 +2,7 @@
 'use strict';
 const catalog=require('./pulse-ground-catalog.cjs');
 const flight=require('./pulse-flight-catalog.cjs');
+const beatArchitecture=require('./pulse-beat-architecture.cjs');
 function rebuild(ctx,log=()=>{},options={}){
 const {LEVELS,fresh,step}=ctx.PulseCampaign,dt=1/240,F=372,T=32;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -80,6 +81,7 @@ for(const entry of entries){
  const random=entry.random;
  const lag=entry.lag??(li<3?8:li<8?6:4), l={...base,objects:[],gaps:[],practiceStarts:null,practiceGuide:null};
  let n=start(l,lag),actions="",motifs=[],groundPhrases=[],flightPhrases=[],flights=0;
+ const rhythmArchitecture=[];
  const append=a=>{n={...a,path:""};actions+=a.path};
  const plain=end=>{while(n.ps[0].x<end){const a=advance(n,0,1);if(!a)throw Error("plain died "+li+" "+end);append(a)}};
  for(const [si,sec] of l.sections.entries()){
@@ -173,19 +175,24 @@ for(const entry of entries){
     const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:localDifficulty,used:motifs,random,specialInteractions:sec.specialInteractions===true&&!inverted}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
     for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
-     const geometry=groundGeometry(x,kind,localDifficulty>4,mode);if(inverted&&(geometry.g.length||geometry.o.some(o=>o.type==='pad'||o.type==='ramp')))continue;
+     const original=groundGeometry(x,kind,localDifficulty>4,mode);if(inverted&&(original.g.length||original.o.some(o=>o.type==='pad'||o.type==='ramp')))continue;
+     for(const geometry of beatArchitecture.groundVariants(original,x,sec,n.ps[0],base.bpm,entry.rhythmArchitecture===true&&!catalog.byId(kind).special)){
+     ok=null;
      const o=inverted?geometry.o.map(o=>({...o,y:426-o.y-o.h,...(o.type==='spike'?{direction:'down'}:{}),inverted:true})):geometry.o,g=geometry.g;l.objects.push(...o);l.gaps.push(...g);
      if(kind===44){let a={...n,path:''};while(a&&a.ps[0].x<x+15*T)a=advance(a,0,1);if(a&&a.ps.every(p=>p.gravity!==-1&&p.pad===os+2)){const tail=solve(a,Math.min(x+22*T,en-2*T),true);if(tail)ok={...tail,path:a.path+tail.path}}}else ok=solve(n,Math.min(x+22*T,en-2*T),false);
      if(!ok&&fast&&kind>=12&&kind!==44)ok=solve(n,Math.min(x+22*T,en-2*T),true);
      if(ok&&kind===45&&!ok.ps.every(p=>p.orb===os+1))ok=null;
      if(ok&&kind===44&&(!ok.ps.every(p=>p.gravity!==-1&&p.pad===os+2)))ok=null;
      if(ok){
+      if(geometry.alignment)rhythmArchitecture.push({section:si,kind:'ground',motif:kind,...geometry.alignment});
       motifs.push(kind);
       const meta=catalog.byId(kind);
       groundPhrases.push({id:kind,name:meta.name,family:meta.family,mode,start:x,end:Math.min(x+22*T,en-2*T),section:si,objectCount:o.length,gapCount:g.length,referenceOrbUsed:ok.ps[0].orb>=os&&ok.ps[0].orb<os+o.length,referencePadUsed:ok.ps[0].pad>=os&&ok.ps[0].pad<os+o.length});
       break
      }
      l.objects.length=os;l.gaps.length=gs;
+     }
+     if(ok)break;
     }
     if(!ok)throw Error(JSON.stringify({error:"ground motif unsolved",li,si,x,mode,k,states:n.ps.map(p=>({x:p.x,y:p.y,vy:p.vy}))}));
     append(ok);
@@ -204,11 +211,18 @@ for(const entry of entries){
     else if(mode==="swing"){const predicted=p.y+p.vy*.24;if(tick%12===0)held=!p.held&&((p.gravity>0&&predicted>target+8)||(p.gravity<0&&predicted<target-8))?1:0;else if(tick%12===6)held=0}
     else{held=(tick%8===0&&!p.held&&(p.y+p.vy*.15>target+12||p.y>290))?1:0}
     const next=advance(a,held,1);if(!next)throw Error("flight simulation "+li+" "+si+" "+tick);a=next;tick++;
-    snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+(p.size??32)))})
+    snapshots.push({x:a.ps[0].x,musicTime:a.ps[0].musicTime,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+(p.size??32)))})
    }
    let pos=st+5*T,j=0;
    if(phrase){
-    const built=flight.geometry(phrase,snapshots,sec,localDifficulty,base.architecture);
+    let built=flight.geometry(phrase,snapshots,sec,localDifficulty,base.architecture,{rhythm:entry.rhythmArchitecture===true,bpm:base.bpm});
+    if(built.alignments.length){
+     const count=l.objects.length;l.objects.push(...built.objects);
+     let trial={...before,path:''};for(const h of a.path){trial=advance(trial,Number(h),1);if(!trial)break}
+     l.objects.length=count;
+     if(!trial)built=flight.geometry(phrase,snapshots,sec,localDifficulty,base.architecture);
+    }
+    rhythmArchitecture.push(...built.alignments.map(q=>({section:si,kind:'flight',phrase:phrase.id,...q})));
     segments.push(...built.objects);j=built.gates;
     const min=Math.min(...snapshots.map(s=>s.top)),max=Math.max(...snapshots.map(s=>s.bottom));
     flightPhrases.push({id:phrase.id,name:phrase.name,family:phrase.family,mode,geometry:phrase.geometry,section:si,start:st,end:en,gates:j,objects:segments.length,verticalRange:Math.round(max-min),saws:segments.filter(o=>o.type==='saw').length,islands:segments.filter(o=>o.side==='island').length,polygonWalls:segments.filter(o=>o.vertices).length,slopedWalls:segments.filter(o=>o.vertices&&o.vertices.some((p,i,v)=>p[0]!==v[(i+1)%v.length][0]&&p[1]!==v[(i+1)%v.length][1])).length});
@@ -245,7 +259,7 @@ for(const entry of entries){
  }
  if(!elevated&&l.sections.some(s=>['cube','robot'].includes(s.mode)))throw Error("no elevated landings "+li);
  data.push({objects:l.objects,gaps:l.gaps,route,lag,practiceStarts,practiceGuide});
- report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,groundPhrases,flightPhrases,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,rampContactTicks,flightRange:flights?Math.round(flightMax-flightMin):0});log(report.at(-1))
+ report.push({name:l.name,objects:l.objects.length,gaps:l.gaps.length,motifs,groundPhrases,flightPhrases,flightGates:flights,delayTests:lag+1,checkpoints:Object.keys(practiceStarts).length,elevatedTicks:elevated,rampContactTicks,flightRange:flights?Math.round(flightMax-flightMin):0,rhythmArchitecture});log(report.at(-1))
 }
 return {data,report}
 }

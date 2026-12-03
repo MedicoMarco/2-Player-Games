@@ -136,6 +136,8 @@ function generate(ctx,config={}){
  const maxOrbMoves=integer(config.maxOrbMoves??4,0,16,'maxOrbMoves');
  const maxTimingRepairs=integer(config.maxTimingRepairs??1,0,3,'maxTimingRepairs');
  const maxCenterMoves=integer(config.maxCenterMoves??(maxTimingRepairs?1:0),0,3,'maxCenterMoves');
+ const rhythmArchitecture=config.rhythmArchitecture??(planned.progression==='arc');
+ if(typeof rhythmArchitecture!=='boolean')throw Error('rhythmArchitecture must be boolean');
  const maxRhythmMoves=integer(config.maxRhythmMoves??(planned.progression==='arc'?1:0),0,3,'maxRhythmMoves');
  const timingWindowRadius=integer(config.timingWindowRadius??8,1,16,'timingWindowRadius');
  const timingWindowBudget=integer(config.timingWindowBudget??2000000,0,8000000,'timingWindowBudget');
@@ -146,7 +148,7 @@ function generate(ctx,config={}){
  for(let attempt=0;attempt<attempts;attempt++){
   const candidateSeed=adjustedSeed??((seed+Math.imul(attempt,2654435761))>>>0);
   try{
-   const {data,report}=rebuild(ctx,()=>{},{entries:[{level:candidatePlan,difficulty,variant:candidateSeed%12,random:rng(candidateSeed)}]});
+   const {data,report}=rebuild(ctx,()=>{},{entries:[{level:candidatePlan,difficulty,variant:candidateSeed%12,random:rng(candidateSeed),rhythmArchitecture}]});
    const raw=data[0],base={...candidatePlan,objects:raw.objects,gaps:raw.gaps};
    const initial=fairness.optimize(ctx,base,raw,report[0]);
    const fixed=shortcutRepair.repair(ctx,base,initial,{maxRepairs,minTimingPass});
@@ -172,6 +174,7 @@ function generate(ctx,config={}){
    quality.interactionAudit=interactions.scan(ctx,level,certificate,{maxSearches:interactionSearches});
    quality.rhythm=rhythm.audit(level,tuned.trace,tuned.actions);
    quality.rhythmOptimization=rhythmic.optimization;
+   quality.rhythmArchitecture={enabled:rhythmArchitecture,alignments:report[0].rhythmArchitecture,accepted:report[0].rhythmArchitecture.length,stage:'initial-certified-layout',finalLayoutMayDiffer:true};
    quality.timingWindows=windows.scan(ctx,level,tuned.actions,tuned.trace,{radius:timingWindowRadius,budget:timingWindowBudget});
    quality.difficultyProfile=demand.profile(level,tuned.trace,quality.timingWindows,{...quality.interactionAudit,referenceCount:certificate.lag+1},difficulty);
    quality.progression={strategy:planned.progression,requestedDifficulty:difficulty,sections:level.sections.map((s,i)=>({section:i,phase:s.kind,mode:s.mode,designDifficulty:s.designDifficulty,speed:s.speed,measured:quality.difficultyProfile.sections[i]})),humanDifficultyCalibrated:false};

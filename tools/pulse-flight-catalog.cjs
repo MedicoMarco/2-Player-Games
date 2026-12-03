@@ -1,5 +1,6 @@
 /* Named flight phrases: route profile + independent architectural grammar. */
 'use strict';
+const beatArchitecture=require('./pulse-beat-architecture.cjs');
 const phrases=Object.freeze([
   {
     "id": "ship-rise",
@@ -450,13 +451,15 @@ function diagonalWall(side,pos,w,range,margin,style,phraseId){
  return {type:'hazard',x:pos,y,w,h,side,style,flightPhrase:phraseId,vertices};
 }
 
-function geometry(phrase,snapshots,section,difficulty,style){
- const out=[],T=32,F=372,C=54,margin=difficulty<3?30:difficulty<6?23:difficulty<9?17:12;
+function geometry(phrase,snapshots,section,difficulty,style,{rhythm=false,bpm}={}){
+ const out=[],alignments=[],T=32,F=372,C=54,margin=difficulty<3?30:difficulty<6?23:difficulty<9?17:12;
  let pos=section.start+5*T,j=0;
  const stop=section.end-5*T;
  function add(type,x,y,w,h,side){if(w>=8&&h>=8)out.push({type,x,y,w,h,side,style,flightPhrase:phrase.id})}
  while(pos<stop){
-  const w=Math.min(phrase.widths[j%phrase.widths.length]*T,stop-pos);
+  const originalWidth=Math.min(phrase.widths[j%phrase.widths.length]*T,stop-pos);
+  const adjusted=beatArchitecture.gateWidth(pos,originalWidth,stop,section,snapshots[0],bpm,rhythm);
+  const w=adjusted.width;
   const range=snapshots.filter(p=>p.x+32>=pos&&p.x<=pos+w);
   if(!range.length)break;
   const top=Math.max(C,Math.floor((Math.min(...range.map(p=>p.top))-margin)/4)*4);
@@ -493,8 +496,9 @@ function geometry(phrase,snapshots,section,difficulty,style){
   }
   else if(phrase.geometry==='chambers'){if(j%3===1){island(a>b?'top':'bottom');wall(a>b?'bottom':'top')}else{wall('top');wall('bottom')}}
   else{wall('top');wall('bottom')}
+  if(adjusted.alignment)alignments.push({gate:j,...adjusted.alignment});
   pos+=w+phrase.gap*T;j++;
  }
- return {objects:out.sort((a,b)=>a.x-b.x),gates:j};
+ return {objects:out.sort((a,b)=>a.x-b.x),gates:j,alignments};
 }
 module.exports={phrases,choose,geometry};

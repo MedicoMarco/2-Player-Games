@@ -17,6 +17,7 @@ assert.equal(a.quality.rhythmOptimization.geometryChanged,false);
 assert.ok(a.quality.rhythmOptimization.afterTotalPressErrorMs<=a.quality.rhythmOptimization.beforeTotalPressErrorMs);
 assert.ok(a.quality.rhythmOptimization.accepted<=1);
 assert.equal(a.quality.rhythmOptimization.disabled,false);
+assert.equal(a.quality.rhythmArchitecture.enabled,false);
 assert.ok(replay(ctx,a.level,a.certificate.route.flatMap(([h,n])=>Array(n).fill(h))).win);
 assert.equal(ctx.PulseCampaign.LEVELS.length,12);
 assert.throws(()=>plan(ctx,{sections:[{mode:'unsupported-mode',tiles:50}]}),/Unsupported mode/);
