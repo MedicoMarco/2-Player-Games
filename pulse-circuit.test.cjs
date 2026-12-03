@@ -195,3 +195,19 @@ for(const size of [20,32]){
  step(player,false,STEP);assert.equal(player.dead,size===32);
 }
 console.log('Mini portals: body size, collision clearance, floor anchors and editor coexistence passed.');
+
+for(const code of ['q','r','s','t']){
+ const draft=GRID.paintCell(GRID.blankDraft(0),12,9,code);assert.ok(validDraft(draft));assert.ok(customLevel(draft).objects.some(o=>o.effect||o.mount));
+}
+const specialFixture=(objects,gravity=1)=>({rev:2,speed:300,portals:[{x:0,mode:'cube',speed:300,reset:true,gravity}],objects,gaps:[],end:2000});
+let specialPlayer=fresh(specialFixture([{type:'orb',x:5,y:345,w:22,h:22,effect:'gravity',strength:180}]));
+step(specialPlayer,true,STEP);assert.equal(specialPlayer.gravity,-1);assert.equal(specialPlayer.orb,0);assert.ok(specialPlayer.vy<0);
+for(let i=0;i<100;i++)step(specialPlayer,true,STEP);assert.equal(specialPlayer.gravity,-1);assert.ok(!specialPlayer.dead);
+specialPlayer=fresh(specialFixture([{type:'orb',x:5,y:210,w:22,h:22,effect:'reverse',strength:520}]));
+specialPlayer.y=205;specialPlayer.on=false;specialPlayer.vy=-200;step(specialPlayer,true,STEP);assert.ok(specialPlayer.vy>500);assert.equal(specialPlayer.orb,0);
+specialPlayer=fresh(specialFixture([{type:'pad',x:0,y:364,w:32,h:8,effect:'gravity',strength:250},{type:'pad',x:40,y:54,w:200,h:8,mount:'ceiling',effect:'gravity',strength:250}]));
+step(specialPlayer,false,STEP);assert.equal(specialPlayer.gravity,-1);assert.equal(specialPlayer.pad,0);
+for(let i=0;i<200&&specialPlayer.pad!==1&&!specialPlayer.dead;i++)step(specialPlayer,false,STEP);assert.equal(specialPlayer.gravity,1);assert.equal(specialPlayer.pad,1);assert.ok(!specialPlayer.dead);
+specialPlayer=fresh(specialFixture([{type:'pad',x:0,y:54,w:100,h:8,mount:'ceiling',strength:850}],-1));specialPlayer.y=54;specialPlayer.on=true;specialPlayer.support=54;specialPlayer.vy=0;
+step(specialPlayer,false,STEP);assert.equal(specialPlayer.pad,0);assert.equal(specialPlayer.vy,850);assert.ok(!specialPlayer.on);
+console.log('Special interactions: gravity orb, reverse orb, paired gravity pads, ceiling pad and editor passed.');

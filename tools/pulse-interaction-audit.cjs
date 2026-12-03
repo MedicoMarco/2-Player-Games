@@ -40,7 +40,7 @@ function scan(ctx,level,certificate,{maxSearches=4,width=16,stride=8}={}){
     }
    }
   }
-  items.push({index,type:o.type,x:o.x,y:o.y,section,usedDelays,referenceActivationTick:refs[0].used.get(index)??null,referencePassesWithout:passes,status,witness,searchStatus});
+  items.push({index,type:o.type,effect:o.effect??'jump',mount:o.mount??'floor',x:o.x,y:o.y,section,usedDelays,referenceActivationTick:refs[0].used.get(index)??null,referencePassesWithout:passes,status,witness,searchStatus});
  }
  return {items,tests,searches,unused:items.filter(i=>!i.usedDelays.length).length,confirmedOptional:items.filter(i=>i.status==='bypass-confirmed').length,referenceDependent:items.filter(i=>i.status==='reference-dependent').length,necessityProven:false,exhaustive:false};
 }

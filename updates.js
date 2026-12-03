@@ -27,7 +27,8 @@ const entries=[
  {id:'pulse-dual-ship-v1',title:'Pulse Circuit – Dual Ship',body:'Steuere zwei Schiffe gleichzeitig im neuen Dual-Modus des Level-Editors. Beide Figuren müssen die Strecke überstehen.'},
  {id:'pulse-dual-wave-v1',title:'Pulse Circuit – Ship + Wave',body:'Neues asymmetrisches Dual-Portal: Steuere ein Schiff und eine Wave gleichzeitig durch getrennte Flugbahnen.'},
  {id:'pulse-gravity-portals-v1',title:'Pulse Circuit – Gravitation',body:'Cube und Robot können mit neuen Editor-Portalen zwischen normaler und umgekehrter Schwerkraft wechseln.'},
- {id:'pulse-size-portals-v1',title:'Pulse Circuit – Mini-Modi',body:'Neue Größenportale für Cube, Robot, Ship und Wave mit kleinerer Hitbox und angepasster Bewegung.'}
+ {id:'pulse-size-portals-v1',title:'Pulse Circuit – Mini-Modi',body:'Neue Größenportale für Cube, Robot, Ship und Wave mit kleinerer Hitbox und angepasster Bewegung.'},
+ {id:'pulse-special-interactions-v1',title:'Pulse Circuit – neue Sprungobjekte',body:'Gravity-Orbs, Reverse-Orbs, Gravity-Pads und Decken-Pads erweitern den Level-Editor.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
