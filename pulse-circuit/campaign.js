@@ -66,8 +66,8 @@ function setSize(p,portal){
  else p.y+=(old-next)/2;
  p.size=next;
 }
-function setGravity(p,portal){if((p.mode==='cube'||p.mode==='robot')&&(portal.gravity===1||portal.gravity===-1)&&(p.gravity||1)!==portal.gravity){p.gravity=portal.gravity;p.on=false;p.support=null;p.rampSupport=false;p.boost=0;p.buffer=0}}
-function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset){setSize(p,portal);setGravity(p,portal);return;}delete p.size;p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}setSize(p,portal);setGravity(p,portal)}
+function setGravity(p,portal){if((p.mode==='cube'||p.mode==='robot')&&(portal.gravity===1||portal.gravity===-1)&&(p.gravity||1)!==portal.gravity){p.gravity=portal.gravity;delete p.dash;p.on=false;p.support=null;p.rampSupport=false;p.boost=0;p.buffer=0}}
+function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset){setSize(p,portal);setGravity(p,portal);return;}delete p.size;delete p.dash;p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}setSize(p,portal);setGravity(p,portal)}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
@@ -132,8 +132,10 @@ function stepBody(p,held,dt,edge,oldX){
  const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false,inverted=groundMode&&p.gravity===-1;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(o.effect==='gravity'&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
- if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
+ if(p.dash>0&&!held)delete p.dash;
+ if(!p.dash&&edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(['gravity','dash'].includes(o.effect)&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='dash'){p.dash=.65;p.vy=0;p.support=null;p.rampSupport=false}else if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(p.dash>0){p.dash=Math.max(0,p.dash-dt);if(p.dash<1e-8)delete p.dash;p.vy=0;p.on=false;p.support=null;p.rampSupport=false;p.rot=0;p.buffer=0}
+ else if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
  else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*(S===20?1.12:.85);p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
  else if(swing){

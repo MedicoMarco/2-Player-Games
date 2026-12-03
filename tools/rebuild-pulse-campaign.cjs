@@ -9,7 +9,7 @@ const data=[],report=[];
 function input(p,h){if(h&&!p.held)p.buffer=Math.max(p.buffer||0,dt*5);step(p,h,dt)}
 function start(l,lag){return {ps:Array.from({length:lag+1},()=>fresh(l)),q:0,last:0,path:""}}
 function advance(node,h,n){const ps=node.ps.map(p=>({...p}));let q=node.q;for(let i=0;i<n;i++){q=((q<<1)|h)&1023;for(let j=0;j<ps.length;j++){input(ps[j],Boolean((q>>j)&1));if(ps[j].dead)return null}}return {ps,q,last:h,path:node.path+String(h).repeat(n)}}
-function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.gravity||1,p.size??32,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
+function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.gravity||1,p.size??32,p.orb,p.pad,Math.round(p.boost*25),Math.round((p.dash||0)*240),p.held?1:0].join(",")).join("|")+":"+n.q}
 function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
  const stride=wide?4:8,limit=wide?100:40;
  while(beam[0].ps[0].x<end){if(++count>650)return null;const map=new Map();for(const n of beam)for(const h of [0,1]){const a=advance(n,h,stride);if(!a)continue;const k=key(a);if(!map.has(k))map.set(k,a)}
@@ -67,6 +67,7 @@ function groundGeometry(x,kind,hard,mode){
  case 41:r(3,4,0,2);saw(9,2);b(7,5,2);r(12,4,2,0);s(18);break;
  case 42:pad(3);r(6,5,1,3);b(11,4,3);r(15,4,3,1);break;
  case 43:b(3,3,1);r(6,3,1,0);s(11);r(14,4,0,2);b(18,2,2);break;
+ case 45:b(3,3,1);o.push({type:'orb',x:x+7*T,w:22,h:22,y:252,effect:'dash',strength:0,required:true});gap(8,7);f(15,4,1);s(19);break;
  case 44: add('pad',3,2,8,F-8,{effect:'gravity',strength:250,required:true});add('hazard',9,2,48,F-48);add('pad',11,3,8,54,{mount:'ceiling',effect:'gravity',strength:250,required:true});b(18,3,1);s(19,1);break;
  default:throw Error('Unknown ground motif '+kind);
  }
@@ -176,6 +177,7 @@ for(const entry of entries){
      const o=inverted?geometry.o.map(o=>({...o,y:426-o.y-o.h,...(o.type==='spike'?{direction:'down'}:{}),inverted:true})):geometry.o,g=geometry.g;l.objects.push(...o);l.gaps.push(...g);
      if(kind===44){let a={...n,path:''};while(a&&a.ps[0].x<x+15*T)a=advance(a,0,1);if(a&&a.ps.every(p=>p.gravity!==-1&&p.pad===os+2)){const tail=solve(a,Math.min(x+22*T,en-2*T),true);if(tail)ok={...tail,path:a.path+tail.path}}}else ok=solve(n,Math.min(x+22*T,en-2*T),false);
      if(!ok&&fast&&kind>=12&&kind!==44)ok=solve(n,Math.min(x+22*T,en-2*T),true);
+     if(ok&&kind===45&&!ok.ps.every(p=>p.orb===os+1))ok=null;
      if(ok&&kind===44&&(!ok.ps.every(p=>p.gravity!==-1&&p.pad===os+2)))ok=null;
      if(ok){
       motifs.push(kind);
