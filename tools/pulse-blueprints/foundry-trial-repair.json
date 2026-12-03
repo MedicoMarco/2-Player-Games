@@ -1,0 +1,410 @@
+{
+  "name": "Foundry Trial",
+  "difficulty": 4,
+  "bpm": 126,
+  "theme": 0,
+  "seed": 4708,
+  "minTimingPass": 0.7,
+  "routeSearch": {
+    "width": 48,
+    "budget": 7000000,
+    "strides": [
+      12,
+      8,
+      4
+    ],
+    "candidates": 24
+  },
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 5,
+    "architecture": "industrial",
+    "templates": {
+      "gate": {
+        "width": 128,
+        "objects": [
+          {
+            "type": "deco",
+            "x": 0,
+            "y": 110,
+            "w": 32,
+            "h": 32,
+            "visualGroup": "lamps"
+          },
+          {
+            "type": "hazard",
+            "x": 32,
+            "y": 54,
+            "w": 64,
+            "h": 70,
+            "side": "top"
+          },
+          {
+            "type": "deco",
+            "x": 96,
+            "y": 110,
+            "w": 32,
+            "h": 32,
+            "visualGroup": "lamps"
+          }
+        ]
+      }
+    },
+    "sections": [
+      {
+        "tiles": 30,
+        "mode": "cube",
+        "kind": "intro",
+        "place": [
+          {
+            "template": "gate",
+            "x": 64
+          },
+          {
+            "template": "gate",
+            "x": 700
+          }
+        ],
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 240,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 440,
+            "y": 340,
+            "w": 96,
+            "h": 32
+          },
+          {
+            "type": "ramp",
+            "x": 536,
+            "y": 340,
+            "w": 64,
+            "h": 32,
+            "riseLeft": 0,
+            "riseRight": 32,
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                64,
+                32
+              ],
+              [
+                64,
+                32
+              ],
+              [
+                0,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "saw",
+            "x": 620,
+            "y": 252,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          },
+          {
+            "type": "saw",
+            "x": 656,
+            "y": 272,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          },
+          {
+            "type": "saw",
+            "x": 572,
+            "y": 248,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          }
+        ],
+        "triggers": [
+          {
+            "x": 48,
+            "group": "lamps",
+            "property": "color",
+            "value": "#ffcc66",
+            "duration": 1
+          },
+          {
+            "x": 384,
+            "group": "lamps",
+            "property": "opacity",
+            "value": 0.6,
+            "duration": 0.5
+          }
+        ]
+      },
+      {
+        "tiles": 28,
+        "mode": "robot",
+        "kind": "development",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 176,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "saw",
+            "x": 368,
+            "y": 328,
+            "w": 32,
+            "h": 32,
+            "motion": {
+              "dy": -48,
+              "period": 2,
+              "group": "lift",
+              "ease": "smooth"
+            }
+          },
+          {
+            "type": "block",
+            "x": 576,
+            "y": 324,
+            "w": 96,
+            "h": 20,
+            "motion": {
+              "dy": 24,
+              "period": 1.6,
+              "ease": "smooth"
+            }
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 720,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "saw",
+            "x": 352,
+            "y": 144,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          },
+          {
+            "type": "saw",
+            "x": 760,
+            "y": 136,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          },
+          {
+            "type": "saw",
+            "x": 356,
+            "y": 236,
+            "w": 24,
+            "h": 24,
+            "repair": true
+          }
+        ],
+        "triggers": [
+          {
+            "x": 96,
+            "group": "lift",
+            "property": "motion"
+          }
+        ]
+      },
+      {
+        "tiles": 28,
+        "mode": "dualCustom",
+        "dualModes": [
+          "cube",
+          "cube"
+        ],
+        "kind": "drop",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 208,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "down",
+            "x": 208,
+            "y": 54,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "hazard",
+            "x": 448,
+            "y": 340,
+            "w": 32,
+            "h": 32,
+            "physicalGroup": "shape"
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 640,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "down",
+            "x": 640,
+            "y": 54,
+            "w": 32,
+            "h": 30
+          }
+        ],
+        "triggers": [
+          {
+            "x": 256,
+            "group": "shape",
+            "property": "rotation",
+            "value": 90,
+            "duration": 1
+          },
+          {
+            "x": 320,
+            "group": "shape",
+            "property": "scale",
+            "value": 1.15,
+            "duration": 0.6
+          }
+        ]
+      },
+      {
+        "tiles": 24,
+        "mode": "cube",
+        "speedTier": 1,
+        "kind": "finale",
+        "size": 20,
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 192,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 368,
+            "y": 340,
+            "w": 64,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 560,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "saw",
+            "x": 692,
+            "y": 300,
+            "w": 12,
+            "h": 12,
+            "repair": true
+          }
+        ]
+      }
+    ],
+    "route": [
+      [
+        0,
+        48
+      ],
+      [
+        1,
+        324
+      ],
+      [
+        0,
+        504
+      ],
+      [
+        1,
+        24
+      ],
+      [
+        0,
+        372
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        108
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        360
+      ],
+      [
+        1,
+        336
+      ],
+      [
+        0,
+        108
+      ],
+      [
+        1,
+        540
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        232
+      ]
+    ]
+  },
+  "strictShortcuts": true,
+  "deepShortcuts": {
+    "strict": false,
+    "width": 24,
+    "stride": 12,
+    "budget": 180000
+  }
+}

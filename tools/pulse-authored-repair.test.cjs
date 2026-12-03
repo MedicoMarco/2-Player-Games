@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const authored=require('./pulse-authored-level.cjs'),repair=require('./pulse-authored-repair.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const cfg=require('./pulse-blueprints/foundry-trial.json'),snap=JSON.stringify(cfg);
+const r=repair.repair(ctx,cfg,{maxRepairs:1,maxCandidates:80,maxCertifications:12});
+assert.equal(JSON.stringify(cfg),snap);assert.ok(r.repair.after<r.repair.before);assert.ok(r.repair.accepted<=1);
+assert.ok(r.artifact.quality.nearTimingPassRatio>=.785);assert.equal(r.artifact.quality.referenceReplayPasses,5);assert.equal(r.artifact.quality.checkpointReplayPasses,3);
+assert.equal(r.repair.exhaustive,false);
+const stored=authored.certify(ctx,require('./pulse-blueprints/foundry-trial-repair.json'));
+assert.ok(stored.quality.deepShortcutAudit.periodicFullWins+stored.quality.deepShortcutAudit.simplifications<r.repair.before);
+assert.throws(()=>repair.options({maxCandidates:0}),/invalid limit/);
+console.log('Witness-guided authored repair, original route preservation and stored result passed.');
