@@ -434,3 +434,23 @@ step(speedPair,false,STEP);const beforeSpeed=speedPair.dual.y;step(speedPair,fal
 while(speedPair.x<9&&!speedPair.dead)step(speedPair,false,STEP);assert.equal(speedPair.mode,'cube');assert.ok(!speedPair.dual&&!speedPair.primaryMode);
 assert.throws(()=>fresh(mixedLevel('cube','invalid')),/Invalid dual pair/);
 console.log('Custom Dual: 64 ordered combinations, independent physics, body collisions, mode exit, speed continuity and editor passed.');
+
+{
+let regionDraft=GRID.blankDraft(0);
+for(const [x,y,code] of [[12,2,'@'],[13,2,'W'],[14,3,'2'],[12,3,'R']])regionDraft=GRID.paintCell(regionDraft,x,y,code);
+const bounds=GRID.regionBounds(regionDraft,{col:14,row:3},{col:12,row:2});
+assert.deepEqual(bounds,{x:12,y:2,w:3,h:2});
+const copied=GRID.readRegion(regionDraft,bounds);assert.equal(copied.cells.length,4);
+const pasted=GRID.writeRegion(regionDraft,copied,20,4);assert.ok(pasted.ok);assert.equal(GRID.codeAt(pasted.draft,20,4),'@');assert.equal(GRID.codeAt(pasted.draft,12,2),'@');
+assert.ok(!GRID.writeRegion(regionDraft,copied,12,2).ok);assert.ok(!GRID.writeRegion(regionDraft,copied,7,2).ok);assert.ok(!GRID.writeRegion(regionDraft,copied,90,9).ok);
+const moved=GRID.writeRegion(regionDraft,copied,13,2,bounds);assert.ok(moved.ok);assert.equal(GRID.codeAt(moved.draft,12,2),'0');assert.equal(GRID.codeAt(moved.draft,13,2),'@');
+const mirror=GRID.transformRegion(copied,'mirror');assert.equal(mirror.cells.find(q=>q.code==='#').x,2);assert.equal(mirror.cells.find(q=>q.code==='X').x,1);
+const rotated=GRID.transformRegion(copied,'rotate');assert.equal(rotated.w,2);assert.equal(rotated.h,3);assert.ok(rotated.cells.some(q=>q.code==='#'));
+const mirrored=GRID.writeRegion(regionDraft,mirror,12,2,bounds);assert.ok(mirrored.ok);assert.equal(GRID.codeAt(mirrored.draft,14,2),'#');
+let one=GRID.paintCell(GRID.blankDraft(0),12,2,'@'),clip=GRID.readRegion(one,{x:12,y:2,w:1,h:1});for(let i=0;i<4;i++)clip=GRID.transformRegion(clip,'rotate');assert.equal(clip.cells[0].code,'@');
+let portalDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),12,1,'C'),20,2,'8'),pc=GRID.readRegion(portalDraft,{x:12,y:1,w:1,h:1});assert.ok(!GRID.writeRegion(portalDraft,pc,20,1).ok);assert.equal(GRID.transformRegion(pc,'rotate'),null);
+let gapDraft=GRID.paintCell(GRID.blankDraft(0),12,0,'4'),gc=GRID.readRegion(gapDraft,{x:12,y:0,w:1,h:1});assert.ok(!GRID.writeRegion(gapDraft,gc,20,1).ok);assert.ok(GRID.writeRegion(gapDraft,gc,20,0).ok);
+let partnerDraft=GRID.paintCell(GRID.blankDraft(0),12,2,'|'),part=GRID.readRegion(partnerDraft,{x:12,y:2,w:1,h:1});assert.ok(!GRID.writeRegion(partnerDraft,part,20,3).ok);
+assert.equal(GRID.codeAt(GRID.eraseRegion(regionDraft,bounds),12,2),'0');assert.equal(GRID.codeAt(regionDraft,12,2),'@');
+console.log('Region editor: selection, copy, paste, overlapping move, mirror, rotation, atomic conflicts and protected zones passed.');
+}

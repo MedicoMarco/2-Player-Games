@@ -151,6 +151,53 @@ function paintCell(d,col,row,code){
  tiles[col*ROWS+row]=code;
  return {...d,tiles:tiles.join('')};
 }
+// Transactional grid-region editing: no clipped selections or silent overwrites.
+function regionBounds(d,a,b=a){
+ if(!a||!b||d.v!==2)return null;
+ const x=Math.min(a.col,b.col),y=Math.min(a.row,b.row),w=Math.abs(a.col-b.col)+1,h=Math.abs(a.row-b.row)+1;
+ return int(x,8,columns(d)-7)&&int(x+w-1,8,columns(d)-7)&&int(y,0,ROWS-1)&&int(y+h-1,0,ROWS-1)?{x,y,w,h}:null;
+}
+function readRegion(d,r){
+ if(!r||!int(r.w,1,columns(d))||!int(r.h,1,ROWS)||!regionBounds(d,{col:r.x,row:r.y},{col:r.x+r.w-1,row:r.y+r.h-1}))return null;
+ const cells=[];for(let x=0;x<r.w;x++)for(let y=0;y<r.h;y++){const code=codeAt(d,r.x+x,r.y+y);if(code!=='0')cells.push({x,y,code,sourceRow:r.y+y})}
+ return {w:r.w,h:r.h,cells};
+}
+function transformRegion(clip,operation){
+ const mirror={'@':'#','#':'@','%':'&','&':'%','*':'=','=':'*',',':';',';':',',W:'X',X:'W'};
+ const rotate={'@':'#','#':'=','=':'*','*':'@','1':'X',X:'L',L:'W',W:'1'};
+ const symmetric='0236PUVHQRYZI';
+ if(!clip||!['mirror','rotate'].includes(operation))return null;
+ const cells=[];
+ for(const a of clip.cells){
+  const code=a.code;
+  if(operation==='mirror'&&'zabcdefg'.includes(code))return null;
+  if(operation==='rotate'&&!Object.hasOwn(rotate,code)&&!symmetric.includes(code))return null;
+  cells.push({...a,x:operation==='mirror'?clip.w-1-a.x:a.y,y:operation==='mirror'?a.y:clip.w-1-a.x,code:(operation==='mirror'?mirror:rotate)[code]??code});
+ }
+ return {w:operation==='mirror'?clip.w:clip.h,h:operation==='mirror'?clip.h:clip.w,cells};
+}
+function portalCategory(code){return isMode(code)?'mode':isSpeed(code)?'speed':isGravity(code)?'gravity':isSize(code)?'size':isTeleport(code)?'teleport':isDualPartner(code)?'partner':null}
+function writeRegion(d,clip,col,row,source=null){
+ if(!clip||!int(clip.w,1,columns(d))||!int(clip.h,1,ROWS)||!regionBounds(d,{col,row},{col:col+clip.w-1,row:row+clip.h-1}))return {ok:false,reason:'Außerhalb des Baubereichs'};
+ const tiles=d.tiles.split('');
+ if(source){if(!readRegion(d,source))return {ok:false,reason:'Ungültige Auswahl'};for(let x=source.x;x<source.x+source.w;x++)for(let y=source.y;y<source.y+source.h;y++)tiles[x*ROWS+y]='0'}
+ for(const a of clip.cells){
+  if(!int(a.x,0,clip.w-1)||!int(a.y,0,clip.h-1)||typeof a.code!=='string'||a.code.length!==1)return {ok:false,reason:'Ungültiges Bauteil'};
+  const x=col+a.x,y=row+a.y,k=x*ROWS+y,code=a.code;
+  if(tiles[k]!=='0')return {ok:false,reason:'Ziel ist belegt'};
+  if(code==='4'&&y!==0||isDualPartner(code)&&y!==a.sourceRow||code==='t'&&(y===9)!==(a.sourceRow===9)||'y-'.includes(code)&&(y>=5)!==(a.sourceRow>=5))return {ok:false,reason:'Bauteil benötigt seine ursprüngliche Höhenzone'};
+  const cat=portalCategory(code);
+  if(cat){for(let j=0;j<ROWS;j++)if(portalCategory(tiles[x*ROWS+j])===cat)return {ok:false,reason:'Portal-Konflikt in Zielspalte'}}
+  tiles[k]=code;
+ }
+ const next={...d,tiles:tiles.join('')};
+ return validDraft(next)?{ok:true,draft:next,region:{x:col,y:row,w:clip.w,h:clip.h}}:{ok:false,reason:'Ungültiger Entwurf'};
+}
+function eraseRegion(d,r){
+ if(!readRegion(d,r))return d;
+ const tiles=d.tiles.split('');for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)tiles[x*ROWS+y]='0';
+ return {...d,tiles:tiles.join('')};
+}
 function spikePoints(o){const {x,y,w,h}=o;return o.direction==='down'?[[x,y],[x+w,y],[x+w/2,y+h]]:o.direction==='left'?[[x+w,y],[x+w,y+h],[x,y+h/2]]:o.direction==='right'?[[x,y],[x,y+h],[x+w,y+h/2]]:[[x,y+h],[x+w,y+h],[x+w/2,y]]}
 function gridObject(code,x,row){
  const y=FLOOR-(row+1)*TILE,base={x,w:TILE,h:TILE,y};
@@ -251,7 +298,8 @@ function create(opts){
  let selected=0,mode='home',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false,checkpointIndex=0;
  // Reuse the hub's account-scoped highscore map; it already supports local and Firebase merging.
  let recorded=false;
- let editorGesture=null,editorCache=null;
+ let editorGesture=null,editorCache=null,selection=null,selectionStart=null,clipboard=null,buildAction='select';
+ const BUILD_TOOLS=[['select','Markieren'],['copy','Kopieren'],['paste','Einfügen'],['move','Verschieben'],['mirror','Spiegeln ↔'],['rotate','Drehen 90°'],['delete','Löschen'],['clear','Abwählen']];
  let activeCustom=null,customOrigin=null,customDraftSig=null,editorUid=null,slots=[],slot=0,draft=null,tool='1',toolPage=0,offset=0,undo=[],redo=[],lastCell=-1,editorStatus='',busy=false,epoch=0,closed=false,community=[],communityPage=0,communityTab='latest',communityStatus='',confirmUnpublish=false;
  const currentLevel=()=>activeCustom||LEVELS[selected];
  const iconColors=['#e3a347','#72a9c3','#7aaa88','#d58e85','#ad96c8','#e4dfca','#cc7460','#7e8caa'],iconNames=['Classic','Scout','Comet','Pixel','Bolt','Circuit','Prism','Mono'];
@@ -391,11 +439,35 @@ function create(opts){
  function openEditor(){
   activeCustom=null;customOrigin=null;const uid=account()?.uid||null;
   if(!slots.length||editorUid!==uid){editorUid=uid;slots=readDrafts(uid);slot=0}
-  draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}offset=0;undo=[];redo=[];lastCell=-1;busy=false;epoch++;mode='editor';status('Bauteil wählen und in ein beliebiges Rasterfeld setzen.');
+  draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}offset=0;undo=[];redo=[];selection=null;selectionStart=null;clipboard=null;buildAction='select';lastCell=-1;busy=false;epoch++;mode='editor';status('Bauteil wählen und in ein beliebiges Rasterfeld setzen.');
  }
  function change(next){if(!validDraft(next)||signature(next)===signature(draft))return;undo.push(cleanDraft(draft));if(undo.length>80)undo.shift();redo=[];draft=cleanDraft(next);slots[slot].verified=null;persist();confirmUnpublish=false;editorStatus='Entwurf geändert · vor Veröffentlichung testen.'}
- function historyEdit(from,to){if(!from.length)return;to.push(cleanDraft(draft));draft=from.pop();slots[slot].verified=null;offset=clamp(offset,0,Math.max(0,columns(draft)-COLS));persist();status('Entwurf geändert · erneut testen.')}
- function switchSlot(){persist();slot=(slot+1)%DRAFT_SLOTS;draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}undo=[];redo=[];offset=0;status('Entwurf '+(slot+1)+' geladen.')}
+ function historyEdit(from,to){if(!from.length)return;to.push(cleanDraft(draft));draft=from.pop();selection=null;selectionStart=null;buildAction='select';slots[slot].verified=null;offset=clamp(offset,0,Math.max(0,columns(draft)-COLS));persist();status('Entwurf geändert · erneut testen.')}
+ function switchSlot(){persist();slot=(slot+1)%DRAFT_SLOTS;draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}undo=[];redo=[];selection=null;selectionStart=null;buildAction='select';offset=0;status('Entwurf '+(slot+1)+' geladen.')}
+ function buildCell(x,y){if(x<GRID_X||x>=GRID_X+COLS*CELL||y<GRID_Y||y>=GRID_Y+ROWS*CELL)return null;const col=offset+Math.floor((x-GRID_X)/CELL),row=ROWS-1-Math.floor((y-GRID_Y)/CELL);return int(col,8,columns(draft)-7)?{col,row}:null}
+ function chooseBuild(action){
+  if(action==='select'||action==='clear'){selection=null;selectionStart=null;buildAction='select';status('Bereich durch Ziehen markieren.');return}
+  if(action==='paste'){if(!clipboard){status('Zuerst einen Bereich kopieren.');return}buildAction='paste';status('Ziel: untere linke Ecke antippen.');return}
+  if(!selection){status('Zuerst einen Bereich markieren.');return}
+  const clip=readRegion(draft,selection);if(!clip)return;
+  if(action==='copy'){clipboard=clip;status(clip.cells.length+' Objekte kopiert.');return}
+  if(action==='move'){buildAction='move';status('Ziel: untere linke Ecke antippen.');return}
+  if(action==='delete'){change(eraseRegion(draft,selection));selection=null;buildAction='select';return}
+  const transformed=transformRegion(clip,action);if(!transformed){status('Diese Auswahl enthält nicht drehbare oder spiegelbare Bauteile.');return}
+  applyRegion(transformed,selection.x,selection.y,selection);
+ }
+ function applyRegion(clip,col,row,source){
+  const result=writeRegion(draft,clip,col,row,source);
+  if(!result.ok){status(result.reason+' · keine Änderung.');return}
+  change(result.draft);selection=result.region;buildAction='select';
+ }
+ function buildClick(x,y){
+  const pos=buildCell(x,y);if(!pos)return;
+  if(buildAction==='paste'){applyRegion(clipboard,pos.col,pos.row,null);return}
+  if(buildAction==='move'){applyRegion(readRegion(draft,selection),pos.col,pos.row,selection);return}
+  selectionStart=pos;selection=regionBounds(draft,pos);editorGesture='select';
+ }
+ function buildDrag(x,y){const pos=buildCell(x,y);if(pos&&selectionStart)selection=regionBounds(draft,selectionStart,pos)}
  function editCell(x,y){
   if(busy||x<GRID_X||x>=GRID_X+COLS*CELL||y<GRID_Y||y>=GRID_Y+ROWS*CELL)return;
   const col=offset+Math.floor((x-GRID_X)/CELL),row=ROWS-1-Math.floor((y-GRID_Y)/CELL),i=col*ROWS+row;
@@ -452,8 +524,8 @@ function create(opts){
   text('LEVEL-EDITOR',20,24,24,'#314b59',900);text(title(draft),415,25,18,'#425b68',800,'center');button(662,8,120,34,'‹ MENÜ');
   button(16,48,120,34,'Entwurf '+(slot+1)+'/5');button(142,48,102,34,'Name ↻');button(250,48,104,34,'Farbe ↻');
   button(360,48,90,34,SPEED_NAMES[draft.speed]);button(456,48,118,34,draft.bpm+' BPM');button(580,48,96,34,'Undo');button(682,48,102,34,'Redo');
-  const tabs=['BLÖCKE','GEFAHREN','SPRÜNGE','SPEZIAL','MODI','PORTALE','DEKO','FORMEN'];
-  tabs.forEach((name,i)=>button(16+i*96,89,92,29,name,toolPage===i,'#e6c38b',12));
+  const tabs=['BLÖCKE','GEFAHREN','SPRÜNGE','SPEZIAL','MODI','PORTALE','DEKO','FORMEN','BAUEN'];
+  tabs.forEach((name,i)=>button(16+i*85,89,81,29,name,toolPage===i,'#e6c38b',11));
   c.save();c.beginPath();c.rect(GRID_X,GRID_Y,COLS*CELL,ROWS*CELL);c.clip();c.fillStyle=pal.sky;c.fillRect(GRID_X,GRID_Y,COLS*CELL,ROWS*CELL);
   for(let j=0;j<COLS;j++)for(let row=0;row<ROWS;row++){
    const col=offset+j,x=GRID_X+j*CELL,y=GRID_Y+(ROWS-1-row)*CELL,code=codeAt(draft,col,row);
@@ -472,8 +544,10 @@ function create(opts){
    c.strokeStyle='#334b6250';c.lineWidth=1;c.strokeRect(x+.5,y+.5,CELL,CELL);
    if(row===9&&col%4===0&&code==='0')text(String(col+1),x+3,y+6,9,'#405663',800);
   }
+  if(toolPage===TOOL_PAGES.length&&selection){const {x,y,w,h}=selection;c.fillStyle='#3875a83b';c.strokeStyle='#205b8d';c.lineWidth=2;const sx=GRID_X+(x-offset)*CELL,sy=GRID_Y+(ROWS-y-h)*CELL;c.fillRect(sx,sy,w*CELL,h*CELL);c.strokeRect(sx+1,sy+1,w*CELL-2,h*CELL-2)}
   c.restore();c.fillStyle=pal.ink;c.fillRect(GRID_X,GRID_Y+ROWS*CELL,COLS*CELL,4);
   rr(626,125,158,253,8,'#d7e2e4','#a8b9c0');
+  if(toolPage===TOOL_PAGES.length){BUILD_TOOLS.forEach(([action,name],i)=>{const x=631+(i%2)*75,y=130+Math.floor(i/2)*45;button(x,y,71,41,name,buildAction===action,'#dfbd80',9)});text(selection?selection.w+' × '+selection.h+' Felder':'Keine Auswahl',705,329,10,'#405b67',800,'center');text(clipboard?clipboard.cells.length+' kopiert':'Zwischenablage leer',705,349,10,'#405b67',700,'center');text('Ziel unten links',705,366,10,'#405b67',700,'center')}else{
   const page=TOOL_PAGES[toolPage];
   page.forEach(([code,name],i)=>{
    const x=631+(i%2)*75,y=130+Math.floor(i/2)*45;
@@ -485,6 +559,7 @@ function create(opts){
    text(name,x+35.5,y+32,9,ink,750,'center');
   });
   const selectedName=TOOL_PAGES.flat().find(t=>t[0]===tool)?.[1]||'Radierer';text(selectedName,705,366,11,'#405b67',800,'center');if(isDualPartner(tool)){for(let row=0;row<8;row++){const y=GRID_Y+(ROWS-1-row)*CELL;text(dualPartners[row],GRID_X+4,y+12,9,'#405b67',900)}}
+  }
   button(16,383,62,27,'‹‹');button(84,383,62,27,'‹');button(654,383,62,27,'›');button(722,383,62,27,'››');
   rr(162,384,476,15,4,'#d2dfe1');const scale=476/n;
   for(let col=0;col<n;col++){const chars=draft.tiles.slice(col*ROWS,(col+1)*ROWS);if(!/[^0]/.test(chars))continue;c.fillStyle=/[89A-G]/.test(chars)?'#7c77a8':chars.includes('4')?'#bc716b':'#526c78';c.fillRect(162+col*scale,387,Math.max(1,scale),9)}
@@ -516,9 +591,9 @@ function create(opts){
   if(y>=48&&y<=82){
    if(x<136)switchSlot();else if(x<244)change({...draft,title:(draft.title+1)%144});else if(x<354)change({...draft,theme:(draft.theme+1)%6});else if(x<450)change({...draft,speed:(draft.speed+1)%4});else if(x<574)change({...draft,bpm:draft.bpm>=180?90:draft.bpm+10});else if(x<676)historyEdit(undo,redo);else historyEdit(redo,undo);return
   }
-  if(y>=89&&y<119){const i=Math.floor((x-16)/96);if(i>=0&&i<TOOL_PAGES.length){toolPage=i;tool=TOOL_PAGES[i][0][0]}return}
-  if(y>=130&&y<355&&x>=631&&x<781){const i=Math.floor((y-130)/45)*2+Math.floor((x-631)/75);if(TOOL_PAGES[toolPage][i])tool=TOOL_PAGES[toolPage][i][0];return}
-  if(y>=GRID_Y&&y<GRID_Y+ROWS*CELL&&x>=GRID_X&&x<GRID_X+COLS*CELL){editorGesture='paint';editCell(x,y);return}
+  if(y>=89&&y<119){const i=Math.floor((x-16)/85);if(i>=0&&i<=TOOL_PAGES.length){toolPage=i;if(i<TOOL_PAGES.length)tool=TOOL_PAGES[i][0][0];else{buildAction='select';status('Bereich durch Ziehen markieren.')}}return}
+  if(y>=130&&y<355&&x>=631&&x<781){const i=Math.floor((y-130)/45)*2+Math.floor((x-631)/75);if(toolPage===TOOL_PAGES.length){if(BUILD_TOOLS[i])chooseBuild(BUILD_TOOLS[i][0])}else if(TOOL_PAGES[toolPage][i])tool=TOOL_PAGES[toolPage][i][0];return}
+  if(y>=GRID_Y&&y<GRID_Y+ROWS*CELL&&x>=GRID_X&&x<GRID_X+COLS*CELL){if(toolPage===TOOL_PAGES.length)buildClick(x,y);else{editorGesture='paint';editCell(x,y)}return}
   if(y>=383&&y<=410){if(x<78)scrollEditor(-24);else if(x<146)scrollEditor(-6);else if(x>=722)scrollEditor(24);else if(x>=654)scrollEditor(6);else if(x>=162&&x<=638){editorGesture='map';mapJump(x)}return}
   if(y>=416&&y<=448){if(x<106)resizeDraft(-24);else if(x<202)resizeDraft(24);else if(x<338)testDraft();else if(x<536)publish();else if(x<654)unpublish();else{persist();openCommunity()}}
  }
@@ -602,7 +677,7 @@ function create(opts){
  }
  function key(k){
   if(preview)return;
-  if(mode==='editor'){if(k==='Escape'){if(!busy){persist();mode='home'}}else if(k==='ArrowLeft')scrollEditor(-6);else if(k==='ArrowRight')scrollEditor(6);else if(k==='KeyZ')historyEdit(undo,redo);else if(k==='KeyY')historyEdit(redo,undo);else if(k==='KeyX'||k==='Delete'){tool='0';toolPage=0}return}
+  if(mode==='editor'){if(busy)return;if(toolPage===TOOL_PAGES.length&&['KeyC','KeyV','KeyR','KeyM','Delete','KeyX'].includes(k)){chooseBuild(({KeyC:'copy',KeyV:'paste',KeyR:'rotate',KeyM:'mirror',Delete:'delete',KeyX:'move'})[k]);return}if(k==='Escape'){if(!busy){persist();mode='home'}}else if(k==='ArrowLeft')scrollEditor(-6);else if(k==='ArrowRight')scrollEditor(6);else if(k==='KeyZ')historyEdit(undo,redo);else if(k==='KeyY')historyEdit(redo,undo);else if(k==='KeyX'||k==='Delete'){tool='0';toolPage=0}return}
   if(mode==='community'){if(k==='Escape'){epoch++;mode='grid'}return}
   if(k==='KeyM'){muted=!muted;return}
   if(mode==='home'){if(k==='Enter'||k==='Space'||k==='KeyL')mode='grid';else if(k==='KeyE')openEditor();else if(k==='KeyI'){loadIcons();mode='icons'}return}
@@ -614,7 +689,7 @@ function create(opts){
   if(mode==='win'&&k==='Enter'){returnFromCustom();return}
   if(mode==='run'&&['Space','ArrowUp','KeyW'].includes(k)&&!p.held)p.buffer=Math.max(p.buffer,STEP*5);
  }
- return {update,draw,click:action,key,dragMove(x,y){if(mode==='editor'&&!busy){if(editorGesture==='paint')editCell(x,y);else if(editorGesture==='map')mapJump(x)}},dragEnd(){hold=false;lastCell=-1;editorGesture=null},dragCancel(){hold=false;lastCell=-1;editorGesture=null},leave(){if(mode==='run'||mode==='pause')record();if(mode==='editor'&&draft)persist();closed=true;epoch++;hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint,draft,slot,verified:slots[slot]?.verified,community,editorStatus,communityStatus,busy,offset,tool,toolPage})};
+ return {update,draw,click:action,key,dragMove(x,y){if(mode==='editor'&&!busy){if(editorGesture==='paint')editCell(x,y);else if(editorGesture==='select')buildDrag(x,y);else if(editorGesture==='map')mapJump(x)}},dragEnd(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},dragCancel(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},leave(){if(mode==='run'||mode==='pause')record();if(mode==='editor'&&draft)persist();closed=true;epoch++;hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint,draft,slot,verified:slots[slot]?.verified,community,editorStatus,communityStatus,busy,offset,tool,toolPage,selection,buildAction})};
 }
 /* Render-only generated material and parallax grammars. */
 function generatedBlock(c,o,x,y,a){
@@ -680,5 +755,5 @@ function polygonObstacle(c,o,x,y,a){
  trace();c.strokeStyle=o.type==='ramp'?a.ink:'#bc4d43';c.lineWidth=7;c.stroke();trace();c.strokeStyle=o.type==='ramp'?(a.highlight||a.color):'#ffcfbd';c.lineWidth=2;c.stroke();c.restore();
 }
 
-root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop,polygonObstacle},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
+root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop,polygonObstacle},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES,regionBounds,readRegion,transformRegion,writeRegion,eraseRegion},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
 })(typeof window==='object'?window:globalThis);
