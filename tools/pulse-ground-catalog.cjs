@@ -123,15 +123,16 @@ const additions=[
   }
 ];
 additions.push(...[{"id":38,"name":"Ramp summit","family":"ramp","minDifficulty":0,"modes":["cube","robot"]},{"id":39,"name":"Sloped bridge","family":"ramp","minDifficulty":0,"modes":["cube","robot"]},{"id":40,"name":"Double rise","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":41,"name":"Rotor incline","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":42,"name":"Inclined launch","family":"ramp","minDifficulty":1,"modes":["cube","robot"]},{"id":43,"name":"Reverse valley","family":"ramp","minDifficulty":0,"modes":["cube","robot"]}]);
+additions.push({id:44,name:'Gravity transfer chamber',family:'gravity',minDifficulty:0,modes:['cube','robot'],special:true});
 const motifs=Object.freeze([...legacy.map(([name,family],id)=>({id,name,family,minDifficulty:0,modes:['cube','robot']})),...additions].map(m=>Object.freeze({...m,modes:Object.freeze(m.modes)})));
 const byId=id=>motifs.find(m=>m.id===id);
-function candidates({mode,difficulty,used,random}){
+function candidates({mode,difficulty,used,random,specialInteractions=false}){
  const last=byId(used.at(-1)),familyCounts=new Map();
  for(const id of used){const family=byId(id)?.family;if(family)familyCounts.set(family,(familyCounts.get(family)||0)+1)}
- return motifs.filter(m=>m.modes.includes(mode)&&m.minDifficulty<=difficulty).map(m=>({
-  id:m.id,repeat:used.filter(id=>id===m.id).length,
+ return motifs.filter(m=>m.modes.includes(mode)&&m.minDifficulty<=difficulty&&(!m.special||specialInteractions)).map(m=>({
+  id:m.id,specialPriority:specialInteractions&&m.special?0:1,repeat:used.filter(id=>id===m.id).length,
   familyRepeat:familyCounts.get(m.family)||0,
   adjacent:last?.family===m.family?1:0,shuffle:random()
- })).sort((a,b)=>a.repeat-b.repeat||a.adjacent-b.adjacent||a.familyRepeat-b.familyRepeat||a.shuffle-b.shuffle).map(m=>m.id);
+ })).sort((a,b)=>a.repeat-b.repeat||a.specialPriority-b.specialPriority||a.adjacent-b.adjacent||a.familyRepeat-b.familyRepeat||a.shuffle-b.shuffle).map(m=>m.id);
 }
 module.exports={motifs,byId,candidates};

@@ -53,6 +53,7 @@ function plan(ctx,config){
   if(forced&&forced.minDifficulty>designDifficulty)throw Error('Flight phrase requires higher section difficulty in section '+i);
   const tier=integer(s.speedTier??(progression==='arc'||s.difficulty!==undefined?Math.floor(designDifficulty/4):Math.min(3,Math.floor(difficulty/4)+(phase>=.35&&phase<.8&&difficulty>=4?1:0))),0,3,'speedTier');
   const speed=SPEEDS[tier];
+  if(s.specialInteractions!==undefined&&(typeof s.specialInteractions!=='boolean'||!['cube','robot'].includes(s.mode)||s.gravity===-1))throw Error('specialInteractions requires normal-gravity Cube or Robot');
   if(s.size!==undefined&&(!['cube','robot','ship','wave'].includes(s.mode)||![20,32].includes(s.size)))throw Error('size must be 20 or 32 for Cube, Robot, Ship or Wave');
   if(s.gravity!==undefined&&(!['cube','robot'].includes(s.mode)||![1,-1].includes(s.gravity)))throw Error('gravity must be 1 or -1 for Cube or Robot');
   if(s.tiles!==undefined&&s.beats!==undefined)throw new Error('Choose tiles or beats, not both');
@@ -62,7 +63,7 @@ function plan(ctx,config){
   const length=beats===null?integer(s.tiles,30,128,'tiles')*TILE:speed*beats*60/bpm;
   if(length<30*TILE||length>128*TILE)throw new Error('Section length must be 30..128 tiles; adjust beats or speed');
   if(i)checkpoints.push(cursor);
-  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,designDifficulty,...(s.gravity!==undefined?{gravity:s.gravity}:{}),...(s.size!==undefined?{size:s.size}:{}),startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
+  sections.push({start:cursor,end:cursor+length,mode:s.mode,speed,theme,kind,designDifficulty,...(s.gravity!==undefined?{gravity:s.gravity}:{}),...(s.size!==undefined?{size:s.size}:{}),...(s.specialInteractions===true?{specialInteractions:true}:{}),startTime:time,beats:beats??length/speed*bpm/60,...(s.flightPhrase?{flightPhrase:s.flightPhrase}:{})});
   const previous=sections[i-1],gravityOnly=previous?.mode===s.mode&&['cube','robot'].includes(s.mode)&&(s.gravity!==undefined||previous.gravity!==undefined);
   const sizeOnly=previous?.mode===s.mode&&['cube','robot','ship','wave'].includes(s.mode)&&(s.size!==undefined||previous.size!==undefined);
   portals.push({x:cursor,mode:s.mode,speed,speedTier:tier,reset:!(gravityOnly||sizeOnly),kind:gravityOnly?'gravity':sizeOnly?'size':kind,...(s.gravity!==undefined||gravityOnly?{gravity:s.gravity??1}:{}),...(s.size!==undefined||sizeOnly?{size:s.size??32}:{})});

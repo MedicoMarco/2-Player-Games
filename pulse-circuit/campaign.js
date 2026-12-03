@@ -129,10 +129,10 @@ function step(p,held,dt=STEP){
 }
 function stepBody(p,held,dt,edge,oldX){
  const S=p.size??32,scale=S/32,jumpScale=S===20?.9:1;
- const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',inverted=(mode==='cube'||mode==='robot')&&p.gravity===-1,fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false;
+ const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false,inverted=groundMode&&p.gravity===-1;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){p.vy=-o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(o.effect==='gravity'&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
  else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*(S===20?1.12:.85);p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
@@ -208,7 +208,7 @@ function stepBody(p,held,dt,edge,oldX){
   if(o.type==='ramp'){if(polygonHit(o,left,right,p.y+(fly?inset[1]:2),p.y+S-(fly?inset[1]:.5)))p.dead=true;continue}
   if(o.type==='hazard'&&o.vertices){if(polygonHit(o,left,right,p.y+inset[1],p.y+S-inset[1],teleported?0:p.x-oldX,teleported?0:p.y-oldTop))p.dead=true;continue}
   if(right<=o.x||left>=o.x+o.w||o.type==='orb')continue;
-  if(o.type==='pad'){if(!inverted&&(!fly||ball&&p.gravity>0)&&p.on&&(o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F)&&p.pad!==i){p.vy=-(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
+  if(o.type==='pad'){const ceiling=o.mount==='ceiling',eligible=ceiling?groundMode&&inverted:!inverted&&(!fly||ball&&p.gravity>0),contact=ceiling?Math.abs(p.support-o.y)<.1:o.grid?Math.abs(p.support-(o.y+o.h))<.1:p.support===F;if(eligible&&p.on&&contact&&p.pad!==i&&(o.effect!=='gravity'||groundMode)){if(o.effect==='gravity'){p.gravity=-(p.gravity||1);p.vy=p.gravity*(o.strength??180);p.support=null;p.rampSupport=false;p.boost=0}else p.vy=(ceiling?1:-1)*(o.strength||850);p.on=false;p.pad=i;p.air=0;p.buffer=0}}
   else if(o.type==='block'||o.type==='hazard'){if(p.y+S-(fly?inset[1]:0)>o.y+.5&&p.y+(fly?inset[1]:2)<o.y+o.h-.5)p.dead=true}
   else if(o.type==='saw'){const xx=clamp(o.x+o.w/2,left+1,right-1),yy=clamp(o.y+o.h/2,p.y+inset[1],p.y+S-inset[1]);if(Math.hypot(xx-o.x-o.w/2,yy-o.y-o.h/2)<o.w/2-2)p.dead=true}
   else if(o.type==='spike'&&o.direction){if(gridSpikeHit(o,left+1,right-1,p.y+inset[1],p.y+S-inset[1]))p.dead=true}

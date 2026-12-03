@@ -67,6 +67,7 @@ function groundGeometry(x,kind,hard,mode){
  case 41:r(3,4,0,2);saw(9,2);b(7,5,2);r(12,4,2,0);s(18);break;
  case 42:pad(3);r(6,5,1,3);b(11,4,3);r(15,4,3,1);break;
  case 43:b(3,3,1);r(6,3,1,0);s(11);r(14,4,0,2);b(18,2,2);break;
+ case 44: add('pad',3,2,8,F-8,{effect:'gravity',strength:250,required:true});add('hazard',9,2,48,F-48);add('pad',11,3,8,54,{mount:'ceiling',effect:'gravity',strength:250,required:true});b(18,3,1);s(19,1);break;
  default:throw Error('Unknown ground motif '+kind);
  }
  return {o:o.sort((a,b)=>a.x-b.x),g}
@@ -168,13 +169,14 @@ for(const entry of entries){
     let ok=null;
     const alternate=[12,13,14,15,16,17,18,19,20];
     const shifted=alternate.slice((si+slot+li)%alternate.length).concat(alternate.slice(0,(si+slot+li)%alternate.length));
-    const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:localDifficulty,used:motifs,random}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
+    const candidates=entry.motifIds??(random?catalog.candidates({mode,difficulty:localDifficulty,used:motifs,random,specialInteractions:sec.specialInteractions===true&&!inverted}):[k,(k+3)%10,...shifted,1,0,10,11,21]);
     for(const kind of [...new Set(candidates)]){
      if(motifs.at(-1)===kind&&kind!==21)continue;
      const geometry=groundGeometry(x,kind,localDifficulty>4,mode);if(inverted&&(geometry.g.length||geometry.o.some(o=>o.type==='pad'||o.type==='ramp')))continue;
      const o=inverted?geometry.o.map(o=>({...o,y:426-o.y-o.h,...(o.type==='spike'?{direction:'down'}:{}),inverted:true})):geometry.o,g=geometry.g;l.objects.push(...o);l.gaps.push(...g);
-     ok=solve(n,Math.min(x+22*T,en-2*T),false);
-     if(!ok&&fast&&kind>=12)ok=solve(n,Math.min(x+22*T,en-2*T),true);
+     if(kind===44){let a={...n,path:''};while(a&&a.ps[0].x<x+15*T)a=advance(a,0,1);if(a&&a.ps.every(p=>p.gravity!==-1&&p.pad===os+2)){const tail=solve(a,Math.min(x+22*T,en-2*T),true);if(tail)ok={...tail,path:a.path+tail.path}}}else ok=solve(n,Math.min(x+22*T,en-2*T),false);
+     if(!ok&&fast&&kind>=12&&kind!==44)ok=solve(n,Math.min(x+22*T,en-2*T),true);
+     if(ok&&kind===44&&(!ok.ps.every(p=>p.gravity!==-1&&p.pad===os+2)))ok=null;
      if(ok){
       motifs.push(kind);
       const meta=catalog.byId(kind);
