@@ -9,6 +9,8 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'super-bowling/**'
+      - 'super-bowling.test.cjs'
       - 'updates.js'
       - 'updates.test.cjs'
       - 'pulse-circuit.test.cjs'
@@ -28,6 +30,8 @@ on:
       - 'friend-ranks.css'
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
+      - 'super-bowling/**'
+      - 'super-bowling.test.cjs'
       - 'updates.js'
       - 'updates.test.cjs'
       - 'pulse-circuit.test.cjs'
@@ -54,4 +58,5 @@ jobs:
       - run: node tools/generate-pulse-level.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
+      - run: node super-bowling.test.cjs
       - run: node updates.test.cjs

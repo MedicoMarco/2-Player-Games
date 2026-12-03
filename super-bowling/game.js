@@ -44,8 +44,9 @@ function marks(f,i){
  }
  return out;
 }
-function sim(pins,position,target,power,spin){
- return {pins:pins.map(p=>({...p,vx:0,vz:0,fall:0})),ball:{x:position,z:.12,vx:(target-position-spin*.18)/(L-.12)*(7+power*5),vz:7+power*5,spin,gutter:false,active:true,angle:0},time:0,hit:false,settle:0,impact:0}
+function sim(pins,position,target,power,spin,manual=false){
+ const speed=manual?5+7*power:7+power*5;
+ return {pins:pins.map(p=>({...p,vx:0,vz:0,fall:0})),ball:{x:position,z:.12,vx:(target-position-(manual?0:spin*.18))/(L-.12)*speed,vz:speed,spin,gutter:false,active:true,angle:0},time:0,hit:false,settle:0,impact:0}
 }
 function collide(a,b,r,invA,invB,e,threshold){
  let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=r)return 0;
@@ -83,16 +84,32 @@ function tick(s,dt=DT){
  return s.time>7;
 }
 function simulate(pins,x,t,p,h){const s=sim(pins,x,t,p,h);for(let i=0;i<1681;i++)if(tick(s))break;return {count:s.pins.filter(p=>p.down).length,pins:s.pins.filter(p=>!p.down)}}
+// The gesture itself determines launch speed, heading and hook. No random aim error.
+function swipeShot(points,position){
+ if(points.length<2)return null;
+ const a=points[0],b=points.at(-1),dy=a.y-b.y,dx=b.x-a.x,duration=b.t-a.t;
+ if(dy<65||duration<.055||duration>1.8)return null;
+ const speed=dy/Math.max(.09,duration),power=clamp((speed-110)/760,0,1)*clamp(dy/125,.45,1);
+ let mid=null;
+ for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i],v=a.y-dy/2;if(p.y>=v&&q.y<=v&&p.y!==q.y){mid=p.x+(q.x-p.x)*(p.y-v)/(p.y-q.y);break}}
+ const bend=mid===null?0:(a.x+dx*.5-mid);
+ const spin=clamp(bend/26,-.85,.85);
+ const target=clamp(position+dx/dy*1.35,-1.15,1.15);
+ return {power,target,spin};
+}
+const triangle=t=>1-Math.abs(2*((t%1+1)%1)-1);
+const powerMeter=t=>.08+.92*triangle(t/1.35);
+const directionMeter=t=>.68*Math.sin(t*3.65);
 function create(o){
  const {ctx:c,settings:S,preview=false}=o;
  const mode=preview?0:S.cpu,players=mode===2?1:2,frames=Array.from({length:players},()=>Array.from({length:10},()=>[])),ballColors=['#346ba6','#c36047'];
- let player=0,index=0,pins=rack(),phase='aim',position=0,target=.08,power=.76,spin=0,simu=null,acc=0,wait=0,lastCount=0,callout='',drag=null,clock=0,finished=false,impactCooldown=0;
+ let player=0,index=0,pins=rack(),phase='aim',position=0,target=.08,power=.76,spin=0,simu=null,acc=0,wait=0,lastCount=0,callout='',drag=null,clock=0,finished=false,impactCooldown=0,gesture=null,meterTime=0,notice='',shotInfo=null,keyboard=false;
  const bot=()=>mode===1&&player===1;
  const active=()=>frames[player][index];
- function resetAim(){position=0;target=.08;power=.76;spin=0;phase='aim';wait=0;drag=null;simu=null}
+ function resetAim(){position=0;target=0;power=0;spin=0;phase='aim';wait=0;drag=null;gesture=null;simu=null;meterTime=0;notice='';shotInfo=null;keyboard=false}
  function sound(f,d=.08,t='triangle'){if(!preview&&S.snd)o.sound?.(f,d,t)}
- const aimOffset=()=>preview||bot()?0:Math.sin(clock*3.4)*(.10+.055*power);
- function launch(){if(phase!=='aim'||finished)return;simu=sim(pins,position,clamp(target+aimOffset(),-.65,.65),power,spin);phase='roll';acc=0;drag=null;sound(145,.12,'sine')}
+ function launch(manual=false){if(finished||!['aim','charge','release'].includes(phase))return;simu=sim(pins,position,target,power,spin,manual);shotInfo={speed:simu.ball.vz*3.6,target,spin};phase='roll';acc=0;drag=null;gesture=null;sound(145,.12,'sine')}
+ function timing(){if(bot()||finished||gesture)return;if(phase==='aim'){keyboard=true;phase='charge';meterTime=0;notice=''}else if(phase==='charge'){power=powerMeter(meterTime);phase='release';meterTime=0;sound(440,.05)}else if(phase==='release'){target=directionMeter(meterTime);spin=0;launch(true)}}
  function finishRoll(){
   const before=pins.length;lastCount=clamp(simu.pins.filter(p=>p.down).length,0,allowed(active(),index));
   const f=active();f.push(lastCount);const m=marks(f,index).at(-1);
@@ -121,7 +138,7 @@ function create(o){
   const error=[.15,.07,.024][d];position=q.x;target=clamp(q.t+(Math.random()-.5)*error*2,-.52,.52);power=q.p;spin=q.h;launch()
  }
  function update(dt){
-  clock+=dt;impactCooldown=Math.max(0,impactCooldown-dt);if(preview)return;
+  clock+=dt;if(phase==='charge'||phase==='release')meterTime+=dt;impactCooldown=Math.max(0,impactCooldown-dt);if(preview)return;
   if(phase==='aim'&&bot()){wait+=dt;if(wait>.75)ai()}
   else if(phase==='roll'){acc+=Math.min(dt,.05);while(acc>=DT&&phase==='roll'){const done=tick(simu,DT);if(simu.impact>.36&&impactCooldown===0){sound(100+Math.min(300,simu.impact*55),.065,'triangle');impactCooldown=.07}acc-=DT;if(done)finishRoll()}}
   else if(phase==='result'){wait-=dt;if(wait<=0)advance()}
@@ -161,9 +178,9 @@ function create(o){
   c.save();c.translate(a.x,cy);c.rotate((b.angle||0)*.65);for(const [x,y] of [[-.20,-.42],[.18,-.34],[-.03,.05]])oval(x*r,y*r,r*.12,r*.10,'#192c3d');c.restore()
  }
  function aimGuide(){
-  const shot=sim([],position,clamp(target+aimOffset(),-.65,.65),power,spin);let prev=project(shot.ball.x,shot.ball.z),last=prev;
-  for(let i=0;i<1200&&shot.ball.active&&shot.ball.z<L;i++){tick(shot,DT);if(i%18===0){const p=project(shot.ball.x,shot.ball.z);if(Math.floor(i/18)%2===0)line(prev,p,'#ffffffbd',2);prev=p;last=p}}
-  const a=project(target,L-.22);oval(a.x,a.y,8,3,'#26374680');oval(last.x,last.y,5,2.5,'#fff7e0');
+  // Only short alignment marks, never the predicted impact or full trajectory.
+  if(phase==='aim'&&!gesture){line(project(position,.25),project(position,2.1),'#ffffff85',2)}
+  if(gesture){const pts=gesture.points;if(pts.length>1){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.strokeStyle='#c8f2eb';c.lineWidth=3;c.stroke()}}
  }
  function scoreboard(){
   c.fillStyle='#192936';c.fillRect(0,0,W,86);label('SUPER BOWLING',15,16,15,'#f7f4eb',900);label('10 FRAMES',785,16,10,'#c9d6dc',800,'right');
@@ -183,24 +200,65 @@ function create(o){
  function draw(){
   c.save();lane();const ps=simu?simu.pins:pins;
   const b=simu?simu.ball:{x:position,z:.12,angle:0};
-  if(phase==='aim'&&!preview)aimGuide();
+  if(phase==='aim'&&!preview&&!bot())aimGuide();
   const items=ps.map(p=>({z:p.z,kind:'pin',p}));if(b.active!==false)items.push({z:b.z,kind:'ball',p:b});items.sort((a,b)=>b.z-a.z);
   for(const it of items)it.kind==='pin'?pin(it.p):ball(it.p,ballColors[player]);
   if(preview){rect(180,16,440,53,12,'#192936e8');label('SUPER BOWLING',400,42,31,'#fff7e6',900,'center');c.restore();return}
   scoreboard();
   if(phase==='result'){rect(279,151,242,51,9,'#20333ce9');label(callout,400,176,25,'#ffdf9e',900,'center')}
   rect(10,394,780,78,9,'#172b38','#455c69');
-  if(phase==='aim'){
-   slider(28,425,130,'POSITION',(position+.38)/.76,'#8fb5d2');slider(184,425,130,'ZIEL',(target+.52)/1.04,'#8fb5d2');slider(340,425,112,'KRAFT',power,'#e4bc76');slider(478,425,112,'SPIN',(spin+1)/2,'#97c4b3');
-   rect(618,405,157,49,8,bot()?'#45535c':'#e9c27e');label(bot()?'COMPUTER…':'WERFEN ▶',696,429,16,bot()?'#e3e7e9':'#22313c',900,'center');
-   label('Weiße Ziellinie im richtigen Moment treffen · Regler ziehen · Leertaste werfen',29,458,10,'#c2d1da',600)
-  }else{label(phase==='roll'?'Die Kugel rollt …':phase==='finished'?'Spiel beendet':callout,400,430,19,'#f5dfb9',800,'center');label('Frame '+Math.min(index+1,10)+' / 10',400,455,11,'#b8cbd6',600,'center')}
+  if(phase==='aim'||phase==='charge'||phase==='release'){
+   if(bot()){label('Computer bereitet den Wurf vor …',400,432,17,'#dce4e8',800,'center')}
+   else{
+    slider(28,424,145,'STARTPOSITION',(position+.38)/.76,'#8fb5d2');
+    if(phase==='aim'){
+     label('KUGEL WISCHEN',205,414,13,'#f3dfb9',850);
+     label('Von der Kugel schnell nach oben ziehen.',205,436,12,'#dce4e8',600);
+     label(notice||'Richtung, Tempo und Kurve bestimmen den Wurf.',205,456,10,'#b8cbd6',600);
+    }else{
+     const charge=phase==='charge',v=charge?powerMeter(meterTime):(directionMeter(meterTime)+.68)/1.36,x=205,w=365;
+     label(charge?'1 · KRAFT TREFFEN':'2 · WURFRICHTUNG TREFFEN',x,414,12,'#f3dfb9',800);
+     rect(x,428,w,12,4,'#526575');
+     rect(x+w*(charge?.76:.43),428,w*(charge?.15:.14),12,3,'#87b8a0');
+     rect(x+w*v-3,424,6,20,2,'#fff7e6');
+     label(charge?'Im grünen Bereich stoppen':'Mitte oder gewünschten Winkel treffen',x,457,11,'#b8cbd6',600);
+    }
+    rect(610,405,165,51,8,'#e9c27e');label(phase==='aim'?'TIMING START':phase==='charge'?'KRAFT STOPP':'WURF AUSLÖSEN',692,428,14,'#22313c',900,'center');
+    label('Leertaste / Tippen',692,445,10,'#35424a',650,'center');
+   }
+  }else{
+   label(phase==='roll'?'Die Kugel rollt …':phase==='finished'?'Spiel beendet':callout,400,420,19,'#f5dfb9',800,'center');
+   label(shotInfo&&phase!=='finished'?Math.round(shotInfo.speed)+' km/h · '+(Math.abs(shotInfo.spin)>.12?(shotInfo.spin>0?'Rechtsdrall':'Linksdrall'):'Gerader Wurf')+' · Frame '+Math.min(index+1,10)+' / 10':'Frame '+Math.min(index+1,10)+' / 10',400,451,11,'#b8cbd6',600,'center');
+  }
   c.restore()
  }
- function adjust(x,y){if(drag==='position')position=clamp((x-28)/130,0,1)*.76-.38;else if(drag==='target')target=clamp((x-184)/130,0,1)*1.04-.52;else if(drag==='power')power=clamp((x-340)/112,0,1);else if(drag==='spin')spin=clamp((x-478)/112,0,1)*2-1;else if(drag==='lane'){const z=clamp((382-y)/220,0,1);const s=1-.726*z;target=clamp((x-400)/(440*s),-.52,.52)}}
- function click(x,y){if(phase!=='aim'||bot())return;if(y>=398&&x>=618){launch();return}if(y>=399&&y<=455){if(x>=20&&x<=166)drag='position';else if(x>=176&&x<=322)drag='target';else if(x>=332&&x<=460)drag='power';else if(x>=470&&x<=598)drag='spin';else return;adjust(x,y)}else if(y>=90&&y<394){drag='lane';adjust(x,y)}}
- function key(k){if(phase!=='aim'||bot())return;if(k==='Space'||k==='Enter')launch();else if(k==='ArrowLeft'||k==='KeyA')target=clamp(target-.025,-.52,.52);else if(k==='ArrowRight'||k==='KeyD')target=clamp(target+.025,-.52,.52);else if(k==='ArrowUp'||k==='KeyW')power=clamp(power+.05,0,1);else if(k==='ArrowDown'||k==='KeyS')power=clamp(power-.05,0,1);else if(k==='KeyQ')spin=clamp(spin-.1,-1,1);else if(k==='KeyE')spin=clamp(spin+.1,-1,1)}
- return {update,draw,click,key,dragMove(x,y){if(drag&&phase==='aim'&&!bot())adjust(x,y)},dragEnd(){drag=null},dragCancel(){drag=null},who:()=>finished?9:player,inputPlayer:()=>player,dbg:()=>({frames,index,player,phase,pins,simu,lastCount,position,target,power,spin})}
+ function adjust(x){position=clamp((x-28)/145,0,1)*.76-.38}
+ function click(x,y){if(bot()||finished)return;if(y>=398&&y<=470&&x>=610){timing();return}}
+ function dragStart(x,y,p,id){
+  if(phase!=='aim'||bot()||gesture||finished)return;
+  if(y>=401&&y<=452&&x>=20&&x<=185){drag={id};adjust(x);return}
+  const a=project(position,.12);
+  if(y>=258&&y<=390&&Math.abs(x-a.x)<=78){gesture={id,points:[{x,y,t:clock}]};notice='';}
+ }
+ function dragMove(x,y,p,id){if(phase!=='aim'||bot())return;if(drag?.id===id)adjust(x);if(gesture?.id===id){const pts=gesture.points,last=pts.at(-1);if(Math.hypot(x-last.x,y-last.y)>=2&&pts.length<240)pts.push({x,y,t:clock})}}
+ function dragEnd(x,y,p,id){
+  if(drag?.id===id)drag=null;
+  if(!gesture||gesture.id!==id)return;
+  const pts=gesture.points;gesture=null;
+  if(phase!=='aim'||bot())return;
+  pts.push({x,y,t:clock});
+  const shot=swipeShot(pts,position);
+  if(!shot){notice='Weiter und schneller nach oben wischen.';return}
+  ({power,target,spin}=shot);keyboard=false;launch(true);
+ }
+ function key(k){if(bot()||finished)return;
+  if(k==='Escape'&&(phase==='charge'||phase==='release')){phase='aim';meterTime=0;return}
+  if(k==='Space'||k==='Enter'){timing();return}
+  if(phase!=='aim'||gesture)return;
+  if(k==='ArrowLeft'||k==='KeyA')position=clamp(position-.045,-.38,.38);
+  else if(k==='ArrowRight'||k==='KeyD')position=clamp(position+.045,-.38,.38);
+ }
+ return {update,draw,click,key,dragStart,dragMove,dragEnd,dragCancel(p,id){if(drag?.id===id)drag=null;if(gesture?.id===id)gesture=null},who:()=>finished?9:player,inputPlayer:()=>player,dbg:()=>({frames,index,player,phase,pins,simu,lastCount,position,target,power,spin,meterTime,notice,shotInfo,keyboard})}
 }
-root.SuperBowling={create,rack,sim,tick,simulate,scores,marks,frameDone,allowed,resetRack};
+root.SuperBowling={create,rack,sim,tick,simulate,swipeShot,powerMeter,directionMeter,scores,marks,frameDone,allowed,resetRack};
 })(typeof window==='object'?window:globalThis);

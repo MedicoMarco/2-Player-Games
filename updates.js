@@ -29,7 +29,8 @@ const entries=[
  {id:'pulse-gravity-portals-v1',title:'Pulse Circuit – Gravitation',body:'Cube und Robot können mit neuen Editor-Portalen zwischen normaler und umgekehrter Schwerkraft wechseln.'},
  {id:'pulse-size-portals-v1',title:'Pulse Circuit – Mini-Modi',body:'Neue Größenportale für Cube, Robot, Ship und Wave mit kleinerer Hitbox und angepasster Bewegung.'},
  {id:'pulse-special-interactions-v1',title:'Pulse Circuit – neue Sprungobjekte',body:'Gravity-Orbs, Reverse-Orbs, Gravity-Pads und Decken-Pads erweitern den Level-Editor.'},
- {id:'pulse-dash-orb-v1',title:'Pulse Circuit – Dash-Orb',body:'Mit Dash-Orbs kannst du Cube und Robot vorübergehend auf einer horizontalen Flugbahn halten. Neue Spezialobjekt-Kategorie im Editor.'}
+ {id:'pulse-dash-orb-v1',title:'Pulse Circuit – Dash-Orb',body:'Mit Dash-Orbs kannst du Cube und Robot vorübergehend auf einer horizontalen Flugbahn halten. Neue Spezialobjekt-Kategorie im Editor.'},
+ {id:'bowling-manual-throw-v1',title:'Super Bowling – aktive Würfe',body:'Wirf die Kugel selbst per Wischbewegung oder mit zwei Timing-Stopps. Kraft, Richtung und Kurve hängen von deiner Ausführung ab.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
