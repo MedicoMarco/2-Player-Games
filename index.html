@@ -3176,7 +3176,7 @@ const bball=()=>{
   function give(i,rebound=false){
     if(rebound)stats[i].rebounds++;
     if(lastPoss!==i||rebound){shotClock=12;lastPoss=i;possessions++}
-    ball.owner=i;ball.last=i;ball.shot=null;ball.lock=0;ball.vx=ball.vy=ball.vz=0;P[i].protect=.52;P[i].charge=0;P[i].action=false;if(i===ai){P[i].aiDelay=LV([.55,.38,.24]);P[i].aiThink=0;P[i].aiState=null}held(i);
+    ball.owner=i;ball.last=i;ball.shot=null;ball.lock=0;ball.vx=ball.vy=ball.vz=0;P[i].protect=.52;P[i].charge=0;P[i].action=false;if(i===ai){P[i].aiDelay=LV([.51,.35,.22]);P[i].aiThink=0;P[i].aiState=null}held(i);
   }
   function inbound(i,message){
     check=.85;checkOwner=i;lastPoss=i;shotClock=12;ball.owner=-1;ball.shot=null;ball.lock=0;ball.x=400;ball.y=CY;ball.z=12;ball.vx=ball.vy=ball.vz=0;
@@ -3239,7 +3239,7 @@ const bball=()=>{
     const state=ball.owner===i?'attack':ball.owner===opp(i)?'defend':ball.shot?'flight':'loose';
     // Think at human-scale intervals, rather than perfectly tracking each physics step.
     if(p.aiState!==state){
-      p.aiState=state;p.aiThink=LV([.32,.22,.14]);p.aiX=p.x;p.aiY=p.y;p.aiRun=false;
+      p.aiState=state;p.aiThink=LV([.30,.20,.13]);p.aiX=p.x;p.aiY=p.y;p.aiRun=false;
     }
     p.aiThink-=STEP;p.aiDelay=Math.max(0,p.aiDelay-STEP);
     if(p.action&&state==='attack'){
@@ -3247,7 +3247,7 @@ const bball=()=>{
       return v;
     }
     if(p.aiThink<=0){
-      p.aiThink=LV([.34,.24,.15]);p.aiRun=false;
+      p.aiThink=LV([.31,.22,.14]);p.aiRun=false;
       if(state==='attack'){
         const side=o.y<CY?1:-1;
         p.aiX=h.x-attack(i)*(shotClock<4?85:150);
@@ -3256,21 +3256,21 @@ const bball=()=>{
         if((r.d<190&&r.pressure<.33||r.d<310&&shotClock<3||shotClock<1.6)&&p.aiDelay<=0){
           actionDown(i);
           // Aim error scales with the actual timing window; both early and late misses are possible.
-          p.aiTarget=r.target+(rnd(0,1)<.5?-1:1)*r.window*rnd(LV([.35,.20,.08]),LV([1.75,1.35,1.05]));
+          p.aiTarget=r.target+(rnd(0,1)<.5?-1:1)*r.window*rnd(LV([.35,.20,.08]),LV([1.64,1.27,1.01]));
           return v;
         }
       }else if(state==='defend'){
-        const target=hoops[opp(i)],len=Math.max(1,dist(o,target)),gap=LV([68,55,43]);
+        const target=hoops[opp(i)],len=Math.max(1,dist(o,target)),gap=LV([63,51,40]);
         p.aiX=o.x+(target.x-o.x)/len*gap;p.aiY=o.y+(target.y-o.y)/len*gap;
         if(dist(p,o)<LV([32,33,34])&&o.protect<=0&&p.cd<=0&&p.aiDelay<=0&&(!o.action||d===2)){
-          if(rnd(0,1)<LV([.30,.48,.68])){defend(i);p.cd=Math.max(p.cd,LV([1.7,1.35,1.05]))}
-          p.aiDelay=LV([.85,.62,.40]);
+          if(rnd(0,1)<LV([.34,.52,.71])){defend(i);p.cd=Math.max(p.cd,LV([1.7,1.35,1.05]))}
+          p.aiDelay=LV([.80,.58,.38]);
         }
         p.aiRun=d===2&&dist(p,o)>170&&p.energy>65;
       }else if(state==='flight'){
         // Do not chase a shot with perfect knowledge of its future landing point.
         p.aiX=cl(ball.x,X0+RAD,X1-RAD);p.aiY=cl(ball.y,Y0+RAD,Y1-RAD);
-        if(ball.shot.i!==i&&ball.shot.age>LV([.32,.24,.16])&&dist(p,ball)<34&&ball.z<58&&ball.z>20&&p.cd<=0&&rnd(0,1)<LV([.18,.36,.60])){
+        if(ball.shot.i!==i&&ball.shot.age>LV([.32,.24,.16])&&dist(p,ball)<34&&ball.z<58&&ball.z>20&&p.cd<=0&&rnd(0,1)<LV([.21,.39,.63])){
           defend(i);p.cd=Math.max(p.cd,LV([1.7,1.35,1.05]));
         }
       }else{
@@ -3286,7 +3286,7 @@ const bball=()=>{
     const v=input(i),len=Math.hypot(v.x,v.y),scale=len>1?1/len:1;
     p.sprint=v.run&&p.energy>4&&len>.15&&!p.action;
     p.energy=cl(p.energy+(p.sprint?-30:18)*dt,0,100);
-    const speed=(i===ai?LV([119,144,167]):184)*(p.sprint?1.38:1)*(ball.owner===i?.88:1)*(p.action?.29:1);
+    const speed=(i===ai?LV([126,151,174]):184)*(p.sprint?1.38:1)*(ball.owner===i?.88:1)*(p.action?.29:1);
     const blend=Math.min(1,dt*15);p.vx+=(v.x*scale*speed-p.vx)*blend;p.vy+=(v.y*scale*speed-p.vy)*blend;
     p.x=cl(p.x+p.vx*dt,X0+RAD,X1-RAD);p.y=cl(p.y+p.vy*dt,Y0+RAD,Y1-RAD);
     if(p.action&&ball.owner===i)p.charge=Math.min(1.15,p.charge+dt);

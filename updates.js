@@ -32,7 +32,8 @@ const entries=[
  {id:'pulse-dash-orb-v1',title:'Pulse Circuit – Dash-Orb',body:'Mit Dash-Orbs kannst du Cube und Robot vorübergehend auf einer horizontalen Flugbahn halten. Neue Spezialobjekt-Kategorie im Editor.'},
  {id:'bowling-manual-throw-v1',title:'Super Bowling – aktive Würfe',body:'Wirf die Kugel selbst per Wischbewegung oder mit zwei Timing-Stopps. Kraft, Richtung und Kurve hängen von deiner Ausführung ab.'},
  {id:'bowling-timing-precision-v1',title:'Super Bowling – präziseres Timing',body:'Die Richtungsanzeige startet jetzt außerhalb der Trefferzone. Markierungen zeigen verbliebene Pins, und ein Anlauf lässt sich auch per Taste abbrechen.'},
- {id:'bowling-active-swing-v2',title:'Super Bowling – anspruchsvoller Wurf',body:'Hole selbst aus, beschleunige die Kugel und lasse sie im richtigen Bereich los. Tastaturwürfe erfordern aktives Zielen und Abwurftiming.'}
+ {id:'bowling-active-swing-v2',title:'Super Bowling – anspruchsvoller Wurf',body:'Hole selbst aus, beschleunige die Kugel und lasse sie im richtigen Bereich los. Tastaturwürfe erfordern aktives Zielen und Abwurftiming.'},
+ {id:'basketball-cpu-balance-v3',title:'Street Basketball – leicht stärkere Bots',body:'Alle drei KI-Stufen reagieren etwas schneller, laufen rund 4–6 % schneller und werfen etwas präziser. Die Spielerphysik und Online-Steuerung bleiben unverändert.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

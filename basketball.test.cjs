@@ -51,3 +51,14 @@ console.log('Street Basketball cover checks passed.');
  const solo=make(1,true,2);solo.keys.KeyD=1;solo.keys.ShiftRight=1;solo.advance(.2);ck(solo.g.test.P[0].sprint,'Either Shift works in solo');
 }
 console.log('Keyboard sprint remapping passed.');
+
+ // All difficulty tiers remain distinct, slower than the human base speed,
+ // and react more promptly without instant steals.
+for(let d=0;d<3;d++){
+ const m=make(d,true,2),g=m.g,p=g.test.P[0],o=g.test.P[1];
+ p.x=100;p.y=120;o.x=600;o.y=300;
+ g.test.give(1);m.advance(.65);
+ ck(Math.abs(o.vx)>0&&Math.hypot(o.vx,o.vy)<184,'Fair CPU movement '+d);
+ ck(o.aiThink<= [ .31,.22,.14 ][d]+1e-8,'CPU decision interval '+d);
+}
+console.log('Moderate CPU balance checks passed.');
