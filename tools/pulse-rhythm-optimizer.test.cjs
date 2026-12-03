@@ -1,0 +1,32 @@
+'use strict';
+const {optimizeWith,proposals,preservesWindows,sameSignature}=require('./pulse-rhythm-optimizer.cjs');
+function fixtures(){
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify({actual:a,expected:b}))};
+ const level={bpm:120,sections:[{start:0,end:100,mode:'cube'}]};
+ const states=Array.from({length:100},(_,i)=>({x:i,musicTime:i/240,held:false}));
+ const trace={win:true,states,elevatedTicks:5,rampContactTicks:0,flightRange:0,practiceStarts:{},practiceGuide:[]};
+ const actions=Array(100).fill(0);actions.fill(1,63,80);
+ const window=tick=>({tick,section:0,kind:tick===80?'release':'press',earlyTicks:4,lateTicks:4,offsets:Array(9).fill('pass')});
+ const scan=tick=>({radiusTicks:4,unmeasured:0,windows:[window(tick),window(80)]});
+ eq(proposals(level,trace,scan(63))[0].delta,-3);
+ eq(preservesWindows(scan(63),scan(60),63,60),true);
+ const worse=scan(60);worse.windows[0].earlyTicks=3;worse.windows[0].offsets[0]='fail';
+ eq(preservesWindows(scan(63),worse,63,60),false);
+ eq(sameSignature({win:true,used:[[0,1,63],[2,2,64]]},{win:true,used:[[0,1,60],[2,2,61]]},-3),true);
+ eq(sameSignature({win:true,used:[[2,2,64]]},{win:true,used:[]},-3),false);
+ const tuned={actions,trace,audit:{probes:[]},certificate:{lag:2,route:[]},report:{}};
+ const deps={fair:{trace:()=>trace,shortcuts:()=>({sections:[{section:0,possibleBypasses:[]}]}),audit:()=>({probes:[]}),encode:a=>a.slice()},windows:{scan:(c,l,a)=>scan(a.indexOf(1)),shifted:(a,t,d)=>{const copy=a.slice();copy.fill(d<0?1:0,Math.min(t,t+d),Math.max(t,t+d));return copy}},local:{reportFor:(l,r)=>r},signature:()=>({win:true,used:[]})};
+ const result=optimizeWith({},level,tuned,{maxMoves:1},deps);
+ eq(result.optimization.accepted,1);
+ eq(result.tuned.actions.indexOf(1),60);
+ eq(result.optimization.afterTotalPressErrorMs,0);
+ eq(actions.indexOf(1),63);
+ const bad={...deps,signature:(c,l,a)=>({win:a.indexOf(1)===63,used:[]})};
+ eq(optimizeWith({},level,tuned,{maxMoves:1},bad).optimization.accepted,0);
+ const disabled=optimizeWith({},level,tuned,{maxMoves:0},deps);
+ eq(disabled.optimization.disabled,true);
+ const narrow={...deps,windows:{...deps.windows,scan:(c,l,a)=>a.indexOf(1)===63?scan(63):worse}};
+ eq(optimizeWith({},level,tuned,{maxMoves:1},narrow).optimization.accepted,0);
+}
+fixtures();
+console.log('Rhythm optimizer fixtures passed.');
