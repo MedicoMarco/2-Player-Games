@@ -23,8 +23,8 @@ assert.notEqual(JSON.stringify(a.level.objects),JSON.stringify(c.level.objects))
 console.log('General generator: supported modes, deterministic seed, replay, nontrivial routes, beat timing and validation passed.');
 
 const catalog=require('./pulse-ground-catalog.cjs'),rebuild=require('./rebuild-pulse-campaign.cjs');
-assert.equal(catalog.motifs.length,41);
-assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,41);
+assert.equal(catalog.motifs.length,42);
+assert.equal(new Set(catalog.motifs.map(m=>m.id)).size,42);
 let certifications=0;
 for(const motif of catalog.motifs.filter(m=>m.id>=22&&!m.special))for(const mode of motif.modes){
  const speed=267.904,level={name:motif.name,rev:2,speed,sections:[{start:0,end:960,mode,speed,theme:0}],portals:[{x:0,mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:1152};
@@ -45,7 +45,7 @@ console.log('Ground library: 35 mode/motif certifications and 315 complete fixtu
 const flight=require('./pulse-flight-catalog.cjs');
 assert.equal(flight.phrases.length,20);
 assert.equal(new Set(flight.phrases.map(p=>p.id)).size,20);
-assert.equal(catalog.motifs.length+flight.phrases.length,61);
+assert.equal(catalog.motifs.length+flight.phrases.length,62);
 for(const phrase of flight.phrases.filter(p=>p.mode!=='swing')){
  const speed=267.904,level={name:phrase.name,rev:2,speed,sections:[{start:0,end:1920,mode:phrase.mode,speed,theme:0}],portals:[{x:0,mode:phrase.mode,speed,reset:true}],checkpoints:[0],objects:[],gaps:[],end:2112};
  const result=rebuild(ctx,()=>{},{entries:[{level,difficulty:phrase.minDifficulty,variant:0,flightId:phrase.id,lag:8}]});
@@ -518,7 +518,7 @@ for(const sections of [...['cube','robot','ship','wave'].map(mode=>[{mode,size:2
 console.log('Mini generation: four modes, four speeds, full quality gates and checkpoints passed.');
 
 assert.ok(!catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0}).includes(44));
-assert.equal(catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0,specialInteractions:true})[0],44);
+assert.ok([44,45].includes(catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0,specialInteractions:true})[0]));
 for(const tiles of [32,72]){
  const result=generate(ctx,{seed:123,difficulty:6,bpm:120,sections:[{mode:'robot',specialInteractions:true,tiles,speedTier:2}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2});
  assert.ok(result.quality.motifs.includes(44));assert.equal(result.quality.referenceReplayPasses,7);

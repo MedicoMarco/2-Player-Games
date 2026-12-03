@@ -211,3 +211,18 @@ for(let i=0;i<200&&specialPlayer.pad!==1&&!specialPlayer.dead;i++)step(specialPl
 specialPlayer=fresh(specialFixture([{type:'pad',x:0,y:54,w:100,h:8,mount:'ceiling',strength:850}],-1));specialPlayer.y=54;specialPlayer.on=true;specialPlayer.support=54;specialPlayer.vy=0;
 step(specialPlayer,false,STEP);assert.equal(specialPlayer.pad,0);assert.equal(specialPlayer.vy,850);assert.ok(!specialPlayer.on);
 console.log('Special interactions: gravity orb, reverse orb, paired gravity pads, ceiling pad and editor passed.');
+
+const dashDraft=GRID.paintCell(GRID.blankDraft(0),12,5,'u');
+assert.ok(validDraft(dashDraft));assert.equal(customLevel(dashDraft).objects.find(o=>o.effect==='dash').type,'orb');
+assert.ok(GRID.TOOL_PAGES.every(page=>page.length<=10));
+const dashOrb={type:'orb',x:5,y:210,w:22,h:22,effect:'dash',strength:0};
+for(const mode of ['cube','robot']){
+ const fixture=objects=>fresh({rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true}],objects,gaps:[],end:2000});
+ let p=fixture([dashOrb]);p.y=205;p.on=false;p.vy=-200;step(p,true,STEP);
+ assert.ok(p.dash>0);assert.equal(p.y,205);assert.equal(p.vy,0);assert.equal(p.orb,0);
+ for(let i=0;i<60;i++)step(p,true,STEP);assert.equal(p.y,205);assert.ok(!p.dead&&p.dash>0);
+ step(p,false,STEP);assert.ok(!p.dash&&p.y>205&&p.vy>0);
+ p=fixture([dashOrb]);p.y=205;p.on=false;for(let i=0;i<180;i++)step(p,true,STEP);assert.ok(!p.dash&&p.y>205);assert.equal(p.orb,0);
+ p=fixture([dashOrb,{type:'hazard',x:55,y:200,w:32,h:48}]);p.y=205;p.on=false;for(let i=0;i<60&&!p.dead;i++)step(p,true,STEP);assert.ok(p.dead);
+}
+console.log('Dash Orb: activation, hold, release, duration cap, collision and editor passed.');

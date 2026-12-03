@@ -3,7 +3,7 @@
 const fair=require('./pulse-fairness.cjs'),STEP=1/240;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function key(p){
- return [Math.round(p.y/5),Math.round(p.vy/30),+p.on,+!!p.rampSupport,p.orb,p.pad,p.gravity||1,p.size??32,+p.held,Math.round(p.buffer/STEP),Math.round(p.boost/STEP),p.portalIndex,p.dual?Math.round(p.dual.y/5):'',p.dual?Math.round(p.dual.vy/30):'',p.dual?.mode??'',p.dual?.on?1:0].join(':');
+ return [Math.round(p.y/5),Math.round(p.vy/30),+p.on,+!!p.rampSupport,p.orb,p.pad,p.gravity||1,p.size??32,Math.round((p.dash||0)/STEP),+p.held,Math.round(p.buffer/STEP),Math.round(p.boost/STEP),p.portalIndex,p.dual?Math.round(p.dual.y/5):'',p.dual?Math.round(p.dual.vy/30):'',p.dual?.mode??'',p.dual?.on?1:0].join(':');
 }
 function transitions(a,held){let count=0;for(const h of a){if(h!==held)count++;held=h}return count}
 function material(node,duration){return node.far>=Math.max(1,Math.ceil(duration*.20))}
