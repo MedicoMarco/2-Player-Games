@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const authored=require('./pulse-authored-level.cjs'),cfg=require('./pulse-blueprints/first-light-varied.json');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const a=authored.certify(ctx,cfg);assert.equal(a.quality.platformLayout.passed,true);assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,5);
+assert.equal(new Set(cfg.blueprint.sections.map(s=>s.tiles)).size,cfg.blueprint.sections.length);
+const overlap={...cfg,blueprint:{...cfg.blueprint,sections:[{tiles:20,mode:'cube',objects:[{type:'block',x:64,y:300,w:128,h:24},{type:'block',x:160,y:220,w:64,h:24}]}]}};
+assert.throws(()=>authored.compile(ctx,overlap),/stacked-platforms/);
+console.log('First Light varied layout: disjoint platforms and certified route passed.');

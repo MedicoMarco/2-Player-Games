@@ -35,7 +35,8 @@ const entries=[
  {id:'bowling-active-swing-v2',title:'Super Bowling – anspruchsvoller Wurf',body:'Hole selbst aus, beschleunige die Kugel und lasse sie im richtigen Bereich los. Tastaturwürfe erfordern aktives Zielen und Abwurftiming.'},
  {id:'basketball-cpu-balance-v3',title:'Street Basketball – leicht stärkere Bots',body:'Alle drei KI-Stufen reagieren etwas schneller, laufen rund 4–6 % schneller und werfen etwas präziser. Die Spielerphysik und Online-Steuerung bleiben unverändert.'},
  {id:'pulse-first-light-vertical-preview-v1',title:'Pulse Circuit – First Light Testrevision',body:'Neu gestaltete Höhenrouten, Brückenpfeiler, schwebende Plattformen und Orb-Übergänge. Testrevision über ?pulse-layout=0-r8 aufrufen; die Live-Kampagne bleibt unverändert.'},
- {id:'pulse-first-light-platform-flow-v1',title:'Pulse Circuit – neue Plattformroute',body:'Unregelmäßige Plattformlängen, Zacken auf erhöhten Laufwegen, größere Fallpassagen und weniger Stützen. Vorschau: ?pulse-layout=0-r9.'}
+ {id:'pulse-first-light-platform-flow-v1',title:'Pulse Circuit – neue Plattformroute',body:'Unregelmäßige Plattformlängen, Zacken auf erhöhten Laufwegen, größere Fallpassagen und weniger Stützen. Vorschau: ?pulse-layout=0-r9.'},
+ {id:'pulse-first-light-varied-v1',title:'Pulse Circuit – First Light r10',body:'Sechs unterschiedlich lange Passagen, Tunnel, asymmetrische Plattformen und geprüfte überschneidungsfreie Laufwege. Vorschau: ?pulse-layout=0-r10.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
