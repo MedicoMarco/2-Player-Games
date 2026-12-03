@@ -116,13 +116,14 @@ const TOOL_PAGES=[
  [['q','Gravity-Orb'],['r','Reverse-Orb'],['s','Gravity-Pad'],['t','Decken-Pad'],['u','Dash-Orb'],['v','Gravity-Dash'],['w','Teleport-Orb']],
  [['C','Cube'],['8','Ship'],['9','Wave'],['A','UFO'],['B','Robot'],['h','Ball'],['i','Spider'],['j','Swing'],['k','Dual Ship'],['l','Ship + Wave']],
  [['D','0.8×'],['E','1×'],['F','1.25×'],['G','1.5×'],['m','Gravitation ↑'],['n','Gravitation ↓'],['o','Mini'],['p','Normal'],['x','Teleport-Ziel']],
- [['R','Raute'],['Y','Licht'],['Z','Kreuz'],['I','Hintergrund'],['+','Start Bewegung'],['!','Rotation'],['?','Skalierung'],[':','Farbwechsel'],['~','Ausblenden']]
+ [['R','Raute'],['Y','Licht'],['Z','Kreuz'],['I','Hintergrund'],['+','Start Bewegung'],['!','Rotation'],['?','Skalierung'],[':','Farbwechsel'],['~','Ausblenden']],
+ [['@','Rampe ↗'],['#','Rampe ↘'],['%','Flach ↗'],['&','Flach ↘'],['*','Decke ↘'],['=','Decke ↗'],[',','Keil ↗'],[';','Keil ↘']]
 ];
 const MODES={'8':'ship','9':'wave',A:'ufo',B:'robot',C:'cube',h:'ball',i:'spider',j:'swing',k:'dual',l:'dualWave'},isMode=c=>Object.hasOwn(MODES,c),isSpeed=c=>'DEFG'.includes(c)&&!!c,isGravity=c=>c==='m'||c==='n',isSize=c=>c==='o'||c==='p',isTeleport=c=>c==='x',isPortal=c=>isMode(c)||isSpeed(c)||isGravity(c)||isSize(c)||isTeleport(c);
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const title=d=>TITLE_A[Math.floor(d.title/TITLE_B.length)]+' '+TITLE_B[d.title%TITLE_B.length];
 const columns=d=>d.tiles.length/(d.v===2?ROWS:1);
-const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-z+!?:~-]+0{60}$/.test(d.tiles));
+const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-z+!?:~@#%&*=,;-]+0{60}$/.test(d.tiles));
 const cleanDraft=d=>({v:d.v,title:d.title,theme:d.theme,speed:d.speed,bpm:d.bpm,tiles:d.tiles});
 const blankDraft=slot=>({v:2,title:slot*13,theme:slot%6,speed:1,bpm:120,tiles:'0'.repeat(96*ROWS)});
 const signature=d=>JSON.stringify(cleanDraft(d));
@@ -153,6 +154,8 @@ function paintCell(d,col,row,code){
 function spikePoints(o){const {x,y,w,h}=o;return o.direction==='down'?[[x,y],[x+w,y],[x+w/2,y+h]]:o.direction==='left'?[[x+w,y],[x+w,y+h],[x,y+h/2]]:o.direction==='right'?[[x,y],[x,y+h],[x+w,y+h/2]]:[[x,y+h],[x+w,y+h],[x+w/2,y]]}
 function gridObject(code,x,row){
  const y=FLOOR-(row+1)*TILE,base={x,w:TILE,h:TILE,y};
+ const shape={'@':[32,32,0,false,false],'#':[32,0,32,false,false],'%':[16,16,0,false,false],'&':[16,0,16,false,false],'*':[32,0,32,true,false],'=':[32,32,0,true,false],',':[32,32,0,false,true],';':[32,0,32,false,true]}[code];
+ if(shape){const [h,riseLeft,riseRight,ceilingRamp,hazard]=shape;return {...base,type:hazard?'hazard':'ramp',h,y:ceilingRamp?Math.max(54,y):y+TILE-h,style:'industrial',gridRamp:!hazard,ceilingRamp,riseLeft,riseRight,vertices:ceilingRamp?[[0,0],[TILE,0],[TILE,riseRight],[0,riseLeft]]:[[0,riseLeft],[TILE,riseRight],[TILE,h],[0,h]]}}
  const styles={'2':'classic','3':'masonry','6':'industrial',P:'crystal',U:'glass',V:'station',N:'platform',O:'classic'};
  if(styles[code])return {...base,type:'block',style:styles[code],...(code==='N'?{h:9,y:y+23}:code==='O'?{h:16,y:y+16}:{})};
  if('1MLWX'.includes(code)&&code!=='0'){
@@ -448,8 +451,8 @@ function create(opts){
   text('LEVEL-EDITOR',20,24,24,'#314b59',900);text(title(draft),415,25,18,'#425b68',800,'center');button(662,8,120,34,'‹ MENÜ');
   button(16,48,120,34,'Entwurf '+(slot+1)+'/5');button(142,48,102,34,'Name ↻');button(250,48,104,34,'Farbe ↻');
   button(360,48,90,34,SPEED_NAMES[draft.speed]);button(456,48,118,34,draft.bpm+' BPM');button(580,48,96,34,'Undo');button(682,48,102,34,'Redo');
-  const tabs=['BLÖCKE','GEFAHREN','SPRÜNGE','SPEZIAL','MODI','PORTALE','DEKO'];
-  tabs.forEach((name,i)=>button(16+i*110,89,106,29,name,toolPage===i,'#e6c38b',12));
+  const tabs=['BLÖCKE','GEFAHREN','SPRÜNGE','SPEZIAL','MODI','PORTALE','DEKO','FORMEN'];
+  tabs.forEach((name,i)=>button(16+i*96,89,92,29,name,toolPage===i,'#e6c38b',12));
   c.save();c.beginPath();c.rect(GRID_X,GRID_Y,COLS*CELL,ROWS*CELL);c.clip();c.fillStyle=pal.sky;c.fillRect(GRID_X,GRID_Y,COLS*CELL,ROWS*CELL);
   for(let j=0;j<COLS;j++)for(let row=0;row<ROWS;row++){
    const col=offset+j,x=GRID_X+j*CELL,y=GRID_Y+(ROWS-1-row)*CELL,code=codeAt(draft,col,row);
@@ -512,7 +515,7 @@ function create(opts){
   if(y>=48&&y<=82){
    if(x<136)switchSlot();else if(x<244)change({...draft,title:(draft.title+1)%144});else if(x<354)change({...draft,theme:(draft.theme+1)%6});else if(x<450)change({...draft,speed:(draft.speed+1)%4});else if(x<574)change({...draft,bpm:draft.bpm>=180?90:draft.bpm+10});else if(x<676)historyEdit(undo,redo);else historyEdit(redo,undo);return
   }
-  if(y>=89&&y<119){const i=Math.floor((x-16)/110);if(i>=0&&i<TOOL_PAGES.length){toolPage=i;tool=TOOL_PAGES[i][0][0]}return}
+  if(y>=89&&y<119){const i=Math.floor((x-16)/96);if(i>=0&&i<TOOL_PAGES.length){toolPage=i;tool=TOOL_PAGES[i][0][0]}return}
   if(y>=130&&y<355&&x>=631&&x<781){const i=Math.floor((y-130)/45)*2+Math.floor((x-631)/75);if(TOOL_PAGES[toolPage][i])tool=TOOL_PAGES[toolPage][i][0];return}
   if(y>=GRID_Y&&y<GRID_Y+ROWS*CELL&&x>=GRID_X&&x<GRID_X+COLS*CELL){editorGesture='paint';editCell(x,y);return}
   if(y>=383&&y<=410){if(x<78)scrollEditor(-24);else if(x<146)scrollEditor(-6);else if(x>=722)scrollEditor(24);else if(x>=654)scrollEditor(6);else if(x>=162&&x<=638){editorGesture='map';mapJump(x)}return}

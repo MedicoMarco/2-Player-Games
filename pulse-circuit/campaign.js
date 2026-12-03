@@ -117,7 +117,13 @@ function rampSurface(o,left,right){
  const a=Math.max(left,o.x),b=Math.min(right,o.x+o.w);
  if(b<=a)return null;
  const at=x=>o.y+o.riseLeft+(o.riseRight-o.riseLeft)*(x-o.x)/o.w;
- return Math.min(at(a),at(b));
+ return o.ceilingRamp?o.y:Math.min(at(a),at(b));
+}
+function rampCeiling(o,left,right){
+ const a=Math.max(left,o.x),b=Math.min(right,o.x+o.w);if(b<=a)return null;
+ if(!o.ceilingRamp)return o.y+o.h;
+ const at=x=>o.y+o.riseLeft+(o.riseRight-o.riseLeft)*(x-o.x)/o.w;
+ return Math.max(at(a),at(b));
 }
 function rampAngle(o){return Math.atan2(o.riseRight-o.riseLeft,o.w)}
 
@@ -145,7 +151,7 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up,pairs=[]){
  for(let i=first;i<l.objects.length;i++){
   const o=l.objects[i];if(o.x>=right)break;
   if(o.x+o.w<=left||!['block','ramp'].includes(o.type))continue;
-  const face=up?o.y+o.h:o.type==='ramp'?rampSurface(o,left,right):o.y;
+  const face=up?(o.type==='ramp'?rampCeiling(o,left,right):o.y+o.h):o.type==='ramp'?rampSurface(o,left,right):o.y;
   if(face===null)continue;
   if(up&&face<=top+.05)target=Math.max(target,face);
   else if(!up&&face>=bottom-.05)target=Math.min(target,face);
@@ -278,28 +284,32 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   if((held||edge)&&p.on&&!orbUsed){p.vy=(mode==='robot'?510:J)*jumpScale;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
   let gravity=-G;if(mode==='robot'&&p.boost>0){if(held){gravity=1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.max(-1050,p.vy+gravity*dt);
-  let surface=-Infinity;
-  if(p.vy<=0&&oldTop>=54-.05&&p.y<=54+.001)surface=54;
-  for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;if((o.type==='block'||o.type==='ramp')&&p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)surface=Math.max(surface,o.y+o.h)}
-  surface=Math.max(surface,platformFace(pairs,oldTop,p.y,true,wasOn&&!held&&!edge&&!orbUsed&&p.vy<=0));
-  p.on=Number.isFinite(surface);p.support=p.on?surface:null;p.rampSupport=false;
-  if(p.on){p.y=surface;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot-=Math.PI/(2*(2*J/G))*dt}
+  let surface=-Infinity,ramp=null;const following=p.on&&!orbUsed,reach=(p.x-oldX)*1.01+.06;
+  if(p.vy<=0&&((oldTop>=54-.05&&p.y<=54+.001)||(following&&p.gridRampSupport&&Math.abs(oldTop-54)<=reach)))surface=54;
+  for(let i=first;i<l.objects.length;i++){
+   const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;if(!['block','ramp'].includes(o.type)||p.vy>0)continue;
+   const y=o.type==='ramp'?rampCeiling(o,left,right):o.y+o.h;
+   if(y!==null&&y>surface&&((oldTop>=y-.05&&p.y<=y+.001)||(following&&(o.ceilingRamp||p.gridRampSupport)&&Math.abs(oldTop-y)<=reach))){surface=y;ramp=o.ceilingRamp?o:null}
+  }
+  const movingCeiling=platformFace(pairs,oldTop,p.y,true,wasOn&&!held&&!edge&&!orbUsed&&p.vy<=0);if(movingCeiling>surface){surface=movingCeiling;ramp=null}
+  p.on=Number.isFinite(surface);p.support=p.on?surface:null;p.rampSupport=!!ramp;if(ramp)p.gridRampSupport=true;else delete p.gridRampSupport;
+  if(p.on){p.y=surface;p.vy=0;p.boost=0;p.rot=ramp?rampAngle(ramp)+Math.PI:Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot-=Math.PI/(2*(2*J/G))*dt}
  }
  else{
   if((held||edge)&&p.on&&!orbUsed){p.vy=(mode==='robot'?-510:-J)*jumpScale;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
   const following=p.on&&!orbUsed;
   let gravity=G;if(mode==='robot'&&p.boost>0){if(held){gravity=-1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.min(1050,p.vy+gravity*dt);
-  let surface=Infinity,ramp=null;const reach=(p.x-oldX)*.76+.06;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
+  let surface=Infinity,ramp=null;const reach=(p.x-oldX)*(p.gridRampSupport?1.01:.76)+.06;const floorExists=!l.gaps.some(g=>center>=g.x&&center<g.x+g.w);
   if(floorExists&&p.vy>=0&&((oldBottom<=F+.05&&p.y+S>=F-.001)||(following&&p.rampSupport&&Math.abs(oldBottom-F)<=reach)))surface=F;
   for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x+o.w<left)continue;if(o.x>right)break;if(o.type==='block'&&right>o.x&&left<o.x+o.w&&p.vy>=0&&((oldBottom<=o.y+.05&&p.y+S>=o.y-.001)||(following&&p.rampSupport&&Math.abs(oldBottom-o.y)<=reach))&&o.y<surface){surface=o.y;ramp=null}
    if(o.type==='ramp'&&p.vy>=0){
     const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX));
-    if(y!==null&&y<surface&&((following&&Math.abs(oldBottom-y)<=reach)||(oldBottom<=(prev??y)+.05&&p.y+S>=y-.001))){surface=y;ramp=o}
+    if(y!==null&&y<surface&&((following&&Math.abs(oldBottom-y)<=(o.gridRamp?(p.x-oldX)*1.01+.06:reach))||(oldBottom<=(prev??y)+.05&&p.y+S>=y-.001))){surface=y;ramp=o}
    }}
   const movingFloor=platformFace(pairs,oldBottom,p.y+S,false,following&&p.vy>=0);
   if(movingFloor<surface){surface=movingFloor;ramp=null}
-  p.rampSupport=!!ramp;p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=ramp?rampAngle(ramp):Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
+  p.rampSupport=!!ramp;if(ramp?.gridRamp)p.gridRampSupport=true;else delete p.gridRampSupport;p.on=Number.isFinite(surface);p.support=p.on?surface:null;if(p.on){p.y=surface-S;p.vy=0;p.boost=0;p.rot=ramp?rampAngle(ramp):Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot+=Math.PI/(2*(2*J/G))*dt}
  }
  if(fly&&!teleported){
   // Floor and ceiling are surfaces, not hazards. Stop velocity into a
@@ -310,7 +320,7 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
   if(p.vy<=0&&oldTop>=54-.05&&p.y<=54+.001)ceiling=54;
   for(let i=first;i<l.objects.length;i++){
    const o=l.objects[i];if(o.x+o.w<=left)continue;if(o.x>=right)break;
-   if(o.type==='ramp'){const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX));if(y!==null&&p.vy>=0&&oldBottom<=(prev??y)+.05&&p.y+S>=y-.001)floor=Math.min(floor,y);if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);continue}
+   if(o.type==='ramp'){const y=rampSurface(o,left,right),prev=rampSurface(o,left-(p.x-oldX),right-(p.x-oldX)),cy=rampCeiling(o,left,right),reach=(p.x-oldX)*1.01+.06;if(y!==null&&p.vy>=0&&((oldBottom<=(prev??y)+.05&&p.y+S>=y-.001)||(o.gridRamp&&wasOn&&!orbUsed&&!(ball&&edge)&&Math.abs(oldBottom-y)<=reach)))floor=Math.min(floor,y);if(cy!==null&&p.vy<=0&&((oldTop>=cy-.05&&p.y<=cy+.001)||(o.ceilingRamp&&wasOn&&!orbUsed&&!(ball&&edge)&&Math.abs(oldTop-cy)<=reach)))ceiling=Math.max(ceiling,cy);continue}
    if(o.type!=='block')continue;
    if(p.vy>=0&&oldBottom<=o.y+.05&&p.y+S>=o.y-.001)floor=Math.min(floor,o.y);
    if(p.vy<=0&&oldTop>=o.y+o.h-.05&&p.y<=o.y+o.h+.001)ceiling=Math.max(ceiling,o.y+o.h);
@@ -349,5 +359,5 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,motionPosition,movingHit,visualState};
+const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,rampCeiling,motionPosition,movingHit,visualState};
 })(typeof window==='object'?window:globalThis);

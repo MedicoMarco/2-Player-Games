@@ -362,3 +362,35 @@ assert.equal(vl.visualTriggers.length,4);assert.equal(vl.objects.length,1);asser
 assert.equal(visualState(vl.objects[0],100,vl).rotation,180);assert.equal(visualState(vl.objects[0],100,vl).scale,1.6);assert.equal(visualState(vl.objects[0],100,vl).opacity,.15);
 let vp=fresh(vl);for(let i=0;i<240&&!vp.dead;i++)step(vp,false,STEP);assert.ok(!vp.dead);
 console.log('Visual triggers: rotation, scale, color, alpha, overlapping transitions, group isolation, editor and non-solid decoration passed.');
+
+const {rampSurface,rampCeiling,polygonHit}=ctx.PulseCampaign;
+const geometryCodes=['@','#','%','&','*','=',',',';'];
+for(const code of geometryCodes){
+ const draft=GRID.paintCell(GRID.blankDraft(0),12,5,code),l=customLevel(draft),o=l.objects[0];
+ assert.ok(validDraft(draft));assert.ok(o.vertices.length>=3&&o.vertices.every(([x,y])=>x>=0&&x<=o.w&&y>=0&&y<=o.h));
+ assert.equal(o.type,',;'.includes(code)?'hazard':'ramp');
+}
+const asc=GRID.gridObject('@',128,0),desc=GRID.gridObject('#',224,0);
+assert.equal(rampSurface(asc,128,144),356);
+assert.equal(rampSurface(desc,224,240),340);
+const cRamp=GRID.gridObject('*',128,9);
+assert.equal(cRamp.y,54);assert.equal(rampCeiling(cRamp,128,144),70);
+function shapeLevel(mode,gravity,objects){return {rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true,gravity}],objects,gaps:[],end:2000}}
+for(const mode of ['cube','robot']){
+ for(const [a,b,h] of [['@','#',32],['%','&',16]]){
+  const block={type:'block',x:160,y:372-h,w:64,h};
+  const p=fresh(shapeLevel(mode,1,[GRID.gridObject(a,128,0),block,GRID.gridObject(b,224,0)]));
+  let height=0,contacts=0;while(p.x<320&&!p.dead){step(p,false,STEP);height=Math.max(height,340-p.y);if(p.rampSupport)contacts++}
+  assert.ok(!p.dead,mode+' '+a+' '+p.x+' '+p.y);assert.ok(height>=h-.01&&contacts>20);assert.equal(p.y,340);
+ }
+ const ceiling={type:'block',x:160,y:54,w:64,h:32},q=fresh(shapeLevel(mode,-1,[GRID.gridObject('*',128,9),ceiling,GRID.gridObject('=',224,9)]));
+ q.y=54;q.on=true;q.support=54;
+ let highest=0,contacts=0;while(q.x<320&&!q.dead){step(q,false,STEP);highest=Math.max(highest,q.y);if(q.rampSupport)contacts++}
+ assert.ok(!q.dead,mode+' ceiling '+q.x+' '+q.y);assert.ok(highest>=86-.01&&contacts>20);assert.equal(q.y,54);
+}
+for(const code of [',',';']){
+ const o=GRID.gridObject(code,128,0),p=fresh(shapeLevel('cube',1,[o]));
+ while(p.x<200&&!p.dead)step(p,false,STEP);assert.ok(p.dead,code+' solid triangle');
+ assert.ok(!polygonHit(o,128,132,340,344)||code===';');
+}
+console.log('Shape palette: eight shapes, steep and shallow ground ramps, mirrored ceiling ramps, real polygon hazards and editor passed.');
