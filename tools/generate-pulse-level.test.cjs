@@ -519,8 +519,8 @@ console.log('Mini generation: four modes, four speeds, full quality gates and ch
 
 assert.ok(!catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0}).includes(44));
 assert.ok([44,45].includes(catalog.candidates({mode:'robot',difficulty:6,used:[],random:()=>0,specialInteractions:true})[0]));
-for(const tiles of [32,72]){
- const result=generate(ctx,{seed:123,difficulty:6,bpm:120,sections:[{mode:'robot',specialInteractions:true,tiles,speedTier:2}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2});
+for(const [mode,tier,tiles] of [['cube',1,32],['robot',2,72]]){
+ const result=generate(ctx,{seed:123,difficulty:tier*3,bpm:120,sections:[{mode,specialInteractions:true,tiles,speedTier:tier}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:2});
  assert.ok(result.quality.motifs.includes(44));assert.equal(result.quality.referenceReplayPasses,7);
  assert.equal(result.quality.shortcutAudit.sectionBypasses,0);assert.ok(result.quality.nearTimingPassRatio>=.6);
  const pads=result.quality.interactionAudit.items.filter(o=>o.effect==='gravity');
@@ -528,3 +528,16 @@ for(const tiles of [32,72]){
  for(const pad of pads){assert.equal(pad.usedDelays.length,7);assert.equal(pad.referencePassesWithout.length,0);assert.equal(pad.status,'reference-dependent')}
 }
 console.log('Opt-in gravity transfer chamber: short and mixed motif levels, reference dependence and quality gates passed.');
+
+assert.ok(!catalog.candidates({mode:'cube',difficulty:6,used:[],random:()=>0}).includes(45));
+for(const [mode,tier,tiles,seed] of [['cube',2,72,123],['robot',2,72,123],['cube',3,32,123],['robot',2,32,124]]){
+ const result=generate(ctx,{seed,difficulty:tier*3,bpm:120,sections:[{mode,specialInteractions:true,tiles,speedTier:tier}],searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:3});
+ assert.ok(result.quality.motifs.includes(45));
+ assert.equal(result.quality.referenceReplayPasses,result.certificate.lag+1);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.ok(result.quality.nearTimingPassRatio>=.95);
+ const orbs=result.quality.interactionAudit.items.filter(o=>o.effect==='dash');
+ assert.equal(orbs.length,1);
+ for(const orb of orbs){assert.equal(orb.usedDelays.length,result.certificate.lag+1);assert.equal(orb.referencePassesWithout.length,0);assert.equal(orb.status,'reference-dependent')}
+}
+console.log('Opt-in Dash bridge: four accepted levels, required-on-reference orb and timing gates passed.');
