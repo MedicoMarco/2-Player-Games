@@ -68,7 +68,7 @@ const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0')
 assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
 const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
 assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
-for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijklmnop'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijklmnopx'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
 const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
 for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
 const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
@@ -248,3 +248,29 @@ for(const mode of ['cube','robot'])for(const size of [20,32]){
  p=air(fixture('teleport',[{type:'hazard',x:5,y:130,w:80,h:32,vertices:[[0,0],[80,0],[80,32],[0,32]]}]));step(p,true,STEP);assert.ok(!p.dead&&p.y===54,'teleport must not sweep the intervening space');
 }
 console.log('Gravity Dash and Teleport Orbs: both sizes, Cube/Robot, opposite gravity, target collision, missing floor, nearest solid and editor passed.');
+
+let tpDraft=GRID.paintCell(GRID.blankDraft(0),12,5,'x');
+assert.ok(validDraft(tpDraft));
+assert.equal(customLevel(tpDraft).portals[1].teleportY,196);
+tpDraft=GRID.paintCell(tpDraft,12,8,'x');
+assert.equal(GRID.codeAt(tpDraft,12,5),'0');
+assert.equal(customLevel(tpDraft).portals[1].teleportY,100);
+tpDraft=GRID.paintCell(tpDraft,12,2,'F');
+assert.equal(customLevel(tpDraft).portals[1].speedTier,2);
+assert.equal(customLevel(tpDraft).portals[1].teleportY,100);
+function tpFixture(mode,target,objects=[],size=32){
+ return {rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true,size},{x:1,mode,speed:300,reset:false,teleportY:target}],objects,gaps:[],end:2000};
+}
+for(const mode of ['cube','robot','ship','wave','ufo','ball','spider','swing']){
+ const p=fresh(tpFixture(mode,180));p.vy=220;step(p,true,STEP);
+ assert.equal(p.x,1.25);assert.equal(p.y,164);assert.equal(p.vy,0);assert.equal(p.portalIndex,2);assert.ok(!p.dead);assert.equal(p.mode,mode);
+ step(p,false,STEP);assert.equal(p.portalIndex,2);
+}
+for(const size of [20,32]){
+ const p=fresh(tpFixture('cube',68,[],size));step(p,false,STEP);assert.equal(p.y,Math.max(54,68-size/2));assert.ok(!p.dead);
+}
+let tp=fresh(tpFixture('cube',180,[{type:'hazard',x:0,y:160,w:80,h:40}]));step(tp,false,STEP);assert.ok(tp.dead);
+tp=fresh(tpFixture('cube',180,[{type:'hazard',x:0,y:240,w:80,h:40,vertices:[[0,0],[80,0],[80,40],[0,40]]}]));step(tp,false,STEP);assert.ok(!tp.dead&&tp.y===164);
+tp=fresh(tpFixture('dual',140));const oldSecond=tp.dual;step(tp,true,STEP);assert.equal(tp.y,124);assert.equal(tp.dual.y,268);assert.equal(oldSecond.y,250);assert.ok(!tp.dead);
+tp=fresh(tpFixture('dualWave',330));step(tp,false,STEP);assert.ok(tp.dead,'dual target outside the playfield must fail');
+console.log('Teleport portals: eight modes, dual offsets, size, target collision, no sweep, one-shot activation and editor passed.');

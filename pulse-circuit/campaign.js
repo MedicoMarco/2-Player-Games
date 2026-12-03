@@ -68,10 +68,20 @@ function setSize(p,portal){
 }
 function setGravity(p,portal){if((p.mode==='cube'||p.mode==='robot')&&(portal.gravity===1||portal.gravity===-1)&&(p.gravity||1)!==portal.gravity){p.gravity=portal.gravity;delete p.dash;p.on=false;p.support=null;p.rampSupport=false;p.boost=0;p.buffer=0}}
 function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset){setSize(p,portal);setGravity(p,portal);return;}delete p.size;delete p.dash;p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}setSize(p,portal);setGravity(p,portal)}
+// A vertical portal preserves horizontal progress and gravity, but resets
+// vertical momentum. Its destination is a body center, independent of size.
+function teleportTo(p,target){
+ if(!Number.isFinite(target)||target<54||target>F){p.dead=true;return}
+ const size=p.size??S,y=clamp(target-size/2,54,F-size),delta=y-p.y;
+ const relocate=(body,top)=>{const s=body.size??S;return {...body,y:top,vy:0,on:false,support:null,rampSupport:false,boost:0,buffer:0,air:0,dash:undefined,dead:body.dead||top<54||top+s>F}};
+ const second=p.dual;
+ Object.assign(p,relocate(p,y));
+ if(second){p.dual=relocate(second,second.y+delta);p.dead=p.dead||p.dual.dead}
+}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
- const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x)enter(p,level.portals[p.portalIndex++]);p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
+ const p={x,y:F-S,vy:0,on:true,rot:0,dead:false,win:false,pad:-1,orb:-1,buffer:0,level,support:F,air:0,boost:0,held:false,mode:'cube',speed:level.speed,portalIndex:0,musicTime:0};while(p.portalIndex<(level.portals||[]).length&&level.portals[p.portalIndex].x<=x){const portal=level.portals[p.portalIndex++];enter(p,portal);if(portal.x===x&&portal.teleportY!==undefined)teleportTo(p,portal.teleportY)}p.musicTime=(level.sections||[]).reduce((t,q)=>t+Math.max(0,Math.min(x,q.end)-q.start)/q.speed,0);return p}
 // SAT triangle/rectangle collision for freely oriented editor spikes.
 function gridSpikeHit(o,left,right,top,bottom){
  const {x,y,w,h}=o,pts=o.direction==='down'?[[x,y],[x+w,y],[x+w/2,y+h]]:o.direction==='left'?[[x+w,y],[x+w,y+h],[x,y+h/2]]:o.direction==='right'?[[x,y],[x,y+h],[x+w,y+h/2]]:[[x,y+h],[x+w,y+h],[x+w/2,y]];
@@ -115,13 +125,15 @@ const flightBody={ship:[5,8],wave:[7,9],ufo:[4,5],swing:[5,7]};
 function step(p,held,dt=STEP){
  if(p.dead||p.win)return p;
  const l=p.level,edge=held&&!p.held||p.buffer>0;p.buffer=Math.max(0,p.buffer-dt);p.held=!!held;const oldX=p.x;p.x+=p.speed*dt;p.musicTime+=dt;
- while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x)enter(p,l.portals[p.portalIndex++]);
+ let teleported=false;
+ while(p.portalIndex<(l.portals||[]).length&&l.portals[p.portalIndex].x<=p.x){const portal=l.portals[p.portalIndex++];enter(p,portal);if(portal.teleportY!==undefined){teleportTo(p,portal.teleportY);teleported=true}}
+ if(p.dead)return p;
  const second=p.dual??null;
- stepBody(p,held,dt,edge,oldX);
+ stepBody(p,held,dt,edge,oldX,teleported);
  if(second){
   const q={...second,level:l,x:p.x,speed:p.speed,musicTime:p.musicTime,portalIndex:p.portalIndex};
   const secondEdge=held&&!q.held||q.buffer>0;q.held=!!held;q.buffer=Math.max(0,q.buffer-dt);
-  stepBody(q,held,dt,secondEdge,oldX);
+  stepBody(q,held,dt,secondEdge,oldX,teleported);
   const {level:ignored,...snapshot}=q;p.dual=snapshot;
   p.dead=p.dead||q.dead;p.win=!p.dead&&p.win&&q.win;
  }
@@ -140,13 +152,13 @@ function oppositeSurface(l,first,left,right,center,top,bottom,up){
  }
  return target;
 }
-function stepBody(p,held,dt,edge,oldX){
+function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  const S=p.size??32,scale=S/32,jumpScale=S===20?.9:1;
- const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false,inverted=groundMode&&p.gravity===-1;
+ const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',groundMode=mode==='cube'||mode==='robot',fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=portalTeleport,inverted=groundMode&&p.gravity===-1;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
  if(p.dash>0&&!held)delete p.dash;
- if(!p.dash&&edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(['gravity','dash','gravityDash','teleport'].includes(o.effect)&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='dash'||o.effect==='gravityDash'){if(o.effect==='gravityDash'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1}p.dash=.65;p.vy=0;p.support=null;p.rampSupport=false}else if(o.effect==='teleport'){const up=!inverted,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up);if(!Number.isFinite(target)){p.dead=true;return p}p.gravity=up?-1:1;inverted=up;p.y=up?target:target-S;p.vy=0;p.support=target;p.rampSupport=false;p.rot=up?Math.PI:0;p.air=0;teleported=true}else if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=teleported;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(!teleported&&!p.dash&&edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb||(['gravity','dash','gravityDash','teleport'].includes(o.effect)&&!groundMode))continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){if(o.effect==='dash'||o.effect==='gravityDash'){if(o.effect==='gravityDash'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1}p.dash=.65;p.vy=0;p.support=null;p.rampSupport=false}else if(o.effect==='teleport'){const up=!inverted,target=oppositeSurface(l,first,left,right,center,oldTop,oldBottom,up);if(!Number.isFinite(target)){p.dead=true;return p}p.gravity=up?-1:1;inverted=up;p.y=up?target:target-S;p.vy=0;p.support=target;p.rampSupport=false;p.rot=up?Math.PI:0;p.air=0;teleported=true}else if(o.effect==='gravity'){p.gravity=-(p.gravity||1);inverted=p.gravity===-1;p.vy=p.gravity*(o.strength??180)}else p.vy=(o.effect==='reverse'?1:-1)*o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=teleported;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(teleported){/* Target contact is resolved above; collision checks still run below. */}
  else if(p.dash>0){p.dash=Math.max(0,p.dash-dt);if(p.dash<1e-8)delete p.dash;p.vy=0;p.on=false;p.support=null;p.rampSupport=false;p.rot=0;p.buffer=0}
  else if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
