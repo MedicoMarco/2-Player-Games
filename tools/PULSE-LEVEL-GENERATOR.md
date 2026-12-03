@@ -211,3 +211,7 @@ Individuelle Baupläne unterstützen optional `deepShortcuts:{width:24,stride:12
 
 ## Strukturreparatur v52
 Die automatische Bauplanreparatur unterstützt `strategy:'structures'|'add'|'mixed'` (Standard mixed). Vorhandene statische Hindernisse können anhand erkannter Abkürzungen verschoben oder in ihrer Größe verändert werden. Bewegte, transformierte und polygonale Objekte sowie Templates bleiben unangetastet. Neue Überlappungen werden vorab verworfen; sämtliche bisherigen Replay- und Qualitätsgates bleiben bestehen. Geometrie-Kandidatentest, unveränderter Eingangsbauplan und veraltete Edit-Referenzen geprüft. Die umfangreiche End-to-End-Suche am Foundry-Entwurf überschritt das Ausführungslimit; keine neue Revision aktiviert oder zertifiziert.
+
+
+## Abschnittsbezogene Reparatur v54
+Die Reparatur unterstützt `sections:[index,...]` als optionale Begrenzung der bearbeiteten Abschnitte (nullbasiert). Die Qualitätsprüfung bleibt global; auch außerhalb der Zielabschnitte neu gefundene periodische Siege werden abgelehnt. Foundry r4: gezielte Prüfung des Finales, 4 → 2 erkannte Schwachstellen, 1 akzeptierte Änderungen. Inaktive Revision 5 gespeichert. Keine Live-Aktivierung.

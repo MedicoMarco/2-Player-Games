@@ -9,7 +9,8 @@ function integer(n,min,max){if(!Number.isInteger(n)||n<min||n>max)throw Error('A
 function options(raw={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Authored repair: invalid options');
  if(raw.strategy!==undefined&&!['add','structures','mixed'].includes(raw.strategy))throw Error('Authored repair: invalid strategy');
- return {strategy:raw.strategy??'mixed',maxRepairs:integer(raw.maxRepairs??4,0,12),maxCandidates:integer(raw.maxCandidates??48,1,160),maxCertifications:integer(raw.maxCertifications??8,1,32)};
+ if(raw.sections!==undefined&&(!Array.isArray(raw.sections)||!raw.sections.length||raw.sections.some(n=>!Number.isInteger(n)||n<0||n>63)))throw Error('Authored repair: invalid sections');
+ return {sections:raw.sections===undefined?null:[...new Set(raw.sections)],strategy:raw.strategy??'mixed',maxRepairs:integer(raw.maxRepairs??4,0,12),maxCandidates:integer(raw.maxCandidates??48,1,160),maxCertifications:integer(raw.maxCertifications??8,1,32)};
 }
 const score=q=>q.periodicFullWins+q.simplifications;
 const keys=q=>new Set(q.sections.flatMap(s=>s.fullWins.map(w=>s.section+':'+w.policy)));
@@ -58,11 +59,13 @@ function repair(ctx,input,raw={}){
  config.blueprint.route=artifact.certificate.route;
  config.deepShortcuts=diagnostics;
  let report=artifact.quality.deepShortcutAudit,actions=fair.decode(artifact.certificate.route),trace=fair.trace(ctx,artifact.level,actions);
+ if(opt.sections?.some(i=>i>=artifact.level.sections.length))throw Error('Authored repair: section out of range');
  const before=score(report),changes=[];let attempted=0,certifications=0;
  for(let round=0;round<opt.maxRepairs&&score(report)&&!report.incomplete;round++){
   let accepted=false;
   const previousKeys=keys(report);
-  const added=proposals(ctx,artifact.level,actions,trace,report,opt.maxCandidates);
+  const targets=opt.sections?{...report,sections:report.sections.filter(s=>opt.sections.includes(s.section))}:report;
+  const added=proposals(ctx,artifact.level,actions,trace,targets,opt.maxCandidates);
   const structural=opt.strategy==='add'?[]:structures.proposals(config,artifact.level,added,opt.maxCandidates);
   const candidates=opt.strategy==='structures'?structural:opt.strategy==='add'?added:structural.flatMap((c,i)=>[c,...(added[i]?[added[i]]:[])]).concat(added.slice(structural.length));
   for(const c of candidates){
@@ -93,7 +96,7 @@ function repair(ctx,input,raw={}){
  // A failed search is explicitly not a successful strict certification.
  const strictPassed=!report.incomplete&&score(report)===0&&artifact.quality.shortcutAudit.sectionBypasses===0;
  if(strictPassed){config.strictShortcuts=true;config.deepShortcuts={...diagnostics,strict:true};artifact=authored.certify(ctx,config)}
- return {config,artifact,repair:{before,after:score(report),attempted,certifications,accepted:changes.length,changes,strictPassed,incomplete:report.incomplete,exhaustive:false}};
+ return {config,artifact,repair:{before,after:score(report),attempted,certifications,accepted:changes.length,changes,targetSections:opt.sections,strictPassed,incomplete:report.incomplete,exhaustive:false}};
 }
 module.exports={repair,options,proposals};
 if(require.main===module){

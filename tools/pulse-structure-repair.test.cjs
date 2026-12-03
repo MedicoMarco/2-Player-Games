@@ -9,3 +9,7 @@ const level={sections:[{start:0,end:500}],objects:[old],movingHazards:[],movingP
 assert.ok(s.proposals(cfg,level,[{section:0,object:{type:'saw',x:126,y:100,w:24,h:24},witness:{}}],12).length);
 assert.throws(()=>repair.options({strategy:'bad'}),/invalid strategy/);
 console.log('Structure candidates, immutable replacement and stale edit rejection passed.');
+
+assert.deepEqual(repair.options({sections:[3,3,1]}).sections,[3,1]);
+assert.throws(()=>repair.options({sections:[]}),/invalid sections/);
+assert.throws(()=>repair.options({sections:[-1]}),/invalid sections/);
