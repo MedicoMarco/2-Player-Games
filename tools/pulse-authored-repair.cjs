@@ -2,12 +2,14 @@
    Every accepted edit is recompiled and certified with the original input. */
 'use strict';
 const authored=require('./pulse-authored-level.cjs'),fair=require('./pulse-fairness.cjs'),deep=require('./pulse-deep-shortcuts.cjs');
+const structures=require('./pulse-structure-repair.cjs');
 const clone=v=>JSON.parse(JSON.stringify(v));
 const STEP=1/240;
 function integer(n,min,max){if(!Number.isInteger(n)||n<min||n>max)throw Error('Authored repair: invalid limit');return n}
 function options(raw={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Authored repair: invalid options');
- return {maxRepairs:integer(raw.maxRepairs??4,0,12),maxCandidates:integer(raw.maxCandidates??48,1,160),maxCertifications:integer(raw.maxCertifications??8,1,32)};
+ if(raw.strategy!==undefined&&!['add','structures','mixed'].includes(raw.strategy))throw Error('Authored repair: invalid strategy');
+ return {strategy:raw.strategy??'mixed',maxRepairs:integer(raw.maxRepairs??4,0,12),maxCandidates:integer(raw.maxCandidates??48,1,160),maxCertifications:integer(raw.maxCertifications??8,1,32)};
 }
 const score=q=>q.periodicFullWins+q.simplifications;
 const keys=q=>new Set(q.sections.flatMap(s=>s.fullWins.map(w=>s.section+':'+w.policy)));
@@ -60,12 +62,13 @@ function repair(ctx,input,raw={}){
  for(let round=0;round<opt.maxRepairs&&score(report)&&!report.incomplete;round++){
   let accepted=false;
   const previousKeys=keys(report);
-  const candidates=proposals(ctx,artifact.level,actions,trace,report,opt.maxCandidates);
+  const added=proposals(ctx,artifact.level,actions,trace,report,opt.maxCandidates);
+  const structural=opt.strategy==='add'?[]:structures.proposals(config,artifact.level,added,opt.maxCandidates);
+  const candidates=opt.strategy==='structures'?structural:opt.strategy==='add'?added:structural.flatMap((c,i)=>[c,...(added[i]?[added[i]]:[])]).concat(added.slice(structural.length));
   for(const c of candidates){
    if(attempted>=opt.maxCandidates||certifications>=opt.maxCertifications)break;
    attempted++;
-   const next=clone(config),section=next.blueprint.sections[c.section];
-   (section.objects??=[]).push(c.object);
+   const next=structures.apply(config,c);
    let compiled;
    try{compiled=authored.compile(ctx,next)}catch(_){continue}
    const l=compiled.level,w=c.witness,whole=actions.slice(),segment=fair.decode(w.route);
@@ -82,7 +85,7 @@ function repair(ctx,input,raw={}){
    let candidate;try{candidate=authored.certify(ctx,next)}catch(_){continue}
    const q=candidate.quality.deepShortcutAudit;
    if(q.incomplete||score(q)>=score(report)||q.periodicFullWins>report.periodicFullWins||q.simplifications>report.simplifications||[...keys(q)].some(k=>!previousKeys.has(k)))continue;
-   changes.push({section:c.section,object:c.object,before:score(report),after:score(q),periodicBefore:report.periodicFullWins,periodicAfter:q.periodicFullWins,simplificationsBefore:report.simplifications,simplificationsAfter:q.simplifications});
+   changes.push({section:c.section,kind:c.kind??'add',...(c.before?{previousObject:c.before}:{}),object:c.object,before:score(report),after:score(q),periodicBefore:report.periodicFullWins,periodicAfter:q.periodicFullWins,simplificationsBefore:report.simplifications,simplificationsAfter:q.simplifications});
    config=next;artifact=candidate;report=q;trace=t;accepted=true;break;
   }
   if(!accepted)break;

@@ -68,6 +68,7 @@ jobs:
       - run: node tools/pulse-foundry-trial.test.cjs
       - run: node tools/pulse-deep-shortcuts.test.cjs
       - run: node tools/pulse-authored-repair.test.cjs
+      - run: node tools/pulse-structure-repair.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node super-bowling.test.cjs

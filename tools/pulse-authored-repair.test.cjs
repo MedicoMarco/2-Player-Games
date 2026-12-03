@@ -4,7 +4,7 @@ const authored=require('./pulse-authored-level.cjs'),repair=require('./pulse-aut
 const ctx=vm.createContext({});ctx.window=ctx;
 for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
 const cfg=require('./pulse-blueprints/foundry-trial.json'),snap=JSON.stringify(cfg);
-const r=repair.repair(ctx,cfg,{maxRepairs:1,maxCandidates:80,maxCertifications:12});
+const r=repair.repair(ctx,cfg,{strategy:'add',maxRepairs:1,maxCandidates:80,maxCertifications:12});
 assert.equal(JSON.stringify(cfg),snap);assert.ok(r.repair.after<r.repair.before);assert.ok(r.repair.accepted<=1);
 assert.ok(r.artifact.quality.nearTimingPassRatio>=.785);assert.equal(r.artifact.quality.referenceReplayPasses,5);assert.equal(r.artifact.quality.checkpointReplayPasses,3);
 assert.equal(r.repair.exhaustive,false);

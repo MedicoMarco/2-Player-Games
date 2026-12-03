@@ -207,3 +207,7 @@ Individuelle Baupläne unterstützen optional `deepShortcuts:{width:24,stride:12
 
 ## Automatische Bauplanreparatur v51
 `node tools/pulse-authored-repair.cjs INPUT.json NEW_OUTPUT.json` sucht anhand realer Abkürzungszeugen nach kleinen lokalen Hindernissen, prüft die Originalroute, alle Verzögerungen, Checkpoints, Rampen-/Plattformkontakt, Timing und anschließend die vollständige tiefe Diagnostik. Nur Verbesserungen ohne neu erkannte periodische Siege werden übernommen. Begrenztes Kandidatenbudget; bei Restproblemen keine strikte Freigabe. Foundry Trial r3: 19 → 6 kombinierte periodische Siege/Vereinfachungszeugen, 4 Änderungen, 78.6 % Timing, strikte Prüfung nicht bestanden. Alter Entwurf bleibt als Testfixture erhalten, neue Revision ist nicht aktiv. Keine mathematische Eindeutigkeit oder visuelle Qualitätsgarantie.
+
+
+## Strukturreparatur v52
+Die automatische Bauplanreparatur unterstützt `strategy:'structures'|'add'|'mixed'` (Standard mixed). Vorhandene statische Hindernisse können anhand erkannter Abkürzungen verschoben oder in ihrer Größe verändert werden. Bewegte, transformierte und polygonale Objekte sowie Templates bleiben unangetastet. Neue Überlappungen werden vorab verworfen; sämtliche bisherigen Replay- und Qualitätsgates bleiben bestehen. Geometrie-Kandidatentest, unveränderter Eingangsbauplan und veraltete Edit-Referenzen geprüft. Die umfangreiche End-to-End-Suche am Foundry-Entwurf überschritt das Ausführungslimit; keine neue Revision aktiviert oder zertifiziert.
