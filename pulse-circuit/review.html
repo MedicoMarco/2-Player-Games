@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pulse Circuit · Levelprüfung</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8edf0;color:#263d4a;font:16px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:20px}h1{font-size:clamp(22px,4vw,32px);margin:0}p{line-height:1.5}canvas{display:block;width:100%;height:auto;background:#243744;border-radius:10px}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}select,button{font:inherit;padding:9px 12px;border:1px solid #90a4ae;border-radius:7px;background:#fff;color:#263d4a;max-width:100%}button:disabled{opacity:.5}#level{flex:1;min-width:0}#position{width:100%;accent-color:#527f95}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.meta{font-variant-numeric:tabular-nums;background:white;border-radius:8px;padding:12px;line-height:1.5}#status{min-height:1.6em;font-weight:600}small{display:block;margin:10px 0;color:#405666}a{color:#315d73}
+</style></head><body><main>
+<h1>Pulse Circuit · Levelprüfung</h1><p>Schreibgeschützte Referenzwiedergabe mit echter Spielphysik und tatsächlichem Levelrenderer. Keine Anmeldung, keine Speicherung, keine automatische Freigabe.</p>
+<label>Level <select id="level"></select></label>
+<div class="controls"><button id="play">Abspielen</button><button id="back">−1 s</button><button id="forward">+1 s</button><label>Tempo <select id="speed"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>Verzögerung <select id="delay"></select></label></div>
+<canvas id="scene" width="800" height="480" aria-label="Spielansicht"></canvas>
+<label for="position">Zeitposition</label><input id="position" type="range" min="0" max="0" value="0" step="1">
+<div class="meta" id="metrics"></div><p id="status" role="status"></p><small>Die Referenz zeigt einen möglichen Lösungsweg. Lesbarkeit, Abwechslung, Schwierigkeit und Spielgefühl müssen weiterhin manuell geprüft werden.</small>
+<a href="../index.html">Zur Spielübersicht</a>
+</main>
+<script src="architecture.js"></script><script src="level-layouts.js"></script><script src="verified-layouts.js"></script><script src="authored-campaign.js"></script><script src="campaign.js"></script><script src="game.js"></script><script src="review.js"></script><script src="review-page.js"></script>
+</body></html>

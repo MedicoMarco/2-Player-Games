@@ -62,6 +62,7 @@ jobs:
       - run: node tools/pulse-authored-level.test.cjs
       - run: node tools/install-pulse-campaign.test.cjs
       - run: node tools/install-pulse-campaign.cjs verify
+      - run: node tools/pulse-review.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node super-bowling.test.cjs
