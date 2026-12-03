@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const authored=require('./pulse-authored-level.cjs'),repair=require('./pulse-interaction-repair.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const cfg={...require('./pulse-blueprints/prism-lab.json'),interactionNecessity:{width:16,stride:12,budget:70000}},snap=JSON.stringify(cfg);
+const r=repair.repair(ctx,cfg,{maxRepairs:1,maxCandidates:24,maxCertifications:4});
+assert.equal(JSON.stringify(cfg),snap);assert.equal(r.repair.before,1);assert.equal(r.repair.after,0);assert.equal(r.repair.strictPassed,true);
+assert.equal(r.repair.changes[0].kind,'widen-gap');assert.equal(r.artifact.quality.referenceReplayPasses,5);assert.equal(r.artifact.quality.checkpointReplayPasses,7);
+assert.ok(r.artifact.quality.nearTimingPassRatio>=.809);assert.ok(r.artifact.quality.requiredInteractions.passed);
+const saved=authored.certify(ctx,require('./pulse-blueprints/prism-lab-repaired.json'));assert.equal(saved.quality.interactionNecessity.bypasses,0);assert.equal(saved.quality.interactionNecessity.limits.strict,true);
+assert.throws(()=>repair.options({maxCandidates:0}),/invalid limit/);
+console.log('Interaction repair: strict bounded necessity gate, full delayed route and immutable blueprint passed.');
