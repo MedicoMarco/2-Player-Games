@@ -9,16 +9,16 @@ const data=[],report=[];
 function input(p,h){if(h&&!p.held)p.buffer=Math.max(p.buffer||0,dt*5);step(p,h,dt)}
 function start(l,lag){return {ps:Array.from({length:lag+1},()=>fresh(l)),q:0,last:0,path:""}}
 function advance(node,h,n){const ps=node.ps.map(p=>({...p}));let q=node.q;for(let i=0;i<n;i++){q=((q<<1)|h)&1023;for(let j=0;j<ps.length;j++){input(ps[j],Boolean((q>>j)&1));if(ps[j].dead)return null}}return {ps,q,last:h,path:node.path+String(h).repeat(n)}}
-function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.gravity||1,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
+function key(n){return [n.ps[0],n.ps[Math.floor(n.ps.length/2)],n.ps.at(-1)].map(p=>[Math.round(p.y/6),Math.round(p.vy/45),p.on?1:0,p.gravity||1,p.size??32,p.orb,p.pad,Math.round(p.boost*25),p.held?1:0].join(",")).join("|")+":"+n.q}
 function solve(initial,end,wide=false){let beam=[{...initial,path:""}],count=0;
  const stride=wide?4:8,limit=wide?100:40;
  while(beam[0].ps[0].x<end){if(++count>650)return null;const map=new Map();for(const n of beam)for(const h of [0,1]){const a=advance(n,h,stride);if(!a)continue;const k=key(a);if(!map.has(k))map.set(k,a)}
  if(!map.size)return null;
  const remaining=end-[...map.values()][0].ps[0].x;
- const rank=n=>{const p=n.ps[0],y=p.gravity===-1?394-p.y:p.y,div=Math.max(...n.ps.map(q=>q.y))-Math.min(...n.ps.map(q=>q.y));return (remaining<100?Math.abs(y-340)*.7+Math.abs(p.vy)*.055+(p.on?0:8):Math.abs(y-285)*.05+Math.abs(p.vy)*.008)+div*.25+(n.last?1:0)};
+ const rank=n=>{const p=n.ps[0],y=p.gravity===-1?394-p.y:p.y-(32-(p.size??32)),div=Math.max(...n.ps.map(q=>q.y))-Math.min(...n.ps.map(q=>q.y));return (remaining<100?Math.abs(y-340)*.7+Math.abs(p.vy)*.055+(p.on?0:8):Math.abs(y-285)*.05+Math.abs(p.vy)*.008)+div*.25+(n.last?1:0)};
  beam=[...map.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,limit)
  }
- const cost=n=>n.ps.reduce((s,p)=>s+Math.abs((p.gravity===-1?394-p.y:p.y)-340)+Math.abs(p.vy)*.05,0);
+ const cost=n=>n.ps.reduce((s,p)=>s+Math.abs((p.gravity===-1?394-p.y:p.y-(32-(p.size??32)))-340)+Math.abs(p.vy)*.05,0);
  return beam.sort((a,b)=>cost(a)-cost(b))[0]
 }
 function groundGeometry(x,kind,hard,mode){
@@ -200,7 +200,7 @@ for(const entry of entries){
     else if(mode==="swing"){const predicted=p.y+p.vy*.24;if(tick%12===0)held=!p.held&&((p.gravity>0&&predicted>target+8)||(p.gravity<0&&predicted<target-8))?1:0;else if(tick%12===6)held=0}
     else{held=(tick%8===0&&!p.held&&(p.y+p.vy*.15>target+12||p.y>290))?1:0}
     const next=advance(a,held,1);if(!next)throw Error("flight simulation "+li+" "+si+" "+tick);a=next;tick++;
-    snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+32))})
+    snapshots.push({x:a.ps[0].x,top:Math.min(...a.ps.map(p=>p.y)),bottom:Math.max(...a.ps.map(p=>p.y+(p.size??32)))})
    }
    let pos=st+5*T,j=0;
    if(phrase){

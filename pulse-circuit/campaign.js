@@ -57,8 +57,17 @@ function build(plan,index){
  const end=cursor+T*6;seconds+=T*6/portals.at(-1).speed;
  return {name,tag,bpm,color,alt,sky,ink,speed:portals[0].speed,beat:portals[0].speed*60/bpm,objects:objects.sort((a,b)=>a.x-b.x),gaps:gaps.sort((a,b)=>a.x-b.x),portals,sections,checkpoints,end,seconds,rev:2}
 }
+function setSize(p,portal){
+ if(!['cube','robot','ship','wave'].includes(p.mode))return;
+ if(portal.size!==20&&portal.size!==32)return;
+ const old=p.size??S,next=portal.size;if(old===next)return;
+ if(p.on&&p.support!==null)p.y=p.gravity===-1?p.support:p.support-next;
+ else if(p.y<=54+.05&&['ship','wave'].includes(p.mode))p.y=54;
+ else p.y+=(old-next)/2;
+ p.size=next;
+}
 function setGravity(p,portal){if((p.mode==='cube'||p.mode==='robot')&&(portal.gravity===1||portal.gravity===-1)&&(p.gravity||1)!==portal.gravity){p.gravity=portal.gravity;p.on=false;p.support=null;p.rampSupport=false;p.boost=0;p.buffer=0}}
-function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset){setGravity(p,portal);return;}p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}setGravity(p,portal)}
+function enter(p,portal){const changed=p.mode!==portal.mode;p.mode=portal.mode;p.speed=portal.speed;if(!changed&&!portal.reset){setSize(p,portal);setGravity(p,portal);return;}delete p.size;p.rot=0;const fly=['ship','wave','ufo','swing','dual','dualWave'].includes(p.mode);p.y=fly?194:F-S;p.vy=0;p.on=!fly;p.support=fly?null:F;p.air=0;p.boost=0;p.buffer=0;p.rampSupport=false;if(p.mode==='ball'||p.mode==='spider'||p.mode==='swing')p.gravity=1;else delete p.gravity;delete p.dual;if(p.mode==='dual'||p.mode==='dualWave'){p.y=106;const {level,...state}=p;p.dual={...state,mode:p.mode==='dualWave'?'wave':'ship',y:250,objectStart:0}}setSize(p,portal);setGravity(p,portal)}
 function fresh(level,x=0){
  // Practice starts use the actual state of the verified full run.
  const checkpoint=x>0&&level.practiceStarts?.[x];if(checkpoint)return {...checkpoint.state,level,dead:false,win:false};
@@ -119,12 +128,13 @@ function step(p,held,dt=STEP){
  return p;
 }
 function stepBody(p,held,dt,edge,oldX){
- const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',inverted=(mode==='cube'||mode==='robot')&&p.gravity===-1,fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=flightBody[mode]||[4,5],left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false;
+ const S=p.size??32,scale=S/32,jumpScale=S===20?.9:1;
+ const l=p.level,mode=p.dual?'ship':p.mode,spider=mode==='spider',ball=mode==='ball'||spider,swing=mode==='swing',inverted=(mode==='cube'||mode==='robot')&&p.gravity===-1,fly=ball||swing||['ship','wave','ufo'].includes(mode),oldTop=p.y,oldBottom=p.y+S,inset=(flightBody[mode]||[4,5]).map(v=>v*scale),left=p.x+inset[0],right=p.x+S-inset[0],center=p.x+S/2;let orbUsed=false,teleported=false;
  // Skip objects beyond the player's collision and activation radius.
  let first=p.objectStart||0;while(first<l.objects.length&&l.objects[first].x+l.objects[first].w<p.x-72)first++;p.objectStart=first;
- if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<49){p.vy=-o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
+ if(edge&&mode!=='wave'&&mode!=='ship')for(let i=first;i<l.objects.length;i++){const o=l.objects[i];if(o.x>p.x+70)break;if(o.type!=='orb'||i<=p.orb)continue;if(Math.hypot(center-o.x-o.w/2,p.y+S/2-o.y-o.h/2)<(S===20?43:49)){p.vy=-o.strength*((ball||swing||inverted)?(p.gravity||1):1);p.orb=i;p.on=false;p.buffer=0;p.boost=0;orbUsed=true;break}}
  if(mode==='ship'){p.vy=clamp(p.vy+(held?-850:850)*dt,-290,290);p.y+=p.vy*dt;p.rot=clamp(p.vy/420,-.68,.68);p.on=false}
- else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*.85;p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
+ else if(mode==='wave'){p.vy=(held?-1:1)*p.speed*(S===20?1.12:.85);p.y+=p.vy*dt;p.rot=held?-.65:.65;p.on=false}
  else if(mode==='ufo'){if(edge&&!orbUsed){p.vy=-315;p.buffer=0}p.y+=p.vy*dt+440*dt*dt;p.vy=Math.min(360,p.vy+880*dt);p.rot=clamp(p.vy/500,-.4,.4);p.on=false}
  else if(swing){
   p.gravity=p.gravity||1;
@@ -147,7 +157,7 @@ function stepBody(p,held,dt,edge,oldX){
   if(!teleported){const gravity=G*p.gravity;p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=clamp(p.vy+gravity*dt,-1050,1050);if(!spider)p.rot+=p.gravity*p.speed*dt/16;p.on=false;}
  }
  else if(inverted){
-  if((held||edge)&&p.on&&!orbUsed){p.vy=mode==='robot'?510:J;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
+  if((held||edge)&&p.on&&!orbUsed){p.vy=(mode==='robot'?510:J)*jumpScale;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
   let gravity=-G;if(mode==='robot'&&p.boost>0){if(held){gravity=1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.max(-1050,p.vy+gravity*dt);
   let surface=-Infinity;
@@ -157,7 +167,7 @@ function stepBody(p,held,dt,edge,oldX){
   if(p.on){p.y=surface;p.vy=0;p.boost=0;p.rot=Math.round(p.rot/(Math.PI/2))*Math.PI/2;p.air=0}else{p.air+=dt;p.rot-=Math.PI/(2*(2*J/G))*dt}
  }
  else{
-  if((held||edge)&&p.on&&!orbUsed){p.vy=mode==='robot'?-510:-J;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
+  if((held||edge)&&p.on&&!orbUsed){p.vy=(mode==='robot'?-510:-J)*jumpScale;p.on=false;p.buffer=0;p.air=0;p.boost=mode==='robot'?.16:0}
   const following=p.on&&!orbUsed;
   let gravity=G;if(mode==='robot'&&p.boost>0){if(held){gravity=-1180;p.boost=Math.max(0,p.boost-dt)}else p.boost=0}
   p.y+=p.vy*dt+.5*gravity*dt*dt;p.vy=Math.min(1050,p.vy+gravity*dt);
