@@ -226,3 +226,25 @@ for(const mode of ['cube','robot']){
  p=fixture([dashOrb,{type:'hazard',x:55,y:200,w:32,h:48}]);p.y=205;p.on=false;for(let i=0;i<60&&!p.dead;i++)step(p,true,STEP);assert.ok(p.dead);
 }
 console.log('Dash Orb: activation, hold, release, duration cap, collision and editor passed.');
+
+for(const [code,effect] of [['v','gravityDash'],['w','teleport']]){
+ const draft=GRID.paintCell(GRID.blankDraft(0),12,5,code);
+ assert.ok(validDraft(draft));assert.equal(customLevel(draft).objects.find(o=>o.effect===effect).type,'orb');
+}
+for(const mode of ['cube','robot'])for(const size of [20,32]){
+ const fixture=(effect,objects=[],gravity=1,gaps=[])=>fresh({rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true,size,gravity}],objects:[{type:'orb',x:5,y:210,w:22,h:22,effect,strength:0},...objects].sort((a,b)=>a.x-b.x),gaps,end:2000});
+ function air(p){p.y=205;p.on=false;p.vy=0;return p}
+ let p=air(fixture('gravityDash'));step(p,true,STEP);
+ assert.equal(p.gravity,-1);assert.ok(p.dash>0);assert.equal(p.y,205);assert.equal(p.orb,0);
+ for(let i=0;i<30;i++)step(p,true,STEP);
+ assert.equal(p.y,205);assert.ok(!p.dead);
+ step(p,false,STEP);assert.ok(!p.dash&&p.y<205&&p.vy<0);
+ p=air(fixture('gravityDash',[], -1));step(p,true,STEP);assert.equal(p.gravity,1);step(p,false,STEP);assert.ok(p.vy>0);
+ p=air(fixture('teleport'));step(p,true,STEP);assert.ok(p.on&&!p.dead);assert.equal(p.y,54);assert.equal(p.gravity,-1);
+ p=air(fixture('teleport',[], -1));step(p,true,STEP);assert.equal(p.y,372-size);assert.ok(p.on&&!p.dead);assert.equal(p.gravity,1);
+ p=air(fixture('teleport',[{type:'block',x:5,y:100,w:80,h:32}]));step(p,true,STEP);assert.equal(p.y,132);assert.ok(!p.dead);
+ p=air(fixture('teleport',[{type:'hazard',x:5,y:54,w:80,h:32}]));step(p,true,STEP);assert.ok(p.dead);
+ p=air(fixture('teleport',[], -1,[{x:0,w:100}]));step(p,true,STEP);assert.ok(p.dead);
+ p=air(fixture('teleport',[{type:'hazard',x:5,y:130,w:80,h:32,vertices:[[0,0],[80,0],[80,32],[0,32]]}]));step(p,true,STEP);assert.ok(!p.dead&&p.y===54,'teleport must not sweep the intervening space');
+}
+console.log('Gravity Dash and Teleport Orbs: both sizes, Cube/Robot, opposite gravity, target collision, missing floor, nearest solid and editor passed.');
