@@ -491,3 +491,28 @@ for(const sections of [[{mode:'cube',gravity:-1,tiles:72}],[{mode:'robot',gravit
  }
 }
 console.log('Full gravity generation, reversed Cube and Robot, quality gates and checkpoint restoration passed.');
+
+const miniIntegration={name:'Mini integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:3};
+assert.throws(()=>plan(ctx,{sections:[{mode:'ufo',size:20,tiles:72}]}),/size/);
+assert.throws(()=>plan(ctx,{sections:[{mode:'cube',size:21,tiles:72}]}),/size/);
+for(let tier=0;tier<4;tier++)for(const mode of ['cube','robot','ship','wave']){
+ const difficulty=tier*3,p=plan(ctx,{difficulty,sections:[{mode,size:20,tiles:72,speedTier:tier}]});
+ const built=rebuild(ctx,()=>{},{entries:[{level:p.level,difficulty,variant:0,random:()=>.1}]});
+ const cert=built.data[0],l={...p.level,objects:cert.objects,gaps:cert.gaps},actions=fairness.decode(cert.route);
+ for(let delay=0;delay<=cert.lag;delay++)assert.ok(replay(ctx,l,actions,delay).win);
+ for(const h of [0,1])assert.ok(!replay(ctx,l,Array(actions.length).fill(h)).win);
+}
+for(const sections of [...['cube','robot','ship','wave'].map(mode=>[{mode,size:20,tiles:72}]),[{mode:'cube',tiles:72},{mode:'cube',size:20,tiles:72},{mode:'cube',size:32,tiles:72}]]){
+ const result=generate(ctx,{...miniIntegration,sections});
+ const actions=fairness.decode(result.certificate.route);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.ok(result.quality.nearTimingPassRatio>=.7);
+ assert.ok(result.quality.difficultyProfile.sections.some(s=>s.bodySize===20));
+ for(const [x,cp] of Object.entries(result.certificate.practiceStarts))assert.ok(fairness.run(ctx,result.level,actions,0,ctx.PulseCampaign.fresh(result.level,Number(x)),cp.tick).win);
+ if(sections.length>1){
+  assert.ok(result.level.portals.slice(1).every(p=>!p.reset&&p.kind==='size'));
+  assert.ok(Object.values(result.certificate.practiceStarts).some(cp=>cp.state.size===20));
+ }
+}
+console.log('Mini generation: four modes, four speeds, full quality gates and checkpoints passed.');
