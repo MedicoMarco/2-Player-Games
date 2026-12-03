@@ -68,7 +68,7 @@ const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0')
 assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
 const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
 assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
-for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijkl'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijklmn'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
 const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
 for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
 const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
@@ -159,3 +159,19 @@ assert.equal(dualWaveSnapshot.y,250);assert.ok(!dualWavePlayer.dead);
 dualWavePlayer=dualWaveFixture([{type:'hazard',x:0,y:250,w:100,h:32}]);step(dualWavePlayer,false,STEP);assert.ok(dualWavePlayer.dead&&dualWavePlayer.dual.dead);
 dualWavePlayer=dualWaveFixture([{type:'hazard',x:0,y:106,w:100,h:32}]);step(dualWavePlayer,false,STEP);assert.ok(dualWavePlayer.dead&&!dualWavePlayer.dual.dead);
 console.log('Asymmetric Dual: independent Ship and Wave movement, editor portal and both hitboxes passed.');
+
+let gravityDraft=GRID.paintCell(GRID.blankDraft(0),12,4,'m');
+gravityDraft=GRID.paintCell(gravityDraft,12,5,'E');
+gravityDraft=GRID.paintCell(gravityDraft,30,4,'n');
+assert.ok(validDraft(gravityDraft));
+const gravityLevel=customLevel(gravityDraft);
+assert.equal(gravityLevel.portals[1].gravity,-1);assert.equal(gravityLevel.portals[1].reset,false);
+assert.equal(gravityLevel.portals[2].gravity,1);
+for(const mode of ['cube','robot']){
+ const level={rev:2,speed:300,portals:[{x:0,mode,speed:300,reset:true},{x:120,mode,speed:300,reset:false,gravity:-1},{x:420,mode,speed:300,reset:false,gravity:1}],objects:[],gaps:[],end:2000};
+ const p=fresh(level);for(let i=0;i<100;i++)step(p,false,STEP);assert.equal(p.gravity,-1);assert.ok(p.y<340&&p.y>330);
+ while(p.x<350)step(p,false,STEP);assert.ok(p.on);assert.equal(p.y,54);
+ step(p,true,STEP);assert.ok(p.vy>0&&p.y>54);
+ while(p.x<750)step(p,false,STEP);assert.ok(!p.dead);assert.equal(p.y,340);assert.equal(p.gravity,1);
+}
+console.log('Gravity portals: Cube and Robot, momentum-preserving flip, ceiling jump, restoration and editor passed.');
