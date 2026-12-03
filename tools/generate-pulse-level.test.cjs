@@ -469,3 +469,25 @@ for(const sections of [[{mode:'dualWave',tiles:50}],[{mode:'cube',tiles:50},{mod
  if(sections.length>1)assert.ok(Object.values(result.certificate.practiceStarts).some(cp=>cp.state.dual?.mode==='wave'));
 }
 console.log('Full asymmetric Dual generation, timing gates and secondary checkpoints passed.');
+
+const gravityIntegration={name:'Gravity integration',difficulty:0,bpm:120,searchAlternatives:false,interactionSearches:0,maxTimingRepairs:0,maxCenterMoves:0,timingWindowRadius:2,attempts:3};
+assert.throws(()=>plan(ctx,{sections:[{mode:'ship',tiles:72,gravity:-1}]}),/gravity/);
+assert.throws(()=>plan(ctx,{sections:[{mode:'cube',tiles:72,gravity:0}]}),/gravity/);
+for(const sections of [[{mode:'cube',gravity:-1,tiles:72}],[{mode:'robot',gravity:-1,tiles:72}],[{mode:'cube',tiles:50},{mode:'cube',gravity:-1,tiles:72},{mode:'cube',gravity:1,tiles:72}]]){
+ const result=generate(ctx,{...gravityIntegration,sections});
+ const actions=fairness.decode(result.certificate.route);
+ assert.equal(result.quality.referenceReplayPasses,9);
+ assert.equal(result.quality.shortcutAudit.sectionBypasses,0);
+ assert.ok(result.quality.nearTimingPassRatio>=.7);
+ assert.ok(result.level.objects.some(o=>o.inverted));
+ assert.ok(result.quality.difficultyProfile.sections.some(s=>s.gravity===-1));
+ for(const [x,cp] of Object.entries(result.certificate.practiceStarts)){
+  const player=ctx.PulseCampaign.fresh(result.level,Number(x));
+  assert.ok(fairness.run(ctx,result.level,actions,0,player,cp.tick).win);
+ }
+ if(sections.length>1){
+  assert.ok(result.level.portals.slice(1).every(p=>!p.reset&&p.kind==='gravity'));
+  assert.ok(Object.values(result.certificate.practiceStarts).some(cp=>cp.state.gravity===-1));
+ }
+}
+console.log('Full gravity generation, reversed Cube and Robot, quality gates and checkpoint restoration passed.');
