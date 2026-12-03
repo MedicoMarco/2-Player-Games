@@ -482,3 +482,31 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  assert.ok(!GRID.writeRegion(combined.draft,lib[2].clip,12,0).ok);
  console.log('Structure library: eight prefabs, validation, composition, 24 custom slots, persistence, account isolation and quota fallback passed.');
 }
+
+{
+ let p=GRID.blankDraft(0);
+ for(const [x,y,code] of [[12,4,'y'],[13,3,'-'],[10,2,'+'],[11,2,'!'],[16,4,'R'],[17,3,'z']])p=GRID.paintCell(p,x,y,code);
+ p=GRID.setCellParams(p,12,4,[2,1,-1,20,5,3,0]);
+ p=GRID.setCellParams(p,13,3,[9,0,-2,18,0,0,0]);
+ p=GRID.setCellParams(p,10,2,[2,0,0,0,0,0,0]);
+ p=GRID.setCellParams(p,11,2,[3,0,0,15,0,1,270]);
+ p=GRID.setCellParams(p,16,4,[3,0,0,0,0,0,0]);
+ assert.ok(validDraft(p));assert.equal(GRID.parseParams(p).size,5);
+ const l=customLevel(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(l.movingHazards.find(o=>o.x===384).motion,{dx:32,dy:-32,period:2,startTime:.5,once:true,ease:'linear',group:'motion-2'});
+ assert.equal(l.movingPlatforms[0].motion.group,undefined);assert.equal(l.motionTriggers[0].group,'motion-2');
+ assert.equal(l.visualTriggers[0].group,'visual-3');assert.equal(l.visualTriggers[0].value,270);
+ assert.equal(l.objects.find(o=>o.type==='deco').visualGroup,'visual-3');
+ const b=GRID.readRegion(p,{x:12,y:4,w:1,h:1}),q=GRID.writeRegion(p,b,20,4);
+ assert.ok(q.ok);assert.deepEqual(GRID.parseParams(q.draft).get(204),[2,1,-1,20,5,3,0]);
+ const mirrored=GRID.transformRegion(b,'mirror');assert.equal(mirrored.cells[0].params[1],-1);
+ const saved=GRID.addStructure([],b);assert.deepEqual(saved[0].clip.cells[0].params,b.cells[0].params);
+ assert.equal(GRID.parseParams(GRID.eraseRegion(p,{x:12,y:4,w:1,h:1})).has(124),false);
+ assert.equal(GRID.parseParams(GRID.paintCell(p,12,4,'2')).has(124),false);
+ assert.equal(GRID.parseParams(GRID.setCellParams(p,12,4,null)).has(124),false);
+ assert.equal(GRID.setCellParams(p,13,3,[0,1,0,20,0,0,0]),p);
+ assert.ok(!validDraft({...p,params:'124,2,100,0,20,0,0,0'}));
+ assert.ok(!validDraft({...p,params:p.params+';'+p.params.split(';')[0]}));
+ assert.ok(!validDraft({...GRID.blankDraft(0),params:'124,0,0,0,20,0,0,0'}));
+ console.log('Per-object parameters: motion, groups, visual triggers, validation, serialization, copy, mirror, prefabs, erase and reset passed.');
+}

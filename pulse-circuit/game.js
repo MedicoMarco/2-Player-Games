@@ -123,8 +123,65 @@ const MODES={'8':'ship','9':'wave',A:'ufo',B:'robot',C:'cube',h:'ball',i:'spider
 const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
 const title=d=>TITLE_A[Math.floor(d.title/TITLE_B.length)]+' '+TITLE_B[d.title%TITLE_B.length];
 const columns=d=>d.tiles.length/(d.v===2?ROWS:1);
-const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-z+!?:~@#%&*=,;|-]+0{60}$/.test(d.tiles));
-const cleanDraft=d=>({v:d.v,title:d.title,theme:d.theme,speed:d.speed,bpm:d.bpm,tiles:d.tiles});
+// Optional compact per-cell settings, backwards compatible with v2 drafts.
+const PARAM_LIMIT=160,PARAM_COLORS=['#efaa75','#70c6e8','#94d5a5','#c6a2e9','#f4e3a1','#ffffff','#536b91','#ee8585'];
+const paramKind=code=>!code?null:'-yz'.includes(code)?'motion':code==='+'?'start':'!?:~'.includes(code)?'visual':'RYZI'.includes(code)?'deco':null;
+function paramDefaults(code,row){
+ const k=paramKind(code);if(!k)return null;
+ if(k==='motion')return [0,code==='z'?2:0,code==='z'?0:row>=5?2:-2,code==='z'?18:16,0,0,0];
+ if(k==='visual')return [0,0,0,code==='!'?12:8,0,0,({'!':180,'?':160,':':0,'~':15})[code]];
+ return [0,0,0,0,0,0,0];
+}
+function validParams(code,row,a){
+ const k=paramKind(code);if(!k||!Array.isArray(a)||a.length!==7||!a.every(Number.isInteger))return false;
+ const [group,dx,dy,period,delay,flags,value]=a;
+ if(!int(group,0,k==='motion'?9:8))return false;
+ if(k==='motion'){
+  if(!int(dx,-8,8)||!int(dy,-8,8)||!int(period,5,600)||!int(delay,0,600)||!int(flags,0,3)||value!==0)return false;
+  if(code==='-'){const y=FLOOR-(row+1)*TILE+10;if(dx!==0||y+dy*TILE<54||y+dy*TILE+12>FLOOR||y<54)return false}
+  return true;
+ }
+ if(dx||dy||delay)return false;
+ if(k!=='visual')return period===0&&flags===0&&value===0;
+ return int(period,0,600)&&int(flags,0,1)&&(code==='!'?int(value,-3600,3600):code==='?'?int(value,25,300):code===':'?int(value,0,PARAM_COLORS.length-1):int(value,0,100));
+}
+function parseParams(d){
+ const result=new Map();if(d.params===undefined)return result;
+ if(d.v!==2||typeof d.params!=='string'||d.params.length>8000||!d.params.length)return null;
+ const records=d.params.split(';');if(records.length>PARAM_LIMIT)return null;
+ for(const record of records){
+  if(!/^\d{1,4}(,-?\d{1,4}){7}$/.test(record))return null;
+  const [i,...a]=record.split(',').map(Number);
+  if(!int(i,80,d.tiles.length-61)||result.has(i)||!validParams(d.tiles[i],i%ROWS,a))return null;
+  result.set(i,a);
+ }
+ return result;
+}
+function withParams(d,map){
+ const {params:ignored,...next}=d;
+ if(map.size)next.params=[...map].sort((a,b)=>a[0]-b[0]).map(([i,a])=>[i,...a].join(',')).join(';');
+ return next;
+}
+function setCellParams(d,col,row,a){
+ const i=col*ROWS+row,map=parseParams(d);if(!map||!int(col,8,columns(d)-7)||!int(row,0,ROWS-1)||!paramKind(d.tiles[i]))return d;
+ if(a===null)map.delete(i);else {if(!validParams(d.tiles[i],row,a)||!map.has(i)&&map.size>=PARAM_LIMIT)return d;map.set(i,a.slice())}
+ return withParams(d,map);
+}
+function preserveParams(d,tiles){
+ const map=parseParams(d)??new Map();for(const i of map.keys())if(tiles[i]!==d.tiles[i])map.delete(i);
+ return withParams({...d,tiles},map);
+}
+function configuredObject(o,code,a){
+ if(!a)return o;
+ const [group,dx,dy,period,delay,flags,value]=a,k=paramKind(code);
+ const motionGroup=group===0?'editor':'motion-'+group,visualGroup=group===0?'editor-deco':'visual-'+group;
+ if(k==='motion')return {...o,configuredMotion:true,motion:{dx:dx*TILE,dy:dy*TILE,period:period/10,startTime:delay/10,once:flags>=2,ease:flags%2?'linear':'smooth',...(group!==9?{group:motionGroup}:{})}};
+ if(k==='start')return {...o,triggerGroup:motionGroup};
+ if(k==='visual')return {...o,triggerGroup:visualGroup,visualTrigger:{...o.visualTrigger,value:code===':'?PARAM_COLORS[value]:code==='?'||code==='~'?value/100:value,duration:period/10,ease:flags?'linear':'smooth'}};
+ return {...o,visualGroup};
+}
+const validDraft=d=>!!d&&int(d.title,0,143)&&int(d.theme,0,5)&&int(d.speed,0,3)&&int(d.bpm,90,180)&&typeof d.tiles==='string'&&(d.v===1?int(d.tiles.length,MIN_LENGTH,MAX_LENGTH)&&/^0{8}[0-9A-M]+0{6}$/.test(d.tiles):d.v===2&&int(columns(d),MIN_LENGTH,MAX_LENGTH)&&/^0{80}[0-9A-Za-z+!?:~@#%&*=,;|-]+0{60}$/.test(d.tiles))&&parseParams(d)!==null;
+const cleanDraft=d=>({v:d.v,title:d.title,theme:d.theme,speed:d.speed,bpm:d.bpm,tiles:d.tiles,...(d.params!==undefined?{params:d.params}:{})});
 const blankDraft=slot=>({v:2,title:slot*13,theme:slot%6,speed:1,bpm:120,tiles:'0'.repeat(96*ROWS)});
 const signature=d=>JSON.stringify(cleanDraft(d));
 const codeAt=(d,col,row)=>d.tiles[col*ROWS+row]||'0';
@@ -149,7 +206,7 @@ function paintCell(d,col,row,code){
  // One mode and one tempo portal per column. Both can coexist.
  if(isPortal(code))for(let r=0;r<ROWS;r++){const k=col*ROWS+r;if(isMode(code)&&isMode(tiles[k])||isSpeed(code)&&isSpeed(tiles[k])||isGravity(code)&&isGravity(tiles[k])||isSize(code)&&isSize(tiles[k])||isTeleport(code)&&isTeleport(tiles[k])||isDualPartner(code)&&isDualPartner(tiles[k]))tiles[k]='0'}
  tiles[col*ROWS+row]=code;
- return {...d,tiles:tiles.join('')};
+ return preserveParams(d,tiles.join(''));
 }
 // Transactional grid-region editing: no clipped selections or silent overwrites.
 function regionBounds(d,a,b=a){
@@ -159,7 +216,7 @@ function regionBounds(d,a,b=a){
 }
 function readRegion(d,r){
  if(!r||!int(r.w,1,columns(d))||!int(r.h,1,ROWS)||!regionBounds(d,{col:r.x,row:r.y},{col:r.x+r.w-1,row:r.y+r.h-1}))return null;
- const cells=[];for(let x=0;x<r.w;x++)for(let y=0;y<r.h;y++){const code=codeAt(d,r.x+x,r.y+y);if(code!=='0')cells.push({x,y,code,sourceRow:r.y+y})}
+ const cells=[],params=parseParams(d)??new Map();for(let x=0;x<r.w;x++)for(let y=0;y<r.h;y++){const code=codeAt(d,r.x+x,r.y+y),a=params.get((r.x+x)*ROWS+r.y+y);if(code!=='0')cells.push({x,y,code,sourceRow:r.y+y,...(a?{params:a.slice()}:{})})}
  return {w:r.w,h:r.h,cells};
 }
 function transformRegion(clip,operation){
@@ -170,33 +227,34 @@ function transformRegion(clip,operation){
  const cells=[];
  for(const a of clip.cells){
   const code=a.code;
-  if(operation==='mirror'&&'zabcdefg'.includes(code))return null;
+  if(operation==='mirror'&&('abcdefg'.includes(code)||code==='z'&&!a.params))return null;
   if(operation==='rotate'&&!Object.hasOwn(rotate,code)&&!symmetric.includes(code))return null;
-  cells.push({...a,x:operation==='mirror'?clip.w-1-a.x:a.y,y:operation==='mirror'?a.y:clip.w-1-a.x,code:(operation==='mirror'?mirror:rotate)[code]??code});
+  cells.push({...a,x:operation==='mirror'?clip.w-1-a.x:a.y,y:operation==='mirror'?a.y:clip.w-1-a.x,code:(operation==='mirror'?mirror:rotate)[code]??code,...(a.params?{params:a.params.map((v,i)=>operation==='mirror'&&paramKind(code)==='motion'&&i===1?-v:v)}:{})});
  }
  return {w:operation==='mirror'?clip.w:clip.h,h:operation==='mirror'?clip.h:clip.w,cells};
 }
 function portalCategory(code){return isMode(code)?'mode':isSpeed(code)?'speed':isGravity(code)?'gravity':isSize(code)?'size':isTeleport(code)?'teleport':isDualPartner(code)?'partner':null}
 function writeRegion(d,clip,col,row,source=null){
  if(!clip||!int(clip.w,1,columns(d))||!int(clip.h,1,ROWS)||!regionBounds(d,{col,row},{col:col+clip.w-1,row:row+clip.h-1}))return {ok:false,reason:'Außerhalb des Baubereichs'};
- const tiles=d.tiles.split('');
- if(source){if(!readRegion(d,source))return {ok:false,reason:'Ungültige Auswahl'};for(let x=source.x;x<source.x+source.w;x++)for(let y=source.y;y<source.y+source.h;y++)tiles[x*ROWS+y]='0'}
+ const tiles=d.tiles.split(''),params=parseParams(d)??new Map();
+ if(source){if(!readRegion(d,source))return {ok:false,reason:'Ungültige Auswahl'};for(let x=source.x;x<source.x+source.w;x++)for(let y=source.y;y<source.y+source.h;y++){tiles[x*ROWS+y]='0';params.delete(x*ROWS+y)}}
  for(const a of clip.cells){
   if(!int(a.x,0,clip.w-1)||!int(a.y,0,clip.h-1)||typeof a.code!=='string'||a.code.length!==1)return {ok:false,reason:'Ungültiges Bauteil'};
   const x=col+a.x,y=row+a.y,k=x*ROWS+y,code=a.code;
   if(tiles[k]!=='0')return {ok:false,reason:'Ziel ist belegt'};
-  if(code==='4'&&y!==0||isDualPartner(code)&&y!==a.sourceRow||code==='t'&&(y===9)!==(a.sourceRow===9)||'y-'.includes(code)&&(y>=5)!==(a.sourceRow>=5))return {ok:false,reason:'Bauteil benötigt seine ursprüngliche Höhenzone'};
+  if(code==='4'&&y!==0||isDualPartner(code)&&y!==a.sourceRow||code==='t'&&(y===9)!==(a.sourceRow===9)||'y-'.includes(code)&&!a.params&&(y>=5)!==(a.sourceRow>=5))return {ok:false,reason:'Bauteil benötigt seine ursprüngliche Höhenzone'};
   const cat=portalCategory(code);
   if(cat){for(let j=0;j<ROWS;j++)if(portalCategory(tiles[x*ROWS+j])===cat)return {ok:false,reason:'Portal-Konflikt in Zielspalte'}}
+  if(a.params){if(!validParams(code,y,a.params))return {ok:false,reason:'Parameter passen nicht zur Zielhöhe'};params.set(k,a.params.slice())}
   tiles[k]=code;
  }
- const next={...d,tiles:tiles.join('')};
+ const next=withParams({...d,tiles:tiles.join('')},params);
  return validDraft(next)?{ok:true,draft:next,region:{x:col,y:row,w:clip.w,h:clip.h}}:{ok:false,reason:'Ungültiger Entwurf'};
 }
 function eraseRegion(d,r){
  if(!readRegion(d,r))return d;
  const tiles=d.tiles.split('');for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)tiles[x*ROWS+y]='0';
- return {...d,tiles:tiles.join('')};
+ return preserveParams(d,tiles.join(''));
 }
 // Shared grid prefabs. Rows are authored from bottom to top.
 function prefab(name,rows,originRow=0){
@@ -221,7 +279,8 @@ function cleanStructureClip(clip){
  for(const a of clip.cells){
   if(!a||!int(a.x,0,clip.w-1)||!int(a.y,0,clip.h-1)||!int(a.sourceRow,0,ROWS-1)||typeof a.code!=='string'||!allowed.test(a.code)||seen.has(a.x*ROWS+a.y))return null;
   if(a.code==='4'&&a.sourceRow!==0||isDualPartner(a.code)&&a.sourceRow>=dualPartners.length)return null;
-  seen.add(a.x*ROWS+a.y);cells.push({x:a.x,y:a.y,code:a.code,sourceRow:a.sourceRow});
+  if(a.params!==undefined&&!validParams(a.code,a.sourceRow,a.params))return null;
+  seen.add(a.x*ROWS+a.y);cells.push({x:a.x,y:a.y,code:a.code,sourceRow:a.sourceRow,...(a.params?{params:a.params.slice()}:{})});
  }
  return {w:clip.w,h:clip.h,cells};
 }
@@ -277,6 +336,7 @@ function gridObject(code,x,row){
 }
 function gridLevel(d){
  const speed=SPEEDS[d.speed],theme=THEMES[d.theme],objects=[],movingHazards=[],movingPlatforms=[],motionTriggers=[],visualTriggers=[],gaps=[],checkpoints=[0],portals=[],sections=[];
+ const params=parseParams(d)??new Map();
  let m='cube',tier=d.speed,sectionStart=0,seconds=0,gravity=1,size=32,pair=null;
  const finish=x=>{if(x>sectionStart){sections.push({start:sectionStart,end:x,mode:m,speed:SPEEDS[tier],theme:d.theme,...(pair?{dualModes:pair.slice()}:{}),...(gravity===-1?{gravity}:{}),...(size===20?{size}:{})});seconds+=(x-sectionStart)/SPEEDS[tier];sectionStart=x}};
  portals.push({x:0,mode:m,speed,speedTier:tier,reset:true});
@@ -291,14 +351,15 @@ function gridLevel(d){
    if(isSize(code)){sizeCode=code;if(!modeCode&&!speedCode&&!gravityCode)portalRow=row;continue}
    if(isTeleport(code)){teleportRow=row;continue}
    if(isDualPartner(code)){if(row<dualPartners.length)partnerRow=row;continue}
-   const o=gridObject(code,x,row);if(o){if(o.motionTrigger)motionTriggers.push({x,group:'editor'});else if(o.visualTrigger)visualTriggers.push({x,group:'editor-deco',...o.visualTrigger});else (o.motion?(o.type==='block'?movingPlatforms:movingHazards):objects).push(o)}
+   const raw=gridObject(code,x,row),o=raw&&configuredObject(raw,code,params.get(col*ROWS+row));if(o){if(o.motionTrigger)motionTriggers.push({x,group:o.triggerGroup??'editor'});else if(o.visualTrigger)visualTriggers.push({x,group:o.triggerGroup??'editor-deco',...o.visualTrigger});else (o.motion?(o.type==='block'?movingPlatforms:movingHazards):objects).push(o)}
   }
   if(modeCode||speedCode||gravityCode||sizeCode||teleportRow!==null||partnerRow!==null){finish(x);const prevPrimary=pair?.[0]??(['dual','dualWave'].includes(m)?'ship':m);if(modeCode){m=MODES[modeCode];pair=null;gravity=1;size=32}if(partnerRow!==null){const a=modeCode?(['dual','dualWave'].includes(m)?'ship':m):prevPrimary;pair=[a,dualPartners[partnerRow]];m='dualCustom';gravity=1;size=32}if(speedCode)tier='DEFG'.indexOf(speedCode);if(gravityCode&&['cube','robot'].includes(pair?.[0]??m))gravity=gravityCode==='m'?-1:1;if(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m))size=sizeCode==='o'?20:32;
    portals.push({x,mode:m,speed:SPEEDS[tier],speedTier:tier,reset:!!modeCode||partnerRow!==null,...(pair?{dualModes:pair.slice()}:{}),kind:teleportRow!==null?'teleport':partnerRow!==null||modeCode?'mode':gravityCode?'gravity':sizeCode?'size':'speed',...(teleportRow!==null?{teleportY:FLOOR-(teleportRow+.5)*TILE}:{}),...(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m)?{size}:{}),...(gravityCode&&['cube','robot'].includes(pair?.[0]??m)?{gravity}:{}),y:FLOOR-(portalRow+.5)*TILE});if(modeCode||partnerRow!==null)checkpoints.push(x)}
  }
  const end=columns(d)*TILE;finish(end);
- if(motionTriggers.length){for(const trigger of motionTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of [...movingPlatforms,...movingHazards])o.motion={...o.motion,group:'editor'}}
- if(visualTriggers.length){for(const trigger of visualTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of objects)if(o.type==='deco')o.visualGroup='editor-deco'}
+ if(motionTriggers.length){for(const trigger of motionTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of [...movingPlatforms,...movingHazards])if(!o.configuredMotion&&motionTriggers.some(q=>q.group==='editor'))o.motion={...o.motion,group:'editor'}}
+ if(!motionTriggers.some(q=>q.group==='editor'))for(const o of [...movingPlatforms,...movingHazards])if(o.configuredMotion&&o.motion.group==='editor')delete o.motion.group;
+ if(visualTriggers.length){for(const trigger of visualTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of objects)if(o.type==='deco'&&o.visualGroup===undefined)o.visualGroup='editor-deco'}
  objects.sort((a,b)=>a.x-b.x||a.y-b.y);
  return {name:title(d),tag:'COMMUNITY',bpm:d.bpm,speed,color:theme[0],alt:theme[1],themeIndex:d.theme,beat:speed*60/d.bpm,objects,movingHazards,movingPlatforms,motionTriggers,visualTriggers,gaps,checkpoints,end,custom:true,rev:2,portals,sections,seconds};
 }
@@ -344,8 +405,8 @@ function create(opts){
  let selected=0,mode='home',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false,checkpointIndex=0;
  // Reuse the hub's account-scoped highscore map; it already supports local and Firebase merging.
  let recorded=false;
- let editorGesture=null,editorCache=null,selection=null,selectionStart=null,clipboard=null,buildAction='select',structures=[],structureIndex=0,libraryOpen=false,confirmStructureDelete=false;
- const BUILD_TOOLS=[['select','Markieren'],['copy','Kopieren'],['paste','Einfügen'],['move','Verschieben'],['mirror','Spiegeln ↔'],['rotate','Drehen 90°'],['delete','Löschen'],['clear','Abwählen'],['library','Bibliothek'],['save','Vorlage +']];
+ let editorGesture=null,editorCache=null,selection=null,selectionStart=null,clipboard=null,buildAction='select',structures=[],structureIndex=0,libraryOpen=false,confirmStructureDelete=false,propertyCell=null;
+ const BUILD_TOOLS=[['select','Markieren'],['copy','Kopieren'],['paste','Einfügen'],['move','Verschieben'],['mirror','Spiegeln ↔'],['rotate','Drehen 90°'],['delete','Löschen'],['props','Parameter'],['library','Bibliothek'],['save','Vorlage +']];
  let activeCustom=null,customOrigin=null,customDraftSig=null,editorUid=null,slots=[],slot=0,draft=null,tool='1',toolPage=0,offset=0,undo=[],redo=[],lastCell=-1,editorStatus='',busy=false,epoch=0,closed=false,community=[],communityPage=0,communityTab='latest',communityStatus='',confirmUnpublish=false;
  const currentLevel=()=>activeCustom||LEVELS[selected];
  const iconColors=['#e3a347','#72a9c3','#7aaa88','#d58e85','#ad96c8','#e4dfca','#cc7460','#7e8caa'],iconNames=['Classic','Scout','Comet','Pixel','Bolt','Circuit','Prism','Mono'];
@@ -485,12 +546,43 @@ function create(opts){
  function openEditor(){
   activeCustom=null;customOrigin=null;const uid=account()?.uid||null;
   if(!slots.length||editorUid!==uid){editorUid=uid;slots=readDrafts(uid);structures=readStructures(uid);structureIndex=0;slot=0}
-  draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}offset=0;undo=[];redo=[];selection=null;selectionStart=null;clipboard=null;buildAction='select';libraryOpen=false;confirmStructureDelete=false;lastCell=-1;busy=false;epoch++;mode='editor';status('Bauteil wählen und in ein beliebiges Rasterfeld setzen.');
+  draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}offset=0;undo=[];redo=[];selection=null;selectionStart=null;clipboard=null;buildAction='select';propertyCell=null;libraryOpen=false;confirmStructureDelete=false;lastCell=-1;busy=false;epoch++;mode='editor';status('Bauteil wählen und in ein beliebiges Rasterfeld setzen.');
  }
  function change(next){if(!validDraft(next)||signature(next)===signature(draft))return;undo.push(cleanDraft(draft));if(undo.length>80)undo.shift();redo=[];draft=cleanDraft(next);slots[slot].verified=null;persist();confirmUnpublish=false;editorStatus='Entwurf geändert · vor Veröffentlichung testen.'}
  function historyEdit(from,to){if(!from.length)return;to.push(cleanDraft(draft));draft=from.pop();selection=null;selectionStart=null;buildAction='select';slots[slot].verified=null;offset=clamp(offset,0,Math.max(0,columns(draft)-COLS));persist();status('Entwurf geändert · erneut testen.')}
  function switchSlot(){persist();slot=(slot+1)%DRAFT_SLOTS;draft=migrateDraft(slots[slot].d);if(slots[slot].d.v!==2){slots[slot].verified=null;persist()}undo=[];redo=[];selection=null;selectionStart=null;buildAction='select';offset=0;status('Entwurf '+(slot+1)+' geladen.')}
  function buildCell(x,y){if(x<GRID_X||x>=GRID_X+COLS*CELL||y<GRID_Y||y>=GRID_Y+ROWS*CELL)return null;const col=offset+Math.floor((x-GRID_X)/CELL),row=ROWS-1-Math.floor((y-GRID_Y)/CELL);return int(col,8,columns(draft)-7)?{col,row}:null}
+ function propertyFields(code){
+  const k=paramKind(code),group=['Gruppe',0,0,k==='motion'?9:8,1];
+  if(k==='motion')return [group,...(code==='-'?[]:[['X (Felder)',1,-8,8,1]]),['Y (Felder)',2,-8,8,1],['Periode (s)',3,5,600,1],['Wartezeit (s)',4,0,600,1],['Bewegung',5,0,3,1]];
+  if(k==='visual')return [group,['Dauer (s)',3,0,600,1],['Übergang',5,0,1,1],code==='!'?['Winkel',6,-3600,3600,15]:code==='?'?['Größe %',6,25,300,5]:code===':'?['Farbe',6,0,7,1]:['Sichtbar %',6,0,100,5]];
+  return [group];
+ }
+ function propertyValues(){
+  if(!propertyCell)return null;
+  const {col,row}=propertyCell,code=codeAt(draft,col,row),a=parseParams(draft)?.get(col*ROWS+row)??paramDefaults(code,row);
+  return a?{col,row,code,a,fields:propertyFields(code)}:null;
+ }
+ function drawProperties(){
+  const p=propertyValues();if(!p){propertyCell=null;return}
+  text('Objektparameter',705,138,12,'#405b67',800,'center');
+  p.fields.forEach(([label,i],j)=>{
+   const y=151+j*31,v=p.a[i];let val=String(v);
+   if(i===0)val=v===9?'Immer':v===0?'Standard':String(v);
+   if(i===3||i===4)val=(v/10).toFixed(1);
+   if(i===5)val=paramKind(p.code)==='motion'?['Loop weich','Loop linear','Einmal weich','Einmal linear'][v]:v?'Linear':'Weich';
+   if(i===6&&p.code===':')val=PARAM_COLORS[v];
+   text(label,705,y+5,9,'#405b67',750,'center');button(631,y+12,26,18,'−',false,'#dfbd80',11);button(751,y+12,26,18,'+',false,'#dfbd80',11);text(val,705,y+21,10,'#405b67',800,'center');
+  });
+  button(631,347,71,25,'Zurück',false,'#dfbd80',10);button(706,347,71,25,'Reset',false,'#dfbd80',10);
+ }
+ function propertyClick(x,y){
+  const p=propertyValues();if(!p)return;
+  if(y>=347&&y<373){if(x<706)propertyCell=null;else change(setCellParams(draft,p.col,p.row,null));return}
+  const j=Math.floor((y-151)/31),f=p.fields[j];if(!f||y<151+j*31+12||y>=151+j*31+30||x>=657&&x<751)return;
+  const [,i,min,max,step]=f,a=p.a.slice();a[i]=clamp(a[i]+(x<657?-step:step),min,max);
+  const next=setCellParams(draft,p.col,p.row,a);if(next===draft){status('Parameter ungültig oder Limit erreicht.');return}change(next);
+ }
  function structureEntries(){return [...BUILTIN_STRUCTURES.map(a=>({...a,builtin:true})),...structures]}
  function librarySelect(delta){const entries=structureEntries();structureIndex=(structureIndex+delta+entries.length)%entries.length;confirmStructureDelete=false}
  function saveSelection(){
@@ -532,6 +624,7 @@ function create(opts){
   else if(y>=347&&y<373)libraryAction(x<706?'back':'save');
  }
  function chooseBuild(action){
+  if(action==='props'){if(!selection||selection.w!==1||selection.h!==1||!paramKind(codeAt(draft,selection.x,selection.y))){status('Ein bewegliches Objekt, Trigger oder Deko markieren.');return}propertyCell={col:selection.x,row:selection.y};libraryOpen=false;return}
   if(action==='library'){libraryOpen=true;confirmStructureDelete=false;return}
   if(action==='save'){saveSelection();return}
   if(action==='select'||action==='clear'){selection=null;selectionStart=null;buildAction='select';status('Bereich durch Ziehen markieren.');return}
@@ -635,7 +728,7 @@ function create(opts){
   if(toolPage===TOOL_PAGES.length&&selection){const {x,y,w,h}=selection;c.fillStyle='#3875a83b';c.strokeStyle='#205b8d';c.lineWidth=2;const sx=GRID_X+(x-offset)*CELL,sy=GRID_Y+(ROWS-y-h)*CELL;c.fillRect(sx,sy,w*CELL,h*CELL);c.strokeRect(sx+1,sy+1,w*CELL-2,h*CELL-2)}
   c.restore();c.fillStyle=pal.ink;c.fillRect(GRID_X,GRID_Y+ROWS*CELL,COLS*CELL,4);
   rr(626,125,158,253,8,'#d7e2e4','#a8b9c0');
-  if(toolPage===TOOL_PAGES.length&&libraryOpen){drawLibrary()}else if(toolPage===TOOL_PAGES.length){BUILD_TOOLS.forEach(([action,name],i)=>{const x=631+(i%2)*75,y=130+Math.floor(i/2)*45;button(x,y,71,41,name,buildAction===action,'#dfbd80',9)});text(selection?selection.w+' × '+selection.h+' Felder':'Keine Auswahl',705,366,10,'#405b67',800,'center')}else{
+  if(toolPage===TOOL_PAGES.length&&propertyCell){drawProperties()}else if(toolPage===TOOL_PAGES.length&&libraryOpen){drawLibrary()}else if(toolPage===TOOL_PAGES.length){BUILD_TOOLS.forEach(([action,name],i)=>{const x=631+(i%2)*75,y=130+Math.floor(i/2)*45;button(x,y,71,41,name,buildAction===action,'#dfbd80',9)});text(selection?selection.w+' × '+selection.h+' Felder':'Keine Auswahl',705,366,10,'#405b67',800,'center')}else{
   const page=TOOL_PAGES[toolPage];
   page.forEach(([code,name],i)=>{
    const x=631+(i%2)*75,y=130+Math.floor(i/2)*45;
@@ -675,6 +768,7 @@ function create(opts){
  }
  function editorClick(x,y){
   editorGesture=null;if(busy)return;
+  if(propertyCell){if(x>=626&&y>=125&&y<378)propertyClick(x,y);else if(y>=89&&y<119)propertyCell=null;else return;if(y>=125)return}
   if(y<44&&x>=662){persist();mode='home';return}
   if(y>=48&&y<=82){
    if(x<136)switchSlot();else if(x<244)change({...draft,title:(draft.title+1)%144});else if(x<354)change({...draft,theme:(draft.theme+1)%6});else if(x<450)change({...draft,speed:(draft.speed+1)%4});else if(x<574)change({...draft,bpm:draft.bpm>=180?90:draft.bpm+10});else if(x<676)historyEdit(undo,redo);else historyEdit(redo,undo);return
@@ -766,7 +860,7 @@ function create(opts){
  }
  function key(k){
   if(preview)return;
-  if(mode==='editor'){if(busy)return;if(libraryOpen){if(k==='Escape'){libraryOpen=false;return}if(k==='ArrowLeft'||k==='ArrowRight'){librarySelect(k==='ArrowLeft'?-1:1);return}if(k==='Enter'){libraryAction('insert');return}}if(toolPage===TOOL_PAGES.length&&['KeyC','KeyV','KeyR','KeyM','Delete','KeyX'].includes(k)){chooseBuild(({KeyC:'copy',KeyV:'paste',KeyR:'rotate',KeyM:'mirror',Delete:'delete',KeyX:'move'})[k]);return}if(k==='Escape'){if(!busy){persist();mode='home'}}else if(k==='ArrowLeft')scrollEditor(-6);else if(k==='ArrowRight')scrollEditor(6);else if(k==='KeyZ')historyEdit(undo,redo);else if(k==='KeyY')historyEdit(redo,undo);else if(k==='KeyX'||k==='Delete'){tool='0';toolPage=0}return}
+  if(mode==='editor'){if(busy)return;if(propertyCell){if(k==='Escape')propertyCell=null;return}if(libraryOpen){if(k==='Escape'){libraryOpen=false;return}if(k==='ArrowLeft'||k==='ArrowRight'){librarySelect(k==='ArrowLeft'?-1:1);return}if(k==='Enter'){libraryAction('insert');return}}if(toolPage===TOOL_PAGES.length&&['KeyC','KeyV','KeyR','KeyM','Delete','KeyX'].includes(k)){chooseBuild(({KeyC:'copy',KeyV:'paste',KeyR:'rotate',KeyM:'mirror',Delete:'delete',KeyX:'move'})[k]);return}if(k==='Escape'){if(!busy){persist();mode='home'}}else if(k==='ArrowLeft')scrollEditor(-6);else if(k==='ArrowRight')scrollEditor(6);else if(k==='KeyZ')historyEdit(undo,redo);else if(k==='KeyY')historyEdit(redo,undo);else if(k==='KeyX'||k==='Delete'){tool='0';toolPage=0}return}
   if(mode==='community'){if(k==='Escape'){epoch++;mode='grid'}return}
   if(k==='KeyM'){muted=!muted;return}
   if(mode==='home'){if(k==='Enter'||k==='Space'||k==='KeyL')mode='grid';else if(k==='KeyE')openEditor();else if(k==='KeyI'){loadIcons();mode='icons'}return}
@@ -778,7 +872,7 @@ function create(opts){
   if(mode==='win'&&k==='Enter'){returnFromCustom();return}
   if(mode==='run'&&['Space','ArrowUp','KeyW'].includes(k)&&!p.held)p.buffer=Math.max(p.buffer,STEP*5);
  }
- return {update,draw,click:action,key,dragMove(x,y){if(mode==='editor'&&!busy){if(editorGesture==='paint')editCell(x,y);else if(editorGesture==='select')buildDrag(x,y);else if(editorGesture==='map')mapJump(x)}},dragEnd(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},dragCancel(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},leave(){if(mode==='run'||mode==='pause')record();if(mode==='editor'&&draft)persist();closed=true;epoch++;hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint,draft,slot,verified:slots[slot]?.verified,community,editorStatus,communityStatus,busy,offset,tool,toolPage,selection,buildAction,libraryOpen,structureIndex,structureCount:structures.length})};
+ return {update,draw,click:action,key,dragMove(x,y){if(mode==='editor'&&!busy){if(editorGesture==='paint')editCell(x,y);else if(editorGesture==='select')buildDrag(x,y);else if(editorGesture==='map')mapJump(x)}},dragEnd(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},dragCancel(){hold=false;lastCell=-1;editorGesture=null;selectionStart=null},leave(){if(mode==='run'||mode==='pause')record();if(mode==='editor'&&draft)persist();closed=true;epoch++;hold=false;if(audio){audio.close().catch(()=>{});audio=null}},dbg:()=>({mode,p,selected,practice,attempt,checkpoint,draft,slot,verified:slots[slot]?.verified,community,editorStatus,communityStatus,busy,offset,tool,toolPage,selection,buildAction,libraryOpen,structureIndex,structureCount:structures.length,propertyCell})};
 }
 /* Render-only generated material and parallax grammars. */
 function generatedBlock(c,o,x,y,a){
@@ -844,5 +938,5 @@ function polygonObstacle(c,o,x,y,a){
  trace();c.strokeStyle=o.type==='ramp'?a.ink:'#bc4d43';c.lineWidth=7;c.stroke();trace();c.strokeStyle=o.type==='ramp'?(a.highlight||a.color):'#ffcfbd';c.lineWidth=2;c.stroke();c.restore();
 }
 
-root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop,polygonObstacle},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES,regionBounds,readRegion,transformRegion,writeRegion,eraseRegion,prefab,BUILTIN_STRUCTURES,cleanStructureClip,cleanStructures,addStructure,readStructures,writeStructures},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
+root.PulseCircuit={VISUAL:{generatedBlock,generatedBackdrop,polygonObstacle},create,LEVELS,fresh,step,STEP,customLevel,validDraft,validOnline,removePublished,GRID:{ROWS,COLS,columns,codeAt,paintCell,migrateDraft,blankDraft,gridObject,TOOL_PAGES,regionBounds,readRegion,transformRegion,writeRegion,eraseRegion,prefab,BUILTIN_STRUCTURES,cleanStructureClip,cleanStructures,addStructure,readStructures,writeStructures,paramDefaults,parseParams,setCellParams,validParams},PHYSICS:{TILE,SIZE,GRAVITY,JUMP,PAD_JUMP,SPEEDS}};
 })(typeof window==='object'?window:globalThis);
