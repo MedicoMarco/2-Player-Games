@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({});ctx.window=ctx;
-for(const name of ['architecture','level-layouts','verified-layouts','campaign','game'])vm.runInContext(fs.readFileSync(path.join(__dirname,'pulse-circuit',name+'.js'),'utf8'),ctx,{filename:name+'.js'});
-const {LEVELS,fresh,step,STEP}=ctx.PulseCircuit,verified=ctx.PulseVerified.levels;
+for(const name of ['architecture','level-layouts','verified-layouts','authored-campaign','campaign','game'])vm.runInContext(fs.readFileSync(path.join(__dirname,'pulse-circuit',name+'.js'),'utf8'),ctx,{filename:name+'.js'});
+const {fresh,step,STEP}=ctx.PulseCircuit,LEVELS=ctx.PulseCampaign.LEGACY_LEVELS,verified=ctx.PulseVerified.levels;
 assert.equal(LEVELS.length,12);
 function input(p,held){if(held&&!p.held)p.buffer=Math.max(p.buffer||0,STEP*5);step(p,held,STEP)}
 let runs=0,starts=0,orbCourses=0;

@@ -3,7 +3,7 @@
 'use strict';
 const names={snakes:'Snake Garden',blocks:'Block Battle',sudoku:'Sudoku',kristall:'Kristallfeld',solitaire:'Solitär',superbowling:'Super Bowling',bball:'Street Basketball',react:'Reaction Rush',tdefense:'Höllenwacht',pulsecircuit:'Pulse Circuit',fabrik:'Factory Empire'};
 const simple=['snakes','blocks','sudoku','kristall','solitaire','superbowling'];
-const keyRE=/^((snakes|blocks|sudoku|kristall|solitaire|superbowling)-[0-3]|fr-bball-(v2-)?[0-3]-[357]|td-(endless|s)-[0-7]-[0-3]|fr-pulse-([0-9]|1[01])|fr-react|fr-fabrik-units)$/;
+const keyRE=/^((snakes|blocks|sudoku|kristall|solitaire|superbowling)-[0-3]|fr-bball-(v2-)?[0-3]-[357]|td-(endless|s)-[0-7]-[0-3]|fr-pulse-([0-9]|1[01])|fr-pulse-v8-r[1-9][0-9]{0,3}-([0-9]|1[01])|fr-react|fr-fabrik-units)$/;
 const eligible=id=>Object.prototype.hasOwnProperty.call(names,id);
 const field=(label,items)=>({label,items:items.map((q,i)=>typeof q==='string'?{id:String(i),label:q}:q)});
 const diff=()=>field('Schwierigkeit',['Einfach','Normal','Schwer','Adaptiv']);
@@ -11,14 +11,14 @@ function options(id){
  if(simple.includes(id))return [diff()];
  if(id==='bball')return [diff(),field('Rundendauer',[3,5,7].map(n=>({id:String(n),label:(30+n*5)+' Sekunden'})))];
  if(id==='tdefense')return [field('Modus',[{id:'endless',label:'Endlosmodus'},{id:'s',label:'Kampagne · Sterne'}]),field('Karte',['Aschepfad','Lavafluss','Knochenkathedrale','Seelenmoor','Thron des Fürsten','Frostgruft','Sternenbruch','Ewige Zitadelle']),diff()];
- if(id==='pulsecircuit')return [field('Level',['First Light','Blue Horizon','Signal Break','Sunset Drive','Emerald Run','Afterimage','Violet Rush','Solar Flare','Crystal Core','Night Shift','Redline','Zero Gravity'].map((n,i)=>(i+1)+'. '+n))];
+ if(id==='pulsecircuit'){const legacy=['First Light','Blue Horizon','Signal Break','Sunset Drive','Emerald Run','Afterimage','Violet Rush','Solar Flare','Crystal Core','Night Shift','Redline','Zero Gravity'],live=root.PulseCampaign?.LIVE_LEVELS;const items=legacy.map((n,i)=>({id:String(i),label:(i+1)+'. '+(live?.[i]?.name??n)+(live?.[i]?.layoutVersion===8?' · Neu r'+live[i].campaignRevision:'')}));for(let i=0;i<legacy.length;i++)if(live?.[i]?.layoutVersion===8)items.push({id:'legacy-'+i,label:(i+1)+'. '+legacy[i]+' · Alt'});for(const e of root.PulseAuthoredCampaign?.entries??[])if(e.reviewed&&live?.[e.slot]?.campaignRevision!==e.revision)items.push({id:'r'+e.revision+'-'+e.slot,label:(e.slot+1)+'. '+e.artifact.level.name+' · Archiv r'+e.revision});return [field('Level',items)]}
  return [];
 }
 function metric(id,v=[]){
  if(simple.includes(id))return {key:id+'-'+v[0],unit:'Punkte',max:id==='superbowling'?300:Number.MAX_SAFE_INTEGER};
  if(id==='bball')return {key:'fr-bball-v2-'+v.join('-'),unit:'Punkte'};
  if(id==='tdefense')return {key:'td-'+v.join('-'),unit:v[0]==='s'?'Sterne':'Wellen',max:v[0]==='s'?3:Number.MAX_SAFE_INTEGER};
- if(id==='pulsecircuit')return {key:'fr-pulse-'+v[0],unit:'%',max:100};
+ if(id==='pulsecircuit'){const id=String(v[0]),live=root.PulseCampaign?.LIVE_LEVELS?.[Number(id)],key=id.startsWith('legacy-')?'fr-pulse-'+id.slice(7):/^r[1-9][0-9]{0,3}-[0-9]{1,2}$/.test(id)?'fr-pulse-v8-'+id:live?.layoutVersion===8?'fr-pulse-v8-r'+live.campaignRevision+'-'+id:'fr-pulse-'+id;return {key,unit:'%',max:100}}
  if(id==='react')return {key:'fr-react',unit:'ms',reaction:true,max:99999};
  if(id==='fabrik')return {key:'fr-fabrik-units',unit:'Einheiten'};
  return null;

@@ -60,6 +60,8 @@ jobs:
       - run: node tools/pulse-beat-architecture.test.cjs
       - run: node tools/generate-pulse-level.test.cjs
       - run: node tools/pulse-authored-level.test.cjs
+      - run: node tools/install-pulse-campaign.test.cjs
+      - run: node tools/install-pulse-campaign.cjs verify
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node super-bowling.test.cjs

@@ -423,5 +423,15 @@ function stepBody(p,held,dt,edge,oldX,portalTeleport=false){
  if(inverted){if(p.y<54-.05||p.y>480+S)p.dead=true}else if(fly){if(p.y<54-.05||p.y+S>F+.05)p.dead=true}else if(p.y>480+S||p.y<-260)p.dead=true;
  if(!p.dead&&p.x>=l.end)p.win=true;return p
 }
-const LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});root.PulseCampaign={LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,rampCeiling,motionPosition,movingHit,visualState,physicalPose,physicalHit,bodyMode,individualModes};
+const LEGACY_LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(i,p,palettes,speeds)):plans.map(build)).map((l,i)=>{const v=root.PulseVerified?.levels[i];if(!v)return l;return {...l,objects:v.objects,gaps:v.gaps,practiceStarts:v.practiceStarts,practiceGuide:v.practiceGuide,layoutVersion:7}});
+// Registry revisions keep their own records. An optional preview is never a live record.
+const registry=root.PulseAuthoredCampaign?.format===1?root.PulseAuthoredCampaign:{active:{},entries:[]};
+const revisions=Array.isArray(registry.entries)?registry.entries:[];
+const revisionLevel=(e,preview=false)=>({...e.artifact.level,layoutVersion:8,campaignRevision:e.revision,campaignSlot:e.slot,...(preview?{previewLayout:true}:{})});
+const LIVE_LEVELS=LEGACY_LEVELS.map((l,i)=>{const e=revisions.find(q=>q.slot===i&&q.revision===registry.active?.[i]&&q.reviewed&&q.artifact?.level);return e?revisionLevel(e):l});
+let view='';try{view=String(root.location?.search??'')}catch(_){}
+const match=/(?:^|[?&])pulse-layout=(\d{1,2})-r([1-9]\d{0,3})(?:&|$)/.exec(view);
+const candidate=match&&revisions.find(e=>e.slot===Number(match[1])&&e.revision===Number(match[2])&&e.artifact?.level);
+const LEVELS=/(?:^|[?&])pulse-legacy=1(?:&|$)/.test(view)?LEGACY_LEVELS:candidate?LIVE_LEVELS.map((l,i)=>i===candidate.slot?revisionLevel(candidate,true):l):LIVE_LEVELS;
+root.PulseCampaign={LEVELS,LEGACY_LEVELS,LIVE_LEVELS,build,plans,step,fresh,palettes,modeLabels,modeColors,polygonHit,rampSurface,rampCeiling,motionPosition,movingHit,visualState,physicalPose,physicalHit,bodyMode,individualModes};
 })(typeof window==='object'?window:globalThis);
