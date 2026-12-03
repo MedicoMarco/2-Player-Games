@@ -72,6 +72,7 @@ jobs:
       - run: node tools/pulse-authored-repair.test.cjs
       - run: node tools/pulse-structure-repair.test.cjs
       - run: node tools/pulse-required-interactions.test.cjs
+      - run: node tools/pulse-interaction-necessity.test.cjs
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node online-join.test.cjs
