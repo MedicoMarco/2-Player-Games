@@ -39,7 +39,8 @@ const entries=[
  {id:'pulse-first-light-varied-v1',title:'Pulse Circuit – First Light r10',body:'Sechs unterschiedlich lange Passagen, Tunnel, asymmetrische Plattformen und geprüfte überschneidungsfreie Laufwege. Vorschau: ?pulse-layout=0-r10.'},
  {id:'elf-precision-shootout-v1',title:'Elfmeterschießen – Precision Shootout',body:'Vier Schussarten, freies Zielen, aktives Krafttiming, Torwartpositionierung, Ballkurven und Pfostentreffer. Neue KI und detailliertes Schussfeedback.'},
  {id:'elf-precision-shootout-v2',title:'Elfmeterschießen – finale Spielmechanik',body:'Animierter Anlauf, begrenzte Torwartsprünge, genauere Körper- und Handschuhkollisionen, sichtbare Abpraller und verbesserte Online-Eingaben.'},
- {id:'kicker-table-football-v1',title:'Neues Spiel – Tischkicker',body:'Vier Stangen und elf Figuren pro Mannschaft, aktive Schüsse, Ballphysik, drei Torziele, Computergegner und lokale sowie Online-Duelle.'}
+ {id:'kicker-table-football-v1',title:'Neues Spiel – Tischkicker',body:'Vier Stangen und elf Figuren pro Mannschaft, aktive Schüsse, Ballphysik, drei Torziele, Computergegner und lokale sowie Online-Duelle.'},
+ {id:'kicker-accessibility-v2',title:'Tischkicker – leichtere Steuerung',body:'Automatische Stangenwahl, Ballkontrolle, Schusspuffer, langsamerer Ball, direktere Touch-Steuerung und schwächere einfache KI. Manuelle Auswahl bleibt möglich.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
