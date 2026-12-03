@@ -68,7 +68,7 @@ const moved=GRID.paintCell(d,14,9,'9');assert.equal(GRID.codeAt(moved,14,6),'0')
 assert.ok(!validDraft({...d,tiles:d.tiles+'0'}));
 const legacy={v:1,title:0,theme:0,speed:1,bpm:120,tiles:'0'.repeat(8)+'3H7JIML6'+'0'.repeat(32)};
 assert.ok(validDraft(legacy));assert.ok(validDraft(GRID.migrateDraft(legacy)));assert.equal(customLevel(legacy).end,customLevel(GRID.migrateDraft(legacy)).end);
-for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijklmnopx'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
+for(const page of GRID.TOOL_PAGES)for(const [code] of page){if(code==='0'||code==='4'||'89ABCDEFGhijklmnopx|'.includes(code))continue;assert.ok(GRID.gridObject(code,0,0),code)}
 const floorPad=GRID.paintCell(GRID.blankDraft(0),8,0,'T'),padLevel=customLevel(floorPad),padPlayer=fresh(padLevel,8*32-24);
 for(let i=0;i<40&&!padPlayer.dead;i++)step(padPlayer,false,STEP);assert.ok(padPlayer.pad>=0,'grid power pad activates');
 const platformDraft=GRID.paintCell(GRID.paintCell(GRID.blankDraft(0),8,0,'2'),8,1,'5'),platformLevel=customLevel(platformDraft),platformPlayer=fresh(platformLevel,8*32);platformPlayer.y=372-32-32;platformPlayer.support=340;platformPlayer.on=true;
@@ -394,3 +394,43 @@ for(const code of [',',';']){
  assert.ok(!polygonHit(o,128,132,340,344)||code===';');
 }
 console.log('Shape palette: eight shapes, steep and shallow ground ramps, mirrored ceiling ramps, real polygon hazards and editor passed.');
+
+const modes=ctx.PulseCampaign.individualModes;
+function mixedLevel(a,b,objects=[],portals=[]){return {rev:2,speed:300,portals:[{x:0,mode:'dualCustom',dualModes:[a,b],speed:300,reset:true},...portals],objects,gaps:[],end:2000}}
+let testedPairs=0;
+for(const a of modes)for(const b of modes){
+ const l=mixedLevel(a,b),p=fresh(l),old=p.dual;
+ assert.equal(p.primaryMode,a);assert.equal(p.dual.mode,b);
+ const solo=(body,mode)=>{const level={...l,portals:[]};const q={...body,mode,level,portalIndex:0};delete q.dual;delete q.primaryMode;return q};
+ const q=solo(p,a),s=solo(p.dual,b);
+ for(let i=0;i<12;i++){
+  const held=i>=2&&i<7;
+  step(p,held,STEP);step(q,held,STEP);step(s,held,STEP);
+  assert.equal(p.y,q.y,a+'/'+b+' primary y');assert.equal(p.vy,q.vy);assert.equal(p.dual.y,s.y,a+'/'+b+' partner y');assert.equal(p.dual.vy,s.vy);
+  assert.ok(!p.dead,a+'/'+b+' died');
+ }
+ assert.equal(old.x,0);testedPairs++;
+}
+assert.equal(testedPairs,64);
+for(const [a,b] of [['cube','ship'],['ship','cube'],['robot','wave'],['ball','spider']]){
+ const initial=fresh(mixedLevel(a,b));
+ for(const hitSecond of [false,true]){
+  const y=hitSecond?initial.dual.y:initial.y;
+  const p=fresh(mixedLevel(a,b,[{type:'hazard',x:0,y,w:100,h:32}]));
+  step(p,false,STEP);assert.ok(p.dead);assert.equal(p.dual.dead,hitSecond);
+ }
+}
+let pairDraft=GRID.paintCell(GRID.blankDraft(0),12,2,'|');
+pairDraft=GRID.paintCell(pairDraft,12,8,'B');
+pairDraft=GRID.paintCell(pairDraft,20,5,'F');
+pairDraft=GRID.paintCell(pairDraft,30,5,'C');
+const pairLevel=customLevel(pairDraft);
+assert.ok(validDraft(pairDraft));assert.deepEqual(pairLevel.portals[1].dualModes,['robot','wave']);assert.equal(pairLevel.portals[2].reset,false);assert.deepEqual(pairLevel.portals[2].dualModes,['robot','wave']);assert.equal(pairLevel.portals[3].mode,'cube');
+assert.equal(GRID.paintCell(pairDraft,12,9,'|'),pairDraft);
+const replacedPartner=GRID.paintCell(pairDraft,12,1,'|');assert.equal(GRID.codeAt(replacedPartner,12,2),'0');
+assert.deepEqual(customLevel(replacedPartner).portals[1].dualModes,['robot','ship']);
+let speedPair=fresh(mixedLevel('cube','ship',[],[{x:2,mode:'dualCustom',speed:400,reset:false},{x:8,mode:'cube',speed:300,reset:true}]));
+step(speedPair,false,STEP);const beforeSpeed=speedPair.dual.y;step(speedPair,false,STEP);assert.equal(speedPair.speed,400);assert.ok(speedPair.dual.y>beforeSpeed);assert.equal(speedPair.primaryMode,'cube');
+while(speedPair.x<9&&!speedPair.dead)step(speedPair,false,STEP);assert.equal(speedPair.mode,'cube');assert.ok(!speedPair.dual&&!speedPair.primaryMode);
+assert.throws(()=>fresh(mixedLevel('cube','invalid')),/Invalid dual pair/);
+console.log('Custom Dual: 64 ordered combinations, independent physics, body collisions, mode exit, speed continuity and editor passed.');
