@@ -15,6 +15,8 @@ on:
       - 'online-join.test.cjs'
       - 'online-sports.test.cjs'
       - 'online-entry.test.cjs'
+      - 'new-games/**'
+      - 'new-games.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -43,6 +45,8 @@ on:
       - 'online-join.test.cjs'
       - 'online-sports.test.cjs'
       - 'online-entry.test.cjs'
+      - 'new-games/**'
+      - 'new-games.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -93,6 +97,7 @@ jobs:
       - run: node online-join.test.cjs
       - run: node online-sports.test.cjs
       - run: node online-entry.test.cjs
+      - run: node new-games.test.cjs
       - run: node super-bowling.test.cjs
       - run: node tools/pulse-first-light-r12.test.cjs
       - run: node tools/pulse-first-light-r13.test.cjs

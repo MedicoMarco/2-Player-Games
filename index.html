@@ -182,6 +182,8 @@ body:not(.playing).por .stage{width:min(100%,calc((100dvh - 160px)*.6))}body.por
 #gc{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border:0;border-radius:0;box-shadow:none;background:none;aspect-ratio:auto}body.onl-guest.chessg #gc{display:block}
 body.onl-guest #cv,body.fab #ex{display:none}
 body.onl-guest #gv{display:block}
+body.onl-guest.duelg #gv{display:none}
+body.onl-guest.duelg #gc{display:block;position:relative;width:100%;height:auto;aspect-ratio:5/3;pointer-events:auto;touch-action:none}
 
 body.onl #rs,body.onl-guest #rs{display:none}
 .ov .btn[disabled]{opacity:.6}
@@ -585,6 +587,11 @@ Deutschland</p>
 <script src="./pulse-circuit/verified-layouts.js?v=6"></script><script src="./pulse-circuit/authored-campaign.js?v=12"></script><script src="./pulse-circuit/campaign.js?v=8"></script>
 <script src="./pulse-circuit/game.js?v=14"></script>
 <script src="./super-bowling/game.js?v=4"></script>
+<script src="./new-games/drawing.js?v=1"></script>
+<script src="./new-games/vier-gewinnt.js?v=1"></script>
+<script src="./new-games/schiffe-versenken.js?v=1"></script>
+<script src="./new-games/traffic-control.js?v=1"></script>
+<script src="./new-games/precision-parking.js?v=1"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -684,7 +691,7 @@ const drawBall=(x,y,r,color='#ee8738')=>{circ(x+2,y+4,r,'#0004');circ(x,y,r,colo
 const KM=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']];
 const kd=(i,j)=>(K[KM[i][j]]||(S.cpu&&i==0&&K[KM[1][j]]))?1:0,kx=i=>kd(i,1)-kd(i,0),ky=i=>kd(i,3)-kd(i,2);
 const act=t=>t&&Number.isFinite(t.x)&&Number.isFinite(t.y)&&(t.d||Number.isFinite(t.m)&&now()-t.m<200)?t:null,inp=i=>S.cpu?(i?null:act(L)):act(T[i]);
-function snd(f=440,d=.08,t='square'){if(ON&&ON.role==0&&ON.send)ON.send({s:[f,d,t]});if(!S.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+function snd(f=440,d=.08,t='square'){if(ON&&ON.role==0&&!ON.localAudio&&ON.send)ON.send({s:[f,d,t]});if(!S.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
 const spark=(x,y,col,n=14)=>{if(S.anim)for(let i=0;i<n;i++){const a=rnd(0,6.3),s=rnd(40,260);PA.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.3,.7),c:col})}};
 const circ=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,Math.max(0,r),0,7);c.fill()},rr=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 function portHud(s,G,ink){if(!V.por)return 0;const tp=V.fl?0:1,bp=1-tp,nn=i=>{const t=String(i?n2():n1);return t.length>10?t.slice(0,9)+'…':t};c.save();c.setTransform(KS,0,0,KS,0,0);c.textAlign='center';
@@ -724,7 +731,7 @@ function pUp(p,id,cancel=false){
 
 const olSport=id=>id==='bball'||id==='kicker';
 // Supported match types mirror the existing Firebase game allowlists.
-const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley"]);
+const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken"]);
 const ONLINE_ROOM_GAMES=Object.freeze(["ludo","maumau","poker","blackjack","nereid"]);
 const olDuelGame=id=>ONLINE_DUEL_GAMES.includes(id);
 const olRoomGame=id=>ONLINE_ROOM_GAMES.includes(id);
@@ -1464,7 +1471,7 @@ function go(){if(!idle||coinB)return;
 const GOALS={kicker:v=>v+' Tore',pong:v=>v+' Punkte',tennis:v=>({3:7,5:11,7:21}[v])+' Punkte',hockey:v=>v+' Tore',volley:v=>v+' Punkte',snakes:v=>Math.ceil(v/2)+' Siege',sumo:v=>Math.ceil(v/2)+' Siege',cup:v=>v+' Spiele',ttt:v=>Math.ceil(v/2)+' Siege',tug:v=>Math.ceil(v/2)+' Siege',spinner:v=>Math.ceil(v/2)+' Siege',elf:v=>v+' Schüsse',mini:v=>Math.min(v,MG_POOL.length)+' Bahnen',memory:v=>(v<4?16:v<6?24:36)/2+' Paare',sudoku:v=>({3:30,5:40,7:50}[v]||40)+' Felder',clash:v=>v*2+' Züge',target:v=>(v==3?30:v==5?45:60)+' s',spot:v=>({3:2,5:3,7:4}[v])+' Bilder',bball:v=>(30+v*5)+' s',micro:v=>({3:2,5:3,7:5}[v])+' Runden',racing:v=>v==3?'0,8 km':v==5?'1,4 km':'2,0 km'};
 const goalOf=(id,v)=>GOALS[id]?GOALS[id](v):null;
 const goalLbl=(g,v)=>(g.id=='snakes'||g.id=='sudoku')&&isSolo()?null:goalOf(g.id,v);
-function intro(){if(gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)){idle=0;$('#hint').textContent=gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
+function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)){idle=0;$('#hint').textContent=gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
 showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2><p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olDuelGame(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}</div></div>`);
 seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go);bd('igonline',()=>olOpenGame(g.id))}
 /* Spielansicht: Auto = auf Touch-Geräten (Handy/Tablet/iPad) Bildschirm ausfüllen + Scrollen/Zoomen sperren, am PC Vollbild */
@@ -6134,7 +6141,7 @@ let n1='Spieler 1';const n2=()=>S.cpu?'Computer':(ON&&ON.names?ON.names[1]:'Spie
 function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden&&!window.FriendRanks?.isOpen()){cur.update(dt);adTick(dt)}
 PA.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});PA=PA.filter(p=>p.l>0);const tw=turnW();if(tw!==TBw){TBw=tw;pageTurn(tw);ON&&ON.role==0&&ON.send&&ON.send({tw})}cur.draw();for(const p of PA){c.globalAlpha=Math.min(1,p.l*2);circ(p.x,p.y,4,p.c)}c.globalAlpha=1;if(gdef.id!=='fabrik'&&gdef.id!=='pulsecircuit')paintGameWorld(gdef.id,cv,cur.worldVariant)}
 const cs=()=>{if(!cup){$('#cs').textContent='';return}const v=cup.i+(over?0:1);$('#cs').textContent=`Cup · Spiel ${v}${v<=cup.n?'/'+cup.n:''} · ${cup.w[0]} : ${cup.w[1]}`};
-const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnly).map(g=>g.id),newCup=(pool,n)=>({n,i:0,w:[0,0],pool:pool.length?pool:cupAll(),bag:[],last:null});
+const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnly&&!g.boardDuel).map(g=>g.id),newCup=(pool,n)=>({n,i:0,w:[0,0],pool:pool.length?pool:cupAll(),bag:[],last:null});
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
 const cupInfo=()=>'Cup: '+S.t+' zufällige Spiele, jederzeit beendbar · Haken wählt die Spiele ('+sel.size+')';
 let factoryPreviewEnabled=false;
@@ -6157,12 +6164,43 @@ addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=documen
 function toMenu(){window.FriendRanks?.close();clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
 if(window.PulseCircuit)GAMES.push({id:'pulsecircuit',n:'Pulse Circuit',ic:'◈',d:'Rhythmus-Plattformer mit 12 neuen Leveln, fünf Spielmodi, Icon-Galerie und Community-Editor.',cat:'Arcade',solo:true,soloOnly:true,h:'Leertaste, ↑ oder Tippen zum Springen · P: Pause · R: Neustart',soloRules:'Springe im Rhythmus über Hindernisse. Übe mit Kontrollpunkten und erreiche 100 % im normalen Modus.',mk:()=>PulseCircuit.create({ctx:c,settings:S,save,keys:()=>K,touch:()=>false,preview:!!window.NOFIN})});
 if(window.SuperBowling){RULES.superbowling='Zehn Frames pro Spieler. Pro Frame hast du zwei Würfe; ein Strike beendet den Frame. Strike und Spare geben Bonuspunkte aus den folgenden Würfen. Im zehnten Frame gibt es Bonuswürfe. Maximal 300 Punkte.';GAMES.push({id:'superbowling',n:'Super Bowling',ic:'🎳',d:'Bowling auf einer perspektivischen Holzbahn. Zehn Frames, echte Strike- und Spare-Wertung und physikalische Pin-Kollisionen.',cat:'Sport',solo:true,localOnly:true,h:'Kugel nach unten ausholen, nach oben schwingen und im markierten Feld loslassen · Tastatur: Leertaste, ←/→ zielen, Q/E Drall',soloRules:RULES.superbowling,mk:()=>SuperBowling.create({ctx:c,settings:S,keys:()=>K,preview:!!window.NOFIN,sound:snd,best:()=>highScore(),setScores:(a,b)=>{LS=[a,b]},soloEnd:finSolo,end:fin})})}
-const sel=new Set(GAMES.map(g=>g.id));ROOMG.forEach(x=>sel.delete(x));GAMES.forEach(g=>{if(g.soloOnly||g.localOnly)sel.delete(g.id)});S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
+function makeNewDuel(engine, ctx=c, session=null, onEnd=fin){
+  const names=session?session.names:[n1,n2()];
+  const peer=session?{role:session.role,send:packet=>olSend(session.ctl,{duel:packet,round:session.round})}:null;
+  return engine.create({ctx,peer,names,cpu:!peer&&S.cpu===1,
+    firstPlayer:session?(session.round-1)%2:0,
+    difficulty:()=>Math.max(0,Math.min(2,Math.round(LV([0,1,2])))),
+    end:onEnd,sound:snd,
+    score:(a,b)=>{if(!session||!session.role)LS=[a,b]},preview:!!window.NOFIN});
+}
+
+const newDuels=[
+  {id:'viergewinnt',engine:VierGewinnt,n:'Vier gewinnt',ic:'🟡',d:'Lass Steine fallen und bring vier in eine Reihe.',
+    rules:'Wählt abwechselnd eine Spalte. Der Stein fällt nach unten. Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Brett voll, endet die Partie unentschieden.',
+    h:'Spalte antippen · 1–7 · oder Pfeiltasten und Enter'},
+  {id:'schiffeversenken',engine:SchiffeVersenken,n:'Schiffe versenken',ic:'⚓',d:'Verstecke deine Flotte und finde die fünf Schiffe deines Gegners.',
+    rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Sie dürfen sich berühren, aber keine Felder teilen. Ihr schießt abwechselnd je einmal. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
+    h:'Feld antippen · Pfeile und Enter · R drehen · Z zufällig · F bereit'}
+];
+for(const game of newDuels){
+  RULES[game.id]=game.rules;
+  GAMES.push({...game,cat:'Strategie',boardDuel:true,sub:'2 Spieler · Computer · Online',mk:()=>makeNewDuel(game.engine)});
+}
+
+for(const game of [
+  {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
+    d:'Steuere Ampeln an immer komplexeren Kreuzungen und verhindere Staus.',h:'Ampel antippen oder 1–4 · P Pause · R Neustart · L Levelwahl'},
+  {id:'precisionparking',engine:PrecisionParking,n:'Precision Parking',ic:'🅿️',cat:'Geschick',
+    d:'Manövriere vier Fahrzeugtypen durch enge Parklücken, Parkhäuser und Hindernisparcours.',h:'WASD oder Pfeile · Leertaste bremst · auf Touch die Fahr- und Lenktasten halten · R Neustart'}
+]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
+  mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
+
+const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
 function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]==v?'on':'';b.onclick=()=>{S[key]=v;save();(cb||menu)()};el.append(b)})}
 function menu(){tabs();seg('sm','cpu',[[0,'2 Spieler'],[1,'Gegen Computer'],[2,'Solo']]);seg('sd','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']]);seg('st','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']]);
 $('#bo').textContent='Ausrichtung: '+({a:'Auto',l:'Quer',p:'Hochkant'}[S.ori]||'Auto');$('#bi').textContent='Meine Seite: '+(wantPor()?(S.side?'Oben':'Unten'):(S.side?'Rechts':'Links')+' (Schach: '+(S.side?'Oben':'Unten')+')');$('#bs').textContent='Ton '+(S.snd?'an':'aus');$('#ba').textContent='Effekte '+(S.anim?'an':'aus');document.body.classList.toggle('noanim',!S.anim);
 $('#cup').disabled=S.cpu===2;$('#cinfo').textContent=S.cpu===2?'Solo: Snake, Block Battle, Basketball, Sudoku und Kristallfeld mit persönlichen Highscores.':cupInfo();
-$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small>${olOnlineGame(g.id)?'<button type="button" class="fr-card-btn online-card-btn" data-online-game="'+g.id+'">🌐 Online spielen</button>':''}${window.FriendRanks?.eligible(g.id)?'<button type="button" class="fr-card-btn" data-fr-game="'+g.id+'">🏆 Freundesrangliste</button>':''}</div>`}).join('')}
+$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly||g.boardDuel?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small>${olOnlineGame(g.id)?'<button type="button" class="fr-card-btn online-card-btn" data-online-game="'+g.id+'">🌐 Online spielen</button>':''}${window.FriendRanks?.eligible(g.id)?'<button type="button" class="fr-card-btn" data-fr-game="'+g.id+'">🏆 Freundesrangliste</button>':''}</div>`}).join('')}
 $('#grid').onclick=e=>{const online=e.target.closest('[data-online-game]');if(online){e.preventDefault();e.stopPropagation();olOpenGame(online.dataset.onlineGame);return}const rank=e.target.closest('[data-fr-game]');if(rank){e.preventDefault();e.stopPropagation();friendRankOpen(rank.dataset.frGame);return}const k=e.target.closest('label'),cd=e.target.closest('.card');if(e.target.closest('.fv')){const id=cd.dataset.id;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!=id):[...S.fav,id];save();if(S.fav.length)ach('fav','Erster Favorit');menu();return}if(k){const i=k.querySelector('input');setTimeout(()=>{i.checked?sel.add(cd.dataset.id):sel.delete(cd.dataset.id);$('#cinfo').textContent=cupInfo()});return}if(cd){cup=null;start(cd.dataset.id)}};
 $('#cup').onclick=()=>{if(S.cpu===2){toast('Für den Cup bitte 2 Spieler oder Computer wählen.');return}cup=newCup(GAMES.filter(g=>sel.has(g.id)&&!ROOMG.includes(g.id)).map(g=>g.id),S.t);start(cupNext())};
 $('#bs').onclick=()=>{S.snd^=1;save();menu();snd(600,.08)};$('#ba').onclick=()=>{S.anim^=1;save();menu()};$('#bo').onclick=()=>{S.ori={a:'l',l:'p',p:'a'}[S.ori]||'l';save();menu()};$('#bi').onclick=()=>{S.side=S.side?0:1;save();menu();if(S.cpu!==1)toast('Die Seitenwahl gilt gegen den Computer und im Online-Schach.')};
@@ -6278,7 +6316,7 @@ $('#spv').onclick=e=>{
   if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
   if(b.id=='sprs'){
     if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.parkingCleared;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
   }
 };
 
@@ -7133,7 +7171,7 @@ function olWatchSignal(ss,from,description,apply){
 }
 
 function olNew(role,mid,gid,names,t){
-  const ss=OL.sess={role,mid,gid,names,t,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
+  const ss=OL.sess={role,mid,gid,names,t,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
   ss.ref=OL.db.ref('matches/'+mid);
   ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
   ss.pc.onicecandidate=e=>{if(e.candidate&&OL.sess===ss&&!ss.dead)Promise.resolve(ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())).catch(error=>olSignalError(ss,'ICE',error))};
@@ -7152,13 +7190,18 @@ function olNew(role,mid,gid,names,t){
 async function olHost(o,m){
   const names=[m.hn||OL.name,m.gn||olNameOf(o.uid)];
   let ss;try{ss=olNew(0,o.mid,o.gid,names,o.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=o.uid;
-  ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
+  ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},localAudio:ss.boardDuel,send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
   S.cpu=0;S.t=o.t;n1=names[0];skin();document.body.classList.add('onl');
   try{
-    const st=cv.captureStream(60),tr=st.getVideoTracks()[0];try{tr.contentHint='motion'}catch(e){}
-    ss.snd=ss.pc.addTrack(tr,st);
-    ss.ctl=ss.pc.createDataChannel('ctl');ss.mv=ss.pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});
-    ss.ctl.onmessage=ss.mv.onmessage=e=>{try{olHostMsg(JSON.parse(e.data))}catch(x){}};
+    ss.ctl=ss.pc.createDataChannel('ctl');
+    const receive=e=>{if(OL.sess===ss)try{olHostMsg(JSON.parse(e.data))}catch(x){}};
+    ss.ctl.onmessage=receive;
+    if(!ss.boardDuel){
+      const st=cv.captureStream(60),tr=st.getVideoTracks()[0];try{tr.contentHint='motion'}catch(e){}
+      ss.snd=ss.pc.addTrack(tr,st);
+      ss.mv=ss.pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});
+      ss.mv.onmessage=receive;
+    }
     ss.ctl.onopen=()=>{if(OL.sess===ss)olLive()};
     olWatchSignal(ss,'g','answer',async()=>{});
     await ss.pc.setLocalDescription(await ss.pc.createOffer());
@@ -7173,16 +7216,24 @@ function olLive(){
     OL.db.ref().update({['matches/'+ss.mid+'/ts']:olTS(),['expiry/matches/'+ss.mid]:olTS()}).catch(()=>{});
   };
   keepReportContext();ss.reportPulse=setInterval(keepReportContext,120000);
-  try{const p=ss.snd.getParameters();p.encodings=[{maxBitrate:3500000,maxFramerate:60}];ss.snd.setParameters(p).catch(()=>{})}catch(e){}
+  if(ss.snd)try{const p=ss.snd.getParameters();p.encodings=[{maxBitrate:3500000,maxFramerate:60}];ss.snd.setParameters(p).catch(()=>{})}catch(e){}
   olCards();olRound();
   window.gameChat?.peer(ss);
 }
 function olRound(){
   const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
   if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
-  gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();cur=gdef.mk();
+  gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
+  if(ss.boardDuel){
+    ss.round++;
+    cur=makeNewDuel(gdef.engine,c,ss);
+    ON.send({duelStart:ss.round});
+  }else cur=gdef.mk();
    if(ss.cur==='racing')ON.send({worldVariant:cur.worldVariant});
   $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=gdef.n;$('#hint').textContent='';cs();olUpdateGame();
+  if(ss.boardDuel){
+    idle=0;t0=now();$('#hint').textContent=gdef.h;$('#ov').style.display='none';return;
+  }
   idle=1;t0=now();let n=3;
   const tick=()=>{
     if(OL.sess!==ss)return;
@@ -7195,9 +7246,10 @@ function olRound(){
 function olHostMsg(m){
   const ss=OL.sess;if(!ss||ss.role||ss.dead||!m||typeof m!=='object')return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!over&&m.round===ss.round)cur?.receive(m.duel);return}
   if(olSportsHostInput(ss,m))return;
-  if(m.k!==undefined)rKey(String(m.k),m.d?1:0);
-  else if(m.p){
+  if(!ss.boardDuel&&m.k!==undefined)rKey(String(m.k),m.d?1:0);
+  else if(!ss.boardDuel&&m.p){
     const id='g'+m.i,x=cl(+m.x||0,-60,W+60),y=cl(+m.y||0,-60,H+60);
     if(m.p=='d')pDown(1,id,x,y);else if(m.p=='m')pMove(1,id,x,y,!!m.mo);else if(m.p=='u'){pMove(1,id,x,y,false);pUp(1,id)}
   }else if(m.a=='again')olAgain(1,m.g);
@@ -7205,6 +7257,7 @@ function olHostMsg(m){
 }
 function olAgain(p,g){
   const ss=OL.sess;if(!ss||ss.role||ss.dead)return;
+  if(ss.boardDuel&&!over)return;
   if(g&&cup&&cup.pool.includes(g)&&!ss.nxt)ss.nxt=g;
   ss.again[p]=1;
   if(ss.again[0]&&ss.again[1])return olRound();
@@ -7227,6 +7280,7 @@ async function olGuest(mid,m){
   const names=[m.hn,m.gn];let ss;try{ss=olNew(1,mid,m.game,names,m.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=m.host;
   ON={role:1,names,cols:olCols(m.hc,m.gc).map(i=>PAL[i].c),leave:()=>olLeave()};skin();
   document.body.classList.add('onl-guest');
+  if(ss.boardDuel)document.body.classList.add('duelg');
   const pc=ss.pc;
   pc.ontrack=e=>{const v=$('#gv');v.srcObject=e.streams[0]||new MediaStream([e.track]);const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})};
   pc.ondatachannel=e=>{
@@ -7243,6 +7297,7 @@ async function olGuest(mid,m){
 function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
   ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;
+  if(ss.boardDuel){clearInput();cur?.leave?.();cur=null}
   setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
   olCards();
   window.gameChat?.peer(ss);
@@ -7250,6 +7305,15 @@ function olGuestOpen(){
 function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   const ss=OL.sess;if(!ss||!ss.role)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(ss.boardDuel&&Object.hasOwn(m,'duelStart')){
+    if(ss.dead||m.duelStart!==ss.round+1)return;
+    ss.round=m.duelStart;
+    const game=GAMES.find(g=>g.id===ss.gid);
+    ss.duelGame=makeNewDuel(game.engine,$('#gc').getContext('2d'),ss,()=>{});
+    $('#ov').style.display='none';$('#hint').textContent=game.h;
+    return;
+  }
+  if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!ss.dead&&m.round===ss.round)ss.duelGame?.receive(m.duel);return}
   if(m.tw!==undefined)pageTurn(m.tw);
   else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
@@ -7276,7 +7340,7 @@ function olLeave(msg){
   const o=ON;ON=null;cup=null;TBw=9;skin();pageTurn(9);
   if(o&&o.s0){S.cpu=o.s0.cpu;S.t=o.s0.t}
   n1='Spieler 1';over=0;idle=0;
-  document.body.classList.remove('onl','onl-guest');
+  document.body.classList.remove('onl','onl-guest','duelg');
   const v=$('#gv');try{v.srcObject=null}catch(e){}
   olUpdateGame();olCards();
   if($('#game').style.display!='none'||cur)toMenu();
@@ -7286,18 +7350,28 @@ function olLeave(msg){
 
 /* ---- Gast-Eingabe (Video-Fläche), Overlay-Buttons, Start ---- */
 (()=>{
-  const gv=$('#gv'),gs=()=>OL.sess&&OL.sess.role==1&&OL.sess.live?OL.sess:null;
+  const gv=$('#gv'),gc=$('#gc'),gs=()=>OL.sess&&OL.sess.role==1&&OL.sess.live?OL.sess:null;
+  const duelInput=()=>{const s=gs();return s&&!s.dead&&!OL.open&&$('#ov').style.display==='none'?s.duelGame:null};
+  gc.addEventListener('pointerdown',e=>{
+    const game=duelInput();if(!game)return;
+    e.preventDefault();game.click(...cpt(e,gc,W,H));
+  });
   const xy=e=>{let[x,y]=cpt(e,gv,W,H);const s=gs();if(s&&(s.cur||s.gid)=='tennis'){/* Gast-Ansicht wird lokal gezeichnet, keine Spiegelung nötig */}else if(s&&(s.cur||s.gid)=='chess'&&CHS&&GCH&&GCH.rot()&&x>162&&x<638&&y>4&&y<476){x=W-x;y=H-y}return[+x.toFixed(1),+y.toFixed(1)]};
   /* Schach online: Der Gast zeichnet lokal (chessGuest); Klicks werden nur gedreht, wenn Gast- und Host-Brett unterschiedlich orientiert sind */
   {
-    const gc=$('#gc'),g=gc.getContext('2d');
-    const fr=()=>{
+    const g=gc.getContext('2d');let lastDuelFrame=0;
+    const fr=t=>{
       requestAnimationFrame(fr);
       const s=gs(),id=s&&(s.cur||s.gid),on=id==='chess',tn=id==='tennis';
       if(!tn)TNS=null;
       if(!on){CHS=null;GCH=null}
       document.body.classList.toggle('chessg',(on&&!!CHS)||(tn&&!!TNS));
       if(!s)return;
+      if(s.boardDuel){
+        const dt=Math.min(.05,Math.max(0,(t-lastDuelFrame)/1000||0));lastDuelFrame=t;
+        if(!document.hidden)s.duelGame?.update(dt);
+        s.duelGame?.draw();return;
+      }
       if(tn&&TNS)tennisGuest(g);
       if(on&&CHS)chessGuest(g);
       paintGameWorld(id,gv,s.worldVariant);
@@ -7319,7 +7393,13 @@ function olLeave(msg){
   /* Gast: WASD/Leertaste werden zu den Tasten von Spieler 2 (Pfeile/Enter) */
   const GM={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown',Space:'Enter'};
   addEventListener('keydown',e=>{
-    const s=gs();if(s&&olSport(olSportId(s))){if(!s.sportReady||olSportInputBlocked(e.target)||OL.open||e.ctrlKey||e.metaKey||e.altKey)return;if(olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,true,(k,d)=>olSend(s.ctl,{k,d})))e.preventDefault();return}if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
+    const s=gs();
+    if(s?.boardDuel){
+      const game=duelInput();if(!game||e.repeat||e.ctrlKey||e.metaKey||e.altKey||olSportInputBlocked(e.target))return;
+      if(/^(Arrow|Space|Enter|Backspace)/.test(e.code))e.preventDefault();
+      game.key(e.code);return;
+    }
+    if(s&&olSport(olSportId(s))){if(!s.sportReady||olSportInputBlocked(e.target)||OL.open||e.ctrlKey||e.metaKey||e.altKey)return;if(olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,true,(k,d)=>olSend(s.ctl,{k,d})))e.preventDefault();return}if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
     if((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code)){const first=!s.keys.ShiftLeft&&!s.keys.ShiftRight;s.keys[e.code]=1;if(first)olSend(s.ctl,{k:'BasketGuestSprint',d:1});return}
     if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();
     const k=GM[e.code]||e.code;s.keys[k]=1;olSend(s.ctl,{k,d:1});
