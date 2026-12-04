@@ -12,7 +12,7 @@ assert.ok(a.quality.nearTimingPassRatio>=.97);assert.ok(q.passed);assert.equal(q
 assert.equal(q.portals.length,6);assert.ok(q.portals.every(p=>p.effective&&p.challenges>0));
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);for(const [radius,pass,total] of [[2,150,164],[4,145,164],[8,111,164]]){const p=audit.probes.filter(q=>Math.abs(q.delta)===radius);assert.equal(p.length,total);assert.ok(p.filter(q=>q.win).length>=pass);}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===10&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[10],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[10],1);assert.equal(entry.ownerApproved,true);
 const modes=new Set(),orbs=new Set(),pads=new Set(),sizes=new Set(),portals=new Set(),speeds=new Set();let moving=false;
 for(let slot=0;slot<10;slot++){const e=reg.entries.filter(e=>e.slot===slot).at(-1),l=e.artifact.level;
 for(const s of l.sections){modes.add(s.mode);speeds.add(s.speed);}

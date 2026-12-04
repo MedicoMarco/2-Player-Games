@@ -428,7 +428,7 @@ const LEGACY_LEVELS=(root.PulseLayouts?plans.map((p,i)=>root.PulseLayouts.build(
 const registry=root.PulseAuthoredCampaign?.format===1?root.PulseAuthoredCampaign:{active:{},entries:[]};
 const revisions=Array.isArray(registry.entries)?registry.entries:[];
 const revisionLevel=(e,preview=false)=>({...e.artifact.level,layoutVersion:8,campaignRevision:e.revision,campaignSlot:e.slot,...(preview?{previewLayout:true}:{})});
-const LIVE_LEVELS=LEGACY_LEVELS.map((l,i)=>{const e=revisions.find(q=>q.slot===i&&q.revision===registry.active?.[i]&&q.reviewed&&q.artifact?.level);return e?revisionLevel(e):l});
+const LIVE_LEVELS=LEGACY_LEVELS.map((l,i)=>{const e=revisions.find(q=>q.slot===i&&q.revision===registry.active?.[i]&&(q.reviewed||q.ownerApproved===true)&&q.artifact?.level);return e?revisionLevel(e):l});
 let view='';try{view=String(root.location?.search??'')}catch(_){}
 const match=/(?:^|[?&])pulse-layout=(\d{1,2})-r([1-9]\d{0,3})(?:&|$)/.exec(view);
 const candidate=match&&revisions.find(e=>e.slot===Number(match[1])&&e.revision===Number(match[2])&&e.artifact?.level);

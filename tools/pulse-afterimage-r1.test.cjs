@@ -22,5 +22,5 @@ assert.ok(successes>=16,'moving obstacle phase tolerance regressed');
 
 for(const i of [1,4]){const s=l.sections[i],u=tr.states.filter(p=>p.x>s.start+2&&p.x<s.end-2);assert.ok(u.length>1000&&u.every(p=>p.mode==='ufo'));assert.ok(u.some(p=>p.vy<0)&&u.some(p=>p.vy>0));}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===5&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[5],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[5],2);assert.equal(reg.entries.find(e=>e.slot===5&&e.revision===2).ownerApproved,true);
 console.log('Afterimage: certified UFO chapters, reverse orb on five delayed runs, moving hazard phase probes:',successes,'/16');

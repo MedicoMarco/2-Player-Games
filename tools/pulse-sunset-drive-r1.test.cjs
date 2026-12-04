@@ -26,10 +26,10 @@ assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpoin
 assert.ok(a.quality.nearTimingPassRatio>=.85);
 assert.ok(a.quality.constantInputBypasses.every(x=>!x));
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8'));
-assert.equal(reg.active[0],15);assert.equal(reg.active[1],1);assert.equal(reg.active[2],1);
+assert.equal(reg.active[0],15);assert.equal(reg.active[1],2);assert.equal(reg.active[2],2);
 const entry=reg.entries.find(e=>e.slot===3&&e.revision===1);
 assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);
-assert.equal(entry.reviewed,false);assert.equal(reg.active[3],undefined);
+assert.equal(entry.reviewed,false);assert.equal(entry.ownerApproved,true);assert.equal(reg.active[3],1);
 const staged=reg;
 if(process.env.PULSE_PREVIEW_OUT){fs.mkdirSync(process.env.PULSE_PREVIEW_OUT,{recursive:true});fs.writeFileSync(path.join(process.env.PULSE_PREVIEW_OUT,'authored-campaign.js'),installer.serialize(staged));fs.writeFileSync(path.join(process.env.PULSE_PREVIEW_OUT,'sunset-drive-certified.json'),JSON.stringify(staged.entries.at(-1).config,null,2));}
 console.log('Sunset Drive candidate:',JSON.stringify({quality:a.quality,revision:entry.revision}));

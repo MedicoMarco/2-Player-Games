@@ -17,5 +17,5 @@ const switches=[];for(let i=1;i<tr.states.length;i++){const p=tr.states[i],old=t
 assert.equal(switches.length,3);for(const tick of switches){const act=actions.slice();let i=tick;while(i<act.length&&act[i])act[i++]=0;const r=fair.run(ctx,l,act);assert.ok(r.p.dead&&!r.win,'each ball switch must matter');}
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);assert.equal(audit.probes.length,156);assert.ok(audit.probes.every(p=>p.win));
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===7&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[7],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[7],1);assert.equal(entry.ownerApproved,true);
 console.log('Solar Flare: 3 necessary ball switches, 4 effective challenge portals, 4 required gravity interactions, 156/156 timing tests.');

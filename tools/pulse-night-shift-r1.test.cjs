@@ -13,5 +13,5 @@ assert.ok(q.portals.every(p=>p.effective&&p.challenges>0));assert.ok(q.portals.f
 for(const i of [1,3,5]){const s=l.sections[i],w=tr.states.filter(p=>p.x>s.start+4&&p.x<s.end-4);assert.ok(w.length>500&&w.every(p=>p.mode===s.mode));if(i===1)assert.ok(w.some(p=>p.gravity===1)&&w.some(p=>p.gravity===-1));else assert.ok(w.every(p=>p.dual&&p.dual.mode===(i===3?'ship':'wave')));}
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);for(const [radius,pass,total] of [[2,108,112],[4,108,112],[8,103,112]]){const p=audit.probes.filter(q=>Math.abs(q.delta)===radius);assert.equal(p.length,total);assert.ok(p.filter(q=>q.win).length>=pass);}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===9&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[9],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[9],1);assert.equal(entry.ownerApproved,true);
 console.log('Night Shift: Swing and both Dual modes certified.');

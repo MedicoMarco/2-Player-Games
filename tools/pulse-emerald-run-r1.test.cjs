@@ -22,5 +22,5 @@ const short=presses.find(p=>p.mode==='robot'&&p.x>=l.sections[2].start&&p.x<l.se
 assert.ok(short&&long&&short.n<long.n);
 for(const [p,n] of [[short,60],[long,4]]){const act=actions.slice();act.fill(0,p.t,p.t+p.n);act.fill(1,p.t,p.t+n);const r=fair.run(ctx,l,act);assert.ok(r.p.dead&&!r.win,'wrong jump duration must fail the intended lesson');assert.ok(r.p.x<l.sections[p===short?2:1].end);}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===4&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[4],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[4],2);assert.equal(reg.entries.find(e=>e.slot===4&&e.revision===2).ownerApproved,true);
 console.log('Emerald Run: six chapters, real short/long robot lessons, isolated mini, all 60 +/-2 and +/-4 edge probes passed');

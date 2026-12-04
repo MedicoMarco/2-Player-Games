@@ -15,5 +15,5 @@ const switches=[];for(let i=1;i<tr.states.length;i++){const p=tr.states[i],old=t
 assert.equal(switches.filter(m=>m==='ball').length,3);assert.equal(switches.filter(m=>m==='spider').length,4);
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);for(const radius of [2,4,8]){const p=audit.probes.filter(q=>Math.abs(q.delta)===radius);assert.equal(p.length,64);assert.ok(p.every(q=>q.win));}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===11&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[11],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[11],1);assert.equal(entry.ownerApproved,true);
 console.log('Zero Gravity: five delayed replays, six checkpoint replays, necessary interactions and portal counterfactuals passed.');

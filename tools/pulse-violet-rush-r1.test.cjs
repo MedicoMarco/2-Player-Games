@@ -17,5 +17,5 @@ for(const [radius,pass,total] of expected){const p=audit.probes.filter(q=>Math.a
 for(const i of [1,4]){const s=l.sections[i],w=tr.states.filter(p=>p.x>s.start+2&&p.x<s.end-2);assert.ok(w.length>1000&&w.every(p=>p.mode==='wave'));assert.ok(w.some(p=>p.vy<0)&&w.some(p=>p.vy>0));}
 for(const i of [2,3,5]){const s=l.sections[i],w=tr.states.filter(p=>p.x>s.start+4&&p.x<s.end-4);assert.ok(w.length>500&&w.every(p=>p.mode==='cube'&&Math.abs(p.speed-s.speed)<1e-8));}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===6&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[6],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[6],1);assert.equal(entry.ownerApproved,true);
 console.log('Violet Rush: wave and speed lessons certified; full edge timing audit passed');

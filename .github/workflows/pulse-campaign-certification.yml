@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node tools/pulse-campaign-release.test.cjs
       - run: node tools/pulse-mechanic-integration.test.cjs
       - run: node tools/pulse-solar-flare-r1.test.cjs
       - run: node tools/pulse-crystal-core-r1.test.cjs
