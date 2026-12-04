@@ -1,0 +1,907 @@
+{
+  "name": "Redline",
+  "difficulty": 10,
+  "bpm": 160,
+  "theme": 5,
+  "artTheme": "machine",
+  "seed": 61219,
+  "minTimingPass": 0.85,
+  "strictPlatformLayout": true,
+  "mechanicIntegration": true,
+  "requiredInteractions": [
+    {
+      "section": 0,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 3,
+      "type": "orb",
+      "effect": "gravity",
+      "min": 2
+    }
+  ],
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "industrial",
+    "sections": [
+      {
+        "tiles": 53,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Ignition Rail",
+        "artTheme": "machine",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 190,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 222,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "pad",
+            "x": 450,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 850
+          },
+          {
+            "type": "block",
+            "x": 580,
+            "y": 276,
+            "w": 180,
+            "h": 96
+          },
+          {
+            "type": "block",
+            "x": 760,
+            "y": 316,
+            "w": 140,
+            "h": 56
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1080,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1112,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 1320,
+            "y": 332,
+            "w": 128,
+            "h": 40,
+            "riseLeft": 40,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                40
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 1448,
+            "y": 332,
+            "w": 160,
+            "h": 40
+          },
+          {
+            "type": "deco",
+            "x": 630,
+            "y": 130,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      },
+      {
+        "tiles": 49,
+        "mode": "ship",
+        "kind": "development",
+        "chapter": "Pressure Run",
+        "artTheme": "metro",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 255,
+            "y": 295,
+            "w": 144,
+            "h": 77
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 490,
+            "y": 54,
+            "w": 176,
+            "h": 66
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 810,
+            "y": 295,
+            "w": 192,
+            "h": 77
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1130,
+            "y": 54,
+            "w": 176,
+            "h": 71
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1390,
+            "y": 315,
+            "w": 112,
+            "h": 57
+          },
+          {
+            "type": "deco",
+            "x": 720,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      },
+      {
+        "tiles": 51,
+        "mode": "robot",
+        "kind": "variation",
+        "chapter": "Furnace Steps",
+        "artTheme": "volcanic",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 185,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 525,
+            "y": 260,
+            "w": 230,
+            "h": 112
+          },
+          {
+            "type": "block",
+            "x": 755,
+            "y": 300,
+            "w": 132,
+            "h": 72
+          },
+          {
+            "type": "block",
+            "x": 887,
+            "y": 340,
+            "w": 160,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1190,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1222,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 1400,
+            "y": 340,
+            "w": 112,
+            "h": 32,
+            "riseLeft": 32,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                32
+              ],
+              [
+                112,
+                0
+              ],
+              [
+                112,
+                32
+              ],
+              [
+                0,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 1512,
+            "y": 340,
+            "w": 100,
+            "h": 32
+          },
+          {
+            "type": "deco",
+            "x": 660,
+            "y": 95,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      },
+      {
+        "tiles": 60,
+        "mode": "cube",
+        "kind": "drop",
+        "chapter": "Polarity Relay",
+        "artTheme": "digital",
+        "objects": [
+          {
+            "type": "orb",
+            "x": 250,
+            "y": 324,
+            "w": 22,
+            "h": 22,
+            "effect": "gravity",
+            "strength": 420
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 515,
+            "y": 240,
+            "w": 350,
+            "h": 132
+          },
+          {
+            "type": "orb",
+            "x": 1040,
+            "y": 60,
+            "w": 22,
+            "h": 22,
+            "effect": "gravity",
+            "strength": 420
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1300,
+            "y": 54,
+            "w": 270,
+            "h": 136
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1680,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1712,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 920,
+            "y": 180,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      },
+      {
+        "tiles": 47,
+        "mode": "wave",
+        "kind": "variation",
+        "chapter": "Vector Furnace",
+        "artTheme": "crystal",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 200,
+            "y": 282,
+            "w": 150,
+            "h": 90
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 485,
+            "y": 54,
+            "w": 190,
+            "h": 100
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 780,
+            "y": 266,
+            "w": 180,
+            "h": 106
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1100,
+            "y": 54,
+            "w": 150,
+            "h": 96
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1330,
+            "y": 282,
+            "w": 100,
+            "h": 90
+          },
+          {
+            "type": "deco",
+            "x": 900,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 2
+      },
+      {
+        "tiles": 54,
+        "mode": "spider",
+        "kind": "variation",
+        "chapter": "Switchback Reactor",
+        "artTheme": "orbital",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 250,
+            "y": 260,
+            "w": 220,
+            "h": 112
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 610,
+            "y": 54,
+            "w": 200,
+            "h": 116
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 980,
+            "y": 250,
+            "w": 250,
+            "h": 122
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1400,
+            "y": 54,
+            "w": 200,
+            "h": 126
+          },
+          {
+            "type": "deco",
+            "x": 890,
+            "y": 175,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      },
+      {
+        "tiles": 53,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Redline Terminal",
+        "artTheme": "ruins",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 190,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 390,
+            "y": 324,
+            "w": 128,
+            "h": 48,
+            "riseLeft": 48,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                48
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                48
+              ],
+              [
+                0,
+                48
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 518,
+            "y": 324,
+            "w": 160,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 678,
+            "y": 348,
+            "w": 170,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1020,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1052,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1280,
+            "y": 340,
+            "w": 190,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1450,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 800,
+            "y": 135,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": [],
+        "speedTier": 1
+      }
+    ],
+    "route": [
+      [
+        0,
+        103
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        631
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        482
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        139
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        188
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        486
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        534
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        558
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        404
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        214
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        40
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        248
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        255
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        291
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        365
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        585
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        161
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        128
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        352
+      ]
+    ]
+  }
+}
