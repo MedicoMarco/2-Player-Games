@@ -1,0 +1,714 @@
+{
+  "name": "Night Shift",
+  "difficulty": 9,
+  "bpm": 154,
+  "theme": 11,
+  "artTheme": "digital",
+  "seed": 61218,
+  "minTimingPass": 0.85,
+  "strictPlatformLayout": true,
+  "mechanicIntegration": true,
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "ruins",
+    "sections": [
+      {
+        "tiles": 47,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Midnight Station",
+        "artTheme": "metro",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 190,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 400,
+            "y": 324,
+            "w": 144,
+            "h": 48,
+            "riseLeft": 48,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                48
+              ],
+              [
+                144,
+                0
+              ],
+              [
+                144,
+                48
+              ],
+              [
+                0,
+                48
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 544,
+            "y": 324,
+            "w": 230,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 774,
+            "y": 348,
+            "w": 180,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1160,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1192,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 680,
+            "y": 140,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 44,
+        "mode": "swing",
+        "kind": "development",
+        "chapter": "Pendulum Hall",
+        "artTheme": "crystal",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 255,
+            "y": 307,
+            "w": 160,
+            "h": 65
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 560,
+            "y": 54,
+            "w": 176,
+            "h": 65
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 945,
+            "y": 300,
+            "w": 176,
+            "h": 72
+          },
+          {
+            "type": "deco",
+            "x": 440,
+            "y": 130,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1150,
+            "y": 180,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 42,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Moonlit Terrace",
+        "artTheme": "ruins",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 210,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 410,
+            "y": 332,
+            "w": 144,
+            "h": 40,
+            "riseLeft": 40,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                40
+              ],
+              [
+                144,
+                0
+              ],
+              [
+                144,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 554,
+            "y": 332,
+            "w": 230,
+            "h": 40
+          },
+          {
+            "type": "block",
+            "x": 784,
+            "y": 356,
+            "w": 180,
+            "h": 16
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1120,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 650,
+            "y": 120,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 42,
+        "mode": "dual",
+        "kind": "drop",
+        "chapter": "Twin Engines",
+        "artTheme": "machine",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 220,
+            "y": 54,
+            "w": 170,
+            "h": 28
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 505,
+            "y": 342,
+            "w": 170,
+            "h": 30
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 815,
+            "y": 54,
+            "w": 150,
+            "h": 34
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1100,
+            "y": 336,
+            "w": 150,
+            "h": 36
+          },
+          {
+            "type": "deco",
+            "x": 450,
+            "y": 185,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 41,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Silent Garden",
+        "artTheme": "garden",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 200,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 390,
+            "y": 332,
+            "w": 128,
+            "h": 40,
+            "riseLeft": 40,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                40
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 518,
+            "y": 332,
+            "w": 230,
+            "h": 40
+          },
+          {
+            "type": "block",
+            "x": 748,
+            "y": 348,
+            "w": 180,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1080,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 650,
+            "y": 120,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 43,
+        "mode": "dualWave",
+        "kind": "variation",
+        "chapter": "Split Spectrum",
+        "artTheme": "orbital",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 200,
+            "y": 54,
+            "w": 150,
+            "h": 12
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 480,
+            "y": 352,
+            "w": 160,
+            "h": 20
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 770,
+            "y": 54,
+            "w": 160,
+            "h": 18
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1080,
+            "y": 352,
+            "w": 180,
+            "h": 20
+          },
+          {
+            "type": "deco",
+            "x": 630,
+            "y": 177,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 43,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Dawn Relay",
+        "artTheme": "volcanic",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 210,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 420,
+            "y": 324,
+            "w": 128,
+            "h": 48,
+            "riseLeft": 48,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                48
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                48
+              ],
+              [
+                0,
+                48
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 548,
+            "y": 324,
+            "w": 220,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 768,
+            "y": 348,
+            "w": 200,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1150,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1182,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 690,
+            "y": 135,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      }
+    ],
+    "route": [
+      [
+        0,
+        133
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        857
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        342
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        151
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        159
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        174
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        803
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        223
+      ],
+      [
+        1,
+        95
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        120
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        120
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        120
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        120
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        29
+      ],
+      [
+        0,
+        145
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        773
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        234
+      ],
+      [
+        1,
+        85
+      ],
+      [
+        0,
+        105
+      ],
+      [
+        1,
+        105
+      ],
+      [
+        0,
+        105
+      ],
+      [
+        1,
+        105
+      ],
+      [
+        0,
+        105
+      ],
+      [
+        1,
+        105
+      ],
+      [
+        0,
+        105
+      ],
+      [
+        1,
+        105
+      ],
+      [
+        0,
+        105
+      ],
+      [
+        1,
+        105
+      ],
+      [
+        0,
+        251
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        830
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        413
+      ]
+    ]
+  }
+}

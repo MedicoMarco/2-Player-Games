@@ -1,0 +1,25 @@
+name: Sunset Drive candidate certification
+on:
+  pull_request:
+    paths:
+      - 'tools/pulse-blueprints/sunset-drive-r1.json'
+      - 'tools/pulse-sunset-drive-r1.test.cjs'
+      - '.github/workflows/pulse-sunset-preview.yml'
+permissions:
+  contents: read
+jobs:
+  certify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/pulse-sunset-drive-r1.test.cjs
+        env:
+          PULSE_PREVIEW_OUT: pulse-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sunset-drive-certified-preview
+          path: pulse-preview/

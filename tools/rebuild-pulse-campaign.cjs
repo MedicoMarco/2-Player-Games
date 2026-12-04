@@ -69,7 +69,7 @@ function groundGeometry(x,kind,hard,mode){
  case 42:pad(3);r(6,5,1,3);b(11,4,3);r(15,4,3,1);break;
  case 43:b(3,3,1);r(6,3,1,0);s(11);r(14,4,0,2);b(18,2,2);break;
  case 45:b(3,3,1);o.push({type:'orb',x:x+7*T,w:22,h:22,y:252,effect:'dash',strength:0,required:true});gap(8,7);f(15,4,1);s(19);break;
- case 44: add('pad',3,2,8,F-8,{effect:'gravity',strength:250,required:true});add('hazard',9,2,48,F-48);add('pad',11,3,8,54,{mount:'ceiling',effect:'gravity',strength:250,required:true});b(18,3,1);s(19,1);break;
+ case 44: add('pad',3,2,8,F-8,{effect:'gravity',strength:250,required:true});add('hazard',9,2,48,F-48);add('pad',11,3,8,54,{mount:'ceiling',effect:'gravity',strength:250,required:true});add('hazard',15,2,64,54);b(18,3,1);s(19,1);break;
  default:throw Error('Unknown ground motif '+kind);
  }
  return {o:o.sort((a,b)=>a.x-b.x),g}

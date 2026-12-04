@@ -1,0 +1,28 @@
+name: Campaign certification (independent)
+on:
+  pull_request:
+    paths:
+      - 'pulse-circuit/**'
+      - 'tools/*pulse*.cjs'
+      - 'tools/pulse-blueprints/**'
+      - '.github/workflows/pulse-campaign-certification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/pulse-campaign-release.test.cjs
+      - run: node tools/pulse-mechanic-integration.test.cjs
+      - run: node tools/pulse-solar-flare-r1.test.cjs
+      - run: node tools/pulse-crystal-core-r1.test.cjs
+      - run: node tools/pulse-night-shift-r1.test.cjs
+      - run: node tools/pulse-redline-r1.test.cjs
+      - run: node tools/pulse-zero-gravity-r1.test.cjs
+      - run: node tools/pulse-render-performance.test.cjs

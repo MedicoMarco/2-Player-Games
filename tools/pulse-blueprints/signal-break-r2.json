@@ -1,0 +1,679 @@
+{
+  "name": "Signal Break",
+  "difficulty": 2,
+  "bpm": 126,
+  "theme": 11,
+  "artTheme": "digital",
+  "seed": 61211,
+  "minTimingPass": 0.85,
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "ruins",
+    "sections": [
+      {
+        "tiles": 70,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Signal Garden",
+        "artTheme": "garden",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "orb",
+            "x": 480,
+            "y": 324,
+            "w": 22,
+            "h": 22,
+            "strength": 740
+          },
+          {
+            "type": "deco",
+            "x": 510,
+            "y": 180,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "block",
+            "x": 950,
+            "y": 348,
+            "w": 200,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1300,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1640,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1940,
+            "y": 340,
+            "w": 220,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 728,
+            "y": 340,
+            "w": 222,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 580,
+            "y": 278,
+            "w": 148,
+            "h": 94
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 72,
+        "mode": "cube",
+        "kind": "development",
+        "chapter": "Prism Gallery",
+        "artTheme": "crystal",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "orb",
+            "x": 550,
+            "y": 250,
+            "w": 22,
+            "h": 22,
+            "strength": 740
+          },
+          {
+            "type": "block",
+            "x": 1040,
+            "y": 348,
+            "w": 240,
+            "h": 24
+          },
+          {
+            "type": "block",
+            "x": 1280,
+            "y": 356,
+            "w": 240,
+            "h": 16
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1660,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1692,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 730,
+            "y": 108,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1380,
+            "y": 205,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "block",
+            "x": 808,
+            "y": 340,
+            "w": 232,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 650,
+            "y": 210,
+            "w": 158,
+            "h": 162
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 69,
+        "mode": "cube",
+        "kind": "drop",
+        "chapter": "Relay Works",
+        "artTheme": "machine",
+        "objects": [
+          {
+            "type": "pad",
+            "x": 200,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 850
+          },
+          {
+            "type": "block",
+            "x": 305,
+            "y": 290,
+            "w": 300,
+            "h": 82
+          },
+          {
+            "type": "block",
+            "x": 605,
+            "y": 324,
+            "w": 210,
+            "h": 48
+          },
+          {
+            "type": "orb",
+            "x": 1030,
+            "y": 270,
+            "w": 22,
+            "h": 22,
+            "strength": 650
+          },
+          {
+            "type": "block",
+            "x": 1500,
+            "y": 348,
+            "w": 230,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1880,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 450,
+            "y": 130,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          },
+          {
+            "type": "deco",
+            "x": 1250,
+            "y": 130,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "block",
+            "x": 1288,
+            "y": 340,
+            "w": 212,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 1130,
+            "y": 240,
+            "w": 158,
+            "h": 132
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 81,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Amber Signal",
+        "artTheme": "volcanic",
+        "objects": [
+          {
+            "type": "block",
+            "x": 200,
+            "y": 340,
+            "w": 340,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 430,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "orb",
+            "x": 900,
+            "y": 246,
+            "w": 22,
+            "h": 22,
+            "strength": 850
+          },
+          {
+            "type": "block",
+            "x": 1430,
+            "y": 348,
+            "w": 280,
+            "h": 24
+          },
+          {
+            "type": "block",
+            "x": 1710,
+            "y": 356,
+            "w": 230,
+            "h": 16
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 2110,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 2142,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 1160,
+            "y": 88,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "block",
+            "x": 1163,
+            "y": 340,
+            "w": 267,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 1000,
+            "y": 178,
+            "w": 163,
+            "h": 194
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 84,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Transmission Core",
+        "artTheme": "digital",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "orb",
+            "x": 520,
+            "y": 260,
+            "w": 22,
+            "h": 22,
+            "strength": 740
+          },
+          {
+            "type": "block",
+            "x": 1000,
+            "y": 332,
+            "w": 260,
+            "h": 40
+          },
+          {
+            "type": "block",
+            "x": 1260,
+            "y": 340,
+            "w": 270,
+            "h": 32
+          },
+          {
+            "type": "pad",
+            "x": 1420,
+            "y": 332,
+            "w": 32,
+            "h": 8,
+            "strength": 850,
+            "grid": true
+          },
+          {
+            "type": "block",
+            "x": 1530,
+            "y": 260,
+            "w": 360,
+            "h": 112
+          },
+          {
+            "type": "block",
+            "x": 1890,
+            "y": 308,
+            "w": 240,
+            "h": 64
+          },
+          {
+            "type": "orb",
+            "x": 2350,
+            "y": 324,
+            "w": 22,
+            "h": 22,
+            "strength": 740
+          },
+          {
+            "type": "deco",
+            "x": 760,
+            "y": 120,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1650,
+            "y": 120,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 2400,
+            "y": 190,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          },
+          {
+            "type": "block",
+            "x": 778,
+            "y": 324,
+            "w": 222,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 620,
+            "y": 212,
+            "w": 158,
+            "h": 160
+          },
+          {
+            "type": "block",
+            "x": 2450,
+            "y": 280,
+            "w": 110,
+            "h": 92
+          }
+        ],
+        "gaps": []
+      }
+    ],
+    "route": [
+      [
+        0,
+        104
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        307
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        665
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        288
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        235
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        432
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        301
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        42
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        949
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        1455
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        45
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        699
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        439
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        208
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        391
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        45
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        1035
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        563
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        274
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        45
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        1631
+      ],
+      [
+        1,
+        16
+      ],
+      [
+        0,
+        474
+      ]
+    ]
+  },
+  "strictPlatformLayout": true,
+  "requiredInteractions": [
+    {
+      "section": 0,
+      "type": "orb",
+      "min": 1
+    },
+    {
+      "section": 1,
+      "type": "orb",
+      "min": 1
+    },
+    {
+      "section": 2,
+      "type": "orb",
+      "min": 1
+    },
+    {
+      "section": 2,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 3,
+      "type": "orb",
+      "min": 1
+    },
+    {
+      "section": 4,
+      "type": "orb",
+      "min": 2
+    },
+    {
+      "section": 4,
+      "type": "pad",
+      "min": 1
+    }
+  ],
+  "mechanicIntegration": true
+}

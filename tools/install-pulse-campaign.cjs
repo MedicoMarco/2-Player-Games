@@ -11,11 +11,11 @@ function validateRegistry(reg){
  fail(reg&&reg.format===1&&reg.active&&typeof reg.active==='object'&&!Array.isArray(reg.active)&&Array.isArray(reg.entries),'registry format');
  const ids=new Set();
  for(const e of reg.entries){
-  fail(e&&slotOK(e.slot)&&Number.isInteger(e.revision)&&e.revision>=1&&e.revision<=9999&&typeof e.reviewed==='boolean'&&e.config&&e.artifact?.level&&e.artifact?.certificate,'registry entry');
+  fail(e&&slotOK(e.slot)&&Number.isInteger(e.revision)&&e.revision>=1&&e.revision<=9999&&typeof e.reviewed==='boolean'&&(e.ownerApproved===undefined||typeof e.ownerApproved==='boolean')&&e.config&&e.artifact?.level&&e.artifact?.certificate,'registry entry');
   const id=e.slot+':'+e.revision;fail(!ids.has(id),'duplicate revision');ids.add(id);
  }
  for(const [k,v] of Object.entries(reg.active)){
-  fail(/^(?:[0-9]|1[01])$/.test(k)&&reg.entries.some(e=>e.slot===Number(k)&&e.revision===v&&e.reviewed),'invalid active revision');
+  fail(/^(?:[0-9]|1[01])$/.test(k)&&reg.entries.some(e=>e.slot===Number(k)&&e.revision===v&&(e.reviewed||e.ownerApproved===true)),'invalid active revision');
  }
  return reg;
 }
@@ -34,6 +34,7 @@ function checkArtifact(ctx,e){
 function stage(ctx,registry,slot,config){
  validateRegistry(registry);fail(slotOK(slot),'slot must be 0..11');
  fail(config?.blueprint,'authored blueprint required');
+ if(slot>=7)fail(config.mechanicIntegration===true,'new campaign levels require mechanic integration audit');
  // Keep names stable unless deliberately supplied; no automatic use of the
  // old layout or score. Enforce release floors regardless of author settings.
  const cfg=clone({...config,name:config.name??ctx.PulseCampaign.LEGACY_LEVELS[slot].name,minTimingPass:Math.max(.7,config.minTimingPass??.7),blueprint:{...config.blueprint,lag:Math.max(4,config.blueprint.lag??6)}});
@@ -54,12 +55,20 @@ function activate(ctx,registry,slot,revision,reviewed=false){
  const next=clone(registry);next.entries.find(q=>q.slot===slot&&q.revision===revision).reviewed=true;next.active[slot]=revision;
  return validateRegistry(next);
 }
+// Explicit owner release approval is separate from completed manual playtesting.
+function approveRelease(ctx,registry,slot,revision){
+ validateRegistry(registry);fail(slotOK(slot),'slot must be 0..11');
+ const e=registry.entries.find(q=>q.slot===slot&&q.revision===revision);fail(e,'unknown revision');
+ checkArtifact(ctx,e);
+ const next=clone(registry);next.entries.find(q=>q.slot===slot&&q.revision===revision).ownerApproved=true;next.active[slot]=revision;
+ return validateRegistry(next);
+}
 function rollback(registry,slot){
  validateRegistry(registry);fail(slotOK(slot),'slot must be 0..11');
  const next=clone(registry);delete next.active[slot];return next;
 }
 function verifyRegistry(ctx,registry){validateRegistry(registry);for(const e of registry.entries)checkArtifact(ctx,e);return {entries:registry.entries.length,active:Object.keys(registry.active).length}}
-module.exports={empty,parse,serialize,stage,activate,rollback,verifyRegistry};
+module.exports={empty,parse,serialize,stage,activate,approveRelease,rollback,verifyRegistry};
 if(require.main===module){
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  const root=path.join(__dirname,'..'),file=path.join(root,'pulse-circuit','authored-campaign.js');

@@ -9,7 +9,7 @@ assert.ok(a.quality.nearTimingPassRatio>=.785);
 assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,3);
 const reg=installer.parse(fs.readFileSync(path.join(__dirname,'../pulse-circuit/authored-campaign.js'),'utf8'));
 assert.ok(reg.entries.some(e=>e.slot===0&&e.revision===2&&!e.reviewed));
-assert.equal(reg.active[0],undefined);
+assert.equal(reg.active[0],15);
 const old=reg.entries.find(e=>e.slot===0&&e.revision===1);
 assert.throws(()=>authored.certify(ctx,{...old.config,strictShortcuts:true}),/sampled section bypass/);
 console.log('Foundry Trial: shortcut regression, replay and revision isolation passed.');

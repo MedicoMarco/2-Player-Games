@@ -5,7 +5,7 @@ const ctx=vm.createContext({});ctx.window=ctx;
 for(const n of ['architecture','level-layouts','verified-layouts','authored-campaign','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
 const a=authored.certify(ctx,cfg),l=a.level;
 assert.equal(ctx.PulseCampaign.LEVELS[0].campaignRevision,15);
-assert.equal(ctx.PulseCampaign.LEVELS[1].campaignRevision,1);
+assert.equal(ctx.PulseCampaign.LEVELS[1].campaignRevision,2);
 assert.ok(!ctx.PulseCampaign.LEVELS[1].previewLayout);
 assert.equal(l.gaps.length,0);assert.equal(l.sections.length,5);
 assert.ok(l.sections.every(s=>s.mode==='cube'&&s.speed===l.speed));
