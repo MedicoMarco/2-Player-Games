@@ -59,7 +59,8 @@ const entries=[
  {id:'pulse-normal-speed-bonus-r1',title:'Pulse Circuit – neue Präzisions-Testlevel',body:'3 neue Bonus-Entwürfe mit Normaltempo, engen Timing-Fenstern und individuellen Klickfolgen in der Levelprüfung.'},
  {id:'pulse-normal-speed-bonus-r2',title:'Pulse Circuit – neue Bonus-Lernkurve',body:'Überarbeitete Bonusstrecken mit breiteren Spielräumen, individuellen Themen, neuen Plattformen und einer sanfteren Steigerung. 6 geprüfte Entwürfe im Testmodus.'},
  {id:'pulse-layered-bonus-r1',title:'Pulse Circuit – vertikale Bonusstrecken',body:'1 neue Teststrecken mit Zwischenebenen, schrägen Wave-Routen und Flugpassagen zwischen Spitzen.'},
- {id:'pulse-layered-bonus-r2',title:'Pulse Circuit – neue Flug- und Ebenenstrecken',body:'1 zusätzliche geprüfte Teststrecken mit räumlichen Gameplay-Strukturen.'}
+ {id:'pulse-layered-bonus-r2',title:'Pulse Circuit – neue Flug- und Ebenenstrecken',body:'1 zusätzliche geprüfte Teststrecken mit räumlichen Gameplay-Strukturen.'},
+ {id:'pulse-click-pattern-bonus-r1',title:'Pulse Circuit – neue Rhythmus-Challenges',body:'2 neue anspruchsvolle Teststrecken: gezielt komponierte Klickfolgen, Orb-Kombinationen, unterschiedliche Haltezeiten und abwechslungsreiche Moduswechsel.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
