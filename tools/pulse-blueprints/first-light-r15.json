@@ -1,0 +1,812 @@
+{
+  "name": "First Light",
+  "difficulty": 0,
+  "bpm": 118,
+  "theme": 10,
+  "artTheme": "garden",
+  "seed": 61209,
+  "minTimingPass": 0.85,
+  "deepShortcuts": {
+    "width": 24,
+    "stride": 12,
+    "budget": 180000
+  },
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "ruins",
+    "sections": [
+      {
+        "tiles": 56,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Sunrise Gardens",
+        "artTheme": "garden",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 200,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 480,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 800,
+            "y": 340,
+            "w": 288,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1240,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 850,
+            "y": 220,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1320,
+            "y": 260,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 64,
+        "mode": "cube",
+        "kind": "development",
+        "chapter": "Golden Terraces",
+        "artTheme": "ruins",
+        "objects": [
+          {
+            "type": "block",
+            "x": 224,
+            "y": 340,
+            "w": 352,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 440,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 768,
+            "y": 324,
+            "w": 272,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 1040,
+            "y": 292,
+            "w": 320,
+            "h": 80
+          },
+          {
+            "type": "block",
+            "x": 1360,
+            "y": 324,
+            "w": 256,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1780,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 310,
+            "y": 222,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1120,
+            "y": 160,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1500,
+            "y": 230,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 62,
+        "mode": "cube",
+        "kind": "drop",
+        "chapter": "Crystal Passage",
+        "artTheme": "crystal",
+        "objects": [
+          {
+            "type": "ramp",
+            "x": 160,
+            "y": 340,
+            "w": 96,
+            "h": 32,
+            "riseLeft": 32,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                32
+              ],
+              [
+                96,
+                0
+              ],
+              [
+                96,
+                32
+              ],
+              [
+                0,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 256,
+            "y": 340,
+            "w": 352,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 430,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 608,
+            "y": 340,
+            "w": 96,
+            "h": 32,
+            "riseLeft": 0,
+            "riseRight": 32,
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                96,
+                32
+              ],
+              [
+                96,
+                32
+              ],
+              [
+                0,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 896,
+            "y": 324,
+            "w": 304,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1056,
+            "y": 294,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1408,
+            "y": 340,
+            "w": 288,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1810,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 310,
+            "y": 205,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 970,
+            "y": 192,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1500,
+            "y": 210,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 68,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Cloud Bridges",
+        "artTheme": "metro",
+        "objects": [
+          {
+            "type": "block",
+            "x": 220,
+            "y": 340,
+            "w": 320,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 540,
+            "y": 308,
+            "w": 336,
+            "h": 64
+          },
+          {
+            "type": "block",
+            "x": 876,
+            "y": 340,
+            "w": 288,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1040,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1360,
+            "y": 340,
+            "w": 256,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1810,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 340,
+            "y": 222,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 680,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1480,
+            "y": 220,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 72,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Sunset Citadel",
+        "artTheme": "foundry",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 480,
+            "y": 340,
+            "w": 384,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 710,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1056,
+            "y": 324,
+            "w": 272,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 1328,
+            "y": 292,
+            "w": 288,
+            "h": 80
+          },
+          {
+            "type": "block",
+            "x": 1616,
+            "y": 324,
+            "w": 256,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 2070,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 570,
+            "y": 205,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1420,
+            "y": 148,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          },
+          {
+            "type": "deco",
+            "x": 1800,
+            "y": 208,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      }
+    ],
+    "route": [
+      [
+        0,
+        121
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        242
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        261
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        419
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        654
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        200
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        275
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        232
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        664
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        627
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        386
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        158
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        292
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        378
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        317
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        280
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        456
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        261
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        404
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        490
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        243
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        207
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        293
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        236
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        675
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        444
+      ]
+    ]
+  },
+  "strictPlatformLayout": true,
+  "recoveryGroups": [
+    {
+      "section": 0,
+      "anchor": 200,
+      "end": 352,
+      "surface": 372
+    },
+    {
+      "section": 0,
+      "anchor": 480,
+      "end": 632,
+      "surface": 372
+    },
+    {
+      "section": 0,
+      "anchor": 800,
+      "end": 1190,
+      "surface": 372
+    },
+    {
+      "section": 0,
+      "anchor": 1240,
+      "end": 1430,
+      "surface": 372
+    },
+    {
+      "section": 1,
+      "anchor": 2016,
+      "end": 2162,
+      "surface": 340
+    },
+    {
+      "section": 1,
+      "anchor": 2232,
+      "end": 2477,
+      "surface": 372
+    },
+    {
+      "section": 1,
+      "anchor": 2560,
+      "end": 2742,
+      "surface": 324
+    },
+    {
+      "section": 1,
+      "anchor": 2832,
+      "end": 3487,
+      "surface": 372
+    },
+    {
+      "section": 1,
+      "anchor": 3572,
+      "end": 3737,
+      "surface": 372
+    },
+    {
+      "section": 2,
+      "anchor": 4270,
+      "end": 4610,
+      "surface": 372
+    },
+    {
+      "section": 2,
+      "anchor": 4736,
+      "end": 4830,
+      "surface": 324
+    },
+    {
+      "section": 2,
+      "anchor": 4896,
+      "end": 5150,
+      "surface": 372
+    },
+    {
+      "section": 2,
+      "anchor": 5248,
+      "end": 5595,
+      "surface": 372
+    },
+    {
+      "section": 2,
+      "anchor": 5650,
+      "end": 5790,
+      "surface": 372
+    },
+    {
+      "section": 3,
+      "anchor": 6044,
+      "end": 6244,
+      "surface": 340
+    },
+    {
+      "section": 3,
+      "anchor": 6364,
+      "end": 6584,
+      "surface": 308
+    },
+    {
+      "section": 3,
+      "anchor": 6864,
+      "end": 7079,
+      "surface": 372
+    },
+    {
+      "section": 3,
+      "anchor": 7184,
+      "end": 7534,
+      "surface": 372
+    },
+    {
+      "section": 3,
+      "anchor": 7634,
+      "end": 7814,
+      "surface": 372
+    },
+    {
+      "section": 4,
+      "anchor": 8180,
+      "end": 8350,
+      "surface": 372
+    },
+    {
+      "section": 4,
+      "anchor": 8480,
+      "end": 8620,
+      "surface": 340
+    },
+    {
+      "section": 4,
+      "anchor": 8710,
+      "end": 8970,
+      "surface": 372
+    },
+    {
+      "section": 4,
+      "anchor": 9056,
+      "end": 9230,
+      "surface": 324
+    },
+    {
+      "section": 4,
+      "anchor": 9328,
+      "end": 9960,
+      "surface": 372
+    },
+    {
+      "section": 4,
+      "anchor": 10070,
+      "end": 10250,
+      "surface": 372
+    }
+  ]
+}

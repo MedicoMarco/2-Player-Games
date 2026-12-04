@@ -49,7 +49,8 @@ const entries=[
  {id:'pulse-first-light-r12',title:'Pulse Circuit – First Light r12',body:'Sechs unterschiedliche Kapitel mit eigenen Farben, Hintergründen und Blockmustern. Cube, Ship, Robot und Wave mit neuen Flugkorridoren und Plattformpassagen; Vorschau über ?pulse-layout=0-r12.'},
  {id:'pulse-first-light-r13',title:'Pulse Circuit – First Light r13',body:'Geschlossener Boden, großzügigere Landeflächen und unabhängige Einstiegssprünge. Sechs thematische Kapitel bleiben erhalten. Testversion: ?pulse-layout=0-r13.'},
  {id:'pulse-first-light-r14',title:'Pulse Circuit – First Light r14',body:'Pad-Landebahn korrigiert, größere Plattformen, offenere Flugkorridore und mehr Erholungsraum. Kontaktpositionen und Pad-Flug physikalisch geprüft. Testversion: ?pulse-layout=0-r14.'},
- {id:'pulse-render-performance-v1',title:'Pulse Circuit – Performance',body:'Zwischengespeicherte Hintergründe und Blockgrafiken, weniger Zeichenoperationen und angepasste Tablet-Auflösung. Die 240-Hz-Spielphysik bleibt unverändert.'}
+ {id:'pulse-render-performance-v1',title:'Pulse Circuit – Performance',body:'Zwischengespeicherte Hintergründe und Blockgrafiken, weniger Zeichenoperationen und angepasste Tablet-Auflösung. Die 240-Hz-Spielphysik bleibt unverändert.'},
+ {id:'pulse-first-light-r15',title:'Pulse Circuit – neues erstes Level',body:'First Light ist jetzt als reguläres Kampagnenlevel aktiv: fünf individuell gestaltete Cube-Abschnitte, durchgehender Boden und großzügige Sprungfenster. Weitere Mechaniken werden in späteren Levels eingeführt.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

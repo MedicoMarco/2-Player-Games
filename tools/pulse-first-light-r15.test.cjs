@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const authored=require('./pulse-authored-level.cjs'),cfg=require('./pulse-blueprints/first-light-r15.json'),chain=require('./pulse-ground-chain-audit.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','authored-campaign','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const a=authored.certify(ctx,cfg),l=a.level;
+assert.equal(ctx.PulseCampaign.LEVELS[0].campaignRevision,15);
+assert.ok(!ctx.PulseCampaign.LEVELS[0].previewLayout);
+assert.equal(l.gaps.length,0);assert.equal(l.sections.length,5);
+assert.ok(l.sections.every(s=>s.mode==='cube'&&s.speed===l.speed));
+assert.ok(l.objects.every(o=>!['orb','pad'].includes(o.type)));
+assert.equal(new Set(l.sections.map(s=>s.artTheme)).size,5);
+assert.ok(a.quality.platformLayout.passed);assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,4);
+assert.ok(a.quality.nearTimingPassRatio>=.85);
+const q=chain.audit(ctx,l,cfg.recoveryGroups);assert.equal(q.trapped,0);assert.ok(q.minOptions>=10);assert.ok(q.minWindowMs>=150);
+console.log('First Light r15: active beginner layout and ground-chain recovery',q);
