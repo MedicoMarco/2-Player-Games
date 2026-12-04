@@ -1,0 +1,732 @@
+{
+  "error": null,
+  "summary": [
+    {
+      "mode": "ship",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "25/40",
+      "t8": "15/40"
+    },
+    {
+      "mode": "wave",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "44/44",
+      "t8": "44/44"
+    },
+    {
+      "mode": "ufo",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "39/40",
+      "t8": "17/20"
+    },
+    {
+      "mode": "cube",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "32/32",
+      "t8": "18/18"
+    },
+    {
+      "mode": "ship",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "27/48",
+      "t8": "21/48"
+    }
+  ],
+  "report": {
+    "name": "Vector Cathedral",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Ascending nave",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 20,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 25,
+          "total": 40,
+          "failed": [
+            {
+              "tick": 60,
+              "x": 67,
+              "delta": -4,
+              "failureX": 563
+            },
+            {
+              "tick": 60,
+              "x": 67,
+              "delta": 4,
+              "failureX": 574
+            },
+            {
+              "tick": 190,
+              "x": 212,
+              "delta": -4,
+              "failureX": 797
+            },
+            {
+              "tick": 190,
+              "x": 212,
+              "delta": 4,
+              "failureX": 797
+            },
+            {
+              "tick": 260,
+              "x": 290,
+              "delta": -4,
+              "failureX": 797
+            },
+            {
+              "tick": 260,
+              "x": 290,
+              "delta": 4,
+              "failureX": 808
+            },
+            {
+              "tick": 302,
+              "x": 337,
+              "delta": -4,
+              "failureX": 814
+            },
+            {
+              "tick": 302,
+              "x": 337,
+              "delta": 4,
+              "failureX": 797
+            },
+            {
+              "tick": 347,
+              "x": 387,
+              "delta": -4,
+              "failureX": 902
+            },
+            {
+              "tick": 347,
+              "x": 387,
+              "delta": 4,
+              "failureX": 825
+            },
+            {
+              "tick": 383,
+              "x": 428,
+              "delta": -4,
+              "failureX": 1029
+            },
+            {
+              "tick": 383,
+              "x": 428,
+              "delta": 4,
+              "failureX": 1000
+            },
+            {
+              "tick": 430,
+              "x": 480,
+              "delta": -4,
+              "failureX": 1097
+            },
+            {
+              "tick": 470,
+              "x": 525,
+              "delta": 4,
+              "failureX": 1121
+            },
+            {
+              "tick": 535,
+              "x": 597,
+              "delta": -4,
+              "failureX": 1141
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 15,
+          "total": 40,
+          "failed": [
+            {
+              "tick": 60,
+              "x": 67,
+              "delta": -8,
+              "failureX": 343
+            },
+            {
+              "tick": 60,
+              "x": 67,
+              "delta": 8,
+              "failureX": 327
+            },
+            {
+              "tick": 190,
+              "x": 212,
+              "delta": -8,
+              "failureX": 486
+            },
+            {
+              "tick": 190,
+              "x": 212,
+              "delta": 8,
+              "failureX": 525
+            },
+            {
+              "tick": 260,
+              "x": 290,
+              "delta": -8,
+              "failureX": 563
+            },
+            {
+              "tick": 260,
+              "x": 290,
+              "delta": 8,
+              "failureX": 563
+            },
+            {
+              "tick": 302,
+              "x": 337,
+              "delta": -8,
+              "failureX": 579
+            },
+            {
+              "tick": 302,
+              "x": 337,
+              "delta": 8,
+              "failureX": 573
+            },
+            {
+              "tick": 347,
+              "x": 387,
+              "delta": -8,
+              "failureX": 633
+            },
+            {
+              "tick": 347,
+              "x": 387,
+              "delta": 8,
+              "failureX": 616
+            },
+            {
+              "tick": 383,
+              "x": 428,
+              "delta": -8,
+              "failureX": 710
+            },
+            {
+              "tick": 383,
+              "x": 428,
+              "delta": 8,
+              "failureX": 738
+            },
+            {
+              "tick": 430,
+              "x": 480,
+              "delta": -8,
+              "failureX": 768
+            },
+            {
+              "tick": 430,
+              "x": 480,
+              "delta": 8,
+              "failureX": 791
+            },
+            {
+              "tick": 470,
+              "x": 525,
+              "delta": -8,
+              "failureX": 800
+            },
+            {
+              "tick": 470,
+              "x": 525,
+              "delta": 8,
+              "failureX": 797
+            },
+            {
+              "tick": 535,
+              "x": 597,
+              "delta": -8,
+              "failureX": 843
+            },
+            {
+              "tick": 535,
+              "x": 597,
+              "delta": 8,
+              "failureX": 822
+            },
+            {
+              "tick": 593,
+              "x": 662,
+              "delta": -8,
+              "failureX": 937
+            },
+            {
+              "tick": 593,
+              "x": 662,
+              "delta": 8,
+              "failureX": 970
+            },
+            {
+              "tick": 643,
+              "x": 718,
+              "delta": -8,
+              "failureX": 998
+            },
+            {
+              "tick": 643,
+              "x": 718,
+              "delta": 8,
+              "failureX": 1027
+            },
+            {
+              "tick": 674,
+              "x": 752,
+              "delta": 8,
+              "failureX": 1079
+            },
+            {
+              "tick": 727,
+              "x": 812,
+              "delta": -8,
+              "failureX": 1115
+            },
+            {
+              "tick": 792,
+              "x": 884,
+              "delta": 8,
+              "failureX": 1159
+            }
+          ]
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Rose window labyrinth",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 22,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        }
+      },
+      {
+        "section": 2,
+        "chapter": "Flying buttresses",
+        "mode": "ufo",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 20,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 39,
+          "total": 40,
+          "failed": [
+            {
+              "tick": 3193,
+              "x": 3564,
+              "delta": 4,
+              "failureX": 4086
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 17,
+          "total": 20,
+          "failed": [
+            {
+              "tick": 3043,
+              "x": 3397,
+              "delta": -8,
+              "failureX": 4090
+            },
+            {
+              "tick": 3193,
+              "x": 3564,
+              "delta": -8,
+              "failureX": 4087
+            },
+            {
+              "tick": 3318,
+              "x": 3704,
+              "delta": -8,
+              "failureX": 4088
+            }
+          ]
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Low cloister",
+        "mode": "cube",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 16,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 18,
+          "total": 18,
+          "failed": []
+        }
+      },
+      {
+        "section": 4,
+        "chapter": "Needle spire",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 24,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 27,
+          "total": 48,
+          "failed": [
+            {
+              "tick": 5604,
+              "x": 6256,
+              "delta": -4,
+              "failureX": 6657
+            },
+            {
+              "tick": 5604,
+              "x": 6256,
+              "delta": 4,
+              "failureX": 7115
+            },
+            {
+              "tick": 5662,
+              "x": 6320,
+              "delta": -4,
+              "failureX": 7115
+            },
+            {
+              "tick": 5662,
+              "x": 6320,
+              "delta": 4,
+              "failureX": 6751
+            },
+            {
+              "tick": 5744,
+              "x": 6412,
+              "delta": -4,
+              "failureX": 6870
+            },
+            {
+              "tick": 5744,
+              "x": 6412,
+              "delta": 4,
+              "failureX": 7115
+            },
+            {
+              "tick": 5788,
+              "x": 6461,
+              "delta": -4,
+              "failureX": 7219
+            },
+            {
+              "tick": 5788,
+              "x": 6461,
+              "delta": 4,
+              "failureX": 6870
+            },
+            {
+              "tick": 5819,
+              "x": 6496,
+              "delta": -4,
+              "failureX": 6878
+            },
+            {
+              "tick": 5879,
+              "x": 6563,
+              "delta": -4,
+              "failureX": 7347
+            },
+            {
+              "tick": 5879,
+              "x": 6563,
+              "delta": 4,
+              "failureX": 7036
+            },
+            {
+              "tick": 5933,
+              "x": 6623,
+              "delta": -4,
+              "failureX": 7044
+            },
+            {
+              "tick": 5963,
+              "x": 6656,
+              "delta": 4,
+              "failureX": 7078
+            },
+            {
+              "tick": 6021,
+              "x": 6721,
+              "delta": -4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6087,
+              "x": 6795,
+              "delta": 4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6120,
+              "x": 6832,
+              "delta": -4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6165,
+              "x": 6882,
+              "delta": 4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6240,
+              "x": 6966,
+              "delta": -4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6300,
+              "x": 7032,
+              "delta": 4,
+              "failureX": 7347
+            },
+            {
+              "tick": 6336,
+              "x": 7073,
+              "delta": -4,
+              "failureX": 7357
+            },
+            {
+              "tick": 6364,
+              "x": 7104,
+              "delta": 4,
+              "failureX": 7479
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 21,
+          "total": 48,
+          "failed": [
+            {
+              "tick": 5604,
+              "x": 6256,
+              "delta": -8,
+              "failureX": 6470
+            },
+            {
+              "tick": 5604,
+              "x": 6256,
+              "delta": 8,
+              "failureX": 6498
+            },
+            {
+              "tick": 5662,
+              "x": 6320,
+              "delta": -8,
+              "failureX": 6618
+            },
+            {
+              "tick": 5662,
+              "x": 6320,
+              "delta": 8,
+              "failureX": 6482
+            },
+            {
+              "tick": 5744,
+              "x": 6412,
+              "delta": -8,
+              "failureX": 6622
+            },
+            {
+              "tick": 5744,
+              "x": 6412,
+              "delta": 8,
+              "failureX": 6760
+            },
+            {
+              "tick": 5788,
+              "x": 6461,
+              "delta": -8,
+              "failureX": 6774
+            },
+            {
+              "tick": 5788,
+              "x": 6461,
+              "delta": 8,
+              "failureX": 6660
+            },
+            {
+              "tick": 5819,
+              "x": 6496,
+              "delta": -8,
+              "failureX": 6751
+            },
+            {
+              "tick": 5879,
+              "x": 6563,
+              "delta": -8,
+              "failureX": 7115
+            },
+            {
+              "tick": 5879,
+              "x": 6563,
+              "delta": 8,
+              "failureX": 6779
+            },
+            {
+              "tick": 5933,
+              "x": 6623,
+              "delta": -8,
+              "failureX": 6868
+            },
+            {
+              "tick": 5933,
+              "x": 6623,
+              "delta": 8,
+              "failureX": 7115
+            },
+            {
+              "tick": 5963,
+              "x": 6656,
+              "delta": -8,
+              "failureX": 7115
+            },
+            {
+              "tick": 5963,
+              "x": 6656,
+              "delta": 8,
+              "failureX": 6870
+            },
+            {
+              "tick": 6021,
+              "x": 6721,
+              "delta": -8,
+              "failureX": 6943
+            },
+            {
+              "tick": 6087,
+              "x": 6795,
+              "delta": -8,
+              "failureX": 7347
+            },
+            {
+              "tick": 6087,
+              "x": 6795,
+              "delta": 8,
+              "failureX": 7036
+            },
+            {
+              "tick": 6120,
+              "x": 6832,
+              "delta": -8,
+              "failureX": 7043
+            },
+            {
+              "tick": 6165,
+              "x": 6882,
+              "delta": 8,
+              "failureX": 7078
+            },
+            {
+              "tick": 6240,
+              "x": 6966,
+              "delta": -8,
+              "failureX": 7347
+            },
+            {
+              "tick": 6300,
+              "x": 7032,
+              "delta": 8,
+              "failureX": 7347
+            },
+            {
+              "tick": 6336,
+              "x": 7073,
+              "delta": -8,
+              "failureX": 7347
+            },
+            {
+              "tick": 6364,
+              "x": 7104,
+              "delta": 8,
+              "failureX": 7347
+            },
+            {
+              "tick": 6481,
+              "x": 7235,
+              "delta": -8,
+              "failureX": 7466
+            },
+            {
+              "tick": 6481,
+              "x": 7235,
+              "delta": 8,
+              "failureX": 7449
+            },
+            {
+              "tick": 6523,
+              "x": 7281,
+              "delta": -8,
+              "failureX": 7540
+            }
+          ]
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  "stats": [
+    {
+      "id": "ship.ascending",
+      "objects": 26
+    },
+    {
+      "id": "wave.diamond-thread",
+      "objects": 51
+    },
+    {
+      "id": "ufo.hop-arch",
+      "objects": 18
+    },
+    {
+      "id": "cube.roof-hop",
+      "objects": 15
+    },
+    {
+      "id": "ship.needle",
+      "objects": 29
+    }
+  ]
+}
