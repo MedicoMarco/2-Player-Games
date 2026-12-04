@@ -107,3 +107,7 @@ Neue Mini-Physik in Community-/Editor-Strecken und explizit migrierten Kampagnen
 
 ## Materiale Routenabweichungen und Timing-Reserven
 `node tools/pulse-route-quality.cjs "Switch Theory"` prüft periodische Eingaben mit unterschiedlichen Phasen, Tastverhältnissen und Perioden sowie eine begrenzte alternative Beam-Suche. Wesentliche Abweichungen sind >=48 px während >=20% eines Abschnittes oder >=50% weniger Eingabewechsel bei mindestens sechs Referenzwechseln. Lokale Abschnittserfolge und vollständige Levelsiege getrennt erfassen. ±4/±8 Tick-Proben getrennt ausweisen; angrenzende, unmögliche Eingabeverschiebungen nicht als Kollisionsfehler zählen. Die erste Diagnose ist in `tools/pulse-route-quality-report.json` gespeichert (periodische Suche, ohne Beam). Vor Änderung alle bereits erfolgreichen Timing-Stichproben schützen. Kleine Abweichungen dürfen weiterhin möglich sein. Keine künstliche Eingabesequenz-Sperre. Keine globale Eindeutigkeit behaupten.
+
+
+## Verbindliche Gameplay-Bibliothek
+Neue Level und Überarbeitungen verwenden `GAMEPLAY_CATALOG.md` und `gameplay-catalog.json` als Designgrundlage. 80 Archetypen, zehn je Form, seedbasierte Varianten, Routen-/Timing-Prüfungen und zehn geplante Levelkonzepte. Neue Level erst als implementiert bezeichnen, nachdem Geometrie, Referenz, Alternativen und Checkpoints geprüft sind.
