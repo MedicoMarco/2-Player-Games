@@ -28,4 +28,5 @@ jobs:
       - run: node tools/pulse-render-performance.test.cjs
       - run: node tools/pulse-bonus-challenges.test.cjs
       - run: node tools/pulse-mini-physics.test.cjs
+      - run: node tools/pulse-route-quality.test.cjs
       - run: node updates.test.cjs
