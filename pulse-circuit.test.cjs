@@ -533,3 +533,17 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  const q=fresh(fixture);for(let i=0;i<30&&!q.dead;i++)step(q,false,STEP);assert.ok(q.dead,'grown hazard kills through transformed surface');
  console.log('Physical transforms: geometry, continuous full-turn sweep, instantaneous transition, teleport, saw radius, editor groups, movement combination and runtime passed.');
 }
+
+// Keep parameter shape and count checks separate to avoid deeply expanded Firebase regexes.
+{
+ const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'firebase/database.rules.json'),'utf8')).rules;
+ const expr=rules.pulseLevelsV1.$id.params['.validate'];
+ const patterns=[...expr.matchAll(/\\.matches\\(\\/([^/]+)\\/\\)/g)].map(m=>new RegExp(m[1]));
+ assert.equal(patterns.length,2);
+ const accepts=s=>s.length<=8000&&patterns[0].test(s)&&!patterns[1].test(s);
+ const records=n=>Array.from({length:n},(_,i)=>i+',0,-1,9999,-9999,2,3,4').join(';');
+ for(const n of [1,79,80,81,159,160])assert.ok(accepts(records(n)),String(n));
+ for(const n of [0,161,162,200])assert.ok(!accepts(records(n)),String(n));
+ for(const bad of ['-1,0,0,0,0,0,0,0','1,0,0,0,0,0,0','1,12345,0,0,0,0,0,0',records(1)+';',records(1)+';;'+records(1)])assert.ok(!accepts(bad));
+ console.log('Firebase parameter shape and 160-record cap passed');
+}

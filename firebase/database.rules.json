@@ -983,7 +983,7 @@
           ".validate": "newData.isString() && ((newData.parent().child('v').val() === 1 && newData.val().length >= 48 && newData.val().length <= 480 && newData.val().matches(/^0{8}[0-9A-M]+0{6}$/) && newData.val().matches(/.*[1-9A-M].*/)) || (newData.parent().child('v').val() === 2 && newData.val().length >= 480 && newData.val().length <= 4800 && newData.val().length % 10 === 0 && newData.val().matches(/^0{80}[0-9A-Za-z+!?:~@#%&*=,;|-]+0{60}$/) && newData.val().matches(/.*[1-9A-Za-z+!?:~@#%&*=,;|-].*/)))"
         },
         "params": {
-          ".validate": "newData.parent().child('v').val() === 2 && newData.isString() && newData.val().length <= 8000 && newData.val().matches(/^[0-9]{1,4}(,-?[0-9]{1,4}){7}(;[0-9]{1,4}(,-?[0-9]{1,4}){7}){0,159}$/)"
+          ".validate": "newData.parent().child('v').val() === 2 && newData.isString() && newData.val().length <= 8000 && newData.val().matches(/^[0-9]{1,4}(,-?[0-9]{1,4}){7}(;[0-9]{1,4}(,-?[0-9]{1,4}){7})*$/) && !newData.val().matches(/^[^;]*(;[^;]*){80}(;[^;]*){80}/)"
         },
         "owner": {
           ".validate": "newData.isString() && newData.val() === auth.uid"
