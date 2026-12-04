@@ -824,7 +824,14 @@
         "ship.needle"
       ],
       "goal": "Unterschiedliche schräge und gebogene Formen; kein Randflug",
-      "status": "planned"
+      "status": "draft-tested",
+      "implementedPatterns": [
+        "ship.ascending",
+        "wave.diamond-thread",
+        "ufo.hop-arch",
+        "cube.roof-hop",
+        "ship.needle"
+      ]
     },
     {
       "slot": 27,
