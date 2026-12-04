@@ -1,0 +1,587 @@
+{
+  "name": "Blue Horizon",
+  "difficulty": 1,
+  "bpm": 122,
+  "theme": 3,
+  "artTheme": "ocean",
+  "seed": 61210,
+  "minTimingPass": 0.85,
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "ruins",
+    "sections": [
+      {
+        "tiles": 63,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Harbour Launch",
+        "artTheme": "ocean",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "pad",
+            "x": 460,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 850
+          },
+          {
+            "type": "deco",
+            "x": 540,
+            "y": 148,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 850,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1140,
+            "y": 340,
+            "w": 288,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1560,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 1240,
+            "y": 210,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "block",
+            "x": 555,
+            "y": 270,
+            "w": 130,
+            "h": 102
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 68,
+        "mode": "cube",
+        "kind": "development",
+        "chapter": "Azure Aqueduct",
+        "artTheme": "metro",
+        "objects": [
+          {
+            "type": "pad",
+            "x": 240,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 850
+          },
+          {
+            "type": "block",
+            "x": 345,
+            "y": 290,
+            "w": 380,
+            "h": 82
+          },
+          {
+            "type": "block",
+            "x": 725,
+            "y": 324,
+            "w": 240,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1080,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1380,
+            "y": 340,
+            "w": 352,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1580,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 460,
+            "y": 144,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1500,
+            "y": 200,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 70,
+        "mode": "cube",
+        "kind": "drop",
+        "chapter": "Glacier Steps",
+        "artTheme": "glacier",
+        "objects": [
+          {
+            "type": "block",
+            "x": 200,
+            "y": 340,
+            "w": 310,
+            "h": 32
+          },
+          {
+            "type": "pad",
+            "x": 400,
+            "y": 332,
+            "w": 32,
+            "h": 8,
+            "strength": 850,
+            "grid": true
+          },
+          {
+            "type": "block",
+            "x": 510,
+            "y": 260,
+            "w": 422,
+            "h": 112
+          },
+          {
+            "type": "block",
+            "x": 932,
+            "y": 292,
+            "w": 256,
+            "h": 80
+          },
+          {
+            "type": "block",
+            "x": 1188,
+            "y": 324,
+            "w": 240,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1580,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1612,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1880,
+            "y": 340,
+            "w": 200,
+            "h": 32
+          },
+          {
+            "type": "deco",
+            "x": 720,
+            "y": 100,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1300,
+            "y": 220,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 67,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Tidal Gardens",
+        "artTheme": "garden",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 180,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 212,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 512,
+            "y": 340,
+            "w": 240,
+            "h": 32
+          },
+          {
+            "type": "block",
+            "x": 752,
+            "y": 308,
+            "w": 288,
+            "h": 64
+          },
+          {
+            "type": "block",
+            "x": 1040,
+            "y": 340,
+            "w": 288,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1190,
+            "y": 310,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "pad",
+            "x": 1540,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 650
+          },
+          {
+            "type": "block",
+            "x": 1630,
+            "y": 340,
+            "w": 330,
+            "h": 32
+          },
+          {
+            "type": "deco",
+            "x": 820,
+            "y": 185,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1770,
+            "y": 174,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 78,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Horizon Citadel",
+        "artTheme": "orbital",
+        "objects": [
+          {
+            "type": "pad",
+            "x": 200,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 850
+          },
+          {
+            "type": "block",
+            "x": 305,
+            "y": 290,
+            "w": 372,
+            "h": 82
+          },
+          {
+            "type": "block",
+            "x": 677,
+            "y": 324,
+            "w": 256,
+            "h": 48
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1090,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1122,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 1410,
+            "y": 340,
+            "w": 250,
+            "h": 32
+          },
+          {
+            "type": "pad",
+            "x": 1550,
+            "y": 332,
+            "w": 32,
+            "h": 8,
+            "strength": 850,
+            "grid": true
+          },
+          {
+            "type": "block",
+            "x": 1660,
+            "y": 260,
+            "w": 400,
+            "h": 112
+          },
+          {
+            "type": "block",
+            "x": 2060,
+            "y": 300,
+            "w": 256,
+            "h": 72
+          },
+          {
+            "type": "deco",
+            "x": 400,
+            "y": 140,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          },
+          {
+            "type": "deco",
+            "x": 1820,
+            "y": 125,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": []
+      }
+    ],
+    "route": [
+      [
+        0,
+        103
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        592
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        236
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        389
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        1375
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        233
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        183
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        691
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        1261
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        228
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        508
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        257
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        207
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        402
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        1838
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        246
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        1226
+      ]
+    ]
+  },
+  "strictPlatformLayout": true,
+  "requiredInteractions": [
+    {
+      "section": 0,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 1,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 2,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 3,
+      "type": "pad",
+      "min": 1
+    },
+    {
+      "section": 4,
+      "type": "pad",
+      "min": 2
+    }
+  ]
+}
