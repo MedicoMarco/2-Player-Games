@@ -58,7 +58,7 @@ function validateObject(o,length){
 }
 // Independent walkable surfaces must not share horizontal space.
 // A support is exempt only if it physically touches its containing platform.
-function platformLayoutAudit(level){
+function platformLayoutAudit(level,allowLayered=false){
  const blocks=level.objects.filter(o=>['block','ramp'].includes(o.type)).sort((a,b)=>a.x-b.x),violations=[],eps=1e-6;
  const supports=blocks.filter(o=>o.structureRole==='support');
  const parent=(o,p)=>o!==p&&p.type==='block'&&p.structureRole!=='support'&&o.x>=p.x-eps&&o.x+o.w<=p.x+p.w+eps&&Math.abs(o.y-p.y-p.h)<=eps;
@@ -68,6 +68,8 @@ function platformLayoutAudit(level){
   if(dx<=eps)continue;
   if(a.structureRole==='support'&&parent(a,b)||b.structureRole==='support'&&parent(b,a))continue;
   const dy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+  // Deliberate, labelled solid shelves form distinct playable lanes. Physical overlap remains forbidden.
+  if(allowLayered&&a.layered===true&&b.layered===true&&dy<=-52)continue;
   violations.push({kind:dy>eps?'physical-overlap':'stacked-platforms',a:{x:a.x,y:a.y,w:a.w,h:a.h},b:{x:b.x,y:b.y,w:b.w,h:b.h},overlap:dx});
  }
  return {platforms:blocks.length-supports.length,supports:supports.length,violations,passed:violations.length===0};
@@ -155,7 +157,7 @@ function compile(ctx,config){
  const [color,alt,sky,ink]=ctx.PulseCampaign.palettes[theme],last=sections.at(-1);
  let level={name,tag:TAGS[Math.floor(difficulty/2)],bpm,color,alt,sky,ink,themeIndex:theme,architecture:b.architecture??'industrial',rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+tail/last.speed,objects,gaps,movingHazards,movingPlatforms,physicalHazards,motionTriggers,visualTriggers};
  level=art.decorate(level,art.themeFor(config.artTheme??theme).id,seed);
- if(config.strictPlatformLayout===true){const q=platformLayoutAudit(level);check(q.passed,'platform layout '+JSON.stringify(q.violations.slice(0,8)))}
+ if(config.strictPlatformLayout===true){const q=platformLayoutAudit(level,config.layeredPlatformLayout===true);check(q.passed,'platform layout '+JSON.stringify(q.violations.slice(0,8)))}
  return {level,seed,difficulty};
 }
 function certifyRoute(ctx,config,compiled){
@@ -195,7 +197,7 @@ function certifyRoute(ctx,config,compiled){
  if(config.strictShortcuts===true)check(shortcuts.sectionBypasses===0,'sampled section bypass');
  const deep=config.deepShortcuts===undefined?null:require('./pulse-deep-shortcuts.cjs').scan(ctx,final,actions,trace,config.deepShortcuts);
  if(deep?.limits.strict){check(!deep.incomplete,'deep shortcut search incomplete');check(!deep.periodicFullWins&&!deep.simplifications,'deep shortcut witness');}
- return {format:'pulse-generated-v1',source:'authored-blueprint',seed,difficulty,level:final,certificate,quality:{...(integration?{mechanicIntegration:integration}:{}),...(config.strictPlatformLayout===true?{platformLayout:platformLayoutAudit(final)}:{}),...(necessity?{interactionNecessity:necessity}:{}),...(interactions?{requiredInteractions:interactions}:{}),...(deep?{deepShortcutAudit:deep}:{}),referenceReplayPasses:delays.length,checkpointReplayPasses:final.checkpoints.length-1,constantInputBypasses,sectionDensity,nearTimingPassRatio:ratio,minimumTimingPassRatio:min,edgeShiftTests:audit.tests,edgeShiftPassed:audit.passed,shortcutAudit:shortcuts,strictShortcuts:config.strictShortcuts===true,manualPlaytestRequired:true,uniqueRouteProven:false,artTheme:level.visual.theme,mechanics:{movingHazards:level.movingHazards.length,movingPlatforms:level.movingPlatforms.length,physicalHazards:level.physicalHazards.length,visualTriggers:level.visualTriggers.length,motionTriggers:level.motionTriggers.length,dualPairs:level.sections.filter(s=>s.dualModes).map(s=>s.dualModes)}}};
+ return {format:'pulse-generated-v1',source:'authored-blueprint',seed,difficulty,level:final,certificate,quality:{...(integration?{mechanicIntegration:integration}:{}),...(config.strictPlatformLayout===true?{platformLayout:platformLayoutAudit(final,config.layeredPlatformLayout===true)}:{}),...(necessity?{interactionNecessity:necessity}:{}),...(interactions?{requiredInteractions:interactions}:{}),...(deep?{deepShortcutAudit:deep}:{}),referenceReplayPasses:delays.length,checkpointReplayPasses:final.checkpoints.length-1,constantInputBypasses,sectionDensity,nearTimingPassRatio:ratio,minimumTimingPassRatio:min,edgeShiftTests:audit.tests,edgeShiftPassed:audit.passed,shortcutAudit:shortcuts,strictShortcuts:config.strictShortcuts===true,manualPlaytestRequired:true,uniqueRouteProven:false,artTheme:level.visual.theme,mechanics:{movingHazards:level.movingHazards.length,movingPlatforms:level.movingPlatforms.length,physicalHazards:level.physicalHazards.length,visualTriggers:level.visualTriggers.length,motionTriggers:level.motionTriggers.length,dualPairs:level.sections.filter(s=>s.dualModes).map(s=>s.dualModes)}}};
 }
 function certify(ctx,config,compiled=compile(ctx,config)){
  if(config.blueprint.route!==undefined)return certifyRoute(ctx,config,compiled);

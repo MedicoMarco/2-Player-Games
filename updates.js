@@ -57,7 +57,8 @@ const entries=[
  {id:'online-sports-v2',title:'Basketball & Tischkicker – Online',body:'Direkter Online-Start gegen Freunde, getrennte Spielersteuerung mit WASD/Pfeiltasten, Sprint und Schuss sowie zuverlässigere Touch-Eingaben. Lokale Modi und Computer bleiben verfügbar.'},
  {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'},
  {id:'pulse-normal-speed-bonus-r1',title:'Pulse Circuit – neue Präzisions-Testlevel',body:'3 neue Bonus-Entwürfe mit Normaltempo, engen Timing-Fenstern und individuellen Klickfolgen in der Levelprüfung.'},
- {id:'pulse-normal-speed-bonus-r2',title:'Pulse Circuit – neue Bonus-Lernkurve',body:'Überarbeitete Bonusstrecken mit breiteren Spielräumen, individuellen Themen, neuen Plattformen und einer sanfteren Steigerung. 6 geprüfte Entwürfe im Testmodus.'}
+ {id:'pulse-normal-speed-bonus-r2',title:'Pulse Circuit – neue Bonus-Lernkurve',body:'Überarbeitete Bonusstrecken mit breiteren Spielräumen, individuellen Themen, neuen Plattformen und einer sanfteren Steigerung. 6 geprüfte Entwürfe im Testmodus.'},
+ {id:'pulse-layered-bonus-r1',title:'Pulse Circuit – vertikale Bonusstrecken',body:'1 neue Teststrecken mit Zwischenebenen, schrägen Wave-Routen und Flugpassagen zwischen Spitzen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
