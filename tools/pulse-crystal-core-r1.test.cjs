@@ -18,5 +18,5 @@ assert.equal(switches.length,3);for(const tick of switches){const act=actions.sl
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);assert.equal(audit.probes.length,192);assert.ok(audit.probes.every(p=>p.win));
 for(const o of l.objects.filter(o=>['dash','gravityDash'].includes(o.effect))){const index=l.objects.indexOf(o),at=tr.states.findIndex(p=>p.orb===index&&p.dash>0);assert.ok(at>=0);const act=actions.slice();let i=at+12;while(i<act.length&&act[i])act[i++]=0;const r=fair.run(ctx,l,act);assert.ok(r.p.dead&&!r.win,'dash must be held');}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===8&&e.revision===1);
-assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,a);assert.equal(entry.reviewed,false);assert.equal(reg.active[8],undefined);
+assert.ok(entry);assert.deepEqual(entry.config,cfg);assert.deepEqual(entry.artifact,JSON.parse(JSON.stringify(a)));assert.equal(entry.reviewed,false);assert.equal(reg.active[8],undefined);
 console.log('Crystal Core: all 4 interactions, 4 portals, 3 spider switches, and 192 timing probes verified.');
