@@ -1,0 +1,564 @@
+{
+  "name": "Solar Flare",
+  "difficulty": 7,
+  "bpm": 146,
+  "theme": 7,
+  "artTheme": "volcanic",
+  "seed": 61216,
+  "minTimingPass": 0.85,
+  "strictPlatformLayout": true,
+  "mechanicIntegration": true,
+  "requiredInteractions": [
+    {
+      "section": 5,
+      "type": "pad",
+      "effect": "gravity",
+      "min": 2
+    },
+    {
+      "section": 6,
+      "type": "orb",
+      "effect": "gravity",
+      "min": 2
+    }
+  ],
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "ruins",
+    "sections": [
+      {
+        "tiles": 41,
+        "mode": "cube",
+        "kind": "intro",
+        "chapter": "Solar Promenade",
+        "artTheme": "volcanic",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 210,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 400,
+            "y": 332,
+            "w": 128,
+            "h": 40,
+            "riseLeft": 40,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                40
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 528,
+            "y": 332,
+            "w": 210,
+            "h": 40
+          },
+          {
+            "type": "block",
+            "x": 738,
+            "y": 356,
+            "w": 180,
+            "h": 16
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1070,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 620,
+            "y": 140,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1220,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 60,
+        "mode": "ball",
+        "kind": "development",
+        "chapter": "Helios Orbit",
+        "artTheme": "orbital",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 390,
+            "y": 280,
+            "w": 260,
+            "h": 92
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 950,
+            "y": 54,
+            "w": 230,
+            "h": 91
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1490,
+            "y": 278,
+            "w": 210,
+            "h": 94
+          },
+          {
+            "type": "deco",
+            "x": 790,
+            "y": 180,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          },
+          {
+            "type": "deco",
+            "x": 1270,
+            "y": 180,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 40,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Copper Transit",
+        "artTheme": "machine",
+        "objects": [
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 220,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "ramp",
+            "x": 430,
+            "y": 324,
+            "w": 128,
+            "h": 48,
+            "riseLeft": 48,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                48
+              ],
+              [
+                128,
+                0
+              ],
+              [
+                128,
+                48
+              ],
+              [
+                0,
+                48
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 558,
+            "y": 324,
+            "w": 220,
+            "h": 48
+          },
+          {
+            "type": "block",
+            "x": 778,
+            "y": 348,
+            "w": 180,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1080,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 680,
+            "y": 140,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 38,
+        "mode": "cube",
+        "kind": "drop",
+        "chapter": "Inverted Basilica",
+        "artTheme": "ruins",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 220,
+            "y": 270,
+            "w": 230,
+            "h": 102
+          },
+          {
+            "type": "spike",
+            "direction": "down",
+            "x": 700,
+            "y": 54,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 1000,
+            "y": 262,
+            "w": 120,
+            "h": 110
+          },
+          {
+            "type": "deco",
+            "x": 510,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          },
+          {
+            "type": "deco",
+            "x": 1110,
+            "y": 160,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          }
+        ],
+        "gaps": [],
+        "gravity": -1
+      },
+      {
+        "tiles": 36,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Sunward Return",
+        "artTheme": "garden",
+        "objects": [
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 230,
+            "y": 54,
+            "w": 260,
+            "h": 106
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 730,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "block",
+            "x": 920,
+            "y": 348,
+            "w": 120,
+            "h": 24
+          },
+          {
+            "type": "deco",
+            "x": 550,
+            "y": 155,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": [],
+        "gravity": 1
+      },
+      {
+        "tiles": 55,
+        "mode": "cube",
+        "kind": "variation",
+        "chapter": "Magnetic Dynamo",
+        "artTheme": "digital",
+        "objects": [
+          {
+            "type": "pad",
+            "effect": "gravity",
+            "x": 260,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 350
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 490,
+            "y": 260,
+            "w": 300,
+            "h": 112
+          },
+          {
+            "type": "pad",
+            "effect": "gravity",
+            "mount": "ceiling",
+            "x": 965,
+            "y": 54,
+            "w": 32,
+            "h": 8,
+            "strength": 350
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1190,
+            "y": 54,
+            "w": 290,
+            "h": 116
+          },
+          {
+            "type": "deco",
+            "x": 680,
+            "y": 170,
+            "w": 32,
+            "h": 32,
+            "style": "Z"
+          },
+          {
+            "type": "deco",
+            "x": 1560,
+            "y": 155,
+            "w": 32,
+            "h": 32,
+            "style": "Y"
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "tiles": 56,
+        "mode": "cube",
+        "kind": "finale",
+        "chapter": "Corona Circuit",
+        "artTheme": "crystal",
+        "objects": [
+          {
+            "type": "orb",
+            "effect": "gravity",
+            "x": 300,
+            "y": 324,
+            "w": 22,
+            "h": 22,
+            "strength": 350
+          },
+          {
+            "type": "hazard",
+            "side": "bottom",
+            "x": 535,
+            "y": 255,
+            "w": 290,
+            "h": 117
+          },
+          {
+            "type": "orb",
+            "effect": "gravity",
+            "x": 1030,
+            "y": 60,
+            "w": 22,
+            "h": 22,
+            "strength": 350
+          },
+          {
+            "type": "hazard",
+            "side": "top",
+            "x": 1260,
+            "y": 54,
+            "w": 280,
+            "h": 116
+          },
+          {
+            "type": "spike",
+            "direction": "up",
+            "x": 1650,
+            "y": 342,
+            "w": 32,
+            "h": 30
+          },
+          {
+            "type": "deco",
+            "x": 860,
+            "y": 165,
+            "w": 32,
+            "h": 32,
+            "style": "I"
+          }
+        ],
+        "gaps": []
+      }
+    ],
+    "route": [
+      [
+        0,
+        153
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        758
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        486
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        490
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        472
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        638
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        759
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        794
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        1104
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        144
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        2109
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        642
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        490
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        339
+      ]
+    ]
+  }
+}
