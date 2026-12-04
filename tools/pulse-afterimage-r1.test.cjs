@@ -14,11 +14,11 @@ assert.ok(a.quality.requiredInteractions.passed);
 assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,5);
 assert.equal(a.quality.nearTimingPassRatio,1);assert.ok(a.quality.constantInputBypasses.every(x=>!x));
 const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);
-const expected=[[2,104,104],[4,104,104],[8,86,104]];
+const expected=[[2,104,104],[4,104,104],[8,88,104]];
 for(const [radius,pass,total] of expected){const p=audit.probes.filter(q=>Math.abs(q.delta)===radius);assert.equal(p.length,total);assert.ok(p.filter(q=>q.win).length>=pass);}
 const phases=Array.from({length:16},(_,i)=>i/16);
 const successes=phases.filter(phase=>fair.run(ctx,{...l,movingHazards:l.movingHazards.map(o=>({...o,motion:{...o.motion,phase}}))},actions).win).length;
-assert.ok(successes>=10,'moving obstacle phase tolerance regressed');
+assert.ok(successes>=16,'moving obstacle phase tolerance regressed');
 
 for(const i of [1,4]){const s=l.sections[i],u=tr.states.filter(p=>p.x>s.start+2&&p.x<s.end-2);assert.ok(u.length>1000&&u.every(p=>p.mode==='ufo'));assert.ok(u.some(p=>p.vy<0)&&u.some(p=>p.vy>0));}
 const reg=installer.parse(fs.readFileSync(path.join(root,'pulse-circuit','authored-campaign.js'),'utf8')),entry=reg.entries.find(e=>e.slot===5&&e.revision===1);
