@@ -718,10 +718,55 @@ function pUp(p,id,cancel=false){
   delete PT[id];if(T[p].id===id)T[p].d=0;if(L.id===id)L.d=0;
 }
 
+const olSport=id=>id==='bball'||id==='kicker';
+const olSportId=ss=>ss?.cur||ss?.gid;
+function olSportKey(id,code,player){
+ if(!olSport(id))return null;
+ const dir=({KeyA:'Left',ArrowLeft:'Left',KeyD:'Right',ArrowRight:'Right',KeyW:'Up',ArrowUp:'Up',KeyS:'Down',ArrowDown:'Down'})[code];
+ if(dir){if(id==='kicker'&&(dir==='Left'||dir==='Right'))return null;return player?'Arrow'+dir:({Left:'KeyA',Right:'KeyD',Up:'KeyW',Down:'KeyS'})[dir]}
+ if(code==='Space'||code==='Enter')return player?'Enter':'Space';
+ if(id==='bball'&&(code==='ShiftLeft'||code==='ShiftRight'))return player?'BasketGuestSprint':'ShiftLeft';
+ return null;
+}
+function olSportKeyEdge(held,id,code,player,down,emit){
+ const k=olSportKey(id,code,player);if(!k)return false;
+ const already=Object.values(held).includes(k);
+ if(down){if(Object.hasOwn(held,code))return true;held[code]=k;if(!already)emit(k,1)}
+ else if(Object.hasOwn(held,code)){delete held[code];if(!Object.values(held).includes(k))emit(k,0)}
+ return true;
+}
+function olSportRelease(held,emit){for(const k of new Set(Object.values(held)))emit(k,0);for(const code of Object.keys(held))delete held[code]}
+function olSportInputBlocked(target){return !!target?.closest?.('input,textarea,select,button,[contenteditable="true"],#olp,.chat-input')}
+function olSportsHostInput(ss,m){
+ const gid=olSportId(ss);if(!olSport(gid)||!m||typeof m!=='object')return false;
+ if(m.k!==undefined){
+  const valid=['ArrowUp','ArrowDown','Enter',...(gid==='bball'?['ArrowLeft','ArrowRight','BasketGuestSprint']:[])];
+  if(!valid.includes(m.k)||!(m.d===0||m.d===1))return true;
+  if(!m.d||(!idle&&!over&&cur)){if(!m.d||!K[m.k])rKey(m.k,m.d)}
+  return true;
+ }
+ if(m.p){
+  if(!['d','m','u','c'].includes(m.p)||!Number.isSafeInteger(m.i)||m.i<0||m.i>2147483647)return true;
+  const pointers=ss.sportPointers||(ss.sportPointers=new Set()),id='g'+m.i;
+  if(m.p==='c'){if(pointers.delete(id))pUp(1,id,true);return true}
+  if(!Number.isFinite(m.x)||!Number.isFinite(m.y))return true;
+  const x=cl(m.x,-60,W+60),y=cl(m.y,-60,H+60);
+  if(m.p==='u'){if(pointers.delete(id)){pMove(1,id,x,y,false,true);pUp(1,id)}return true}
+  if(idle||over||!cur)return true;
+  if(m.p==='d'){if(!pointers.has(id)&&pointers.size<8){pointers.add(id);pDown(1,id,x,y,'touch')}}
+  else if(pointers.has(id))pMove(1,id,x,y,false);
+  return true;
+ }
+ return false;
+}
 function rKey(k,d){if(d){K[k]=1;if(idle||over||!cur||!cur.key)return;if(/^Digit/.test(k)&&!okp(1))return;gdef.id==='elf'?cur.key(k,1):cur.key(k)}else delete K[k]}
 const HM={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS',Enter:'Space'};
-addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur)return;if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&(gdef.id==='elf'?cur.key(k,ON?0:undefined):cur.key(k))});
-addEventListener('keyup',e=>{delete K[e.code];if(ON)delete K[HM[e.code]]});
+addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1)return;if(ON?.role===0&&olSport(gdef?.id)){
+ if(olSportInputBlocked(e.target)||OL.open||idle||over||e.ctrlKey||e.metaKey||e.altKey)return;
+ const ss=OL.sess;if(ss&&olSportKeyEdge(ss.sportHostKeys||(ss.sportHostKeys={}),gdef.id,e.code,0,true,(k,d)=>{K[k]=1;if(!e.repeat)cur.key?.(k)})){e.preventDefault()}return;
+ }if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&(gdef.id==='elf'?cur.key(k,ON?0:undefined):cur.key(k))});
+addEventListener('keyup',e=>{if(ON?.role===0&&olSport(gdef?.id)){const ss=OL.sess;if(ss)olSportKeyEdge(ss.sportHostKeys||(ss.sportHostKeys={}),gdef.id,e.code,0,false,k=>{delete K[k]});return}if(ON?.role===1)return;delete K[e.code];if(ON)delete K[HM[e.code]]});
+addEventListener('blur',()=>{const ss=typeof OL!=='undefined'&&OL.sess;if(ss?.role===0&&olSport(olSportId(ss)))olSportRelease(ss.sportHostKeys||{},k=>{delete K[k]})});
 /* ===== Ping Pong ===== */
 const pong=()=>{const G=S.t,s=[0,0],p=[H/2,H/2],PH=90,PMAX=1500,PINC=40;let b,w,tr=[],pv=0,ht=0,hs=0,hx=0,hy=0;
 const rs=d=>{b={x:W/2,y:H/2,vx:d*340,vy:rnd(-200,200)};w=.8};rs(1);
@@ -1410,8 +1455,8 @@ const GOALS={kicker:v=>v+' Tore',pong:v=>v+' Punkte',tennis:v=>({3:7,5:11,7:21}[
 const goalOf=(id,v)=>GOALS[id]?GOALS[id](v):null;
 const goalLbl=(g,v)=>(g.id=='snakes'||g.id=='sudoku')&&isSolo()?null:goalOf(g.id,v);
 function intro(){if(gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)){idle=0;$('#hint').textContent=gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
-showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2><p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button></div></div>`);
-seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go)}
+showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2><p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olSport(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}</div></div>`);
+seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go);bd('igonline',()=>olOpenGame(g.id))}
 /* Spielansicht: Auto = auf Touch-Geräten (Handy/Tablet/iPad) Bildschirm ausfüllen + Scrollen/Zoomen sperren, am PC Vollbild */
 const isTouchDev=()=>{try{return matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1}catch(e){return false}};
 const vmFit=()=>S.vm=='fit'||(S.vm!='full'&&isTouchDev());
@@ -3423,7 +3468,7 @@ const bball=()=>{
   };
 };
 RULES.bball='Echtes Arcade-Streetball: Beide Spieler bewegen sich auf einem gemeinsamen Feld und greifen jeweils den gegenüberliegenden Korb an. Halte die Wurftaste, bis die Anzeige im grünen Bereich ist, und lasse los. Die Trefferchance hängt von Distanz, Timing und Verteidigerdruck ab. Nahe Körbe zählen 2, außerhalb der Dreierlinie 3 Punkte. Ohne Ball: Aktion zum Stehlen oder Springen/Blocken. Sprint verbraucht Ausdauer; nach einem Fehlwurf ist der Ball frei für Rebounds. 12 Sekunden pro Ballbesitz, nach einem Treffer erhält der Gegner den Ball. Im Duell entscheidet bei Gleichstand der nächste Korb. Solo spielst du gegen die KI auf Highscore.';
-GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'1v1 Streetball mit Dribbling, Würfen, Steals und Blocks.',cat:'Geschick',mk:bball,h:'P1: WASD, Leertaste Wurf/Block, linke Shift-Taste Sprint · P2: Pfeile, Enter Wurf/Block, rechte Shift-Taste Sprint · Touch: Joystick, Wurf/Block und Sprint'});
+GAMES.push({id:'bball',n:'Basketball',ic:'🏀',d:'1v1 Streetball mit Dribbling, Würfen, Steals und Blocks.',cat:'Geschick',mk:bball,sub:'Solo · Lokal · Online',h:'P1: WASD, Leertaste Wurf/Block, linke Shift-Taste Sprint · P2: Pfeile, Enter Wurf/Block, rechte Shift-Taste Sprint · Touch: Joystick, Wurf/Block und Sprint'});
 
 /* ===== Elfmeterschießen: Precision Shootout ===== */
 const elf=()=>{
@@ -3558,7 +3603,7 @@ const kicker=()=>{
   };
 };
 RULES.kicker='Steuere alle vier Stangen deiner Mannschaft gleichzeitig. Hoch und runter verschiebt das gesamte Team; beim Schießen schwingen alle Stangen gemeinsam nach vorne. Du musst den Schuss selbst im richtigen Moment auslösen. Der Ball bleibt frei beweglich und prallt von Figuren und Banden ab. Eine kurze gemeinsame Abklingzeit verhindert Dauerschüsse. Maus/Touch: auf deiner Feldhälfte ziehen oder die Hoch-/Runter-Schaltflächen halten; tippen, horizontal wischen oder SCHUSS drücken. Tastatur: W/S + Leertaste bzw. Pfeile hoch/runter + Enter. Gegen Computer kannst du auf dem gesamten Feld ziehen. Wer zuerst die eingestellte Torzahl erreicht, gewinnt.';
-GAMES.push({id:'kicker',n:'Tischkicker',ic:'⚽',d:'Steuere dein gesamtes Team mit zwei Richtungen und einer Schusstaste.',cat:'Sport',mk:kicker,h:'W/S oder ↑/↓: alle Stangen verschieben · Space/Enter: gemeinsamer Schuss · Touch: ziehen oder Pfeile halten, SCHUSS drücken'});
+GAMES.push({id:'kicker',n:'Tischkicker',ic:'⚽',d:'Steuere dein gesamtes Team mit zwei Richtungen und einer Schusstaste.',cat:'Sport',mk:kicker,sub:'Lokal · Computer · Online',h:'W/S oder ↑/↓: alle Stangen verschieben · Space/Enter: gemeinsamer Schuss · Touch: ziehen oder Pfeile halten, SCHUSS drücken'});
 
 /* ===== Volleyball ===== */
 const volley=()=>{const G=S.t,FL=410,RB=18,RP=46,GR=1500,BG=1050,NX=400,NT=260,JY=300,s=[0,0];let b,p,w,sv=0,ht=0;
@@ -6107,8 +6152,8 @@ function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>
 function menu(){tabs();seg('sm','cpu',[[0,'2 Spieler'],[1,'Gegen Computer'],[2,'Solo']]);seg('sd','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']]);seg('st','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']]);
 $('#bo').textContent='Ausrichtung: '+({a:'Auto',l:'Quer',p:'Hochkant'}[S.ori]||'Auto');$('#bi').textContent='Meine Seite: '+(wantPor()?(S.side?'Oben':'Unten'):(S.side?'Rechts':'Links')+' (Schach: '+(S.side?'Oben':'Unten')+')');$('#bs').textContent='Ton '+(S.snd?'an':'aus');$('#ba').textContent='Effekte '+(S.anim?'an':'aus');document.body.classList.toggle('noanim',!S.anim);
 $('#cup').disabled=S.cpu===2;$('#cinfo').textContent=S.cpu===2?'Solo: Snake, Block Battle, Basketball, Sudoku und Kristallfeld mit persönlichen Highscores.':cupInfo();
-$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small>${window.FriendRanks?.eligible(g.id)?'<button type="button" class="fr-card-btn" data-fr-game="'+g.id+'">🏆 Freundesrangliste</button>':''}</div>`}).join('')}
-$('#grid').onclick=e=>{const rank=e.target.closest('[data-fr-game]');if(rank){e.preventDefault();e.stopPropagation();friendRankOpen(rank.dataset.frGame);return}const k=e.target.closest('label'),cd=e.target.closest('.card');if(e.target.closest('.fv')){const id=cd.dataset.id;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!=id):[...S.fav,id];save();if(S.fav.length)ach('fav','Erster Favorit');menu();return}if(k){const i=k.querySelector('input');setTimeout(()=>{i.checked?sel.add(cd.dataset.id):sel.delete(cd.dataset.id);$('#cinfo').textContent=cupInfo()});return}if(cd){cup=null;start(cd.dataset.id)}};
+$('#grid').innerHTML=list().map(g=>{const s=S.st[g.id]||[0,0];return`<div class=card data-id=${g.id} style='--k:${KC[g.cat]||"#888"}'>${ROOMG.includes(g.id)||g.soloOnly||g.localOnly?'':`<label><input type=checkbox ${sel.has(g.id)?'checked':''}> Cup</label>`}<span class=fv>${S.fav.includes(g.id)?'★':'☆'}</span><div class=pic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}<b class=tg>${g.cat}</b></div><h3>${g.n}</h3><small>${g.sub||(g.solo?'Solo · 2 Spieler · Computer':'2 Spieler · Computer')}${s[0]+s[1]?' · Siege '+s[0]+':'+s[1]:''}</small>${olSport(g.id)?'<button type="button" class="fr-card-btn" data-online-game="'+g.id+'">🌐 Online spielen</button>':''}${window.FriendRanks?.eligible(g.id)?'<button type="button" class="fr-card-btn" data-fr-game="'+g.id+'">🏆 Freundesrangliste</button>':''}</div>`}).join('')}
+$('#grid').onclick=e=>{const online=e.target.closest('[data-online-game]');if(online){e.preventDefault();e.stopPropagation();olOpenGame(online.dataset.onlineGame);return}const rank=e.target.closest('[data-fr-game]');if(rank){e.preventDefault();e.stopPropagation();friendRankOpen(rank.dataset.frGame);return}const k=e.target.closest('label'),cd=e.target.closest('.card');if(e.target.closest('.fv')){const id=cd.dataset.id;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!=id):[...S.fav,id];save();if(S.fav.length)ach('fav','Erster Favorit');menu();return}if(k){const i=k.querySelector('input');setTimeout(()=>{i.checked?sel.add(cd.dataset.id):sel.delete(cd.dataset.id);$('#cinfo').textContent=cupInfo()});return}if(cd){cup=null;start(cd.dataset.id)}};
 $('#cup').onclick=()=>{if(S.cpu===2){toast('Für den Cup bitte 2 Spieler oder Computer wählen.');return}cup=newCup(GAMES.filter(g=>sel.has(g.id)&&!ROOMG.includes(g.id)).map(g=>g.id),S.t);start(cupNext())};
 $('#bs').onclick=()=>{S.snd^=1;save();menu();snd(600,.08)};$('#ba').onclick=()=>{S.anim^=1;save();menu()};$('#bo').onclick=()=>{S.ori={a:'l',l:'p',p:'a'}[S.ori]||'l';save();menu()};$('#bi').onclick=()=>{S.side=S.side?0:1;save();menu();if(S.cpu!==1)toast('Die Seitenwahl gilt gegen den Computer und im Online-Schach.')};
 $('#bf').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
@@ -6668,7 +6713,8 @@ async function olLogout(){
 /* ---- Panel (Konto, Online-Liste, Freunde, Anfragen, Spielwahl) ---- */
 OL.open=0;OL.mode='login';OL.t=null;
 function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit();olRender()}
-function olClose(){if(OL.deleting)return;OL.open=0;OL.view='main';$('#olp').classList.remove('on')}
+function olOpenGame(id){if(!olSport(id)||OL.sess||OL.out)return;if(cur)toMenu();OL.quickGame=id;OL.t=S.t;OL.tab='fr';OL.view='main';olOpen()}
+function olClose(){if(OL.deleting)return;OL.open=0;OL.quickGame=null;OL.view='main';$('#olp').classList.remove('on')}
 const olStatus=u=>OL.P[u]||OL.directory?.[u];
 const olDot=u=>olStatus(u)?(olStatus(u).g?'busy':'on'):'';
 const olStat=u=>olStatus(u)?(olStatus(u).g?'Spielt gerade: '+olGameName(olStatus(u).g):OL.F[u]?'Frei zum Spielen':'Online'):'Offline';
@@ -6696,11 +6742,11 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
     const u=OL.pick;t='Spiel wählen';
     h=`<p>Gegen <b>${olEsc(olNameOf(u))}</b> – du bist Spieler 1 (blau, links), dein Gegner Spieler 2 (rot, rechts).</p>
 <div class=seg>${[3,5,7].map(v=>`<button data-o=tt data-v=${v} class="${OL.t==v?'on':''}">Ziel ${v}</button>`).join('')}</div>
-<div class=olgames><button data-o=pg data-g=cup>🏆 Cup – zufällige Spiele</button>${GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.localOnly).map(g=>`<button data-o=pg data-g=${g.id}>${g.ic.length<5?g.ic+' ':''}${olEsc(g.n)}</button>`).join('')}</div>
+<div class=olgames><button data-o=pg data-g=cup>🏆 Cup – zufällige Spiele</button>${GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.localOnly&&!g.soloOnly).map(g=>`<button data-o=pg data-g=${g.id}>${g.ic.length<5?g.ic+' ':''}${olEsc(g.n)}</button>`).join('')}</div>
 <button class="btn g" data-o=back style="align-self:flex-start;color:var(--tx);background:var(--bg)">← Zurück</button>`;
   }else{
-    const s=OL.stats||{};
-    h=`<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
+    const s=OL.stats||{},quick=olSport(OL.quickGame)?OL.quickGame:null;
+    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><span>Wähle einen freien Freund. Die Herausforderung startet direkt dieses Spiel.</span><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
 <div style="font-size:12px;color:var(--mu)">☁ Erfolge, Siege, Highscores, Farben und Favoriten werden automatisch in deinem Konto gespeichert.</div>
 <div><button class="btn g" data-o=push hidden>Benachrichtigungen einschalten</button><p class=luhint id=push-status role=status></p></div>
 <div class=seg id=olt></div><div id=oll style="display:flex;flex-direction:column;gap:8px"></div>
@@ -7006,7 +7052,9 @@ document.addEventListener('click',e=>{
   else if(o=='df')OL.db.ref('requests/'+OL.me+'/'+u).remove();
   else if(o=='rm'){if(confirm('Freund '+olNameOf(u)+' entfernen?'))olRm(u)}
   else if(o=='addf')olAddName();
-  else if(o=='ch'){OL.pick=u;OL.view='games';olRender()}
+  else if(o=='ch'){if(olSport(OL.quickGame))olInvite(u,OL.quickGame,OL.t||S.t);else{OL.pick=u;OL.view='games';olRender()}}
+  else if(o=='qt'){OL.t=+b.dataset.v;olRender()}
+  else if(o=='quick-clear'){OL.quickGame=null;olRender()}
   else if(o=='back'){OL.view='main';olRender()}
   else if(o=='tt'){OL.t=+b.dataset.v;olRender()}
   else if(o=='pg')olInvite(OL.pick,b.dataset.g,OL.t||S.t);
@@ -7108,8 +7156,8 @@ function olLive(){
   window.gameChat?.peer(ss);
 }
 function olRound(){
-  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];
-  if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll(),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else ss.cur=ss.gid;
+  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll(),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();cur=gdef.mk();
    if(ss.cur==='racing')ON.send({worldVariant:cur.worldVariant});
   $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=gdef.n;$('#hint').textContent='';cs();olUpdateGame();
@@ -7123,8 +7171,9 @@ function olRound(){
   tick();
 }
 function olHostMsg(m){
-  const ss=OL.sess;if(!ss||ss.role)return;
+  const ss=OL.sess;if(!ss||ss.role||ss.dead||!m||typeof m!=='object')return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(olSportsHostInput(ss,m))return;
   if(m.k!==undefined)rKey(String(m.k),m.d?1:0);
   else if(m.p){
     const id='g'+m.i,x=cl(+m.x||0,-60,W+60),y=cl(+m.y||0,-60,H+60);
@@ -7171,8 +7220,8 @@ async function olGuest(mid,m){
 }
 function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
-  ss.live=1;clearTimeout(ss.to);
-  $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';
+  ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;
+  setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
   olCards();
   window.gameChat?.peer(ss);
 }
@@ -7180,9 +7229,9 @@ function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   const ss=OL.sess;if(!ss||!ss.role)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
   if(m.tw!==undefined)pageTurn(m.tw);
-  else if(m.g!==undefined){ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
+  else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
-  else if(m.o!==undefined){if(m.o===null)$('#ov').style.display='none';else showOv(m.o)}
+  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null)$('#ov').style.display='none';else showOv(m.o)}
   else if(m.s)snd(...m.s);
   else if(m.res!==undefined)olRecord(m.res==0?'d':m.res==2?'w':'l');
   else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
@@ -7234,21 +7283,29 @@ function olLeave(msg){
     fr();
   }
   let lm=0;
-  gv.addEventListener('pointerdown',e=>{const s=gs();if(!s)return;e.preventDefault();try{gv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=xy(e);olSend(s.ctl,{p:'d',i:e.pointerId,x,y})});
-  gv.addEventListener('pointermove',e=>{const s=gs();if(!s)return;const t=performance.now();if(t-lm<14)return;lm=t;const[x,y]=xy(e);olSend(s.mv,{p:'m',i:e.pointerId,x,y,mo:e.pointerType=='mouse'?1:0})});
-  const up=e=>{const s=gs();if(!s)return;const[x,y]=xy(e);olSend(s.ctl,{p:'u',i:e.pointerId,x,y})};
-  gv.addEventListener('pointerup',up);gv.addEventListener('pointercancel',up);
+  gv.addEventListener('pointerdown',e=>{const s=gs();if(!s)return;e.preventDefault();try{gv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=xy(e);
+    if(olSport(olSportId(s))){if(!s.sportReady)return;const touches=s.sportTouches||(s.sportTouches=new Map());if(touches.has(e.pointerId)||touches.size>=8)return;const i=s.sportPointerSeq=(s.sportPointerSeq||0)+1;touches.set(e.pointerId,{i,t:0});olSend(s.ctl,{p:'d',i,x,y});return}
+    olSend(s.ctl,{p:'d',i:e.pointerId,x,y})});
+  gv.addEventListener('pointermove',e=>{const s=gs();if(!s)return;const t=performance.now();const[x,y]=xy(e);
+    if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q||t-q.t<14)return;q.t=t;olSend(s.mv?.readyState==='open'?s.mv:s.ctl,{p:'m',i:q.i,x,y});return}
+    if(t-lm<14)return;lm=t;olSend(s.mv,{p:'m',i:e.pointerId,x,y,mo:e.pointerType=='mouse'?1:0})});
+  const up=(e,cancel=false)=>{const s=gs();if(!s)return;const[x,y]=xy(e);
+    if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q)return;s.sportTouches.delete(e.pointerId);olSend(s.ctl,{p:cancel?'c':'u',i:q.i,x,y});return}
+    olSend(s.ctl,{p:'u',i:e.pointerId,x,y})};
+  gv.addEventListener('pointerup',e=>up(e));gv.addEventListener('pointercancel',e=>up(e,true));gv.addEventListener('lostpointercapture',e=>{if(olSport(olSportId(gs())))up(e,true)});
   gv.addEventListener('contextmenu',e=>e.preventDefault());
   /* Gast: WASD/Leertaste werden zu den Tasten von Spieler 2 (Pfeile/Enter) */
   const GM={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown',Space:'Enter'};
   addEventListener('keydown',e=>{
-    const s=gs();if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
+    const s=gs();if(s&&olSport(olSportId(s))){if(!s.sportReady||olSportInputBlocked(e.target)||OL.open||e.ctrlKey||e.metaKey||e.altKey)return;if(olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,true,(k,d)=>olSend(s.ctl,{k,d})))e.preventDefault();return}if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
     if((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code)){const first=!s.keys.ShiftLeft&&!s.keys.ShiftRight;s.keys[e.code]=1;if(first)olSend(s.ctl,{k:'BasketGuestSprint',d:1});return}
     if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();
     const k=GM[e.code]||e.code;s.keys[k]=1;olSend(s.ctl,{k,d:1});
   });
-  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
-  addEventListener('blur',()=>{const s=gs();if(!s)return;if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
+  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(olSport(olSportId(s))){olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,false,(k,d)=>olSend(s.ctl,{k,d}));return}if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
+  const releaseSports=()=>{const s=gs();if(!s||!olSport(olSportId(s)))return false;olSportRelease(s.sportKeys||{},(k,d)=>olSend(s.ctl,{k,d}));for(const q of s.sportTouches?.values()||[])olSend(s.ctl,{p:'c',i:q.i});s.sportTouches?.clear();return true};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseSports()});
+  addEventListener('blur',()=>{const s=gs();if(!s||releaseSports())return;if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
 })();
 
 $('#ov').addEventListener('click',e=>{

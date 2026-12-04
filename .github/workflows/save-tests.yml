@@ -13,6 +13,7 @@ on:
       - 'kicker.test.cjs'
       - 'maumau.test.cjs'
       - 'online-join.test.cjs'
+      - 'online-sports.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -39,6 +40,7 @@ on:
       - 'kicker.test.cjs'
       - 'maumau.test.cjs'
       - 'online-join.test.cjs'
+      - 'online-sports.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -87,6 +89,7 @@ jobs:
       - run: node kicker.test.cjs
       - run: node maumau.test.cjs
       - run: node online-join.test.cjs
+      - run: node online-sports.test.cjs
       - run: node super-bowling.test.cjs
       - run: node tools/pulse-first-light-r12.test.cjs
       - run: node tools/pulse-first-light-r13.test.cjs
