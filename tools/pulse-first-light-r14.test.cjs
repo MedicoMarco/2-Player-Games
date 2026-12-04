@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const authored=require('./pulse-authored-level.cjs'),cfg=require('./pulse-blueprints/first-light-r14.json'),pad=require('./pulse-pad-safety.cjs'),recovery=require('./pulse-jump-recovery.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const a=authored.certify(ctx,cfg),l=a.level;
+assert.equal(l.gaps.length,0);assert.equal(l.sections.length,6);assert.equal(new Set(l.sections.map(s=>s.mode)).size,4);
+assert.ok(a.quality.platformLayout.passed);assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,5);
+assert.ok(a.quality.requiredInteractions.passed);
+const p=pad.audit(ctx,l),r=recovery.audit(ctx,l);assert.equal(p.pads,1);assert.ok(p.tested>=200);assert.deepEqual(p.unsafe,[]);
+assert.equal(r.firstTrapped,0);assert.ok(r.minSecondOptions>=8);
+console.log('First Light r14: all sampled pad contacts safe; opening recovery preserved',p);
