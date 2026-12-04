@@ -1,0 +1,418 @@
+{
+  "ready": true,
+  "error": null,
+  "summary": [
+    {
+      "mode": "wave",
+      "bypasses": 0,
+      "fullWins": 0,
+      "timing4": "28/28",
+      "timing8": "28/28"
+    },
+    {
+      "mode": "ship",
+      "bypasses": 0,
+      "fullWins": 0,
+      "timing4": "37/48",
+      "timing8": "28/48"
+    },
+    {
+      "mode": "cube",
+      "bypasses": 0,
+      "fullWins": 0,
+      "timing4": "32/32",
+      "timing8": "16/16"
+    },
+    {
+      "mode": "robot",
+      "bypasses": 0,
+      "fullWins": 0,
+      "timing4": "26/28",
+      "timing8": "16/22"
+    },
+    {
+      "mode": "wave",
+      "bypasses": 0,
+      "fullWins": 0,
+      "timing4": "52/52",
+      "timing8": "52/52"
+    }
+  ],
+  "report": {
+    "name": "Glassworks",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Cutting facets",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 14,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 28,
+          "total": 28,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 28,
+          "total": 28,
+          "failed": []
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Annealing chambers",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 24,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 37,
+          "total": 48,
+          "failed": [
+            {
+              "tick": 1346,
+              "x": 1502,
+              "delta": -4,
+              "failureX": 1843
+            },
+            {
+              "tick": 1346,
+              "x": 1502,
+              "delta": 4,
+              "failureX": 2412
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": -4,
+              "failureX": 2412
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": 4,
+              "failureX": 1999
+            },
+            {
+              "tick": 1486,
+              "x": 1659,
+              "delta": -4,
+              "failureX": 2049
+            },
+            {
+              "tick": 1530,
+              "x": 1708,
+              "delta": 4,
+              "failureX": 2119
+            },
+            {
+              "tick": 1561,
+              "x": 1742,
+              "delta": -4,
+              "failureX": 2126
+            },
+            {
+              "tick": 1621,
+              "x": 1809,
+              "delta": 4,
+              "failureX": 2265
+            },
+            {
+              "tick": 1675,
+              "x": 1870,
+              "delta": -4,
+              "failureX": 2275
+            },
+            {
+              "tick": 1705,
+              "x": 1903,
+              "delta": 4,
+              "failureX": 2326
+            },
+            {
+              "tick": 1763,
+              "x": 1968,
+              "delta": -4,
+              "failureX": 2356
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 28,
+          "total": 48,
+          "failed": [
+            {
+              "tick": 1346,
+              "x": 1502,
+              "delta": -8,
+              "failureX": 1689
+            },
+            {
+              "tick": 1346,
+              "x": 1502,
+              "delta": 8,
+              "failureX": 1763
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": -8,
+              "failureX": 1859
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": 8,
+              "failureX": 1787
+            },
+            {
+              "tick": 1486,
+              "x": 1659,
+              "delta": -8,
+              "failureX": 1841
+            },
+            {
+              "tick": 1486,
+              "x": 1659,
+              "delta": 8,
+              "failureX": 2053
+            },
+            {
+              "tick": 1530,
+              "x": 1708,
+              "delta": -8,
+              "failureX": 2066
+            },
+            {
+              "tick": 1530,
+              "x": 1708,
+              "delta": 8,
+              "failureX": 1926
+            },
+            {
+              "tick": 1561,
+              "x": 1742,
+              "delta": -8,
+              "failureX": 1999
+            },
+            {
+              "tick": 1561,
+              "x": 1742,
+              "delta": 8,
+              "failureX": 2081
+            },
+            {
+              "tick": 1621,
+              "x": 1809,
+              "delta": -8,
+              "failureX": 2412
+            },
+            {
+              "tick": 1621,
+              "x": 1809,
+              "delta": 8,
+              "failureX": 2019
+            },
+            {
+              "tick": 1675,
+              "x": 1870,
+              "delta": -8,
+              "failureX": 2061
+            },
+            {
+              "tick": 1675,
+              "x": 1870,
+              "delta": 8,
+              "failureX": 2412
+            },
+            {
+              "tick": 1705,
+              "x": 1903,
+              "delta": -8,
+              "failureX": 2419
+            },
+            {
+              "tick": 1705,
+              "x": 1903,
+              "delta": 8,
+              "failureX": 2118
+            },
+            {
+              "tick": 1763,
+              "x": 1968,
+              "delta": -8,
+              "failureX": 2246
+            },
+            {
+              "tick": 1829,
+              "x": 2042,
+              "delta": 8,
+              "failureX": 2266
+            },
+            {
+              "tick": 1862,
+              "x": 2078,
+              "delta": -8,
+              "failureX": 2277
+            },
+            {
+              "tick": 1907,
+              "x": 2129,
+              "delta": 8,
+              "failureX": 2326
+            }
+          ]
+        }
+      },
+      {
+        "section": 2,
+        "chapter": "Prism chord",
+        "mode": "cube",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 16,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 16,
+          "total": 16,
+          "failed": []
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Press and release",
+        "mode": "robot",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 14,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 26,
+          "total": 28,
+          "failed": [
+            {
+              "tick": 4125,
+              "x": 4605,
+              "delta": 4,
+              "failureX": 4840
+            },
+            {
+              "tick": 4153,
+              "x": 4636,
+              "delta": -4,
+              "failureX": 4829
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 16,
+          "total": 22,
+          "failed": [
+            {
+              "tick": 3673,
+              "x": 4100,
+              "delta": -8,
+              "failureX": 4139
+            },
+            {
+              "tick": 4125,
+              "x": 4605,
+              "delta": -8,
+              "failureX": 4797
+            },
+            {
+              "tick": 4125,
+              "x": 4605,
+              "delta": 8,
+              "failureX": 4829
+            },
+            {
+              "tick": 4153,
+              "x": 4636,
+              "delta": -8,
+              "failureX": 4829
+            },
+            {
+              "tick": 4153,
+              "x": 4636,
+              "delta": 8,
+              "failureX": 4797
+            },
+            {
+              "tick": 4298,
+              "x": 4798,
+              "delta": 8,
+              "failureX": 4841
+            }
+          ]
+        }
+      },
+      {
+        "section": 4,
+        "chapter": "Glass pulse",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 26,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 52,
+          "total": 52,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 52,
+          "total": 52,
+          "failed": []
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  "stats": [
+    {
+      "chapter": "Cutting facets",
+      "id": "wave.diagonal",
+      "objects": 28
+    },
+    {
+      "chapter": "Annealing chambers",
+      "id": "ship.brake-step",
+      "objects": 27
+    },
+    {
+      "chapter": "Prism chord",
+      "id": "cube.orb-burst",
+      "objects": 14
+    },
+    {
+      "chapter": "Press and release",
+      "id": "robot.low-roof",
+      "objects": 8
+    },
+    {
+      "chapter": "Glass pulse",
+      "id": "wave.offset-pulse",
+      "objects": 52
+    }
+  ]
+}

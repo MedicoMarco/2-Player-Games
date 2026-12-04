@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Afterburn",
+    "revision": 4,
+    "shrink": 16,
+    "passesBefore": 9,
+    "passesAfter": 56,
+    "total": 56
+  },
+  {
+    "name": "Prism Shift",
+    "revision": 3,
+    "shrink": 24,
+    "passesBefore": 4,
+    "passesAfter": 38,
+    "total": 38
+  }
+]

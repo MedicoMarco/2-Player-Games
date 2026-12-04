@@ -67,3 +67,56 @@ Zero Gravity r1 (Vorschau): sieben individuell gebaute Kapitel, durchgehend Temp
 
 ## Kampagnenfreigabe Level 1–12
 Auf ausdrückliche Freigabe des Projektinhabers wurden die neuesten zertifizierten Revisionen (15,2,2,1,2,2,1,1,1,1,1,1) aktiviert. `ownerApproved` dokumentiert die Freigabe getrennt von `reviewed` (manueller Spieltest). Frühere Revisionen und deren Score-IDs bleiben erhalten; die vollständige manuelle Prüfung wird nicht behauptet. Cache-Version 152.
+
+
+## Bonus-Demon-Entwürfe: Schwierigkeit ohne Tempo
+Diese Bonus-Entwürfe verwenden durchgehend Stufe 0 (267,904 px/s). Die Kapitel besitzen eigene Eingaberhythmen und Kollisionsgeometrie statt kopierter Strukturvorlagen. Quellen zur Designanalyse: https://geometrydash.wiki.gg/wiki/Windy_Landscape ; https://geometrydash.wiki.gg/wiki/Nine_Circles ; https://geometrydash.wiki.gg/wiki/Shukketsu ; https://geometrydash.wiki.gg/wiki/Future_Funk . Die Bonus-Entwürfe bleiben im Vorschau-Modus (`?pulse-bonus=1`), bis ein manueller Spieltest und Freigabe erfolgen. Die Referenzroute, zeitversetzte Replays und Shortcut-Stichproben belegen keine menschliche Demon-Einstufung oder vollständige Unumgehbarkeit.
+
+
+## Bonus-Überarbeitung r2 nach Spielerfeedback
+Die erste Version der drei Bonusstrecken war laut Spielerfeedback zu schwer und zu repetitiv. Neue Bonusstrecken folgen getrennten, handgeschriebenen Geometrie-Konzepten. Normaltempo bleibt fest. Zertifizierung mit neun Verzögerungen (0–8 Ticks) und Checkpoint-Replays; zusätzlich ±8/±16-Tick-Stichproben. Kein numerischer Schwierigkeitsrang ist ohne tatsächlichen Spieltest bestätigt. Frühere Entwürfe bleiben im Review-Katalog, neue Entwürfe ersetzen sie nur im Bonus-Testmenü.
+
+- 13 Needlework: 25.5s, 21 Referenz-Klicks, ±8 Ticks 40/50, ±16 Ticks 22/50.
+- 14 Counterphase: 27s, 17 Referenz-Klicks, ±8 Ticks 49/56, ±16 Ticks 24/56.
+- 15 Fracture: 26.1s, 31 Referenz-Klicks, ±8 Ticks 50/56, ±16 Ticks 32/56.
+- 16 Tidal Drift: 28.5s, 29 Referenz-Klicks, ±8 Ticks 50/56, ±16 Ticks 29/56.
+- 17 Afterburn: 28.7s, 26 Referenz-Klicks, ±8 Ticks 44/56, ±16 Ticks 25/56.
+- 18 Clockwork: 28.2s, 41 Referenz-Klicks, ±8 Ticks 41/56, ±16 Ticks 22/56.
+
+
+## Räumliche Gameplay-Strukturen (Bonus 19+)
+GD-Referenzen: Fingerdash (Spider-Wechsel zur nächsten festen Fläche), Nine Circles (diagonale Wave), Calculator Core (Straight-Fly zwischen Spitzen), Waterfall (Flow und Orbs). Quellen: https://geometrydash.wiki.gg/wiki/Fingerdash ; https://geometrydash.wiki.gg/wiki/Nine_Circles ; https://geometrydash.wiki.gg/wiki/Calculator_Core ; https://geometrydash.wiki.gg/wiki/Waterfall ; https://github.com/GDCreatorSchool/gdcs2/blob/main/content/docs/guides/the-editor/static-objects.md . Eigene Layouts, keine Kopien. Markierte `layered`-Plattformen dürfen sich horizontal überdecken, wenn `layeredPlatformLayout` explizit aktiviert ist und zwischen den Bounding-Boxen mindestens 52 px Freiraum bleiben. Physische Überlappungen bleiben verboten. Wave-Wände aus konvexen Polygonen haben echte diagonale Kollision. Straight-Fly erhält feste, frei schwebende obere und untere Rails mit entgegengesetzt ausgerichteten Spitzen. Zwischenflächen durch tatsächliche Support-Kontakte auf dem Referenzpfad überprüfen, nicht nur durch vorhandene Geometrie.
+- 19 Subsurface: {"sections":[{"name":"Reef ledges","mode":"ball","surfaces":[128,167,221,275,318],"clicks":7},{"name":"Coral staircase","mode":"spider","surfaces":[123,172,175,224,232,284,318],"clicks":7},{"name":"Reef tunnels","mode":"ship","surfaces":[],"clicks":9},{"name":"Rising tides","mode":"wave","surfaces":[],"clicks":5}],"objects":71,"seconds":27.1,"lag":9,"orbs":0,"timing8":"41/56","shortcuts":1}
+
+
+Weitere räumliche Bonusstrecken:
+- 20 Skyline Relay: {"sections":[{"name":"Suspended metro","mode":"spider","surfaces":[110,136,178,248,290,295],"clicks":9},{"name":"Switching floors","mode":"ball","surfaces":[118,148,190,264,304],"clicks":6},{"name":"Archive transfer","mode":"cube","surfaces":[136,180,300],"clicks":4},{"name":"Station approach","mode":"ship","surfaces":[248],"clicks":14}],"objects":75,"seconds":28.2,"lag":9,"orbs":3,"timing8":"45/56","shortcuts":1}
+
+
+## Pattern-first Bonusstrecken
+Eingaberhythmus zuerst komponieren: kurze und lange Klicks, Pausen, unterschiedliche Haltezeiten und Moduswechsel; danach Geometrie, die auf die Bewegungsbahn reagiert. Keine Eingabesperren oder künstlichen Tastenprüfungen. Jede Referenzroute muss bei 0–4 Ticks Versatz gewinnen und alle Orbs/Pads funktional integrieren. Zusätzlich Einzelklick-Auslassung prüfen: ein verlorener Replay belegt die Notwendigkeit im jeweiligen Referenzkontext, nicht globale Einzigartigkeit. Quellen: https://github.com/GDCreatorSchool/gdcs2/blob/main/content/docs/guides/gameplay-1/gameplay-objects.md und https://github.com/GDCreatorSchool/gdcs2/blob/main/content/docs/guides/gameplay-1/making-duals.md .
+- 21 {"name":"Prism Shift","seconds":19.2,"clicks":47,"required":37,"sections":[{"name":"Faceted staircase","mode":"wave","clicks":10,"required":10,"objects":38},{"name":"Pressure lens","mode":"ship","clicks":14,"required":6,"objects":16},{"name":"Fractured resonance","mode":"cube","clicks":9,"required":7,"objects":16},{"name":"Micro-refractions","mode":"wave","clicks":14,"required":14,"objects":34}],"replays":5,"orbs":5,"shortcuts":1,"near":0.9583333333333334}
+- 22 {"name":"Parallax","seconds":21.7,"clicks":39,"required":35,"sections":[{"name":"Twin gravity","mode":"dualCustom","clicks":8,"required":8,"objects":13},{"name":"Offset reflections","mode":"wave","clicks":12,"required":12,"objects":30},{"name":"Long short long","mode":"robot","clicks":7,"required":4,"objects":8},{"name":"Phase pendulum","mode":"swing","clicks":12,"required":11,"objects":14}],"replays":5,"orbs":0,"shortcuts":2,"near":0.9375}
+
+- 23 {"name":"Switch Theory","seconds":23.7,"clicks":40,"required":38,"sections":[{"name":"Crossed junctions","mode":"spider","clicks":12,"required":12,"surfaces":[178,285,206,330,116,250,154,298,222,340,130,275],"objects":24},{"name":"Mechanical accents","mode":"robot","clicks":8,"required":6,"surfaces":[],"objects":10},{"name":"Falling counterpoint","mode":"ball","clicks":8,"required":8,"surfaces":[192,303,145,260,184,335,110,305],"objects":16},{"name":"Signal bursts","mode":"ufo","clicks":12,"required":12,"surfaces":[],"objects":10}],"replays":5,"orbs":0,"shortcuts":2,"near":1}
+
+
+## Mini-Physik v2
+Neue Mini-Physik in Community-/Editor-Strecken und explizit migrierten Kampagnenrevisionen. Wave: vertikal ±2× horizontale Geschwindigkeit, Ship: 1375 statt 850 px/s², Ball: 1,45× Gravitation, Swing: 1700 statt 1150 px/s², Cube/Robot: kürzere Sprünge, UFO: kleinere Sprünge bei stärkerer Gravitation, Spider: unverändert sofortiger Teleport. Diese numerischen Parameter (außer Wave-Steigung) sind abgestimmte Näherungen, nicht aus RobTop-Quellcode. Bestehende zertifizierte Layouts ohne Versionsfeld behalten das bisherige Verhalten. Quelle: https://geometrydash.wiki.gg/wiki/Portals . Migrierte Strecken: Afterburn, Prism Shift.
+
+
+## Materiale Routenabweichungen und Timing-Reserven
+`node tools/pulse-route-quality.cjs "Switch Theory"` prüft periodische Eingaben mit unterschiedlichen Phasen, Tastverhältnissen und Perioden sowie eine begrenzte alternative Beam-Suche. Wesentliche Abweichungen sind >=48 px während >=20% eines Abschnittes oder >=50% weniger Eingabewechsel bei mindestens sechs Referenzwechseln. Lokale Abschnittserfolge und vollständige Levelsiege getrennt erfassen. ±4/±8 Tick-Proben getrennt ausweisen; angrenzende, unmögliche Eingabeverschiebungen nicht als Kollisionsfehler zählen. Die erste Diagnose ist in `tools/pulse-route-quality-report.json` gespeichert (periodische Suche, ohne Beam). Vor Änderung alle bereits erfolgreichen Timing-Stichproben schützen. Kleine Abweichungen dürfen weiterhin möglich sein. Keine künstliche Eingabesequenz-Sperre. Keine globale Eindeutigkeit behaupten.
+
+
+## Verbindliche Gameplay-Bibliothek
+Neue Level und Überarbeitungen verwenden `GAMEPLAY_CATALOG.md` und `gameplay-catalog.json` als Designgrundlage. 80 Archetypen, zehn je Form, seedbasierte Varianten, Routen-/Timing-Prüfungen und zehn geplante Levelkonzepte. Neue Level erst als implementiert bezeichnen, nachdem Geometrie, Referenz, Alternativen und Checkpoints geprüft sind.
+
+
+Glassworks (24): five catalog-driven chapters, bounded periodic route checks; visual/manual review remains.
+
+
+Tectonic (25): initial passive drops on distinct Ball ledges, irregular Spider cross-lanes, Robot descending terraces, mid-fall Cube rebound orb, variable Ball landing heights. Bounded periodic route checks; visual/manual review remains.
+
+
+Vector Cathedral (26): ship recovery chambers, sloped ascent, Wave diamonds, UFO arches and Cube roof-hop. Bounded periodic route checks; visual/manual review remains.

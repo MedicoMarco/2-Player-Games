@@ -1,0 +1,556 @@
+{
+  "name": "Needlework",
+  "difficulty": 8,
+  "bpm": 124,
+  "theme": 10,
+  "artTheme": "garden",
+  "seed": 90131,
+  "minTimingPass": 0.8,
+  "strictPlatformLayout": true,
+  "mechanicIntegration": true,
+  "blueprint": {
+    "lag": 8,
+    "tailTiles": 6,
+    "architecture": "industrial",
+    "sections": [
+      {
+        "mode": "cube",
+        "chapter": "Overgrown terraces",
+        "artTheme": "garden",
+        "length": 1670,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "spike",
+            "x": 200,
+            "y": 342,
+            "w": 32,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "ramp",
+            "x": 390,
+            "y": 340,
+            "w": 118,
+            "h": 32,
+            "riseLeft": 32,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                32
+              ],
+              [
+                118,
+                0
+              ],
+              [
+                118,
+                32
+              ],
+              [
+                0,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 508,
+            "y": 340,
+            "w": 155,
+            "h": 32
+          },
+          {
+            "type": "spike",
+            "x": 577,
+            "y": 310,
+            "w": 25,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 663,
+            "y": 352,
+            "w": 96,
+            "h": 20
+          },
+          {
+            "type": "saw",
+            "x": 865,
+            "y": 344,
+            "w": 28,
+            "h": 28
+          },
+          {
+            "type": "block",
+            "x": 1030,
+            "y": 322,
+            "w": 92,
+            "h": 50
+          },
+          {
+            "type": "block",
+            "x": 1122,
+            "y": 347,
+            "w": 154,
+            "h": 25
+          },
+          {
+            "type": "spike",
+            "x": 1435,
+            "y": 342,
+            "w": 36,
+            "h": 30,
+            "direction": "up"
+          }
+        ],
+        "kind": "intro"
+      },
+      {
+        "mode": "ship",
+        "chapter": "Hanging observatory",
+        "artTheme": "ruins",
+        "length": 1570,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 180,
+            "y": 282,
+            "w": 135,
+            "h": 90,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 382,
+            "y": 148,
+            "w": 94,
+            "h": 66,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                33
+              ],
+              [
+                47,
+                0
+              ],
+              [
+                94,
+                33
+              ],
+              [
+                47,
+                66
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 545,
+            "y": 54,
+            "w": 100,
+            "h": 100,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 780,
+            "y": 228,
+            "w": 180,
+            "h": 43,
+            "side": "island"
+          },
+          {
+            "type": "hazard",
+            "x": 1000,
+            "y": 272,
+            "w": 78,
+            "h": 100,
+            "side": "bottom"
+          },
+          {
+            "type": "saw",
+            "x": 1160,
+            "y": 111,
+            "w": 52,
+            "h": 52
+          },
+          {
+            "type": "hazard",
+            "x": 1305,
+            "y": 262,
+            "w": 100,
+            "h": 110,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                110
+              ],
+              [
+                0,
+                110
+              ]
+            ]
+          }
+        ],
+        "kind": "development"
+      },
+      {
+        "mode": "robot",
+        "chapter": "Root bridges",
+        "artTheme": "garden",
+        "length": 1770,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "block",
+            "x": 230,
+            "y": 325,
+            "w": 124,
+            "h": 47
+          },
+          {
+            "type": "block",
+            "x": 354,
+            "y": 348,
+            "w": 90,
+            "h": 24
+          },
+          {
+            "type": "spike",
+            "x": 560,
+            "y": 342,
+            "w": 32,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 724,
+            "y": 302,
+            "w": 175,
+            "h": 70
+          },
+          {
+            "type": "block",
+            "x": 899,
+            "y": 330,
+            "w": 94,
+            "h": 42
+          },
+          {
+            "type": "block",
+            "x": 993,
+            "y": 347,
+            "w": 102,
+            "h": 25
+          },
+          {
+            "type": "saw",
+            "x": 1230,
+            "y": 335,
+            "w": 35,
+            "h": 35
+          },
+          {
+            "type": "hazard",
+            "x": 1320,
+            "y": 54,
+            "w": 178,
+            "h": 142,
+            "side": "top"
+          },
+          {
+            "type": "spike",
+            "x": 1400,
+            "y": 350,
+            "w": 28,
+            "h": 22,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 1570,
+            "y": 343,
+            "w": 75,
+            "h": 29
+          }
+        ],
+        "kind": "drop"
+      },
+      {
+        "mode": "cube",
+        "chapter": "Sunken aqueduct",
+        "artTheme": "ruins",
+        "length": 1630,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "pad",
+            "x": 195,
+            "y": 364,
+            "w": 32,
+            "h": 8,
+            "strength": 930
+          },
+          {
+            "type": "block",
+            "x": 315,
+            "y": 258,
+            "w": 180,
+            "h": 114
+          },
+          {
+            "type": "block",
+            "x": 495,
+            "y": 302,
+            "w": 135,
+            "h": 70
+          },
+          {
+            "type": "block",
+            "x": 630,
+            "y": 342,
+            "w": 105,
+            "h": 30
+          },
+          {
+            "type": "spike",
+            "x": 900,
+            "y": 342,
+            "w": 32,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "saw",
+            "x": 1090,
+            "y": 334,
+            "w": 38,
+            "h": 38
+          },
+          {
+            "type": "ramp",
+            "x": 1240,
+            "y": 348,
+            "w": 110,
+            "h": 24,
+            "riseLeft": 24,
+            "riseRight": 0,
+            "vertices": [
+              [
+                0,
+                24
+              ],
+              [
+                110,
+                0
+              ],
+              [
+                110,
+                24
+              ],
+              [
+                0,
+                24
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 1350,
+            "y": 348,
+            "w": 116,
+            "h": 24
+          }
+        ],
+        "kind": "finale"
+      }
+    ],
+    "route": [
+      [
+        0,
+        96
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        288
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        216
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        96
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        372
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        285
+      ],
+      [
+        1,
+        72
+      ],
+      [
+        0,
+        96
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        108
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        24
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        168
+      ],
+      [
+        0,
+        144
+      ],
+      [
+        1,
+        84
+      ],
+      [
+        0,
+        134
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        300
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        132
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        468
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        204
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        938
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        84
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        750
+      ]
+    ]
+  }
+}

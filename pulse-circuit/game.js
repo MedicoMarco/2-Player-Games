@@ -361,8 +361,8 @@ function gridLevel(d){
    if(isDualPartner(code)){if(row<dualPartners.length)partnerRow=row;continue}
    const raw=gridObject(code,x,row),o=raw&&configuredObject(raw,code,params.get(col*ROWS+row));if(o){if(o.motionTrigger)motionTriggers.push({x,group:o.triggerGroup??'editor'});else if(o.visualTrigger)visualTriggers.push({x,group:o.triggerGroup??'editor-deco',...o.visualTrigger});else (o.physicalGroup!==undefined?physicalHazards:o.motion?(o.type==='block'?movingPlatforms:movingHazards):objects).push(o)}
   }
-  if(modeCode||speedCode||gravityCode||sizeCode||teleportRow!==null||partnerRow!==null){finish(x);const prevPrimary=pair?.[0]??(['dual','dualWave'].includes(m)?'ship':m);if(modeCode){m=MODES[modeCode];pair=null;gravity=1;size=32}if(partnerRow!==null){const a=modeCode?(['dual','dualWave'].includes(m)?'ship':m):prevPrimary;pair=[a,dualPartners[partnerRow]];m='dualCustom';gravity=1;size=32}if(speedCode)tier='DEFG'.indexOf(speedCode);if(gravityCode&&['cube','robot'].includes(pair?.[0]??m))gravity=gravityCode==='m'?-1:1;if(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m))size=sizeCode==='o'?20:32;
-   portals.push({x,mode:m,speed:SPEEDS[tier],speedTier:tier,reset:!!modeCode||partnerRow!==null,...(pair?{dualModes:pair.slice()}:{}),kind:teleportRow!==null?'teleport':partnerRow!==null||modeCode?'mode':gravityCode?'gravity':sizeCode?'size':'speed',...(teleportRow!==null?{teleportY:FLOOR-(teleportRow+.5)*TILE}:{}),...(sizeCode&&['cube','robot','ship','wave'].includes(pair?.[0]??m)?{size}:{}),...(gravityCode&&['cube','robot'].includes(pair?.[0]??m)?{gravity}:{}),y:FLOOR-(portalRow+.5)*TILE});if(modeCode||partnerRow!==null)checkpoints.push(x)}
+  if(modeCode||speedCode||gravityCode||sizeCode||teleportRow!==null||partnerRow!==null){finish(x);const prevPrimary=pair?.[0]??(['dual','dualWave'].includes(m)?'ship':m);if(modeCode){m=MODES[modeCode];pair=null;gravity=1;size=32}if(partnerRow!==null){const a=modeCode?(['dual','dualWave'].includes(m)?'ship':m):prevPrimary;pair=[a,dualPartners[partnerRow]];m='dualCustom';gravity=1;size=32}if(speedCode)tier='DEFG'.indexOf(speedCode);if(gravityCode&&['cube','robot'].includes(pair?.[0]??m))gravity=gravityCode==='m'?-1:1;if(sizeCode&&root.PulseCampaign.individualModes.includes(pair?.[0]??m))size=sizeCode==='o'?20:32;
+   portals.push({x,mode:m,speed:SPEEDS[tier],speedTier:tier,reset:!!modeCode||partnerRow!==null,...(pair?{dualModes:pair.slice()}:{}),kind:teleportRow!==null?'teleport':partnerRow!==null||modeCode?'mode':gravityCode?'gravity':sizeCode?'size':'speed',...(teleportRow!==null?{teleportY:FLOOR-(teleportRow+.5)*TILE}:{}),...(sizeCode&&root.PulseCampaign.individualModes.includes(pair?.[0]??m)?{size}:{}),...(gravityCode&&['cube','robot'].includes(pair?.[0]??m)?{gravity}:{}),y:FLOOR-(portalRow+.5)*TILE});if(modeCode||partnerRow!==null)checkpoints.push(x)}
  }
  const end=columns(d)*TILE;finish(end);
  if(motionTriggers.length){for(const trigger of motionTriggers)trigger.time=sections.reduce((sum,s)=>sum+Math.max(0,Math.min(trigger.x,s.end)-s.start)/s.speed,0);for(const o of [...movingPlatforms,...movingHazards,...physicalHazards.filter(o=>o.motion)])if(!o.configuredMotion&&motionTriggers.some(q=>q.group==='editor'))o.motion={...o.motion,group:'editor'}}
@@ -410,7 +410,7 @@ async function removePublished(db,uid){
 
 function create(opts){
  const {ctx:c,settings:settings,save:save,keys:keys,touch:touch,preview=false}=opts;
- let selected=0,mode='home',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false,checkpointIndex=0;
+ let selected=Math.max(0,LEVELS.findIndex(l=>l.previewLayout)),gridPage=Math.floor(selected/12),mode='home',practice=false,checkpoint=0,attempt=0,p=fresh(LEVELS[0]),acc=0,hold=false,delay=0,lastBeat=-1,elapsed=0,flash=0,particles=[],trail=[],audio=null,muted=false,checkpointIndex=0;
  // Reuse the hub's account-scoped highscore map; it already supports local and Firebase merging.
  let recorded=false;
  let editorGesture=null,editorCache=null,selection=null,selectionStart=null,clipboard=null,buildAction='select',structures=[],structureIndex=0,libraryOpen=false,confirmStructureDelete=false,propertyCell=null;
@@ -829,10 +829,10 @@ function create(opts){
    menuBg();text(mode==='grid'?'LEVEL AUSWÄHLEN':'LEVEL '+(selected+1)+' / '+LEVELS.length,400,38,mode==='grid'?29:19,'#314b59',900,'center');button(25,20,112,38,'‹ ZURÜCK');button(629,20,146,38,'COMMUNITY');
    const all=stats();
    if(mode==='grid'){
-    for(let i=0;i<LEVELS.length;i++){const lv=LEVELS[i],st=all[i],x=34+(i%3)*246,y=78+Math.floor(i/3)*91;
+    for(let i=gridPage*12;i<Math.min(LEVELS.length,(gridPage+1)*12);i++){const lv=LEVELS[i],st=all[i],j=i-gridPage*12,x=34+(j%3)*246,y=78+Math.floor(j/3)*91;
      rr(x,y,240,83,10,'#fafbf5','#c0cdd1');rr(x+8,y+8,42,67,8,lv.alt);text(String(i+1).padStart(2,'0'),x+29,y+41,16,'#fff',800,'center');
      text(lv.name,x+60,y+20,15,'#304855',850);text(lv.tag,x+60,y+40,10,'#647d86',700);text(st.best+' %',x+225,y+40,11,'#526b77',800,'right');rr(x+60,y+55,165,6,3,'#dce4e4');if(st.best)rr(x+60,y+55,165*st.best/100,6,3,lv.alt)}
-    text('Wähle eine Strecke · Schwierigkeit steigt von 1 bis 12',400,454,12,'#617984',700,'center');
+    if(LEVELS.length>12){button(34,443,100,30,'‹ SEITE');button(666,443,100,30,'SEITE ›');text('Seite '+(gridPage+1)+' / '+Math.ceil(LEVELS.length/12)+' · Bonus-Testlayouts',400,458,12,'#617984',700,'center')}else text('Wähle eine Strecke · Schwierigkeit steigt von 1 bis 12',400,454,12,'#617984',700,'center');
    }else{
     const st=all[selected];rr(136,88,528,259,16,'#fafbf5','#c0cdd1');rr(148,100,504,96,12,l.alt);
     text(l.name,400,146,34,'#ffffff',900,'center');text(l.tag+(l.architectureName?' · '+l.architectureName:''),400,219,13,'#526b77',800,'center');
@@ -863,14 +863,14 @@ function create(opts){
     button(225,211,350,44,mode==='win'?'NOCH EINMAL':'FORTSETZEN',true,l.color);button(225,266,350,44,mode==='win'&&!activeCustom&&selected<LEVELS.length-1?'NÄCHSTES LEVEL':'NEUSTART');button(225,321,350,44,customOrigin==='editor'?'ZUM EDITOR':customOrigin==='community'?'ZUR COMMUNITY':'LEVELAUSWAHL')}
   }c.restore()
  }
- function select(i){selected=(i+LEVELS.length)%LEVELS.length;checkpoint=0;attempt=0}
+ function select(i){selected=(i+LEVELS.length)%LEVELS.length;gridPage=Math.floor(selected/12);checkpoint=0;attempt=0}
  function launch(){checkpoint=0;attempt=0;start();tone(330,.14,.04,'triangle',660)}
  function action(x,y){
   if(preview)return;
   if(mode==='editor'){editorClick(x,y);return}if(mode==='community'){communityClick(x,y);return}
   if(mode==='home'){if(y>=177&&y<=380){if(x>=37&&x<=263)mode='grid';else if(x>=287&&x<=513)openEditor();else if(x>=537&&x<=763){loadIcons();mode='icons'}}return}
   if(mode==='icons'){if(y<60&&x<140){mode='home';return}if(y>=85&&y<280&&x>=38&&x<778){const i=Math.floor((y-85)/102)*4+Math.floor((x-38)/185);if(i<8){iconKind=i;storeIcons()}}if(y>=326&&y<=381&&x>=40&&x<760){iconColor=Math.floor((x-40)/90);storeIcons()}return}
-  if(mode==='grid'){if(y<60){if(x<140)mode='home';else if(x>629)openCommunity();return}if(x>=34&&x<772&&y>=78&&y<442){const i=Math.floor((y-78)/91)*3+Math.floor((x-34)/246);if(i<LEVELS.length){select(i);mode='select'}}return}
+  if(mode==='grid'){if(y<60){if(x<140)mode='home';else if(x>629)openCommunity();return}if(LEVELS.length>12&&y>=443&&y<=473){if(x<134)gridPage=Math.max(0,gridPage-1);else if(x>=666)gridPage=Math.min(Math.ceil(LEVELS.length/12)-1,gridPage+1);return}if(x>=34&&x<772&&y>=78&&y<442){const i=gridPage*12+Math.floor((y-78)/91)*3+Math.floor((x-34)/246);if(i<LEVELS.length){select(i);mode='select'}}return}
   if(mode==='select'){if(y<60){if(x<140)mode='grid';else if(x>629)openCommunity();return}if(y>=181&&y<=251){if(x>=34&&x<=104)select(selected-1);else if(x>=696&&x<=766)select(selected+1)}
    if(y>=364&&y<=419){if(x>=136&&x<=392){practice=false;launch()}else if(x>=408&&x<=664){practice=true;launch()}}return}
   if(y<60&&x>=650){if(x<712)muted=!muted;else if(mode==='run'||mode==='pause'){mode=mode==='pause'?'run':'pause';hold=false}return}

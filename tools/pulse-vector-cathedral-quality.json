@@ -1,0 +1,179 @@
+{
+  "ready": true,
+  "error": null,
+  "summary": [
+    {
+      "mode": "ship",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "12/12",
+      "t8": "12/12"
+    },
+    {
+      "mode": "wave",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "44/44",
+      "t8": "44/44"
+    },
+    {
+      "mode": "ufo",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "39/40",
+      "t8": "17/20"
+    },
+    {
+      "mode": "cube",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "32/32",
+      "t8": "18/18"
+    },
+    {
+      "mode": "ship",
+      "bypasses": 0,
+      "fullWins": 0,
+      "t4": "16/16",
+      "t8": "16/16"
+    }
+  ],
+  "report": {
+    "name": "Vector Cathedral",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Ascending nave",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 6,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 12,
+          "total": 12,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 12,
+          "total": 12,
+          "failed": []
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Rose window labyrinth",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 22,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        }
+      },
+      {
+        "section": 2,
+        "chapter": "Flying buttresses",
+        "mode": "ufo",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 20,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 39,
+          "total": 40,
+          "failed": [
+            {
+              "tick": 3193,
+              "x": 3564,
+              "delta": 4,
+              "failureX": 4086
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 17,
+          "total": 20,
+          "failed": [
+            {
+              "tick": 3043,
+              "x": 3397,
+              "delta": -8,
+              "failureX": 4090
+            },
+            {
+              "tick": 3193,
+              "x": 3564,
+              "delta": -8,
+              "failureX": 4087
+            },
+            {
+              "tick": 3318,
+              "x": 3704,
+              "delta": -8,
+              "failureX": 4088
+            }
+          ]
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Low cloister",
+        "mode": "cube",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 16,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 18,
+          "total": 18,
+          "failed": []
+        }
+      },
+      {
+        "section": 4,
+        "chapter": "Needle spire",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 8,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 16,
+          "total": 16,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 16,
+          "total": 16,
+          "failed": []
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  }
+}

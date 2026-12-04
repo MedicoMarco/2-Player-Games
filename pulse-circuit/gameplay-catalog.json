@@ -1,0 +1,936 @@
+{
+  "version": 1,
+  "scope": "original designs inspired by documented Geometry Dash principles, not copied layouts",
+  "status": "design catalog; implementation and route certification required per variant",
+  "sources": [
+    {
+      "name": "GD Creator School – Gameplay Objects",
+      "url": "https://github.com/GDCreatorSchool/gdcs2/blob/main/content/docs/guides/gameplay-1/gameplay-objects.md",
+      "lesson": "Orb-/Pad-/Portal-Eigenschaften und Größen-/Modusunterschiede"
+    },
+    {
+      "name": "GD Creator School – Making Duals",
+      "url": "https://github.com/GDCreatorSchool/gdcs2/blob/main/content/docs/guides/gameplay-1/making-duals.md",
+      "lesson": "Symmetrische und asymmetrische Duals, Fokuswechsel"
+    },
+    {
+      "name": "Portals",
+      "url": "https://geometrydash.wiki.gg/wiki/Portals",
+      "lesson": "Physikalische Eigenschaften der acht Formen; Mini-Unterschiede"
+    },
+    {
+      "name": "Nine Circles",
+      "url": "https://geometrydash.wiki.gg/wiki/Nine_Circles",
+      "lesson": "Wave als eigenständige Hauptmechanik, Ball mit Orbs/Gravitätsportalen"
+    },
+    {
+      "name": "Windy Landscape",
+      "url": "https://geometrydash.wiki.gg/wiki/Windy_Landscape",
+      "lesson": "Ball-Timings, Mini-Ship und anspruchsvolle Übergänge"
+    },
+    {
+      "name": "Sidestep",
+      "url": "https://geometrydash.wiki.gg/wiki/Sidestep",
+      "lesson": "Kurze Wechsel zwischen Formen, Orb- und Dual-Timings"
+    },
+    {
+      "name": "Wasureta",
+      "url": "https://geometrydash.wiki.gg/wiki/Wasureta",
+      "lesson": "Klickfolgen mit UFO, Orb, Wave und kurzen Straight-Fly-Einschüben"
+    },
+    {
+      "name": "Sinister Silence",
+      "url": "https://geometrydash.wiki.gg/wiki/Sinister_Silence",
+      "lesson": "Wechsel von Orb-Klickfolgen, präziser Wave, Ship-Manövern"
+    },
+    {
+      "name": "Flamewall",
+      "url": "https://geometrydash.wiki.gg/wiki/Flamewall",
+      "lesson": "Kurze kombinierte Moduswechsel, Größenwechsel, Orb-Timings"
+    },
+    {
+      "name": "Zodiac",
+      "url": "https://geometrydash.wiki.gg/wiki/Zodiac",
+      "lesson": "Wechsel zwischen Straight-Fly, Cube-Timings, Wave-Bursts, Spider und Mini-Ball"
+    },
+    {
+      "name": "Congregation",
+      "url": "https://geometrydash.wiki.gg/wiki/Congregation",
+      "lesson": "Präzision in Cube/Ball/Robot ohne Schwierigkeit nur durch Tempo"
+    },
+    {
+      "name": "Kyouki",
+      "url": "https://geometrydash.wiki.gg/wiki/Kyouki",
+      "lesson": "Flow durch sehr kurze Modusabschnitte"
+    },
+    {
+      "name": "Change of Scene",
+      "url": "https://geometrydash.wiki.gg/wiki/Change_of_Scene",
+      "lesson": "Abwechslungsreiche ruhigere Formwechsel und zusammenhängendes Thema"
+    },
+    {
+      "name": "Acu",
+      "url": "https://geometrydash.wiki.gg/wiki/Acu",
+      "lesson": "Präzise Klicks und Wechsel aus Dash-Halten zu Orb-Tap"
+    },
+    {
+      "name": "Dream flower",
+      "url": "https://geometrydash.wiki.gg/wiki/Dream_flower",
+      "lesson": "Pads, Mini-Timings, Spider- und Robot-Übergänge"
+    },
+    {
+      "name": "LIMBO",
+      "url": "https://geometrydash.wiki.gg/wiki/LIMBO",
+      "lesson": "Ball/Spider-Wechsel, Mini-Wave und UFO; Lesbarkeit statt unsichtbarer Fallen als eigene Designregel"
+    },
+    {
+      "name": "Acheron",
+      "url": "https://geometrydash.wiki.gg/wiki/Acheron",
+      "lesson": "Aufsteigende Ship-Korridore, anschließende Wave-Manöver und Orb-Timings"
+    },
+    {
+      "name": "Sakupen Circles",
+      "url": "https://geometrydash.wiki.gg/wiki/Sakupen_circles_%28Nick24%29",
+      "lesson": "Kontrollierte Mini-Wave-Bursts in engem Korridor; Extremwerte nicht blind übernehmen"
+    },
+    {
+      "name": "Mechanism",
+      "url": "https://geometrydash.wiki.gg/wiki/Mechanism",
+      "lesson": "Viele unterschiedliche Wechsel, auch One-Click-Ship und kurze Ball-Abschnitte"
+    },
+    {
+      "name": "Dreamy",
+      "url": "https://geometrydash.wiki.gg/wiki/Dreamy",
+      "lesson": "UFO mit Slopes und Hindernissen, Mini-Robot als Kontrast"
+    }
+  ],
+  "rules": {
+    "selection": "seeded variants, sample without replacement by family, choose input pattern before geometry, no identical adjacent archetypes or height/spacing signatures; reject invalid seed",
+    "difficulty": "adjust clearance, phase length, click/hold duration and context separately; speed only when justified; mini v2",
+    "route": "reference delay + checkpoints + local edge shifts + omission + periodic and beam counterfactuals; reject materially divergent easy routes, keep minor timing freedom",
+    "support": "check actual engine features, not every original GD mechanic supported; dual/advanced gravity/interactive objects need mode-specific certification",
+    "review": "manual visual and human timing review required; no assertion of unique route"
+  },
+  "modes": {
+    "cube": [
+      {
+        "id": "cube.ledge-late",
+        "name": "Kanten-Timing",
+        "geometry": "Versetzte kurze Plattformen, Randspikes, Lücken",
+        "input": "spät tippen – fallen lassen – früh tippen",
+        "variants": "Kantenabstand, Plattformbreite, Lückentiefe",
+        "guard": "Absprung zu früh oder zu spät trifft sichtbare Spitzen; kein Bodenweg"
+      },
+      {
+        "id": "cube.orb-burst",
+        "name": "Orb-Akkord",
+        "geometry": "2–4 Orbs in verschiedenen Höhen, schwebende Hindernisinseln",
+        "input": "kurz-kurz-Pause-kurz; gezielte Orb-Aktivierung",
+        "variants": "Orb-Stärke, vertikale Abstände, Akkordlänge",
+        "guard": "Einzelne Orbs deaktivieren; Referenz muss scheitern"
+      },
+      {
+        "id": "cube.roof-hop",
+        "name": "Niedrige Decke",
+        "geometry": "Bodenstufen, begrenzende Überhänge, niedrige Spikes",
+        "input": "ein kurzer Sprung, bewusstes Nichtklicken, nächster Sprung",
+        "variants": "Dachhöhe, Anlauf, Stufentiefe",
+        "guard": "Dauerhalten scheitert an Überhang; kein unsichtbares Hindernis"
+      },
+      {
+        "id": "cube.pad-drop",
+        "name": "Pad und Absturz",
+        "geometry": "Sprungpad, hohe Terrasse, tiefer Zielsteg",
+        "input": "automatischer Start, lange Pause, später präziser Klick",
+        "variants": "Pad-Stärke, Landeposition, Terrassenhöhe",
+        "guard": "Pad ist notwendig; nicht über den Zielsteg springen"
+      },
+      {
+        "id": "cube.gravity-stair",
+        "name": "Invertierte Treppe",
+        "geometry": "Gravitationsportal, Deckenstufen, Spitzen auf Unterseiten",
+        "input": "Sprung – Richtungswechsel – versetzte Landung",
+        "variants": "Stufenanzahl, Höhenwechsel, Gravitation",
+        "guard": "Boden- und Deckenausweichweg schließen"
+      },
+      {
+        "id": "cube.dash-release",
+        "name": "Dash-Abwurf",
+        "geometry": "Dash-Orb, langer schwebender Kanal, versetztes Ende",
+        "input": "Orb treffen – halten – früh/ spät lösen",
+        "variants": "Haltedauer, Ausstiegsposition, Anschlussorb",
+        "guard": "Zu langes Halten und zu frühes Lösen treffen lesbare Hindernisse"
+      },
+      {
+        "id": "cube.spider-ring",
+        "name": "Teleport-Takt",
+        "geometry": "Teleport-Orbs, gegenüberliegende Stege auf Zwischenhöhen",
+        "input": "kurz, Pause, Doppelklick mit ausreichender Distanz",
+        "variants": "Flächenabstand, Orb-Position, Zwischenpause",
+        "guard": "Orb-Auslassung und Zielkontakt testen"
+      },
+      {
+        "id": "cube.drop-rebound",
+        "name": "Fallender Rücksprung",
+        "geometry": "Absteigende Inseln, Säge unter Landesteg, Sprungorb",
+        "input": "ohne Klick abfallen, im Fall tippen, kurz nach Landung springen",
+        "variants": "Fallhöhe, Inselbreite, Orb-Stärke",
+        "guard": "Sicherheitsfläche ist nicht ohne geplanten Wechsel erreichbar"
+      },
+      {
+        "id": "cube.rhythm-gates",
+        "name": "Polyrhythmus",
+        "geometry": "Einzelspikes, Doppelspikes, kurze Blöcke und ungleichmäßige Abstände",
+        "input": "lang-kurz-kurz-lang-Pause",
+        "variants": "Abstände unabhängig von bloßer Geschwindigkeit",
+        "guard": "Periodische Eingaben und Dauerklick prüfen"
+      },
+      {
+        "id": "cube.dual-sync",
+        "name": "Dual-Cube-Kontrapunkt",
+        "geometry": "Zwei versetzte Pfade mit unterschiedlichen Hindernissen",
+        "input": "gemeinsame Sprünge, Pausen, gegensätzliche Gravitation",
+        "variants": "Versatz, Plattformhöhen, gemeinsame Klickfenster",
+        "guard": "Beide Figuren benötigen den Klick; keine getrennte Autospur"
+      }
+    ],
+    "ship": [
+      {
+        "id": "ship.straight",
+        "name": "Straight-Fly",
+        "geometry": "Obere und untere Stachelreihen an massiven Rails",
+        "input": "kleine regelmäßige Korrekturen",
+        "variants": "Korridorhöhe, Länge, Spikegröße",
+        "guard": "Keine Außenroute oberhalb oder unterhalb der Rails"
+      },
+      {
+        "id": "ship.ascending",
+        "name": "Steigende Röhre",
+        "geometry": "Durchgehende diagonale Wände, ansteigendes Ende",
+        "input": "länger halten, kurz lösen",
+        "variants": "Steigung, Höhenversatz, Einfahrt",
+        "guard": "Korridor begrenzt beide Seiten; nicht überfliegbar"
+      },
+      {
+        "id": "ship.swoop",
+        "name": "Tiefer Sturzflug",
+        "geometry": "Schwebende Insel, tiefer Durchlass, danach hohe Öffnung",
+        "input": "lange lösen – abfangen – halten",
+        "variants": "Tiefe, Wendebereich, Öffnung",
+        "guard": "Abkürzung geradeaus durch Insel blockiert"
+      },
+      {
+        "id": "ship.slalom",
+        "name": "Säulen-Slalom",
+        "geometry": "Abwechselnd oben und unten angeschlossene Säulen, kleine Sägen",
+        "input": "kurz/lang wechseln",
+        "variants": "Säulenbreite, Abstand, Höhenwechsel",
+        "guard": "Korridorzugänge versetzen, Außenränder schließen"
+      },
+      {
+        "id": "ship.needle",
+        "name": "Nadelöhr",
+        "geometry": "Breite Kammer, kurze enge Spitze zwischen zwei Zähnen",
+        "input": "ruhiger Anflug, einzelne genaue Korrektur, Erholung",
+        "variants": "Öffnung, Länge, Eintrittswinkel",
+        "guard": "Ausgang nicht blind, keine unnötig lange enge Passage"
+      },
+      {
+        "id": "ship.saw-orbit",
+        "name": "Sägen-Kurven",
+        "geometry": "Kreise/Sägen, durchgehende Randhindernisse",
+        "input": "bogenförmiger Wechsel von Halten/Lösen",
+        "variants": "Sägedurchmesser, vertikaler Abstand, Anordnung",
+        "guard": "Unter- und Überfliegen ohne Kurve ausschließen"
+      },
+      {
+        "id": "ship.mini-canal",
+        "name": "Mini-Trägheit",
+        "geometry": "Größenportal, kurzer Kanal, dann breite Kammer",
+        "input": "kleinere Korrekturen nach Größenwechsel",
+        "variants": "Mini-Kanalhöhe, Übergangslänge, Beschleunigung",
+        "guard": "Mit Mini-Physik v2 prüfen, normalgroße Route separat"
+      },
+      {
+        "id": "ship.brake-step",
+        "name": "Bremsstufen",
+        "geometry": "Mehrere versetzte schmale Öffnungen, nicht periodische Abstände",
+        "input": "abfangen – kurz halten – länger lösen",
+        "variants": "Öffnungsposition, Zwischenraum, Anstieg",
+        "guard": "Konstantes Halten und periodische Spam-Routen prüfen"
+      },
+      {
+        "id": "ship.moving-shutters",
+        "name": "Bewegliche Schleusen",
+        "geometry": "Bewegliche, sichtbar animierte Gefahrenflächen und feste Wandsegmente",
+        "input": "Korrektur synchron zu geöffnetem Fenster",
+        "variants": "Bewegungsphase, Öffnungsbreite, Startzustand",
+        "guard": "Zeitabhängige Kollision und Checkpoint-Replay prüfen"
+      },
+      {
+        "id": "ship.dual-flight",
+        "name": "Dual-Korridor",
+        "geometry": "Zwei unterschiedliche Kanäle für Dual-Ship oder Ship/Wave",
+        "input": "gemeinsames Halten/Lösen mit zwei sichtbaren Bahnen",
+        "variants": "Kanalversatz, Krümmung, Partnerform",
+        "guard": "Beide Körper müssen Route ausführen; kein sicherer Nebenweg"
+      }
+    ],
+    "wave": [
+      {
+        "id": "wave.diagonal",
+        "name": "Diagonaler Zickzack",
+        "geometry": "Zusammenhängende schräge Polygonwände",
+        "input": "lange gleichgerichtete Segmente, klare Umkehrpunkte",
+        "variants": "Wandwinkel, Segmentlänge, Kanalbreite",
+        "guard": "Echte polygonale Kollision und beide Seiten geschlossen"
+      },
+      {
+        "id": "wave.spam-burst",
+        "name": "Kontrollierter Wave-Spam",
+        "geometry": "Kurzer enger horizontaler Stachelkanal",
+        "input": "schnelle gleichmäßige Halten/Lösen-Folge",
+        "variants": "Burst-Länge, Breite, Eingabefrequenz",
+        "guard": "Nur kurze Spitzenbelastung; definierte Ausfahrt"
+      },
+      {
+        "id": "wave.long-short",
+        "name": "Unregelmäßige Sägezähne",
+        "geometry": "Lange und kurze Slopes kombiniert",
+        "input": "lang-kurz-kurz-lang",
+        "variants": "Winkel, Wechselabstände, asymmetrische Zacken",
+        "guard": "Gleichförmige Eingabe verfehlt mindestens ein Segment"
+      },
+      {
+        "id": "wave.diamond-thread",
+        "name": "Kristall-Labyrinth",
+        "geometry": "Rauten und Keile, von Rand zu Rand verbundene Wände",
+        "input": "abwechselnd durch obere und untere Lücken",
+        "variants": "Rautengröße, Lückenoffset, Versatz",
+        "guard": "Nicht um gesamte Rautenreihe herumfliegen"
+      },
+      {
+        "id": "wave.mini-switch",
+        "name": "Mini-Reflexion",
+        "geometry": "Miniportal, steilere diagonale Wände, Normalportal",
+        "input": "kurze steile Haltefolgen, danach längere Eingaben",
+        "variants": "Größenwechsel, Länge, Kanalbreite",
+        "guard": "Physik v2; Übergang muss sichtbar und spielbar sein"
+      },
+      {
+        "id": "wave.slope-release",
+        "name": "Slope-Ausgang",
+        "geometry": "Geneigte Wände mit plötzlichem Knick und breiter Kammer",
+        "input": "langer Hold – kurze Korrektur – deutliches Loslassen",
+        "variants": "Knickwinkel, Korrekturdauer, Auslauf",
+        "guard": "Kein gerader Durchflug durch Knick möglich"
+      },
+      {
+        "id": "wave.zig-stair",
+        "name": "Treppenkanal",
+        "geometry": "Horizontale kurze Stege und steile Diagonalen",
+        "input": "zwei kurze, eine lange Richtungsphase",
+        "variants": "Stufenhöhe, Stufenanzahl, Pausen",
+        "guard": "Nicht mit konstantem Wave-Spam durchkommen"
+      },
+      {
+        "id": "wave.offset-pulse",
+        "name": "Versetzter Puls",
+        "geometry": "Abwechselnd breite Kammern und enge Einschnürungen",
+        "input": "ruhiger langer Hold, zwei schnelle Wechsel, wieder ruhig",
+        "variants": "Kammergröße, Burstzahl, Rhythmus",
+        "guard": "Pausen und Wechsel anhand alternativer Routen prüfen"
+      },
+      {
+        "id": "wave.saw-windows",
+        "name": "Sägenfenster",
+        "geometry": "Sägen mit wechselnden Höhen, flankierende Slopes",
+        "input": "diagonal ausweichen, enge Wendung, freier Auslauf",
+        "variants": "Sägedurchmesser, Anzahl, Fenster",
+        "guard": "Kein Randflug und keine unsichtbaren Hitboxen"
+      },
+      {
+        "id": "wave.dual-prism",
+        "name": "Dual-Prisma",
+        "geometry": "Zwei versetzte Wave-Bahnen oder Ship/Wave-Paar",
+        "input": "gemeinsame Wechsel, asymmetrische Phasen",
+        "variants": "Versatz, Breite, Größenwechsel falls unterstützt",
+        "guard": "Kollision beider Figuren nachweisen"
+      }
+    ],
+    "ball": [
+      {
+        "id": "ball.short-long",
+        "name": "Kurzer/langer Fall",
+        "geometry": "Abwechselnd nahe und weit entfernte Zwischenflächen",
+        "input": "Flip – kurze Pause – Flip – lange Pause",
+        "variants": "Flächenabstand, Länge, x-Versatz",
+        "guard": "Alte Fläche durch sichtbaren Spike/Endkante verlassen"
+      },
+      {
+        "id": "ball.shelf-ladder",
+        "name": "Etagentreppe",
+        "geometry": "Versetzte schwebende Blöcke mit Zwischenebenen",
+        "input": "mehrere Gravitationswechsel mit wechselnder Fallzeit",
+        "variants": "Höhenfolge, Plattformbreite, Fallstrecke",
+        "guard": "Boden- und Deckenumgehung blockieren"
+      },
+      {
+        "id": "ball.ledge-off",
+        "name": "Kantenabfall",
+        "geometry": "Offene Plattformenden, tiefer Nachbarsteg",
+        "input": "absichtlich nicht klicken, fallen, aufsetzen, flippen",
+        "variants": "Steglücke, Fallrichtung, Zielhöhe",
+        "guard": "Dauerklicken führt in falsche Ebene"
+      },
+      {
+        "id": "ball.tight-flip",
+        "name": "Kontaktfenster",
+        "geometry": "Kurze Auflage, Spike nahe Ende, Gegenfläche",
+        "input": "auf Kontakt warten, dann früh flippen",
+        "variants": "Auflagebreite, Gefahrenabstand, Gegenfläche",
+        "guard": "Früh- und Spätversuch testen; ausreichende Toleranz"
+      },
+      {
+        "id": "ball.orb-bridge",
+        "name": "Orb-Unterbrechung",
+        "geometry": "Normaler unterstützter Sprungorb in Fallbahn, zweite Auflage",
+        "input": "Flip – Orb während Flug – Pause",
+        "variants": "Orb-Höhe, Stärke, Landung",
+        "guard": "Orb entfernbar testen; Gravitätsorb nur bei Engine-Support"
+      },
+      {
+        "id": "ball.reverse-shelves",
+        "name": "S-Kurven-Etagen",
+        "geometry": "Nicht monotone Plattformhöhen, Gegenflächen auf beiden Seiten",
+        "input": "mehrere unterschiedlich lange Flips",
+        "variants": "Höhenverlauf, x-Überdeckung, Eingabepausen",
+        "guard": "Falsche Flächen führen in sichtbare Sackgasse"
+      },
+      {
+        "id": "ball.mini-fall",
+        "name": "Mini-Ball-Takt",
+        "geometry": "Miniportal und engere Zwischenflächen",
+        "input": "kürzere Wartezeiten, nicht schnelleres Scrollen",
+        "variants": "Fallzeit, Abstand, Normalportal",
+        "guard": "Mini-Physik v2 und Kontaktzeiten prüfen"
+      },
+      {
+        "id": "ball.saw-drop",
+        "name": "Fall um Sägen",
+        "geometry": "Versetzte Zwischenstege, Sägen zwischen den Falllinien",
+        "input": "früh flippen, kurze Landung, später flippen",
+        "variants": "Sägeposition, Höhe, Fallbreite",
+        "guard": "Sägen verhindern falschen Fallweg, nicht bloß Deko"
+      },
+      {
+        "id": "ball.moving-landing",
+        "name": "Bewegliche Landefläche",
+        "geometry": "Vertikal bewegliche Plattform und feste Gegenfläche",
+        "input": "sichtbare Phase abwarten, dann flippen",
+        "variants": "Bewegungsweg, Phase, Kontaktfenster",
+        "guard": "Checkpoint-Zeitpunkt und bewegliche Flächen prüfen"
+      },
+      {
+        "id": "ball.dual-ball",
+        "name": "Doppelter Gravitationsrhythmus",
+        "geometry": "Dual-Ball oder Cube/Ball mit zwei versetzten Auflagen",
+        "input": "gemeinsame Klicks; unterschiedliche Fallzeiten",
+        "variants": "Auflagenabstand, Partnersprung, Pausen",
+        "guard": "Beide Pfade müssen tatsächlich beteiligt sein"
+      }
+    ],
+    "spider": [
+      {
+        "id": "spider.snap-burst",
+        "name": "Teleport-Burst",
+        "geometry": "Drei bis fünf kurze überdeckte Gegenflächen mit Randspikes",
+        "input": "kurz-kurz-kurz, danach Pause",
+        "variants": "Teleportstrecke, Plattformende, Klickabstand",
+        "guard": "Jede ausgelassene Eingabe landet in falscher Lane"
+      },
+      {
+        "id": "spider.wide-narrow",
+        "name": "Fern-Nah-Wechsel",
+        "geometry": "Sehr weite Teleportstrecke gefolgt von kurzen Abständen",
+        "input": "lang warten, zwei kurze Taps",
+        "variants": "Flächenabstand, Überdeckung, Wartezeit",
+        "guard": "Flächenwahl erzwingen, nicht nur Boden/Decke"
+      },
+      {
+        "id": "spider.drop-gap",
+        "name": "Abfall vor Teleport",
+        "geometry": "Endende Auflage, tiefer Steg, gegenüberliegende Insel",
+        "input": "bewusst nicht klicken, Landung abwarten, teleportieren",
+        "variants": "Abfallhöhe, Steglänge, Folgeteleport",
+        "guard": "Klick in der Luft muss nicht fälschlich auslösen"
+      },
+      {
+        "id": "spider.cross-lanes",
+        "name": "Gekreuzte Lanes",
+        "geometry": "Versetzte Überlappungen von 3–4 Plattformhöhen",
+        "input": "früher oder später Klick bestimmt nächste Ebene",
+        "variants": "x-Überdeckung, Flächendicke, Höhenversatz",
+        "guard": "Nächstgelegene feste Oberfläche muss korrekt getroffen werden"
+      },
+      {
+        "id": "spider.edge-switch",
+        "name": "Kantensprung",
+        "geometry": "Sehr kurze sichere Kontaktbereiche, Spitzen vor und hinter",
+        "input": "einzeln getimte Klicks statt Burst",
+        "variants": "Kontaktbereich, Spikehöhe, Plattformende",
+        "guard": "Zu früh/zu spät sichtbar scheitern"
+      },
+      {
+        "id": "spider.inside-out",
+        "name": "Innen-/Außenkanal",
+        "geometry": "Schwebende Insel, Wechsel von Unterseite zu Außensteg",
+        "input": "Pause – Doppelklick – langer Lauf",
+        "variants": "Inselbreite, Seitenöffnung, Höhenwechsel",
+        "guard": "Keine dauerhafte obere oder untere Freispur"
+      },
+      {
+        "id": "spider.mini-pocket",
+        "name": "Mini-Taschen",
+        "geometry": "Miniportal und kleine Plattformtaschen",
+        "input": "schnelle kurze Einzeltaps, gleicher Instant-Teleport",
+        "variants": "Taschenhöhe, Plattformbreite, Normalportal",
+        "guard": "Nur Hitbox ändert sich, kein künstlicher Teleport-Speed"
+      },
+      {
+        "id": "spider.motion-snap",
+        "name": "Bewegliches Gegenlager",
+        "geometry": "Vertikal bewegliche feste Zielplattform",
+        "input": "richtigen Kontaktzeitpunkt abwarten und tippen",
+        "variants": "Phase, Zielhöhe, Verweilzeit",
+        "guard": "Nächstes Ziel und Bewegung bei Wiederholung prüfen"
+      },
+      {
+        "id": "spider.orb-handoff",
+        "name": "Spider-Übergabe",
+        "geometry": "Spider-Wechsel zu Cube mit Teleport-Orb und weiteren Stegen",
+        "input": "kurzer Spider-Tap, Pause, Orb-Tap",
+        "variants": "Modusübergang, Höhenversatz, Orb-Abstand",
+        "guard": "Mechanikwechsel statt identische Spider-Wechsel"
+      },
+      {
+        "id": "spider.dual-spider",
+        "name": "Asymmetrischer Dual-Spider",
+        "geometry": "Zwei überlappende, ungleich verteilte Stegreihen",
+        "input": "abwechselnd kurze und lange gemeinsame Klickintervalle",
+        "variants": "Versatz, unterschiedliche Teleporthöhen, Partnerform",
+        "guard": "Beide Zielkontakte prüfen; kein autolaufender Partner"
+      }
+    ],
+    "ufo": [
+      {
+        "id": "ufo.hop-arch",
+        "name": "Bogenhüpfer",
+        "geometry": "Säge unter der Mitte, Deckenüberhang am Ausgang",
+        "input": "einzelner Tap, langer Fall, Tap",
+        "variants": "Bogenhöhe, Abstände, Öffnung",
+        "guard": "Früher Zusatzklick trifft Dach"
+      },
+      {
+        "id": "ufo.double-tap",
+        "name": "Doppelklick-Fenster",
+        "geometry": "Versetzte Schwebeblöcke mit hohem zweiten Ausgang",
+        "input": "kurz-kurz-Pause",
+        "variants": "Zeit zwischen Taps, Höhe der zweiten Öffnung",
+        "guard": "Ein Tap zu wenig oder zu viel trifft Begrenzung"
+      },
+      {
+        "id": "ufo.staccato",
+        "name": "Staccato-Kanal",
+        "geometry": "Kurze, wechselnde Decken- und Bodenzähne",
+        "input": "kurze unregelmäßige Taps",
+        "variants": "Klickabstand, Engstellenlänge, Höhenband",
+        "guard": "Kein Dauerklick durch ganze Passage"
+      },
+      {
+        "id": "ufo.freefall",
+        "name": "Freifall-Fenster",
+        "geometry": "Hohe Einfahrt, tiefer Durchlass, danach Bodenkeil",
+        "input": "lang nichts drücken, knapp vor Keil tippen",
+        "variants": "Fallhöhe, Abfangpunkt, Ausgang",
+        "guard": "Frühe Klicks blockiert durch Dach"
+      },
+      {
+        "id": "ufo.slalom",
+        "name": "Schwebende Inseln",
+        "geometry": "Diamanten, Sägen und seitlich versetzte Öffnungen",
+        "input": "lang-kurz-lang-Tap",
+        "variants": "Inselgröße, Öffnungshöhe, Abstand",
+        "guard": "Kein durchgehend freier Randkanal"
+      },
+      {
+        "id": "ufo.orb-hop",
+        "name": "Orb-Höhenwechsel",
+        "geometry": "Unterstützte Normal-/Reverse-Orbs, schwebende Plattformen",
+        "input": "Tap auf Orb – andere Sprunghöhe – nächster Tap",
+        "variants": "Orb-Stärke, vertikaler Versatz, Folgefenster",
+        "guard": "Orb-Nutzung auf jeder Lag-Route nachweisen"
+      },
+      {
+        "id": "ufo.mini-bounce",
+        "name": "Mini-UFO",
+        "geometry": "Größenportal, kürzere Hüpfer, tiefere Kammern",
+        "input": "kürzere Pause zwischen Taps",
+        "variants": "Mini-Gravitation, Kanalbreite, Länge",
+        "guard": "Mini v2, nicht einfach normale Route verkleinern"
+      },
+      {
+        "id": "ufo.landing-hop",
+        "name": "Aufsetzen und Hüpfen",
+        "geometry": "Sichere kurze Zwischenflächen, Spitzen am Ende",
+        "input": "fallen lassen, aufsetzen, gezielter Tap",
+        "variants": "Landefläche, Spikeabstand, Bogen",
+        "guard": "Dauertap verhindert geplante Landung"
+      },
+      {
+        "id": "ufo.tempo-chord",
+        "name": "Tempo-Akzente",
+        "geometry": "Breite Übergänge, unterschiedlich dicht stehende Bögen",
+        "input": "Rhythmus bei Tempoportal gezielt ändern",
+        "variants": "Tempo, Anzahl Taps, Auslauf",
+        "guard": "Nicht Geschwindigkeit allein zur Schwierigkeit machen"
+      },
+      {
+        "id": "ufo.dual-ufo",
+        "name": "Doppelbogen",
+        "geometry": "Dual-UFO oder UFO/Robot mit versetzten Hindernissen",
+        "input": "gemeinsame Taps mit gezielten Pausen",
+        "variants": "Partnerhöhe, Bogenfenster, Versatz",
+        "guard": "Beide Körper benötigen Eingaben"
+      }
+    ],
+    "robot": [
+      {
+        "id": "robot.height-ladder",
+        "name": "Sprunghöhenleiter",
+        "geometry": "Stufen unterschiedlicher Höhe und Breite",
+        "input": "kurz halten – mittel – lang – kurz",
+        "variants": "Stufenhöhe, Haltezeit, Landesteg",
+        "guard": "Einheits-Haltezeit reicht nicht"
+      },
+      {
+        "id": "robot.low-roof",
+        "name": "Flachsprung unter Dach",
+        "geometry": "Niedrige Überhänge und kurze Bodenhindernisse",
+        "input": "sehr kurz tippen, warten",
+        "variants": "Dachhöhe, Spikehöhe, Kantenabstand",
+        "guard": "Langes Halten scheitert"
+      },
+      {
+        "id": "robot.long-leap",
+        "name": "Weitsprung",
+        "geometry": "Große Bodenlücke, erhöhte Landefläche",
+        "input": "lange halten, rechtzeitig lösen",
+        "variants": "Lückenbreite, Landesteg, Höhe",
+        "guard": "Kurzer Sprung reicht nicht; kein Bodenweg"
+      },
+      {
+        "id": "robot.step-down",
+        "name": "Abstiegsrhythmus",
+        "geometry": "Absteigende Terrassen, kleine Zwischenlücken",
+        "input": "fallen lassen – kurz tippen – länger halten",
+        "variants": "Fallhöhe, Terrassenbreite, Landung",
+        "guard": "Nicht alle Stufen überspringbar"
+      },
+      {
+        "id": "robot.orb-extension",
+        "name": "Sprungverlängerung",
+        "geometry": "Hoher Block, Orb in Sprungbahn, zweite Insel",
+        "input": "halten – lösen – Orb-Tap",
+        "variants": "Orb-Stärke, Start-Hold, Zielhöhe",
+        "guard": "Orb tatsächlich nötig und für alle Lags erreichbar"
+      },
+      {
+        "id": "robot.ceiling-run",
+        "name": "Invertierte Höhenstaffel",
+        "geometry": "Gravitationsportal, Deckenstufen, Spikes",
+        "input": "kurze und lange invertierte Sprünge",
+        "variants": "Deckenhöhe, Wechselabstände, Portal",
+        "guard": "Kamera/Lesbarkeit und Gravitation testen"
+      },
+      {
+        "id": "robot.mini-sprint",
+        "name": "Mini-Feinarbeit",
+        "geometry": "Größenportal, kurze Lücken, niedrige Dachsegmente",
+        "input": "kurze abgestufte Haltezeiten",
+        "variants": "Mini-Sprungdauer, Dachhöhe, Ausgang",
+        "guard": "Mini v2 und ausreichende Zeitreserve"
+      },
+      {
+        "id": "robot.moving-lift",
+        "name": "Kolbensteg",
+        "geometry": "Vertikal beweglicher Block, feste Gegenstufe",
+        "input": "Haltedauer an sichtbare Plattformphase anpassen",
+        "variants": "Hub, Phase, Sprunghöhe",
+        "guard": "Kein Zwang zu exaktem Einzel-Tick"
+      },
+      {
+        "id": "robot.saw-valley",
+        "name": "Sprungtal",
+        "geometry": "Sägen in verschiedenen Höhen zwischen Landestegen",
+        "input": "kurzer Sprung unter Säge, langer über zweite",
+        "variants": "Sägeposition, Plattformhöhe, Absprung",
+        "guard": "Sichere Bodenumgehung verhindern"
+      },
+      {
+        "id": "robot.dual-robot",
+        "name": "Doppelter Sprungbogen",
+        "geometry": "Dual-Robot oder Robot/Cube mit unterschiedlichem Höhenbedarf",
+        "input": "gemeinsames Halten, individuelle Sprunghöhen",
+        "variants": "Höhenbedarf, Partner, Zeitfenster",
+        "guard": "Jeder Körper ist aktiv; Hold-Dauer testen"
+      }
+    ],
+    "swing": [
+      {
+        "id": "swing.pendulum",
+        "name": "Pendel",
+        "geometry": "Abwechselnde Öffnungen an Boden und Decke",
+        "input": "regelmäßige Flips mit einzelnen langen Phasen",
+        "variants": "Trägheit, Öffnungsabstand, Amplitude",
+        "guard": "Konstante Richtung scheitert"
+      },
+      {
+        "id": "swing.brake-before",
+        "name": "Vorzeitiges Bremsen",
+        "geometry": "Engstelle nach langer Beschleunigung, versetzte Öffnung",
+        "input": "vor Engstelle flippen, dann Gegenflip",
+        "variants": "Bremsweg, Einlauf, Öffnung",
+        "guard": "Trägheit erzwingt rechtzeitige Eingabe"
+      },
+      {
+        "id": "swing.double-reversal",
+        "name": "Doppelumkehr",
+        "geometry": "Versetzte Rauten, schmaler S-förmiger Kanal",
+        "input": "zwei schnelle Flips – lange Phase",
+        "variants": "Tapabstand, Öffnungshöhe, Radius",
+        "guard": "Einzelner Flip oder Spam verfehlt Ausgang"
+      },
+      {
+        "id": "swing.straight-swing",
+        "name": "Pendel-Straight",
+        "geometry": "Kurzer horizontaler Stachelkanal",
+        "input": "kontrollierte kurze Flips um Mittelpunkt",
+        "variants": "Kanalhöhe, Dauer, erlaubte Amplitude",
+        "guard": "Kein dauerhaft freier Boden- oder Deckenweg"
+      },
+      {
+        "id": "swing.climb-arc",
+        "name": "Steigende Schleuse",
+        "geometry": "Ansteigende diagonale Wände und breite Wende",
+        "input": "längere Aufwärtsphase, früher Gegenflip",
+        "variants": "Steigung, Beschleunigung, Bremszone",
+        "guard": "Direkter Durchflug schneidet Wand"
+      },
+      {
+        "id": "swing.fall-catch",
+        "name": "Fall abfangen",
+        "geometry": "Breiter Fallraum, tiefes Nadelöhr, aufsteigender Auslauf",
+        "input": "lange abwärts, früher Flip, zweiter Flip",
+        "variants": "Falltiefe, Auslaufhöhe, Bremsreserve",
+        "guard": "Nicht ohne Richtungswechsel erreichbar"
+      },
+      {
+        "id": "swing.mini-inertia",
+        "name": "Mini-Trägheitswechsel",
+        "geometry": "Miniportal, kurze Kurven, Normalportal",
+        "input": "kürzere Flips und frühere Gegensteuerung",
+        "variants": "Mini v2, Wendepunkt, Übergänge",
+        "guard": "Größenwechsel benötigt neue Route"
+      },
+      {
+        "id": "swing.island-swing",
+        "name": "Insel-Achter",
+        "geometry": "Mehrere Sägen und polygonale Inseln mit Randwänden",
+        "input": "lang-kurz-lang-kurz, asymmetrische Kurven",
+        "variants": "Inselhöhe, Abstände, Öffnungen",
+        "guard": "Keine Randumgehung"
+      },
+      {
+        "id": "swing.shutter-swing",
+        "name": "Dynamischer Bogen",
+        "geometry": "Bewegliche Gefahrenfläche und feste kurvige Wand",
+        "input": "Flip vor beweglicher Öffnung, dann kontrolliert bremsen",
+        "variants": "Phase, Öffnung, Bewegungshub",
+        "guard": "Zeitabhängig testen, visuell ankündigen"
+      },
+      {
+        "id": "swing.dual-swing",
+        "name": "Doppelpendel",
+        "geometry": "DualCustom mit Swing und geeignetem Partner",
+        "input": "gemeinsame unregelmäßige Flips",
+        "variants": "Partnerform, Offset, Trägheit",
+        "guard": "Beide Körper tatsächlich steuern; Engine-Support vorab prüfen"
+      }
+    ]
+  },
+  "plannedLevels": [
+    {
+      "slot": 24,
+      "name": "Glassworks",
+      "theme": "Kristallwerkstatt",
+      "patterns": [
+        "wave.diagonal",
+        "ship.brake-step",
+        "cube.orb-burst",
+        "robot.low-roof",
+        "wave.offset-pulse"
+      ],
+      "goal": "Breite Diagonalen → gezielte kurze Einschnürungen; klare Ausläufe",
+      "status": "certified-preview",
+      "implementedPatterns": [
+        "wave.diagonal",
+        "ship.brake-step",
+        "cube.orb-burst",
+        "robot.low-roof",
+        "wave.offset-pulse"
+      ]
+    },
+    {
+      "slot": 25,
+      "name": "Tectonic",
+      "theme": "Tektonische Schichten",
+      "patterns": [
+        "ball.ledge-off",
+        "spider.cross-lanes",
+        "robot.step-down",
+        "cube.drop-rebound",
+        "ball.reverse-shelves"
+      ],
+      "goal": "Unregelmäßige Höhenfolge statt identischer Gegenflächen",
+      "status": "certified-preview",
+      "implementedPatterns": [
+        "ball.ledge-off",
+        "spider.cross-lanes",
+        "robot.step-down",
+        "cube.drop-rebound",
+        "ball.reverse-shelves"
+      ]
+    },
+    {
+      "slot": 26,
+      "name": "Vector Cathedral",
+      "theme": "Kathedrale aus Winkeln",
+      "patterns": [
+        "ship.ascending",
+        "wave.diamond-thread",
+        "ufo.hop-arch",
+        "cube.roof-hop",
+        "ship.needle"
+      ],
+      "goal": "Unterschiedliche schräge und gebogene Formen; kein Randflug",
+      "status": "certified-preview",
+      "implementedPatterns": [
+        "ship.ascending",
+        "wave.diamond-thread",
+        "ufo.hop-arch",
+        "cube.roof-hop",
+        "ship.needle"
+      ]
+    },
+    {
+      "slot": 27,
+      "name": "Metronome",
+      "theme": "Musikalisches Uhrwerk",
+      "patterns": [
+        "cube.rhythm-gates",
+        "ufo.double-tap",
+        "robot.height-ladder",
+        "spider.snap-burst",
+        "wave.long-short"
+      ],
+      "goal": "Rhythmuswechsel mit lesbaren Pausen und unterschiedlich langen Holds",
+      "status": "planned"
+    },
+    {
+      "slot": 28,
+      "name": "Deep Signal",
+      "theme": "Tiefsee-Ruinen",
+      "patterns": [
+        "ball.saw-drop",
+        "ship.swoop",
+        "spider.drop-gap",
+        "ufo.freefall",
+        "swing.fall-catch"
+      ],
+      "goal": "Abstieg mit kurzem Aufwärtsbruch; unregelmäßige Öffnungen",
+      "status": "planned"
+    },
+    {
+      "slot": 29,
+      "name": "Chromatic",
+      "theme": "Prismen und optische Linsen",
+      "patterns": [
+        "wave.mini-switch",
+        "ship.mini-canal",
+        "ball.mini-fall",
+        "robot.mini-sprint",
+        "cube.gravity-stair"
+      ],
+      "goal": "Größenwechsel als eigenes Gameplay; Mini-Toleranz gesondert messen",
+      "status": "planned"
+    },
+    {
+      "slot": 30,
+      "name": "Clock Divide",
+      "theme": "Industrielle Zeitmaschinen",
+      "patterns": [
+        "robot.moving-lift",
+        "ship.moving-shutters",
+        "spider.motion-snap",
+        "ball.moving-landing",
+        "swing.shutter-swing"
+      ],
+      "goal": "Bewegung synchron zum Gameplay; Checkpoint-Zeit stabil",
+      "status": "planned"
+    },
+    {
+      "slot": 31,
+      "name": "Double Exposure",
+      "theme": "Zwei kontrastierende Welten",
+      "patterns": [
+        "cube.dual-sync",
+        "ball.dual-ball",
+        "ship.dual-flight",
+        "wave.dual-prism",
+        "robot.dual-robot"
+      ],
+      "goal": "Partnerpfade separat verifizieren, keine künstliche Schwierigkeit durch schlechte Sicht",
+      "status": "planned"
+    },
+    {
+      "slot": 32,
+      "name": "Pulse Break",
+      "theme": "Abstrakter Musikfluss",
+      "patterns": [
+        "cube.dash-release",
+        "spider.orb-handoff",
+        "wave.spam-burst",
+        "ufo.staccato",
+        "swing.double-reversal"
+      ],
+      "goal": "Kurze Bursts und Erholungsstellen; kein dauerhafter Spam",
+      "status": "planned"
+    },
+    {
+      "slot": 33,
+      "name": "Event Horizon",
+      "theme": "Orbitale Architektur",
+      "patterns": [
+        "ship.straight",
+        "wave.slope-release",
+        "ball.tight-flip",
+        "spider.inside-out",
+        "swing.brake-before",
+        "cube.orb-burst"
+      ],
+      "goal": "Anspruchsvoller Abschluss mit unterschiedlichen Skill-Anforderungen, keine einzelne Extremstelle",
+      "status": "planned"
+    }
+  ]
+}

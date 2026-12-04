@@ -55,7 +55,17 @@ const entries=[
  {id:'pulse-signal-break-r1',title:'Pulse Circuit – neues drittes Level',body:'Signal Break führt normale Orbs und verschiedene Sprungstärken ein. Fünf neue Kapitel, sichtbare Steuerungshinweise, geprüfte Orb- und Pad-Landungen sowie durchgehender Boden.'},
  {id:'td-biomes-12',title:'Höllenwacht – neue Welten',body:'Vier neue Karten: Jadegarten, Dünenarchiv, Mondhafen und Uhrwerkbastion. Individuelle Wege, neue Landschaftsdetails, Bossphasen und Endlosrekorde. Die acht bisherigen Karten bleiben erhalten.'},
  {id:'online-sports-v2',title:'Basketball & Tischkicker – Online',body:'Direkter Online-Start gegen Freunde, getrennte Spielersteuerung mit WASD/Pfeiltasten, Sprint und Schuss sowie zuverlässigere Touch-Eingaben. Lokale Modi und Computer bleiben verfügbar.'},
- {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'}
+ {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'},
+ {id:'pulse-normal-speed-bonus-r1',title:'Pulse Circuit – neue Präzisions-Testlevel',body:'3 neue Bonus-Entwürfe mit Normaltempo, engen Timing-Fenstern und individuellen Klickfolgen in der Levelprüfung.'},
+ {id:'pulse-normal-speed-bonus-r2',title:'Pulse Circuit – neue Bonus-Lernkurve',body:'Überarbeitete Bonusstrecken mit breiteren Spielräumen, individuellen Themen, neuen Plattformen und einer sanfteren Steigerung. 6 geprüfte Entwürfe im Testmodus.'},
+ {id:'pulse-layered-bonus-r1',title:'Pulse Circuit – vertikale Bonusstrecken',body:'1 neue Teststrecken mit Zwischenebenen, schrägen Wave-Routen und Flugpassagen zwischen Spitzen.'},
+ {id:'pulse-layered-bonus-r2',title:'Pulse Circuit – neue Flug- und Ebenenstrecken',body:'1 zusätzliche geprüfte Teststrecken mit räumlichen Gameplay-Strukturen.'},
+ {id:'pulse-click-pattern-bonus-r1',title:'Pulse Circuit – neue Rhythmus-Challenges',body:'2 neue anspruchsvolle Teststrecken: gezielt komponierte Klickfolgen, Orb-Kombinationen, unterschiedliche Haltezeiten und abwechslungsreiche Moduswechsel.'},
+ {id:'pulse-switch-theory-bonus-r1',title:'Pulse Circuit – Switch Theory',body:'Neue Rhythmusstrecke mit unterschiedlich langen Spider-Wechseln, variablen Robot-Akzenten und 4 geprüften Kapiteln.'},
+ {id:'pulse-mini-physics-v2',title:'Pulse Circuit – neue Mini-Physik',body:'Mini-Modi reagieren anders: steile Wave, schnellere Ship/Ball/Swing-Bewegungen, kleinere Cube/Robot/UFO-Sprünge. Alle acht Formen im Editor. Alte zertifizierte Routen bleiben kompatibel.'},
+ {id:'pulse-glassworks-r1',title:'Pulse Circuit – Glassworks',body:'Neue Kristallstrecke mit fünf abwechslungsreichen Gameplay-Arten im Testmodus.'},
+ {id:'pulse-tectonic-r1',title:'Pulse Circuit – Tectonic',body:'Neue tektonische Strecke mit fünf Kapiteln, Fallwegen, Zwischenebenen und variablem Rhythmus im Testmodus.'},
+ {id:'pulse-vector-cathedral-r1',title:'Pulse Circuit – Vector Cathedral',body:'Neue Kathedralenstrecke mit fünf Flug- und Sprungkapiteln im Testmodus.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

@@ -28,7 +28,7 @@ function replay(campaign,level,certificate,delay=0){
 }
 function catalog(campaign,registry,verified){
  const list=[];
- for(const e of registry?.entries??[])list.push({label:'Entwurf '+(e.slot+1)+' · r'+e.revision+' · '+e.artifact.level.name,level:e.artifact.level,certificate:e.artifact.certificate,quality:e.artifact.quality});
+ for(const e of [...(registry?.entries??[]),...(campaign.BONUS_HISTORY??[]),...(campaign.BONUS_ENTRIES??[])])list.push({label:'Entwurf '+(e.slot+1)+' · r'+e.revision+' · '+e.artifact.level.name,level:e.artifact.level,certificate:e.artifact.certificate,quality:e.artifact.quality});
  for(const [i,l] of campaign.LEGACY_LEVELS.entries()){const v=verified?.levels?.[i];if(v?.route)list.push({label:'Original '+(i+1)+' · '+l.name,level:l,certificate:v})}
  return list;
 }
