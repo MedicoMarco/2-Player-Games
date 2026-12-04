@@ -58,3 +58,5 @@ Blue Horizon r2: erstes Pad mit höherer Landefläche. Signal Break r2: sechs Or
 Solar Flare r1 (Vorschau): sieben Kapitel mit drei notwendigen Ball-Schwerkraftwechseln, getrennten Cube-Schwerkraftportalen, zwei Gravity-Pads und zwei Gravity-Orbs. Jede Einzeldeaktivierung scheitert bei allen fünf Referenzverzögerungen; alle vier Portale scheitern in der Gegenprobe. 156/156 Eingabeproben bei ±2/4/8 Ticks bestanden, sechs Checkpoints. Manuelle Freigabe offen.
 
 Crystal Core r1 (Vorschau): acht Kapitel, drei notwendige Spider-Wechsel, Teleport-Portal zur erhöhten Brücke, zwei Teleport-Orbs, Dash und Gravity-Dash in getrennten Korridoren. Vier Orbs einzeln deaktiviert: alle fünf verzögerten Referenzläufe scheitern; alle vier Portale bestehen Zustands- und Gegenprobe. 192/192 Timing-Tests, sieben Checkpoints. Manuelle Freigabe offen.
+
+Night Shift r1 (Vorschau): sieben Kapitel, getrennte Swing-, Dual-Ship- und Ship/Wave-Lernpassagen. Alle drei neuen Modusportale scheitern in der Gegenprobe. Eingabeproben ±2: 108/112, ±4: 108/112, ±8: 103/112. Manuelle Freigabe offen. Vor Level 11 Abdeckung aller spielrelevanten Mechaniken erneut prüfen.
