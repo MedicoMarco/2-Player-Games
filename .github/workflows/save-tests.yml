@@ -86,4 +86,5 @@ jobs:
       - run: node online-join.test.cjs
       - run: node super-bowling.test.cjs
       - run: node tools/pulse-first-light-r12.test.cjs
+      - run: node tools/pulse-first-light-r13.test.cjs
       - run: node updates.test.cjs

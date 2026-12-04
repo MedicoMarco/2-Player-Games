@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const authored=require('./pulse-authored-level.cjs'),cfg=require('./pulse-blueprints/first-light-r13.json'),recovery=require('./pulse-jump-recovery.cjs');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const a=authored.certify(ctx,cfg);
+assert.equal(a.level.gaps.length,0);assert.equal(a.level.sections.length,6);
+assert.equal(new Set(a.level.sections.map(s=>s.mode)).size,4);
+assert.ok(a.quality.platformLayout.passed);assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,5);
+assert.ok(a.quality.requiredInteractions.passed);
+const q=recovery.audit(ctx,a.level);
+assert.ok(q.firstSuccessful>=8);assert.equal(q.firstTrapped,0);assert.ok(q.minSecondOptions>=8);
+console.log('First Light r13: continuous floor, independent opening jumps and certified route',q);
