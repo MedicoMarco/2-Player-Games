@@ -23,4 +23,5 @@ jobs:
       - run: node tools/pulse-crystal-core-r1.test.cjs
       - run: node tools/pulse-night-shift-r1.test.cjs
       - run: node tools/pulse-redline-r1.test.cjs
+      - run: node tools/pulse-zero-gravity-r1.test.cjs
       - run: node tools/pulse-render-performance.test.cjs
