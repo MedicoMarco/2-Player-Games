@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Afterburn",
+    "revision": 3,
+    "shrink": 24,
+    "passesBefore": 6,
+    "passesAfter": 9,
+    "total": 56
+  }
+]
