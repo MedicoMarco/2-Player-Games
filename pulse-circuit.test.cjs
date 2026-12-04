@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+// Compare values across the VM boundary without relying on realm-specific prototypes.
+const dataEqual=(actual,expected)=>assert.deepEqual(structuredClone(actual),structuredClone(expected));
 const ctx=vm.createContext({});ctx.window=ctx;
 for(const name of ['architecture','level-layouts','verified-layouts','authored-campaign','campaign','game'])vm.runInContext(fs.readFileSync(path.join(__dirname,'pulse-circuit',name+'.js'),'utf8'),ctx,{filename:name+'.js'});
 const {fresh,step,STEP}=ctx.PulseCircuit,LEVELS=ctx.PulseCampaign.LEGACY_LEVELS,verified=ctx.PulseVerified.levels;
@@ -304,7 +306,7 @@ let mp=fresh(motionFixture(mover));for(let i=0;i<60&&!mp.dead;i++)step(mp,false,
 let safe=fresh(motionFixture({...mover,y:100,motion:{dx:-64,dy:0,period:.5,ease:'linear'}}));for(let i=0;i<100;i++)step(safe,false,STEP);assert.ok(!safe.dead);
 const snapshot={...safe},replayed={...snapshot};
 for(let i=0;i<60;i++){step(safe,false,STEP);step(replayed,false,STEP)}
-assert.deepEqual(safe,replayed);
+assert.equal(safe.level,replayed.level);dataEqual(safe,replayed);
 console.log('Moving hazards: editor, deterministic clock, triggered one-shot, swept circle/polygon, target-only teleport and runtime passed.');
 
 const lift={type:'block',x:0,y:300,w:400,h:12,motion:{dy:-64,period:2,ease:'linear'}};
@@ -349,11 +351,11 @@ const visualLevel={visualTriggers:[
  {group:8,time:0,property:'scale',value:3},
  {group:7,time:0,property:'scale',value:100}
 ]};
-assert.deepEqual(visualState(decoration,0,visualLevel,'#000000'),{rotation:0,scale:1,opacity:1,color:'#000000'});
-assert.deepEqual(visualState(decoration,2,visualLevel,'#000000'),{rotation:90,scale:1.5,opacity:.5,color:'#808080'});
-assert.deepEqual(visualState(decoration,3,visualLevel,'#000000'),{rotation:45,scale:2,opacity:0,color:'#ffffff'});
+dataEqual(visualState(decoration,0,visualLevel,'#000000'),{rotation:0,scale:1,opacity:1,color:'#000000'});
+dataEqual(visualState(decoration,2,visualLevel,'#000000'),{rotation:90,scale:1.5,opacity:.5,color:'#808080'});
+dataEqual(visualState(decoration,3,visualLevel,'#000000'),{rotation:45,scale:2,opacity:0,color:'#ffffff'});
 assert.equal(visualState(decoration,4,visualLevel).rotation,0);
-assert.deepEqual(visualState({...decoration,type:'hazard'},3,visualLevel),{rotation:0,scale:1,opacity:1,color:'#ffffff'});
+dataEqual(visualState({...decoration,type:'hazard'},3,visualLevel),{rotation:0,scale:1,opacity:1,color:'#ffffff'});
 assert.equal(decoration.x,0);assert.equal(decoration.w,32);
 let vd=GRID.paintCell(GRID.blankDraft(0),16,5,'R');
 for(const [i,code] of ['!','?',':','~'].entries())vd=GRID.paintCell(vd,8+i,3,code);
@@ -425,10 +427,10 @@ pairDraft=GRID.paintCell(pairDraft,12,8,'B');
 pairDraft=GRID.paintCell(pairDraft,20,5,'F');
 pairDraft=GRID.paintCell(pairDraft,30,5,'C');
 const pairLevel=customLevel(pairDraft);
-assert.ok(validDraft(pairDraft));assert.deepEqual(pairLevel.portals[1].dualModes,['robot','wave']);assert.equal(pairLevel.portals[2].reset,false);assert.deepEqual(pairLevel.portals[2].dualModes,['robot','wave']);assert.equal(pairLevel.portals[3].mode,'cube');
+assert.ok(validDraft(pairDraft));dataEqual(pairLevel.portals[1].dualModes,['robot','wave']);assert.equal(pairLevel.portals[2].reset,false);dataEqual(pairLevel.portals[2].dualModes,['robot','wave']);assert.equal(pairLevel.portals[3].mode,'cube');
 assert.equal(GRID.paintCell(pairDraft,12,9,'|'),pairDraft);
 const replacedPartner=GRID.paintCell(pairDraft,12,1,'|');assert.equal(GRID.codeAt(replacedPartner,12,2),'0');
-assert.deepEqual(customLevel(replacedPartner).portals[1].dualModes,['robot','ship']);
+dataEqual(customLevel(replacedPartner).portals[1].dualModes,['robot','ship']);
 let speedPair=fresh(mixedLevel('cube','ship',[],[{x:2,mode:'dualCustom',speed:400,reset:false},{x:8,mode:'cube',speed:300,reset:true}]));
 step(speedPair,false,STEP);const beforeSpeed=speedPair.dual.y;step(speedPair,false,STEP);assert.equal(speedPair.speed,400);assert.ok(speedPair.dual.y>beforeSpeed);assert.equal(speedPair.primaryMode,'cube');
 while(speedPair.x<9&&!speedPair.dead)step(speedPair,false,STEP);assert.equal(speedPair.mode,'cube');assert.ok(!speedPair.dual&&!speedPair.primaryMode);
@@ -439,7 +441,7 @@ console.log('Custom Dual: 64 ordered combinations, independent physics, body col
 let regionDraft=GRID.blankDraft(0);
 for(const [x,y,code] of [[12,2,'@'],[13,2,'W'],[14,3,'2'],[12,3,'R']])regionDraft=GRID.paintCell(regionDraft,x,y,code);
 const bounds=GRID.regionBounds(regionDraft,{col:14,row:3},{col:12,row:2});
-assert.deepEqual(bounds,{x:12,y:2,w:3,h:2});
+dataEqual(bounds,{x:12,y:2,w:3,h:2});
 const copied=GRID.readRegion(regionDraft,bounds);assert.equal(copied.cells.length,4);
 const pasted=GRID.writeRegion(regionDraft,copied,20,4);assert.ok(pasted.ok);assert.equal(GRID.codeAt(pasted.draft,20,4),'@');assert.equal(GRID.codeAt(pasted.draft,12,2),'@');
 assert.ok(!GRID.writeRegion(regionDraft,copied,12,2).ok);assert.ok(!GRID.writeRegion(regionDraft,copied,7,2).ok);assert.ok(!GRID.writeRegion(regionDraft,copied,90,9).ok);
@@ -474,8 +476,8 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  assert.equal(GRID.cleanStructureClip({w:1,h:1,cells:[{x:0,y:0,code:'2',sourceRow:0},{x:0,y:0,code:'3',sourceRow:0}]}),null);
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  assert.ok(GRID.writeStructures('one',list,storage));
- assert.deepEqual(GRID.readStructures('one',storage),list);assert.deepEqual(GRID.readStructures('two',storage),[]);
- data.set('pulse-structures-v1:one','bad json');assert.deepEqual(GRID.readStructures('one',storage),[]);
+ dataEqual(GRID.readStructures('one',storage),list);dataEqual(GRID.readStructures('two',storage),[]);
+ data.set('pulse-structures-v1:one','bad json');dataEqual(GRID.readStructures('one',storage),[]);
  assert.ok(!GRID.writeStructures('one',list,{setItem(){throw Error('quota')}}));
  const combined=GRID.writeRegion(GRID.blankDraft(0),lib[0].clip,12,0);
  assert.ok(combined.ok);assert.ok(GRID.writeRegion(combined.draft,lib[2].clip,26,0).ok);
@@ -493,14 +495,14 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  p=GRID.setCellParams(p,16,4,[3,0,0,0,0,0,0]);
  assert.ok(validDraft(p));assert.equal(GRID.parseParams(p).size,5);
  const l=customLevel(JSON.parse(JSON.stringify(p)));
- assert.deepEqual(l.movingHazards.find(o=>o.x===384).motion,{dx:32,dy:-32,period:2,startTime:.5,once:true,ease:'linear',group:'motion-2'});
+ dataEqual(l.movingHazards.find(o=>o.x===384).motion,{dx:32,dy:-32,period:2,startTime:.5,once:true,ease:'linear',group:'motion-2'});
  assert.equal(l.movingPlatforms[0].motion.group,undefined);assert.equal(l.motionTriggers[0].group,'motion-2');
  assert.equal(l.visualTriggers[0].group,'visual-3');assert.equal(l.visualTriggers[0].value,270);
  assert.equal(l.objects.find(o=>o.type==='deco').visualGroup,'visual-3');
  const b=GRID.readRegion(p,{x:12,y:4,w:1,h:1}),q=GRID.writeRegion(p,b,20,4);
- assert.ok(q.ok);assert.deepEqual(GRID.parseParams(q.draft).get(204),[2,1,-1,20,5,3,0]);
+ assert.ok(q.ok);dataEqual(GRID.parseParams(q.draft).get(204),[2,1,-1,20,5,3,0]);
  const mirrored=GRID.transformRegion(b,'mirror');assert.equal(mirrored.cells[0].params[1],-1);
- const saved=GRID.addStructure([],b);assert.deepEqual(saved[0].clip.cells[0].params,b.cells[0].params);
+ const saved=GRID.addStructure([],b);dataEqual(saved[0].clip.cells[0].params,b.cells[0].params);
  assert.equal(GRID.parseParams(GRID.eraseRegion(p,{x:12,y:4,w:1,h:1})).has(124),false);
  assert.equal(GRID.parseParams(GRID.paintCell(p,12,4,'2')).has(124),false);
  assert.equal(GRID.parseParams(GRID.setCellParams(p,12,4,null)).has(124),false);

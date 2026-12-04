@@ -42,3 +42,5 @@ r12 führte eigenständige Themen und Spielmodi ein; r13 entfernte Bodenlücken 
 Blue Horizon r1: fünf neue Kapitel, sechs Pads, keine Bodenlücken, keine Orbs oder Moduswechsel. Pad- und Ground-Chain-Audits gemeinsam ausführen; eine erfolgreiche Pad-Landung ersetzt keinen Test der Folgepassage.
 
 Signal Break r1: normale Jump-Orbs (650/740/850), erst bodennah, danach in der Luft; sechs Orbs und zwei Pads. `tools/pulse-orb-recovery.cjs` prüft tatsächliche Aktivierungen aus den vorangegangenen Landeständen. Ansteigende Rampen statt hoher senkrechter Landekanten, nachfolgende Terrassen absteigend. Alle Mechaniken spätestens in Level 10, danach ausschließlich Schwierigkeit steigern.
+
+Sunset Drive r1 (Vorschau): drei getrennte Ship-Lernpassagen wechseln mit drei Cube-Kapiteln; Standardtempo, keine Bodenlücken. Die breite Flugroute verhindert kumulierte Timingfehler besser als eine lange ununterbrochene Ship-Passage. Automatische Zertifizierung bestanden; manueller Spieltest und Freigabe ausstehend.
