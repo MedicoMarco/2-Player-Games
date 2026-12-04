@@ -11,6 +11,7 @@ on:
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
       - 'kicker.test.cjs'
+      - 'maumau.test.cjs'
       - 'online-join.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
@@ -35,6 +36,7 @@ on:
       - 'friend-ranks.test.cjs'
       - 'basketball.test.cjs'
       - 'kicker.test.cjs'
+      - 'maumau.test.cjs'
       - 'online-join.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
@@ -80,6 +82,7 @@ jobs:
       - run: node friend-ranks.test.cjs
       - run: node basketball.test.cjs
       - run: node kicker.test.cjs
+      - run: node maumau.test.cjs
       - run: node online-join.test.cjs
       - run: node super-bowling.test.cjs
       - run: node updates.test.cjs
