@@ -6,19 +6,19 @@ Die zwölf Levels einzeln neu bauen, nicht durch automatische Wiederholung eines
 | Level | Neue Mechanik / Schwerpunkt |
 |---|---|
 | 1 First Light | Nur Cube, einzelne Spikes, breite Terrassen, Rampen, sichere Abstiege; keine Pads, Orbs, Tempo- oder Moduswechsel |
-| 2 Blue Horizon | Cube vertiefen, normale automatische Pads einzeln erklären |
-| 3 Signal Break | Normale Jump-Orbs mit großzügigen Aktivierungsfenstern |
+| 2 Blue Horizon | Cube vertiefen, normale automatische Pads (auch schwächer/stärker), sichere Landungen |
+| 3 Signal Break | Normale Jump-Orbs und unterschiedliche Sprungstärken mit großzügigen Aktivierungsfenstern |
 | 4 Sunset Drive | Ship langsam und in breiten Korridoren einführen |
-| 5 Emerald Run | Robot und variable Sprunghöhe |
-| 6 Afterimage | UFO und einzelne gut lesbare Kombinationen |
-| 7 Violet Rush | Wave mit breitem Korridor |
-| 8 Solar Flare | Ball und Schwerkraftwechsel; zunächst separat |
-| 9 Crystal Core | Spider, Mini und erste Tempo-Wechsel, jeweils mit Einstieg |
-| 10 Night Shift | Swing, anspruchsvollere bekannte Mechaniken |
-| 11 Redline | Fortgeschrittene Orbs/Gravitation, behutsame Kombinationen |
-| 12 Zero Gravity | Finale aus erlernten Mechaniken, optional Dual erst hier |
+| 5 Emerald Run | Robot, variable Sprunghöhe; Mini erst in einer getrennten Übung |
+| 6 Afterimage | UFO, Reverse-Orb, langsam bewegte Hindernisse in getrennten Übungen |
+| 7 Violet Rush | Wave mit breitem Korridor; danach erste einfache Tempo-Wechsel |
+| 8 Solar Flare | Ball, Schwerkraftportale, Gravity-Pads/Orbs; jeweils zuerst separat |
+| 9 Crystal Core | Spider, Teleport-Portale und Teleport-Orbs, Dash- und Gravity-Dash-Orbs; getrennte Lernpassagen |
+| 10 Night Shift | Swing, Dual (gleichartige und gemischte Modi), Wiederholung und Abschluss aller noch fehlenden spielrelevanten Mechaniken |
+| 11 Redline | Keine neuen Mechaniken: schwierigere Kombinationen, kürzere Reaktionsfenster, dichteres Gameplay |
+| 12 Zero Gravity | Keine neuen Mechaniken: anspruchsvollstes Finale aus bereits erlernten Elementen |
 
-Plan ist die aktuelle Designentscheidung, bei Bedarf anhand Spieltests anpassen. Jede neue Mechanik zunächst mit einer sicheren Übungsphrase und sichtbarem Hinweis einführen; nicht mehrere neue Dinge gleichzeitig.
+Verbindlich: Alle spielrelevanten Mechaniken müssen spätestens bis zum Ende von Level 10 eingeführt und erprobt sein. Levels 11–12 steigern nur die Schwierigkeit. Vor Level 11 eine Abdeckungsmatrix gegen die implementierten Spielmodi, Orb-/Pad-Effekte, Größen-, Tempo-, Schwerkraft- und Teleportportale sowie bewegte Hindernisse prüfen. Plan innerhalb der Levels 1–10 bei Bedarf anhand Spieltests anpassen. Jede neue Mechanik zunächst mit einer sicheren Übungsphrase und sichtbarem Hinweis einführen; nicht mehrere neue Dinge gleichzeitig.
 
 ## Geometrie, Flow und Gestaltung
 - Mehrere bewusst unterschiedliche Sections: anderer Gameplay-Gedanke, eigene Silhouette, Farben, Hintergrund und Materialmuster. Keine wiederholten fertigen Strukturen in gleichen Abständen.
@@ -38,3 +38,5 @@ Plan ist die aktuelle Designentscheidung, bei Bedarf anhand Spieltests anpassen.
 
 ## Erkenntnisse r10–r15
 r12 führte eigenständige Themen und Spielmodi ein; r13 entfernte Bodenlücken und entkoppelte Einstiegssprünge; r14 korrigierte die gefährliche Pad-Landebahn (216 geprüfte Kontakte) und erweiterte Landeflächen. r15 übernimmt diese Gestaltung und Sicherheitsprinzipien, verschiebt fortgeschrittene Mechaniken in spätere Levels und nutzt durchgehenden Boden. Die breite Ground-Chain-Prüfung prüft auch nachfolgende Entscheidungen aus tatsächlichen Landeständen. Spielerische Freigabe bleibt zusätzlich erforderlich.
+
+Blue Horizon r1: fünf neue Kapitel, sechs Pads, keine Bodenlücken, keine Orbs oder Moduswechsel. Pad- und Ground-Chain-Audits gemeinsam ausführen; eine erfolgreiche Pad-Landung ersetzt keinen Test der Folgepassage.

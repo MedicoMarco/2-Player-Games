@@ -89,5 +89,6 @@ jobs:
       - run: node tools/pulse-first-light-r13.test.cjs
       - run: node tools/pulse-first-light-r14.test.cjs
       - run: node tools/pulse-first-light-r15.test.cjs
+      - run: node tools/pulse-blue-horizon-r1.test.cjs
       - run: node tools/pulse-render-performance.test.cjs
       - run: node updates.test.cjs
