@@ -803,7 +803,14 @@
         "ball.reverse-shelves"
       ],
       "goal": "Unregelmäßige Höhenfolge statt identischer Gegenflächen",
-      "status": "planned"
+      "status": "certified-preview",
+      "implementedPatterns": [
+        "ball.ledge-off",
+        "spider.cross-lanes",
+        "robot.step-down",
+        "cube.drop-rebound",
+        "ball.reverse-shelves"
+      ]
     },
     {
       "slot": 26,

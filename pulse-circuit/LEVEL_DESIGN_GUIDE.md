@@ -114,3 +114,6 @@ Neue Level und Überarbeitungen verwenden `GAMEPLAY_CATALOG.md` und `gameplay-ca
 
 
 Glassworks (24): five catalog-driven chapters, bounded periodic route checks; visual/manual review remains.
+
+
+Tectonic (25): initial passive drops on distinct Ball ledges, irregular Spider cross-lanes, Robot descending terraces, mid-fall Cube rebound orb, variable Ball landing heights. Bounded periodic route checks; visual/manual review remains.
