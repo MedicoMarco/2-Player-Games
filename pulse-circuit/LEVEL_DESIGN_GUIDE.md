@@ -46,3 +46,5 @@ Signal Break r1: normale Jump-Orbs (650/740/850), erst bodennah, danach in der L
 Sunset Drive r1 (Vorschau): drei getrennte Ship-Lernpassagen wechseln mit drei Cube-Kapiteln; Standardtempo, keine Bodenlücken. Die breite Flugroute verhindert kumulierte Timingfehler besser als eine lange ununterbrochene Ship-Passage. Automatische Zertifizierung bestanden; manueller Spieltest und Freigabe ausstehend.
 
 Emerald Run r1 (Vorschau): sechs Kapitel mit Robot-Kurz- und Langsprung sowie separater Mini-Robot-Passage, Rückkehr zur Normalgröße. Alle 60 Timing-Proben bei ±2 und ±4 Ticks bestanden, 58/60 bei ±8. Neue Hinweise vor den Lernhindernissen; manueller Spieltest und Freigabe offen.
+
+Afterimage r1 (Vorschau): zwei getrennte UFO-Kapitel, ein Reverse-Orb auf einer absteigenden Terrasse und ein langsam bewegliches Hindernis in getrennten Lernpassagen. Alle fünf verzögerten Referenzläufe aktivieren den Reverse-Orb. Timing-Proben ±2: 104/104, ±4: 104/104, ±8: 86/104, Bewegungsphasen 10/16. Manueller Spieltest und Freigabe offen.
