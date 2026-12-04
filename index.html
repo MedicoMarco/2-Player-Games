@@ -589,9 +589,12 @@ Deutschland</p>
 <script src="./super-bowling/game.js?v=4"></script>
 <script src="./new-games/drawing.js?v=1"></script>
 <script src="./new-games/vier-gewinnt.js?v=1"></script>
-<script src="./new-games/schiffe-versenken.js?v=1"></script>
-<script src="./new-games/traffic-control.js?v=1"></script>
-<script src="./new-games/precision-parking.js?v=1"></script>
+<script src="./new-games/naval-art.js?v=1"></script>
+<script src="./new-games/schiffe-versenken.js?v=2"></script>
+<script src="./new-games/traffic-network.js?v=1"></script>
+<script src="./new-games/traffic-control.js?v=2"></script>
+<script src="./new-games/parking-art.js?v=1"></script>
+<script src="./new-games/precision-parking.js?v=2"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -6189,9 +6192,9 @@ for(const game of newDuels){
 
 for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
-    d:'Steuere Ampeln an immer komplexeren Kreuzungen und verhindere Staus.',h:'Ampel antippen oder 1–4 · P Pause · R Neustart · L Levelwahl'},
+    d:'Regle den Verkehr in acht Stadtteilen, verhindere Rückstau und lass Rettungswagen durch.',h:'Kreuzung antippen oder 1–6 · X Zeitraffer · P Pause · R Neustart · L Levelwahl'},
   {id:'precisionparking',engine:PrecisionParking,n:'Precision Parking',ic:'🅿️',cat:'Geschick',
-    d:'Manövriere vier Fahrzeugtypen durch enge Parklücken, Parkhäuser und Hindernisparcours.',h:'WASD oder Pfeile · Leertaste bremst · auf Touch die Fahr- und Lenktasten halten · R Neustart'}
+    d:'Manövriere acht Fahrzeugtypen durch enge Parklücken, Parkhäuser und Hindernisparcours.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Touch: Tasten halten · R Neustart'}
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 
@@ -6316,7 +6319,7 @@ $('#spv').onclick=e=>{
   if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
   if(b.id=='sprs'){
     if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.parkingCleared;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
   }
 };
 

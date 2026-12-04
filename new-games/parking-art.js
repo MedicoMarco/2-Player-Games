@@ -1,0 +1,165 @@
+const ParkingArt = (() => {
+  const { disk, panel, label } = NewGameDrawing;
+  const COLORS = {
+    lot: ['#53666a', '#7a8a82', '#889e7f'], garage: ['#494d5c', '#777f8d', '#a8a5ae'],
+    works: ['#514b4c', '#877a64', '#b59a74'], city: ['#555761', '#8d8a82', '#be9a80'],
+    night: ['#343f59', '#64728b', '#a9a0b7']
+  };
+
+  function vehicle(ctx, x, y, angle, spec, movingBack = false, lights = false) {
+    const { length, width, paint, body } = spec;
+    const n = length / 2;
+    const w = width / 2;
+    const types = {
+      hatch: [0.27, 0.39], saloon: [0.28, 0.34], van: [0.23, 0.56], pickup: [0.06, 0.36],
+      suv: [0.31, 0.47], truck: [-0.12, 0.36], taxi: [0.26, 0.38], roadster: [0.31, 0.25]
+    };
+    const [roofOffset, roofSize] = types[body] || types.saloon;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    if (lights) {
+      const beam = ctx.createLinearGradient(n, 0, n + 38, 0);
+      beam.addColorStop(0, '#fff0b760'); beam.addColorStop(1, '#fff0b700'); ctx.fillStyle = beam;
+      ctx.beginPath(); ctx.moveTo(n - 1, -w * 0.75); ctx.lineTo(n + 42, -w * 1.6);
+      ctx.lineTo(n + 42, w * 1.6); ctx.lineTo(n - 1, w * 0.75); ctx.fill();
+    }
+    panel(ctx, -n + 2, -w + 2.8, length + 2, width + 1.2, '#0f152499', 5);
+    for (const sign of [-1, 1]) {
+      for (const axle of [-0.29, 0.29]) panel(ctx, axle * length - 4.1, sign * (w - 1.2) - 2, 8.2, 4, '#18232c', 1);
+    }
+    panel(ctx, -n, -w + 0.3, length, width - 0.6, paint, body === 'roadster' || body === 'hatch' ? 7 : 5, '#263442');
+    panel(ctx, -n + 3, -w + 1.7, length - 7, 2, '#fff4d857', 1);
+    panel(ctx, -n + 2, w - 3.2, length - 5, 2, '#283d5b55', 1);
+    const roofX = -n + length * roofOffset;
+    const roofW = length * roofSize;
+    if (body === 'pickup' || body === 'truck') {
+      const bedX = -n + 3;
+      const bedW = length * (body === 'truck' ? 0.56 : 0.38);
+      panel(ctx, bedX, -w * 0.73, bedW, w * 1.46, '#394751', 2, '#dfdbcd64');
+      ctx.fillStyle = '#9b9f9e48';
+      for (let i = 3; i < bedW - 1; i += 4) ctx.fillRect(bedX + i, -w * 0.6, 1, w * 1.2);
+      panel(ctx, bedX + bedW + 2, -w * 0.73, n - bedX - bedW - 12, w * 1.46, '#263b55', 3);
+      panel(ctx, n - 14, -w * 0.5, 5, w, '#648b9c', 2);
+    } else {
+      panel(ctx, roofX - 3, -w * 0.74, roofW + 8, w * 1.48, '#263951', body === 'roadster' ? 4 : 3);
+      panel(ctx, roofX + roofW - 0.6, -w * 0.61, 4.6, w * 1.22, '#7193ac', 1.5);
+      panel(ctx, roofX, -w * 0.54, roofW - 1.6, w * 1.08, body === 'roadster' ? '#3d3141' : paint, 2.3);
+      if (body === 'van') panel(ctx, -n + 4, -w * 0.71, length * 0.28, w * 1.42, '#c6d1db9f', 3, '#4d617364');
+      if (body === 'suv') panel(ctx, roofX + 4, -w * 0.35, roofW - 8, w * 0.7, '#456275', 2);
+      if (body === 'taxi') panel(ctx, 0, -w * 0.51, 5, w * 1.02, '#fff1bb', 1.5, '#52463f');
+      if (body === 'roadster') for (const side of [-1, 1]) panel(ctx, -2, side * w * 0.29 - 2.3, 5, 4.6, '#ceaa91', 1.4);
+    }
+    panel(ctx, n - 3, -w * 0.23, 2.1, w * 0.46, '#263b49', 1);
+    for (const side of [-1, 1]) {
+      disk(ctx, n - 3.1, side * w * 0.55, 1.8, '#fff3c9');
+      disk(ctx, -n + 3, side * w * 0.63, 1.8, movingBack ? '#fff1bc' : '#f76261');
+    }
+    ctx.restore();
+  }
+
+  function stripes(ctx, x, y, w, h, light, dark) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = dark; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = light; ctx.lineWidth = 6;
+    for (let lineX = x - h; lineX < x + w; lineX += 13) {
+      ctx.beginPath(); ctx.moveTo(lineX, y + h); ctx.lineTo(lineX + h, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function obstacle(ctx, item, theme, index) {
+    const { x, y, w, h, kind } = item;
+    const [floor, edge, feature] = COLORS[theme];
+    const horizontal = w >= h;
+    panel(ctx, x + 3, y + 4, w, h, '#121c3055', 3);
+    if (kind === 'car') {
+      ctx.strokeStyle = '#ede7cb80'; ctx.lineWidth = 1.1; ctx.strokeRect(x - 4, y - 4, w + 8, h + 8);
+      const paints = ['#89a5bb', '#c39888', '#a2a4c4', '#b7ba99'];
+      vehicle(ctx, x + w / 2, y + h / 2, horizontal ? 0 : Math.PI / 2, {
+        length: Math.max(w, h), width: Math.min(w, h), paint: paints[index % paints.length], body: ['van','saloon','suv','hatch'][index % 4]
+      });
+    } else if (kind === 'cones' || kind === 'barrier') {
+      panel(ctx, x, y, w, h, kind === 'barrier' ? '#304054' : '#66615c', 2, '#d6a874');
+      if (kind === 'barrier') {
+        stripes(ctx, x + 2, y + 2, w - 4, h - 4, '#d6a36a', '#344257');
+      } else {
+        const distance = Math.max(w, h);
+        const count = Math.max(1, Math.round(distance / 18));
+        for (let i = 0; i < count; i++) {
+          const along = (i + 0.5) * distance / count;
+          const cx = horizontal ? x + along : x + w / 2;
+          const cy = horizontal ? y + h / 2 : y + along;
+          panel(ctx, cx - 6, cy - 5, 12, 10, '#3e474f', 2);
+          disk(ctx, cx, cy, 5.2, '#ee9f60'); disk(ctx, cx, cy, 2.65, '#fff1d2');
+        }
+      }
+    } else if (kind === 'garden') {
+      panel(ctx, x, y, w, h, '#9e9d8b', 5, '#bab9a6');
+      panel(ctx, x + 4, y + 4, w - 8, h - 8, '#516b59', 4);
+      for (let cy = y + 11; cy < y + h - 7; cy += 18) {
+        for (let cx = x + 13; cx < x + w - 9; cx += 19) {
+          disk(ctx, cx, cy, 5.5, '#334f48'); disk(ctx, cx - 1.2, cy - 1.4, 4, '#6f8e6e');
+          if ((cx + cy) % 4 === 1) disk(ctx, cx, cy - 0.7, 1.45, '#e3b093');
+        }
+      }
+    } else if (kind === 'curb') {
+      panel(ctx, x, y, w, h, '#8e8f91', 2, '#c9c4a8');
+      stripes(ctx, x + 2, y + 2, w - 4, h - 4, '#cfb99a', '#96949a');
+    } else {
+      panel(ctx, x, y, w, h, kind === 'worksite' ? '#8a6c58' : edge, 3, '#a7afad');
+      panel(ctx, x + 2, y + 2, w - 4, h - 5, kind === 'building' ? feature : floor, 2);
+      if (kind === 'building') {
+        for (let cx = x + 8; cx < x + w - 8; cx += 13) {
+          panel(ctx, cx, y + h - 11, 6, 5, '#f2ccaa85', 1);
+          ctx.fillStyle = '#513e4d3e'; ctx.fillRect(cx, y + 5, 1, h - 22);
+        }
+      } else if (kind === 'pillar') {
+        stripes(ctx, x + 3, y + 3, w - 6, Math.min(7, h - 6), '#ffce80', '#404954');
+        stripes(ctx, x + 3, y + h - 10, w - 6, 7, '#ffce80', '#404954');
+      } else if (kind === 'worksite') {
+        for (let i = 0; i < 6; i++) panel(ctx, x + 10 + Math.floor(i / 2) * 32, y + 13 + (i % 2) * 26, 23, 17, '#ad8d68', 2, '#cdb488');
+      } else {
+        ctx.fillStyle = '#a4a9b25f'; ctx.fillRect(x + 5, y + 5, w - 10, 2);
+        ctx.fillStyle = '#2835477a'; ctx.fillRect(x + 5, y + h - 6, w - 10, 3);
+      }
+    }
+  }
+
+  function floor(ctx, bounds, level, number) {
+    const { x, y, w, h } = bounds;
+    const [base, edge] = COLORS[level.theme];
+    panel(ctx, x, y, w, h, base, 8, edge);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.clip();
+    for (let i = 0; i < 440; i++) {
+      const sx = x + (i * 67 + 17 * number) % (w - 6) + 3;
+      const sy = y + (i * 43 + 29 * number) % (h - 6) + 3;
+      ctx.fillStyle = i % 3 ? '#e5ece82b' : '#14233840'; ctx.fillRect(sx, sy, 0.75 + i % 4 * 0.55, 0.65 + i % 3 * 0.4);
+    }
+    ctx.strokeStyle = '#e4dbc76c'; ctx.lineWidth = 1.6; ctx.setLineDash([12, 10]);
+    ctx.strokeRect(x + 8, y + 8, w - 16, h - 16); ctx.setLineDash([]);
+    if (level.theme === 'night') {
+      for (const lx of [105, 400, 696]) {
+        const glow = ctx.createRadialGradient(lx, y + 20, 2, lx, y + 20, 137);
+        glow.addColorStop(0, '#efd29b52'); glow.addColorStop(1, '#d8b17a00');
+        ctx.fillStyle = glow; ctx.fillRect(lx - 140, y, 280, 166);
+        disk(ctx, lx, y + 5, 5, '#ffe8af');
+      }
+    }
+    level.obstacles.forEach((item, index) => obstacle(ctx, item, level.theme, index));
+    ctx.restore();
+  }
+
+  function bay(ctx, goal, inside, reverse) {
+    const [x, y, angle, length, width] = goal;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    panel(ctx, -length / 2, -width / 2, length, width, inside ? '#67ce8d77' : '#3a9c7d52', 3, '#b7f4bf');
+    ctx.strokeStyle = '#dcffce'; ctx.lineWidth = 1.2; ctx.setLineDash([3.5, 3.5]);
+    ctx.strokeRect(-length / 2 + 3, -width / 2 + 3, length - 6, width - 6); ctx.setLineDash([]);
+    const arrow = length * 0.26;
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(arrow - 5, -4.5); ctx.lineTo(arrow, 0); ctx.lineTo(arrow - 5, 4.5); ctx.stroke();
+    ctx.restore();
+    label(ctx, reverse ? 'R' : 'P', x, y, 16, '#e4ffe0');
+  }
+
+  return { floor, vehicle, bay };
+})();

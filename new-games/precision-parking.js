@@ -1,26 +1,34 @@
 const PrecisionParking = (() => {
   const BOUNDS = { x: 22, y: 81, w: 756, h: 312 };
   const VEHICLES = {
-    compact: { name: 'Kleinwagen', length: 42, width: 21, wheelbase: 28, speed: 122, paint: '#f5ae5d' },
-    saloon: { name: 'Limousine', length: 52, width: 23, wheelbase: 36, speed: 114, paint: '#81d8f6' },
-    van: { name: 'Transporter', length: 63, width: 27, wheelbase: 43, speed: 99, paint: '#c0d0ed' },
-    pickup: { name: 'Pickup', length: 56, width: 27, wheelbase: 39, speed: 108, paint: '#96e0aa' }
+    compact: { name: 'Elektro-Kleinwagen', body: 'hatch', length: 42, width: 21, wheelbase: 27, steer: 0.63, speed: 112, acceleration: 155, paint: '#efaa68' },
+    saloon: { name: 'Limousine', body: 'saloon', length: 54, width: 23, wheelbase: 36, steer: 0.59, speed: 111, acceleration: 133, paint: '#84bedc' },
+    van: { name: 'Kastenwagen', body: 'van', length: 63, width: 27, wheelbase: 43, steer: 0.61, speed: 92, acceleration: 111, paint: '#bbc8df' },
+    pickup: { name: 'Gelände-Pickup', body: 'pickup', length: 57, width: 27, wheelbase: 38, steer: 0.58, speed: 102, acceleration: 120, paint: '#8bbb93' },
+    suv: { name: 'SUV', body: 'suv', length: 57, width: 28, wheelbase: 40, steer: 0.59, speed: 98, acceleration: 119, paint: '#b7a3d8' },
+    truck: { name: 'Pritschenwagen', body: 'truck', length: 72, width: 29, wheelbase: 48, steer: 0.63, speed: 85, acceleration: 97, paint: '#dca46c' },
+    taxi: { name: 'Stadttaxi', body: 'taxi', length: 55, width: 23, wheelbase: 35, steer: 0.64, speed: 106, acceleration: 132, paint: '#e6c46b' },
+    roadster: { name: 'Roadster', body: 'roadster', length: 48, width: 22, wheelbase: 31, steer: 0.60, speed: 136, acceleration: 172, paint: '#d78088' }
   };
   const rect = (x, y, w, h, kind = 'wall') => ({ x, y, w, h, kind });
   const LEVELS = [
-    { name: 'Übungsparkplatz', theme: 'lot', vehicle: 'compact', time: 52, start: [154, 242, 0], goal: [658, 242, 0, 76, 43], obstacles: [rect(600, 174, 76, 36, 'car'), rect(600, 274, 76, 36, 'car')] },
-    { name: 'Querparken', theme: 'lot', vehicle: 'saloon', time: 62, start: [135, 287, 0], goal: [575, 151, -Math.PI / 2, 77, 42], obstacles: [rect(492, 113, 48, 97, 'car'), rect(610, 113, 48, 97, 'car'), rect(472, 92, 206, 12)] },
-    { name: 'Rückwärts in die Lücke', theme: 'lot', vehicle: 'saloon', time: 75, start: [632, 239, 0], goal: [368, 305, 0, 78, 42], obstacles: [rect(257, 288, 68, 34, 'car'), rect(412, 288, 77, 34, 'car'), rect(225, 332, 307, 19)] },
-    { name: 'Untergeschoss', theme: 'garage', vehicle: 'van', time: 85, start: [126, 313, 0], goal: [685, 164, 0, 88, 47], obstacles: [rect(32, 93, 220, 159), rect(350, 203, 235, 190), rect(390, 93, 35, 29, 'pillar'), rect(569, 93, 30, 43, 'pillar'), rect(625, 204, 129, 16, 'pillar')] },
-    { name: 'Hindernisparcours', theme: 'cones', vehicle: 'pickup', time: 87, start: [112, 190, 0], goal: [695, 231, 0, 82, 44], obstacles: [rect(241, 82, 24, 152, 'cones'), rect(397, 238, 24, 154, 'cones'), rect(550, 82, 24, 152, 'cones'), rect(653, 272, 97, 17, 'cones')] },
-    { name: 'Letzter Stellplatz', theme: 'garage', vehicle: 'van', time: 100, start: [116, 164, 0], goal: [646, 326, Math.PI / 2, 87, 43], obstacles: [rect(190, 220, 135, 173), rect(396, 82, 130, 120), rect(421, 304, 168, 89), rect(685, 263, 83, 130), rect(599, 374, 85, 15, 'pillar')] }
+    { name: 'Übungsparkplatz', theme: 'lot', vehicle: 'compact', time: 52, start: [154, 242, 0], goal: [658, 242, 0, 67, 38], obstacles: [rect(581, 174, 95, 37, 'car'), rect(581, 273, 95, 36, 'car'), rect(104, 100, 371, 27, 'garden'), rect(112, 346, 323, 29, 'garden')] },
+    { name: 'Querparken', theme: 'lot', vehicle: 'saloon', time: 62, start: [135, 287, 0], goal: [575, 151, -Math.PI / 2, 73, 37], obstacles: [rect(491, 110, 53, 105, 'car'), rect(606, 110, 53, 105, 'car'), rect(470, 91, 206, 12, 'curb'), rect(281, 322, 128, 35, 'garden')] },
+    { name: 'Rückwärts in die Lücke', theme: 'lot', vehicle: 'saloon', reverse: true, time: 75, start: [632, 239, 0], goal: [368, 305, 0, 75, 38], obstacles: [rect(248, 280, 78, 46, 'car'), rect(410, 280, 90, 46, 'car'), rect(225, 332, 307, 19, 'curb'), rect(207, 100, 304, 29, 'garden')] },
+    { name: 'Untergeschoss', theme: 'garage', vehicle: 'van', time: 85, start: [126, 313, 0], goal: [685, 164, 0, 83, 43], obstacles: [rect(32, 93, 220, 159), rect(350, 203, 235, 190), rect(390, 93, 35, 29, 'pillar'), rect(569, 93, 30, 43, 'pillar'), rect(625, 201, 129, 16, 'barrier')] },
+    { name: 'Hütchen-Slalom', theme: 'works', vehicle: 'pickup', time: 87, start: [112, 190, 0], goal: [695, 231, 0, 76, 40], obstacles: [rect(241, 82, 24, 157, 'cones'), rect(397, 232, 24, 160, 'cones'), rect(550, 82, 24, 159, 'cones'), rect(653, 268, 97, 17, 'barrier')] },
+    { name: 'Rampe im Parkhaus', theme: 'garage', vehicle: 'van', time: 100, start: [116, 164, 0], goal: [646, 326, Math.PI / 2, 83, 40], obstacles: [rect(190, 220, 135, 173), rect(396, 82, 130, 120), rect(421, 304, 168, 89), rect(685, 263, 83, 130), rect(599, 374, 85, 15, 'barrier')] },
+    { name: 'Schmale Tiefgarage', theme: 'garage', vehicle: 'suv', time: 100, start: [113, 318, 0], goal: [689, 310, 0, 73, 41], obstacles: [rect(33, 89, 128, 157), rect(238, 248, 48, 145, 'pillar'), rect(387, 82, 49, 171, 'pillar'), rect(528, 254, 53, 139, 'pillar'), rect(643, 247, 107, 28, 'car'), rect(643, 344, 107, 29, 'car')] },
+    { name: 'Baustellenzufahrt', theme: 'works', vehicle: 'truck', time: 108, start: [120, 157, 0], goal: [685, 156, 0, 91, 43], obstacles: [rect(229, 82, 28, 132, 'barrier'), rect(400, 231, 31, 162, 'barrier'), rect(559, 81, 26, 108, 'barrier'), rect(620, 201, 140, 27, 'cones'), rect(96, 296, 146, 86, 'worksite')] },
+    { name: 'Altstadtgasse', theme: 'city', vehicle: 'taxi', reverse: true, time: 105, start: [114, 180, 0], goal: [654, 317, -Math.PI / 2, 75, 38], obstacles: [rect(176, 224, 96, 169, 'garden'), rect(342, 82, 122, 114, 'building'), rect(450, 318, 123, 75, 'building'), rect(576, 269, 47, 105, 'car'), rect(687, 269, 56, 105, 'car'), rect(595, 381, 159, 12, 'curb')] },
+    { name: 'Parkdeck bei Nacht', theme: 'night', vehicle: 'roadster', reverse: true, time: 115, start: [104, 308, 0], goal: [679, 300, Math.PI, 64, 34], obstacles: [rect(199, 222, 38, 171, 'barrier'), rect(333, 81, 46, 166, 'pillar'), rect(477, 249, 47, 144, 'pillar'), rect(613, 224, 121, 37, 'car'), rect(604, 338, 123, 38, 'car'), rect(747, 259, 17, 81, 'curb')] }
   ];
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
   function makeLevel(level) {
     const [x, y, heading] = level.start;
-    return { level, vehicle: VEHICLES[level.vehicle], x, y, heading, velocity: 0, clock: 0, hits: 0, blocked: false, parked: 0, result: null };
+    return { level, vehicle: VEHICLES[level.vehicle], x, y, heading, velocity: 0, clock: 0, hits: 0, blocked: false, parked: 0, parkingDirection: 0, result: null };
   }
 
   function axes(heading) {
@@ -68,11 +76,11 @@ const PrecisionParking = (() => {
     state.clock += dt;
     const { vehicle } = state;
     const target = brake ? 0 : throttle * vehicle.speed * (throttle < 0 ? 0.57 : 1);
-    const acceleration = brake ? 360 : throttle ? 142 : 182;
+    const acceleration = brake ? 355 : throttle ? vehicle.acceleration : 182;
     state.velocity += clamp(target - state.velocity, -acceleration * dt, acceleration * dt);
     const distance = state.velocity * dt;
     if (distance) {
-      const rotate = distance * Math.tan(steer * 0.59) / vehicle.wheelbase;
+      const rotate = distance * Math.tan(steer * vehicle.steer) / vehicle.wheelbase;
       const mid = state.heading + rotate / 2;
       const heading = angleDiff(state.heading + rotate, 0);
       const x = state.x + Math.cos(mid) * distance;
@@ -83,16 +91,17 @@ const PrecisionParking = (() => {
         state.blocked = true;
       } else {
         Object.assign(state, { x, y, heading, blocked: false });
+        if (Math.abs(state.velocity) >= 7) state.parkingDirection = Math.sign(state.velocity);
       }
     }
-    state.parked = aligned(state) && Math.abs(state.velocity) < 7 ? state.parked + dt : 0;
+    state.parked = aligned(state) && (!state.level.reverse || state.parkingDirection === -1) && Math.abs(state.velocity) < 7 ? state.parked + dt : 0;
     if (state.parked >= 0.55) state.result = 'win';
     else if (state.hits >= 4) state.result = 'damage';
     else if (state.clock >= state.level.time) state.result = 'time';
   }
 
   function create({ ctx, settings, save, keys, pointerActive, sound, preview }) {
-    const { backdrop, disk, label, panel, button } = NewGameDrawing;
+    const { backdrop, label, panel, button } = NewGameDrawing;
     const controls = [
       { x: 145, width: 76, name: '←', code: 'left' }, { x: 230, width: 76, name: '→', code: 'right' },
       { x: 321, width: 113, name: 'Bremse', code: 'brake' },
@@ -102,6 +111,8 @@ const PrecisionParking = (() => {
     let index = 0;
     let scene = 'select';
     let state = null;
+    let lot = null;
+    let fine = false;
     const touches = new Map();
     const held = code => [...touches].some(([id, action]) => action === code && pointerActive(id));
 
@@ -109,12 +120,14 @@ const PrecisionParking = (() => {
       if (next < 0 || next >= LEVELS.length || next > cleared()) return;
       index = next;
       state = makeLevel(LEVELS[index]);
+      lot = null;
+      fine = false;
       touches.clear();
       scene = 'play';
     }
 
     function select() {
-      scene = 'select'; state = null; touches.clear();
+      scene = 'select'; state = null; lot = null; touches.clear();
     }
 
     function pause() {
@@ -123,78 +136,60 @@ const PrecisionParking = (() => {
     }
 
     if (preview) {
-      index = 3;
+      index = 9;
       scene = 'play';
       state = makeLevel(LEVELS[index]);
-      Object.assign(state, { x: 312, y: 223, heading: -1.05 });
-    }
-
-    function drawCar(x, y, angle, length, width, paint, movingBack = false) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      panel(ctx, -length / 2 + 3, -width / 2 + 3, length + 2, width + 2, '#0f14249f', 6);
-      panel(ctx, -length / 2, -width / 2, length, width, paint, 6, '#101e2b');
-      panel(ctx, -length * 0.09, -width * 0.41, length * 0.29, width * 0.82, '#283d53', 4);
-      panel(ctx, -length * 0.31, -width * 0.32, length * 0.17, width * 0.64, '#4f6477', 3);
-      for (const side of [-1, 1]) {
-        disk(ctx, length / 2 - 4, side * width * 0.32, 2.4, '#fff3bb');
-        disk(ctx, -length / 2 + 4, side * width * 0.32, 2.3, movingBack ? '#fff3bb' : '#f86561');
-      }
-      ctx.restore();
+      Object.assign(state, { x: 599, y: 298, heading: -0.22 });
     }
 
     function drawLot() {
       const { level, vehicle } = state;
-      panel(ctx, BOUNDS.x, BOUNDS.y, BOUNDS.w, BOUNDS.h, level.theme === 'garage' ? '#3d444e' : '#374353', 8, '#748096');
-      ctx.save();
-      ctx.globalAlpha = 0.25;
-      for (let x = 43; x < 776; x += 37) {
-        for (let y = 98; y < 388; y += 33) disk(ctx, x + y % 15, y, 1.2, '#8e9ba8');
+      if (!lot && typeof document !== 'undefined') {
+        lot = document.createElement('canvas');
+        lot.width = 800; lot.height = 480;
+        ParkingArt.floor(lot.getContext('2d'), BOUNDS, level, index);
       }
-      ctx.restore();
-      for (const item of level.obstacles) {
-        if (item.kind === 'car') {
-          const vertical = item.h > item.w;
-          panel(ctx, item.x - 4, item.y - 4, item.w + 8, item.h + 8, '#435365', 5, '#a1acc280');
-          drawCar(item.x + item.w / 2, item.y + item.h / 2, vertical ? Math.PI / 2 : 0, Math.max(item.w, item.h), Math.min(item.w, item.h), '#738da4');
-        } else if (item.kind === 'cones') {
-          panel(ctx, item.x, item.y, item.w, item.h, '#59453a', 2, '#f5ae5d80');
-          const horizontal = item.w > item.h;
-          const count = Math.floor(Math.max(item.w, item.h) / 19);
-          for (let i = 0; i < count; i++) {
-            const x = horizontal ? item.x + 10 + i * 19 : item.x + item.w / 2;
-            const y = horizontal ? item.y + item.h / 2 : item.y + 10 + i * 19;
-            disk(ctx, x, y, 7, '#ec9c57');
-            disk(ctx, x, y, 3, '#fff5db');
-          }
-        } else {
-          panel(ctx, item.x, item.y, item.w, item.h, '#202d3f', 4, '#778292');
-          if (item.kind === 'pillar') panel(ctx, item.x + 4, item.y + 4, item.w - 8, 4, '#eab675', 2);
+      if (lot) ctx.drawImage(lot, 0, 0);
+      else ParkingArt.floor(ctx, BOUNDS, level, index);
+      ParkingArt.bay(ctx, level.goal, aligned(state), level.reverse);
+      ParkingArt.vehicle(ctx, state.x, state.y, state.heading, vehicle, state.velocity < -4, level.theme === 'night');
+    }
+
+    function drawSelect() {
+      label(ctx, 'PRECISION PARKING', 37, 44, 37, '#f3f5ef', 'left', 850);
+      label(ctx, 'Erreiche die grüne Lücke. Die Markierung zeigt, wohin die Fahrzeugfront gehört.', 38, 79, 16, '#b9cddd', 'left');
+      LEVELS.forEach((level, i) => {
+        const x = 37 + i % 2 * 368;
+        const y = 106 + Math.floor(i / 2) * 64;
+        const unlocked = i <= cleared();
+        panel(ctx, x, y, 358, 56, unlocked ? '#294255' : '#222f42', 11, unlocked ? '#789ba8' : '#4a5b6b');
+        label(ctx, String(i + 1).padStart(2, '0'), x + 23, y + 28, 17, unlocked ? '#f0ce99' : '#a9bdcd');
+        label(ctx, level.name, x + 48, y + 17, 17, '#eef5fc', 'left');
+        label(ctx, unlocked ? `${VEHICLES[level.vehicle].name}${level.reverse ? ' · Rückwärts' : ''}` : 'Gesperrt', x + 48, y + 38, 13, '#bed1df', 'left');
+        if (unlocked) {
+          const spec = VEHICLES[level.vehicle];
+          const icon = { ...spec, length: spec.length * 0.8, width: spec.width * 0.8 };
+          ParkingArt.vehicle(ctx, x + 316, y + 28, 0, icon);
         }
-      }
-      const [x, y, angle, length, width] = level.goal;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      panel(ctx, -length / 2, -width / 2, length, width, aligned(state) ? '#4cca8068' : '#4cca8032', 4, '#a1edb0');
-      label(ctx, 'P →', 0, 0, 20, '#a9f6b9');
-      ctx.restore();
-      drawCar(state.x, state.y, state.heading, vehicle.length, vehicle.width, vehicle.paint, state.velocity < -4);
+        if (i < cleared()) label(ctx, '✓', x + 345, y + 43, 13, '#a4e7b6');
+      });
+      label(ctx, 'Level antippen · 1–9 · 0 für Level 10', 400, 450, 15, '#bcd0d9');
     }
 
     return {
       key(key) {
-        if (/^Digit[1-6]$/.test(key) && scene === 'select') start(Number(key.at(-1)) - 1);
+        if (/^Digit[0-9]$/.test(key) && scene === 'select') start((Number(key.at(-1)) || 10) - 1);
         if (key === 'KeyR' && scene !== 'select') start(index);
         if (key === 'KeyP' && state && !state.result) pause();
+        if (key === 'KeyC' && scene === 'play') fine = !fine;
         if (key === 'KeyL') select();
         if ((key === 'Enter' || key === 'Space') && scene === 'result') start(state.result === 'win' && index + 1 < LEVELS.length ? index + 1 : index);
       },
       click(x, y, _player, id) {
         if (scene === 'select') {
-          const next = Math.floor((y - 112) / 53);
-          if (x >= 161 && x <= 639 && y >= 112 && (y - 112) % 53 < 44) start(next);
+          const row = Math.floor((y - 106) / 64);
+          const col = Math.floor((x - 37) / 368);
+          if (row >= 0 && row < 5 && col >= 0 && col < 2 && (x - 37) % 368 < 358 && (y - 106) % 64 < 56) start(row * 2 + col);
           return;
         }
         if (y >= 416 && x >= 18 && x <= 127) { select(); return; }
@@ -203,6 +198,7 @@ const PrecisionParking = (() => {
           return;
         }
         if (y >= 416 && x >= 672 && x <= 782) { pause(); return; }
+        if (scene === 'play' && x >= 651 && x <= 777 && y >= 42 && y <= 71) { fine = !fine; return; }
         if (scene !== 'play' || y < 416) return;
         const control = controls.find(item => x >= item.x && x <= item.x + item.width);
         if (control) touches.set(id, control.code);
@@ -217,7 +213,7 @@ const PrecisionParking = (() => {
         const throttle = pressed('forward', 'ArrowUp', 'KeyW') - pressed('reverse', 'ArrowDown', 'KeyS');
         const steer = pressed('right', 'ArrowRight', 'KeyD') - pressed('left', 'ArrowLeft', 'KeyA');
         const hits = state.hits;
-        tick(state, dt, throttle, steer, held('brake') || key.Space);
+        tick(state, dt, throttle * (fine ? 0.48 : 1), steer, held('brake') || key.Space);
         if (state.hits > hits) sound(160, 0.14);
         if (!state.result) return;
         if (state.result === 'win' && index >= cleared()) {
@@ -231,21 +227,16 @@ const PrecisionParking = (() => {
       draw() {
         ctx.save();
         backdrop(ctx, '#1a2539', '#1d3039');
-        if (scene === 'select') {
-          label(ctx, 'Precision Parking', 400, 47, 36);
-          label(ctx, 'Fahre in Pfeilrichtung in die grüne Lücke und halte dort an.', 400, 85, 19, '#b9cddd');
-          LEVELS.forEach((level, i) => {
-            const status = i > cleared() ? 'Gesperrt' : i < cleared() ? 'Geschafft' : VEHICLES[level.vehicle].name;
-            button(ctx, `${i + 1}  ·  ${level.name}  ·  ${status}`, 161, 112 + i * 53, 478, 44, i <= cleared());
-          });
-          label(ctx, 'Tippe auf ein Level oder drücke 1–6.', 400, 451, 17, '#aac6cb');
-        } else {
+        if (scene === 'select') drawSelect();
+        else {
           const { level, vehicle, clock, hits, result } = state;
           label(ctx, level.name, 24, 27, 21, '#eff7ff', 'left');
           label(ctx, vehicle.name, 24, 56, 16, '#b9cddd', 'left');
           label(ctx, `${Math.max(0, Math.ceil(level.time - clock))} s`, 400, 28, 22);
           label(ctx, `${hits} / 4 Kollisionen`, 774, 28, 20, hits ? '#ffc095' : '#d6e6e9', 'right');
-          label(ctx, aligned(state) ? 'Bremsen und kurz stehen bleiben' : 'Grüne Lücke · Pfeil zeigt Fahrzeugfront', 400, 56, 15, '#a9e3be');
+          const linedUp = aligned(state) && (!level.reverse || state.parkingDirection < 0);
+          label(ctx, linedUp ? 'Bremsen und kurz stehen bleiben' : level.reverse ? 'Rückwärts einparken · Pfeil zeigt Fahrzeugfront' : 'Grüne Lücke · Pfeil zeigt Fahrzeugfront', 400, 56, 15, '#a9e3be');
+          button(ctx, fine ? 'Fein: an' : 'Fein: aus', 651, 42, 126, 28, fine);
           drawLot();
           button(ctx, 'Level', 18, 416, 109, 46);
           for (const control of controls) {

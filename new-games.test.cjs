@@ -5,10 +5,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const vmContext = vm.createContext({});
-for (const name of ['drawing', 'vier-gewinnt', 'schiffe-versenken', 'traffic-control', 'precision-parking']) {
+for (const name of ['drawing', 'vier-gewinnt', 'naval-art', 'schiffe-versenken', 'traffic-network', 'traffic-control', 'parking-art', 'precision-parking']) {
   vm.runInContext(readFileSync(path.join(__dirname, 'new-games', `${name}.js`), 'utf8'), vmContext);
 }
-const [connect, ships, traffic, parking] = vm.runInContext('[VierGewinnt,SchiffeVersenken,TrafficControl,PrecisionParking]', vmContext);
+const [connect, ships, traffic, parking] = vm.runInContext('[VierGewinnt,SchiffeVersenken,TrafficNetwork,PrecisionParking]', vmContext);
 const noAction = () => {};
 
 test('Vier gewinnt checks gravity, diagonals and immediate computer wins', () => {
@@ -66,16 +66,44 @@ test('Traffic Control holds conflicting traffic while the intersection clears', 
   const level = traffic.LEVELS[0];
   const state = traffic.makeLevel(level, () => 0.5);
   state.nextCar = Infinity;
-  const [horizontal, , vertical] = state.routes;
-  horizontal.cars.push({ at: horizontal.junctions[0].at - 25, speed: 73 });
-  vertical.cars.push({ at: vertical.junctions[0].at - 45, speed: 73 });
+  const horizontal = state.entrances.find(edge => edge.heading === 0);
+  const vertical = state.entrances.find(edge => edge.heading === 1);
+  traffic.enqueue(state, 'truck', [horizontal]);
+  traffic.enqueue(state, 'car', [vertical]);
+  for (const edge of [horizontal, vertical]) {
+    const car = edge.pending.shift();
+    car.at = edge.length;
+    edge.cars.push(car);
+  }
+  traffic.tick(state, 1 / 60);
+  assert.equal(state.nodes[0].crossing.length, 1);
   traffic.toggle(state.nodes[0]);
-  for (let frame = 0; frame < 50; frame++) traffic.tick(state, 1 / 60);
+  for (let frame = 0; frame < 45; frame++) traffic.tick(state, 1 / 60);
   assert.equal(state.nodes[0].axis, -1);
-  assert.equal(vertical.cars[0].at, vertical.junctions[0].at - 45);
-  for (let frame = 0; frame < 22; frame++) traffic.tick(state, 1 / 60);
+  assert.equal(vertical.cars[0].at, vertical.length);
+  for (let frame = 0; frame < 33; frame++) traffic.tick(state, 1 / 60);
   assert.equal(state.nodes[0].axis, 1);
-  assert.ok(vertical.cars[0].at > vertical.junctions[0].at - 45);
+  assert.equal(vertical.cars.length, 0);
+  assert.equal(state.nodes[0].crossing[0].edge, vertical);
+});
+
+test('Traffic Control campaign routes all scheduled emergency vehicles and awards stars', () => {
+  for (const level of traffic.LEVELS) {
+    const state = traffic.makeLevel(level);
+    for (let frame = 0; frame < level.time * 50 && !state.result; frame++) {
+      if (frame % 220 === 25) for (const node of state.nodes) traffic.toggle(node);
+      traffic.tick(state, 1 / 50);
+      for (const node of state.nodes) {
+        const crossing = node.crossing;
+        if (crossing.length < 2) continue;
+        assert.ok(crossing.every(car => car.edge.heading % 2 === crossing[0].edge.heading % 2
+          && car.edge.heading === car.destination.heading));
+      }
+    }
+    assert.equal(state.result, 'win', level.name);
+    assert.equal(state.rescued, level.emergency?.length ?? 0, level.name);
+    assert.ok(traffic.stars(state) > 0);
+  }
 });
 
 test('Precision Parking requires the vehicle to fit, face the arrow and stop', () => {
@@ -85,9 +113,22 @@ test('Precision Parking requires the vehicle to fit, face the arrow and stop', (
   state.heading = Math.PI;
   assert.equal(parking.aligned(state), false);
   state.heading = 0;
-  state.velocity = 100;
+  state.velocity = 75;
   parking.tick(state, 1 / 60, 1, 0, false);
   assert.equal(state.parked, 0);
+  for (let i = 0; i < 60; i++) parking.tick(state, 1 / 60, 0, 0, true);
+  assert.equal(state.result, 'win');
+});
+
+test('Reverse-only parking bays require backing in and new cars have distinct handling', () => {
+  const models = parking.LEVELS.map(level => parking.makeLevel(level).vehicle);
+  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 8);
+  const state = parking.makeLevel(parking.LEVELS[8]);
+  [state.x, state.y, state.heading] = state.level.goal;
+  for (let i = 0; i < 40; i++) parking.tick(state, 1 / 60, 0, 0, true);
+  assert.equal(state.result, null);
+  parking.tick(state, 1 / 60, -1, 0, false);
+  for (let i = 0; i < 12; i++) parking.tick(state, 1 / 60, -0.5, 0, false);
   for (let i = 0; i < 60; i++) parking.tick(state, 1 / 60, 0, 0, true);
   assert.equal(state.result, 'win');
 });

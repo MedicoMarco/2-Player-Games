@@ -80,7 +80,8 @@ const SchiffeVersenken = (() => {
   }
 
   function create({ ctx, cpu, difficulty, peer, firstPlayer = 0, end, sound, score, names, preview }) {
-    const { backdrop, disk, label, panel, button } = NewGameDrawing;
+    const { label, panel, button } = NewGameDrawing;
+    const paintOcean = NavalArt.backdrop(ctx);
     const left = 73;
     const right = 427;
     const top = 106;
@@ -209,21 +210,49 @@ const SchiffeVersenken = (() => {
 
     function drawGrid(x, fleet, outgoing, highlight) {
       const sunk = fleet ? fleet.ships.filter(ship => ship.every(cell => fleet.shots.has(cell))) : outgoing.sunk;
-      for (let column = 0; column < SIDE; column++) label(ctx, 'ABCDEFGHIJ'[column], x + (column + 0.5) * step, top - 12, 15, '#99c4d2');
-      for (let row = 0; row < SIDE; row++) label(ctx, row + 1, x - 14, top + (row + 0.5) * step, 14, '#99c4d2');
+      const displayed = fleet ? fleet.ships : sunk;
+      const placement = fleet && highlight ? cellsAt(cursor, FLEET[fleet.ships.length], vertical) : [];
+      const overlap = placement.some(cell => displayed.some(ship => ship.includes(cell)));
+      const frame = fleet ? '#82c6c5' : '#a6a6d4';
+      const side = SIDE * step;
+      const tx = cell => x + (cell % SIDE + 0.5) * step;
+      const ty = cell => top + (Math.floor(cell / SIDE) + 0.5) * step;
+      panel(ctx, x - 27, top - 24, side + 34, side + 31, fleet ? '#102e454e' : '#1a264c7f', 9, frame);
+      for (let column = 0; column < SIDE; column++) label(ctx, 'ABCDEFGHIJ'[column], tx(column), top - 11, 14, '#d4efeb');
+      for (let row = 0; row < SIDE; row++) label(ctx, row + 1, x - 14, ty(row * SIDE), 13, '#d4efeb');
       for (let cell = 0; cell < SIDE * SIDE; cell++) {
-        const ox = x + (cell % SIDE) * step;
-        const oy = top + Math.floor(cell / SIDE) * step;
-        const ship = fleet?.ships.some(parts => parts.includes(cell));
+        const row = Math.floor(cell / SIDE);
+        const ox = tx(cell) - step / 2;
+        const oy = ty(cell) - step / 2;
+        ctx.fillStyle = placement.includes(cell) ? (overlap ? '#d77f7170' : '#8be5bc55')
+          : (cell + row) % 2 ? '#0d273836' : '#9bd8d315';
+        ctx.fillRect(ox, oy, step, step);
+      }
+      for (const ship of displayed) {
+        const first = ship[0], last = ship.at(-1);
+        const angle = last - first >= SIDE ? Math.PI / 2 : 0;
+        NavalArt.vessel(ctx, (tx(first) + tx(last)) / 2, (ty(first) + ty(last)) / 2, ship.length, angle, step, sunk.includes(ship));
+      }
+      // Draw the chart lines over each silhouette as well as over open water.
+      ctx.strokeStyle = fleet ? '#d3f6e5a0' : '#e0e1ff9f';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let i = 0; i <= SIDE; i++) {
+        const offset = step * i;
+        ctx.moveTo(x + offset, top); ctx.lineTo(x + offset, top + side);
+        ctx.moveTo(x, top + offset); ctx.lineTo(x + side, top + offset);
+      }
+      ctx.stroke();
+      for (let cell = 0; cell < SIDE * SIDE; cell++) {
         const shot = fleet ? fleet.shots.has(cell) : outgoing.shots.has(cell);
-        const hit = fleet ? ship : outgoing.shots.get(cell);
+        if (!shot) continue;
+        const hit = fleet ? displayed.some(parts => parts.includes(cell)) : outgoing.shots.get(cell);
         const gone = sunk.some(parts => parts.includes(cell));
-        const color = gone ? '#9a424b' : ship ? '#43849a' : (cell + Math.floor(cell / SIDE)) % 2 ? '#173a4e' : '#1a4257';
-        panel(ctx, ox + 1, oy + 1, step - 2, step - 2, color, 3, highlight && cursor === cell ? '#d5faff' : undefined);
-        if (shot) {
-          disk(ctx, ox + step / 2, oy + step / 2, hit ? 9 : 4, hit ? '#ffb28e' : '#a6d9e8');
-          if (hit) label(ctx, '×', ox + step / 2, oy + step / 2, 15, '#622d34');
-        }
+        NavalArt.marker(ctx, tx(cell), ty(cell), hit, gone);
+      }
+      if (highlight) {
+        ctx.strokeStyle = '#fff0ba'; ctx.lineWidth = 2;
+        ctx.strokeRect(tx(cursor) - step / 2 + 1.4, ty(cursor) - step / 2 + 1.4, step - 2.8, step - 2.8);
       }
     }
 
@@ -266,9 +295,10 @@ const SchiffeVersenken = (() => {
       },
       draw() {
         ctx.save();
-        backdrop(ctx, '#102c42', '#101f35');
+        paintOcean();
         const player = viewer();
         if (covered) {
+          panel(ctx, 178, 135, 444, 191, '#11283ce8', 17, '#81aebc');
           label(ctx, `An ${names[player]} weitergeben`, 400, 171, 33);
           label(ctx, message || 'Die Flotte ist ausgeblendet.', 400, 219, 21, '#a7cddf');
           button(ctx, 'Bereit', 275, 250, 250, 58);
@@ -278,23 +308,27 @@ const SchiffeVersenken = (() => {
         const status = winner !== null ? `${names[winner]} gewinnt` : phase === 'setup'
           ? (ready[player] ? 'Warte auf die andere Flotte' : peer || cpu ? 'Platziere deine Flotte' : `${names[player]} · Flotte platzieren`)
           : pending !== null ? 'Schuss unterwegs …' : peer || cpu ? (turn === player ? 'Du bist dran' : `${names[turn]} ist dran`) : `${names[turn]} ist dran`;
-        label(ctx, status, 400, 30, 25);
-        label(ctx, 'Eigene Flotte', 223, 66, 20, '#a3e4f2');
+        panel(ctx, 63, 11, 674, 40, '#102438d9', 10, '#7ea7ab');
+        label(ctx, status, 400, 31, 24);
+        label(ctx, 'Eigene Flotte', 223, 65, 19, '#c2f0e2');
         drawGrid(left, fleets[player], null, phase === 'setup' && !ready[player]);
         if (phase === 'setup') {
           const count = fleets[player].ships.length;
+          panel(ctx, 426, 83, 303, 330, '#102438b9', 12, '#7ea7ab');
           label(ctx, `${count} / 5 Schiffe platziert`, 578, 106, 20);
-          label(ctx, count < 5 ? `Nächstes Schiff · ${FLEET[count]} Felder` : 'Flotte vollständig', 578, 133, 16, '#a7cddf');
+          label(ctx, count < 5 ? `${['Frachter','Forschungsschiff','Lotsenboot','Lotsenboot','Schlepper'][count]} · ${FLEET[count]} Felder` : 'Flotte vollständig', 578, 133, 16, '#c0d8dd');
           button(ctx, vertical ? 'Senkrecht ↕' : 'Waagerecht ↔', 456, 151, 243, 43, !ready[player]);
           button(ctx, 'Zufällig aufstellen', 456, 205, 243, 43, !ready[player]);
           button(ctx, 'Letztes Schiff entfernen', 456, 259, 243, 43, !!count && !ready[player]);
           button(ctx, 'Flotte bereit', 456, 313, 243, 43, count === 5 && !ready[player]);
+          if (count < FLEET.length) NavalArt.vessel(ctx, 578, 385, FLEET[count], 0, 29);
         } else {
-          label(ctx, 'Gegnerisches Gewässer', 577, 66, 20, '#a3e4f2');
+          label(ctx, 'Gegnerisches Gewässer', 577, 65, 19, '#d8d8ff');
           drawGrid(right, null, reports[player], phase === 'battle' && player === turn && pending === null);
-          label(ctx, `${reports[player].sunk.length} von 5 Schiffen versenkt`, 577, 425, 17);
+          label(ctx, `${reports[player].sunk.length} von 5 Schiffen versenkt`, 577, 429, 17);
         }
-        label(ctx, message || (phase === 'setup' ? 'Schiffe: 5 · 4 · 3 · 3 · 2 Felder' : '× Treffer   • Wasser'), 400, 460, 16, '#b8deed');
+        panel(ctx, 63, 444, 674, 27, '#102438c9', 8);
+        label(ctx, message || (phase === 'setup' ? 'Schiffe: 5 · 4 · 3 · 3 · 2 Felder' : '× Treffer   ○ Wasser'), 400, 458, 16, '#c8e8ed');
         ctx.restore();
       }
     };
