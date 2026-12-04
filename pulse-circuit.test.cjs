@@ -534,16 +534,24 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
  console.log('Physical transforms: geometry, continuous full-turn sweep, instantaneous transition, teleport, saw radius, editor groups, movement combination and runtime passed.');
 }
 
-// Keep parameter shape and count checks separate to avoid deeply expanded Firebase regexes.
+// Evaluate the actual Firebase expression with JS equivalents of its string methods.
 {
  const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'firebase/database.rules.json'),'utf8')).rules;
  const expr=rules.pulseLevelsV1.$id.params['.validate'];
- const patterns=[...expr.matchAll(/\.matches\(\/([^/]+)\/\)/g)].map(m=>new RegExp(m[1]));
- assert.equal(patterns.length,2);
- const accepts=s=>s.length<=8000&&patterns[0].test(s)&&!patterns[1].test(s);
+ const evaluate=new Function('newData','return Boolean('+expr.replaceAll('.replace(','.replaceAll(').replaceAll('.matches(','.match(')+')');
+ const accepts=(s,v=2)=>evaluate({val:()=>s,isString:()=>typeof s==='string',parent:()=>({child:()=>({val:()=>v})})});
+ const legacy=/^[0-9]{1,4}(,-?[0-9]{1,4}){7}(;[0-9]{1,4}(,-?[0-9]{1,4}){7}){0,159}$/;
  const records=n=>Array.from({length:n},(_,i)=>i+',0,-1,9999,-9999,2,3,4').join(';');
- for(const n of [1,79,80,81,159,160])assert.ok(accepts(records(n)),String(n));
- for(const n of [0,161,162,200])assert.ok(!accepts(records(n)),String(n));
- for(const bad of ['-1,0,0,0,0,0,0,0','1,0,0,0,0,0,0','1,12345,0,0,0,0,0,0',records(1)+';',records(1)+';;'+records(1)])assert.ok(!accepts(bad));
- console.log('Firebase parameter shape and 160-record cap passed');
+ const check=s=>assert.equal(accepts(s),s.length<=8000&&legacy.test(s)&&!s.includes('\n'),JSON.stringify(s).slice(0,100));
+ for(let n=0;n<=200;n++)check(records(n));
+ for(const s of [records(1),records(2),records(3),'0000,-0000,0000,0,9,90,-99,999']){
+  check(s);
+  for(let i=0;i<=s.length;i++){
+   check(s.slice(0,i)+s.slice(i+1));
+   for(const c of ['0','9',',',';','-','+','a',' ','\n'])check(s.slice(0,i)+c+s.slice(i));
+  }
+ }
+ assert.ok(accepts(records(160)));assert.ok(!accepts(records(161)));
+ assert.ok(!accepts(records(1),1));assert.ok(!accepts(123));
+ console.log('Firebase parameter validation: format, count, malformed mutations and type checks passed');
 }
