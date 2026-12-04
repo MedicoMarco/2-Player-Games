@@ -1,0 +1,9382 @@
+[
+  {
+    "slot": 16,
+    "revision": 2,
+    "name": "Afterburn",
+    "sections": [
+      {
+        "section": 1,
+        "chapter": "Magma switches",
+        "mode": "spider",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 16,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Obsidian needle",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 28,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 56,
+          "total": 56,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 6,
+          "total": 56,
+          "failed": [
+            {
+              "tick": 5055,
+              "x": 5643,
+              "delta": -8,
+              "failureX": 5655
+            },
+            {
+              "tick": 5055,
+              "x": 5643,
+              "delta": 8,
+              "failureX": 5649
+            },
+            {
+              "tick": 5123,
+              "x": 5719,
+              "delta": -8,
+              "failureX": 5781
+            },
+            {
+              "tick": 5123,
+              "x": 5719,
+              "delta": 8,
+              "failureX": 5787
+            },
+            {
+              "tick": 5173,
+              "x": 5774,
+              "delta": -8,
+              "failureX": 5787
+            },
+            {
+              "tick": 5173,
+              "x": 5774,
+              "delta": 8,
+              "failureX": 5781
+            },
+            {
+              "tick": 5234,
+              "x": 5843,
+              "delta": -8,
+              "failureX": 5941
+            },
+            {
+              "tick": 5234,
+              "x": 5843,
+              "delta": 8,
+              "failureX": 5947
+            },
+            {
+              "tick": 5317,
+              "x": 5935,
+              "delta": -8,
+              "failureX": 5947
+            },
+            {
+              "tick": 5317,
+              "x": 5935,
+              "delta": 8,
+              "failureX": 5942
+            },
+            {
+              "tick": 5375,
+              "x": 6000,
+              "delta": -8,
+              "failureX": 6052
+            },
+            {
+              "tick": 5375,
+              "x": 6000,
+              "delta": 8,
+              "failureX": 6059
+            },
+            {
+              "tick": 5417,
+              "x": 6047,
+              "delta": -8,
+              "failureX": 6059
+            },
+            {
+              "tick": 5417,
+              "x": 6047,
+              "delta": 8,
+              "failureX": 6054
+            },
+            {
+              "tick": 5487,
+              "x": 6125,
+              "delta": -8,
+              "failureX": 6218
+            },
+            {
+              "tick": 5487,
+              "x": 6125,
+              "delta": 8,
+              "failureX": 6224
+            },
+            {
+              "tick": 5565,
+              "x": 6212,
+              "delta": -8,
+              "failureX": 6224
+            },
+            {
+              "tick": 5565,
+              "x": 6212,
+              "delta": 8,
+              "failureX": 6219
+            },
+            {
+              "tick": 5626,
+              "x": 6280,
+              "delta": -8,
+              "failureX": 6325
+            },
+            {
+              "tick": 5626,
+              "x": 6280,
+              "delta": 8,
+              "failureX": 6331
+            },
+            {
+              "tick": 5661,
+              "x": 6319,
+              "delta": -8,
+              "failureX": 6331
+            },
+            {
+              "tick": 5661,
+              "x": 6319,
+              "delta": 8,
+              "failureX": 6326
+            },
+            {
+              "tick": 5716,
+              "x": 6381,
+              "delta": -8,
+              "failureX": 6475
+            },
+            {
+              "tick": 5716,
+              "x": 6381,
+              "delta": 8,
+              "failureX": 6481
+            },
+            {
+              "tick": 5795,
+              "x": 6469,
+              "delta": -8,
+              "failureX": 6481
+            },
+            {
+              "tick": 5795,
+              "x": 6469,
+              "delta": 8,
+              "failureX": 6475
+            },
+            {
+              "tick": 5841,
+              "x": 6520,
+              "delta": -8,
+              "failureX": 6584
+            },
+            {
+              "tick": 5841,
+              "x": 6520,
+              "delta": 8,
+              "failureX": 6590
+            },
+            {
+              "tick": 5893,
+              "x": 6578,
+              "delta": -8,
+              "failureX": 6590
+            },
+            {
+              "tick": 5893,
+              "x": 6578,
+              "delta": 8,
+              "failureX": 6585
+            },
+            {
+              "tick": 5961,
+              "x": 6654,
+              "delta": -8,
+              "failureX": 6715
+            },
+            {
+              "tick": 5961,
+              "x": 6654,
+              "delta": 8,
+              "failureX": 6722
+            },
+            {
+              "tick": 6011,
+              "x": 6710,
+              "delta": -8,
+              "failureX": 6722
+            },
+            {
+              "tick": 6011,
+              "x": 6710,
+              "delta": 8,
+              "failureX": 6717
+            },
+            {
+              "tick": 6072,
+              "x": 6778,
+              "delta": -8,
+              "failureX": 6877
+            },
+            {
+              "tick": 6072,
+              "x": 6778,
+              "delta": 8,
+              "failureX": 6883
+            },
+            {
+              "tick": 6155,
+              "x": 6871,
+              "delta": -8,
+              "failureX": 6883
+            },
+            {
+              "tick": 6155,
+              "x": 6871,
+              "delta": 8,
+              "failureX": 6877
+            },
+            {
+              "tick": 6213,
+              "x": 6935,
+              "delta": -8,
+              "failureX": 6988
+            },
+            {
+              "tick": 6213,
+              "x": 6935,
+              "delta": 8,
+              "failureX": 6995
+            },
+            {
+              "tick": 6255,
+              "x": 6982,
+              "delta": -8,
+              "failureX": 6995
+            },
+            {
+              "tick": 6255,
+              "x": 6982,
+              "delta": 8,
+              "failureX": 6989
+            },
+            {
+              "tick": 6325,
+              "x": 7060,
+              "delta": -8,
+              "failureX": 7154
+            },
+            {
+              "tick": 6325,
+              "x": 7060,
+              "delta": 8,
+              "failureX": 7160
+            },
+            {
+              "tick": 6403,
+              "x": 7147,
+              "delta": -8,
+              "failureX": 7160
+            },
+            {
+              "tick": 6403,
+              "x": 7147,
+              "delta": 8,
+              "failureX": 7154
+            },
+            {
+              "tick": 6464,
+              "x": 7216,
+              "delta": -8,
+              "failureX": 7261
+            },
+            {
+              "tick": 6464,
+              "x": 7216,
+              "delta": 8,
+              "failureX": 7267
+            },
+            {
+              "tick": 6499,
+              "x": 7255,
+              "delta": -8,
+              "failureX": 7267
+            },
+            {
+              "tick": 6499,
+              "x": 7255,
+              "delta": 8,
+              "failureX": 7261
+            }
+          ]
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  {
+    "slot": 18,
+    "revision": 1,
+    "name": "Subsurface",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Reef ledges",
+        "mode": "ball",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 11,
+        "materialLocalBypasses": 2,
+        "materialFullWins": 2,
+        "witnesses": [
+          {
+            "policy": "period-160-0.25-0.5",
+            "startTick": 0,
+            "endTick": 1694,
+            "route": [
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                14
+              ]
+            ],
+            "farFraction": 0.708,
+            "maxDeviation": 286,
+            "inputReduction": -0.909,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.5-0.5",
+            "startTick": 0,
+            "endTick": 1694,
+            "route": [
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                14
+              ]
+            ],
+            "farFraction": 0.708,
+            "maxDeviation": 286,
+            "inputReduction": -0.909,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 24,
+          "total": 26,
+          "failed": [
+            {
+              "tick": 24,
+              "x": 27,
+              "delta": -4,
+              "failureX": 111
+            },
+            {
+              "tick": 216,
+              "x": 241,
+              "delta": -4,
+              "failureX": 301
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 22,
+          "total": 26,
+          "failed": [
+            {
+              "tick": 24,
+              "x": 27,
+              "delta": -8,
+              "failureX": 111
+            },
+            {
+              "tick": 216,
+              "x": 241,
+              "delta": -8,
+              "failureX": 300
+            },
+            {
+              "tick": 432,
+              "x": 482,
+              "delta": -8,
+              "failureX": 560
+            },
+            {
+              "tick": 684,
+              "x": 764,
+              "delta": -8,
+              "failureX": 826
+            }
+          ]
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Coral staircase",
+        "mode": "spider",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 14,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 28,
+          "total": 28,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 28,
+          "total": 28,
+          "failed": []
+        }
+      },
+      {
+        "section": 2,
+        "chapter": "Reef tunnels",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 19,
+        "materialLocalBypasses": 5,
+        "materialFullWins": 5,
+        "witnesses": [
+          {
+            "policy": "constant-0",
+            "startTick": 3297,
+            "endTick": 4802,
+            "route": [
+              [
+                0,
+                1505
+              ]
+            ],
+            "farFraction": 0.947,
+            "maxDeviation": 286,
+            "inputReduction": 0.947,
+            "fullWin": true
+          },
+          {
+            "policy": "constant-1",
+            "startTick": 3297,
+            "endTick": 4802,
+            "route": [
+              [
+                1,
+                1505
+              ]
+            ],
+            "farFraction": 0.866,
+            "maxDeviation": 180,
+            "inputReduction": 1,
+            "fullWin": true
+          },
+          {
+            "policy": "period-40-0.5-0",
+            "startTick": 3297,
+            "endTick": 4802,
+            "route": [
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                5
+              ]
+            ],
+            "farFraction": 0.682,
+            "maxDeviation": 179,
+            "inputReduction": -2.947,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.75-0",
+            "startTick": 3297,
+            "endTick": 4802,
+            "route": [
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                65
+              ]
+            ],
+            "farFraction": 0.847,
+            "maxDeviation": 179,
+            "inputReduction": 0.053,
+            "fullWin": true
+          },
+          {
+            "policy": "period-240-0.75-0",
+            "startTick": 3297,
+            "endTick": 4802,
+            "route": [
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                180
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                65
+              ]
+            ],
+            "farFraction": 0.858,
+            "maxDeviation": 180,
+            "inputReduction": 0.368,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 29,
+          "total": 38,
+          "failed": [
+            {
+              "tick": 3441,
+              "x": 3841,
+              "delta": -4,
+              "failureX": 4205
+            },
+            {
+              "tick": 3489,
+              "x": 3895,
+              "delta": 4,
+              "failureX": 4204
+            },
+            {
+              "tick": 3537,
+              "x": 3948,
+              "delta": -4,
+              "failureX": 4204
+            },
+            {
+              "tick": 3597,
+              "x": 4015,
+              "delta": 4,
+              "failureX": 4204
+            },
+            {
+              "tick": 3981,
+              "x": 4444,
+              "delta": -4,
+              "failureX": 4934
+            },
+            {
+              "tick": 4113,
+              "x": 4591,
+              "delta": -4,
+              "failureX": 4981
+            },
+            {
+              "tick": 4113,
+              "x": 4591,
+              "delta": 4,
+              "failureX": 4917
+            },
+            {
+              "tick": 4197,
+              "x": 4685,
+              "delta": -4,
+              "failureX": 4932
+            },
+            {
+              "tick": 4197,
+              "x": 4685,
+              "delta": 4,
+              "failureX": 5009
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 23,
+          "total": 38,
+          "failed": [
+            {
+              "tick": 3381,
+              "x": 3774,
+              "delta": 8,
+              "failureX": 3959
+            },
+            {
+              "tick": 3441,
+              "x": 3841,
+              "delta": -8,
+              "failureX": 3982
+            },
+            {
+              "tick": 3597,
+              "x": 4015,
+              "delta": 8,
+              "failureX": 4206
+            },
+            {
+              "tick": 3645,
+              "x": 4069,
+              "delta": -8,
+              "failureX": 4204
+            },
+            {
+              "tick": 3669,
+              "x": 4096,
+              "delta": 8,
+              "failureX": 4204
+            },
+            {
+              "tick": 3981,
+              "x": 4444,
+              "delta": -8,
+              "failureX": 4765
+            },
+            {
+              "tick": 3981,
+              "x": 4444,
+              "delta": 8,
+              "failureX": 4816
+            },
+            {
+              "tick": 4113,
+              "x": 4591,
+              "delta": -8,
+              "failureX": 4808
+            },
+            {
+              "tick": 4113,
+              "x": 4591,
+              "delta": 8,
+              "failureX": 4765
+            },
+            {
+              "tick": 4197,
+              "x": 4685,
+              "delta": -8,
+              "failureX": 4884
+            },
+            {
+              "tick": 4197,
+              "x": 4685,
+              "delta": 8,
+              "failureX": 4847
+            },
+            {
+              "tick": 4257,
+              "x": 4752,
+              "delta": -8,
+              "failureX": 4967
+            },
+            {
+              "tick": 4257,
+              "x": 4752,
+              "delta": 8,
+              "failureX": 4917
+            },
+            {
+              "tick": 4317,
+              "x": 4819,
+              "delta": -8,
+              "failureX": 4936
+            },
+            {
+              "tick": 4317,
+              "x": 4819,
+              "delta": 8,
+              "failureX": 5000
+            }
+          ]
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Rising tides",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 10,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 13,
+          "total": 20,
+          "failed": [
+            {
+              "tick": 4874,
+              "x": 5441,
+              "delta": -4,
+              "failureX": 5539
+            },
+            {
+              "tick": 5066,
+              "x": 5655,
+              "delta": 4,
+              "failureX": 6244
+            },
+            {
+              "tick": 5174,
+              "x": 5776,
+              "delta": -4,
+              "failureX": 6244
+            },
+            {
+              "tick": 5306,
+              "x": 5923,
+              "delta": 4,
+              "failureX": 6243
+            },
+            {
+              "tick": 5462,
+              "x": 6097,
+              "delta": -4,
+              "failureX": 6243
+            },
+            {
+              "tick": 5594,
+              "x": 6244,
+              "delta": 4,
+              "failureX": 6248
+            },
+            {
+              "tick": 5714,
+              "x": 6378,
+              "delta": -4,
+              "failureX": 6383
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 13,
+          "total": 20,
+          "failed": [
+            {
+              "tick": 4874,
+              "x": 5441,
+              "delta": -8,
+              "failureX": 5530
+            },
+            {
+              "tick": 5066,
+              "x": 5655,
+              "delta": 8,
+              "failureX": 5663
+            },
+            {
+              "tick": 5174,
+              "x": 5776,
+              "delta": -8,
+              "failureX": 6244
+            },
+            {
+              "tick": 5306,
+              "x": 5923,
+              "delta": 8,
+              "failureX": 6086
+            },
+            {
+              "tick": 5462,
+              "x": 6097,
+              "delta": -8,
+              "failureX": 6102
+            },
+            {
+              "tick": 5594,
+              "x": 6244,
+              "delta": 8,
+              "failureX": 6248
+            },
+            {
+              "tick": 5714,
+              "x": 6378,
+              "delta": -8,
+              "failureX": 6374
+            }
+          ]
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  {
+    "slot": 19,
+    "revision": 1,
+    "name": "Skyline Relay",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Suspended metro",
+        "mode": "spider",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 13,
+        "materialLocalBypasses": 3,
+        "materialFullWins": 1,
+        "witnesses": [
+          {
+            "policy": "period-96-0.25-0.5",
+            "startTick": 0,
+            "endTick": 1667,
+            "route": [
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                59
+              ]
+            ],
+            "farFraction": 0.863,
+            "maxDeviation": 286,
+            "inputReduction": -1.615,
+            "fullWin": false
+          },
+          {
+            "policy": "period-96-0.5-0.5",
+            "startTick": 0,
+            "endTick": 1667,
+            "route": [
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                35
+              ]
+            ],
+            "farFraction": 0.863,
+            "maxDeviation": 286,
+            "inputReduction": -1.615,
+            "fullWin": false
+          },
+          {
+            "policy": "period-120-0.75-0.5",
+            "startTick": 0,
+            "endTick": 1667,
+            "route": [
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                47
+              ]
+            ],
+            "farFraction": 0.713,
+            "maxDeviation": 286,
+            "inputReduction": -1.231,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 31,
+          "total": 32,
+          "failed": [
+            {
+              "tick": 252,
+              "x": 281,
+              "delta": -4,
+              "failureX": 278
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 29,
+          "total": 32,
+          "failed": [
+            {
+              "tick": 120,
+              "x": 134,
+              "delta": -8,
+              "failureX": 179
+            },
+            {
+              "tick": 252,
+              "x": 281,
+              "delta": -8,
+              "failureX": 273
+            },
+            {
+              "tick": 840,
+              "x": 938,
+              "delta": -8,
+              "failureX": 932
+            }
+          ]
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Switching floors",
+        "mode": "ball",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 13,
+        "materialLocalBypasses": 6,
+        "materialFullWins": 6,
+        "witnesses": [
+          {
+            "policy": "period-32-0.25-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                2
+              ]
+            ],
+            "farFraction": 0.718,
+            "maxDeviation": 286,
+            "inputReduction": -7,
+            "fullWin": true
+          },
+          {
+            "policy": "period-32-0.5-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                2
+              ]
+            ],
+            "farFraction": 0.718,
+            "maxDeviation": 286,
+            "inputReduction": -7,
+            "fullWin": true
+          },
+          {
+            "policy": "period-32-0.75-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                2
+              ]
+            ],
+            "farFraction": 0.718,
+            "maxDeviation": 286,
+            "inputReduction": -7,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.25-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                26
+              ]
+            ],
+            "farFraction": 0.75,
+            "maxDeviation": 286,
+            "inputReduction": -0.615,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.5-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                80
+              ],
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                66
+              ]
+            ],
+            "farFraction": 0.75,
+            "maxDeviation": 286,
+            "inputReduction": -0.538,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.75-0",
+            "startTick": 1667,
+            "endTick": 3333,
+            "route": [
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                66
+              ]
+            ],
+            "farFraction": 0.75,
+            "maxDeviation": 286,
+            "inputReduction": -0.538,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 22,
+          "total": 26,
+          "failed": [
+            {
+              "tick": 1691,
+              "x": 1888,
+              "delta": -4,
+              "failureX": 1979
+            },
+            {
+              "tick": 2519,
+              "x": 2812,
+              "delta": -4,
+              "failureX": 2963
+            },
+            {
+              "tick": 2519,
+              "x": 2812,
+              "delta": 4,
+              "failureX": 3089
+            },
+            {
+              "tick": 2579,
+              "x": 2879,
+              "delta": -4,
+              "failureX": 3089
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 19,
+          "total": 26,
+          "failed": [
+            {
+              "tick": 1691,
+              "x": 1888,
+              "delta": -8,
+              "failureX": 1978
+            },
+            {
+              "tick": 1895,
+              "x": 2115,
+              "delta": -8,
+              "failureX": 2179
+            },
+            {
+              "tick": 2111,
+              "x": 2356,
+              "delta": -8,
+              "failureX": 2438
+            },
+            {
+              "tick": 2519,
+              "x": 2812,
+              "delta": -8,
+              "failureX": 2963
+            },
+            {
+              "tick": 2519,
+              "x": 2812,
+              "delta": 8,
+              "failureX": 3089
+            },
+            {
+              "tick": 2579,
+              "x": 2879,
+              "delta": -8,
+              "failureX": 3089
+            },
+            {
+              "tick": 2747,
+              "x": 3066,
+              "delta": -8,
+              "failureX": 3213
+            }
+          ]
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Station approach",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 29,
+        "materialLocalBypasses": 7,
+        "materialFullWins": 7,
+        "witnesses": [
+          {
+            "policy": "constant-0",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                0,
+                1523
+              ]
+            ],
+            "farFraction": 0.948,
+            "maxDeviation": 286,
+            "inputReduction": 0.966,
+            "fullWin": true
+          },
+          {
+            "policy": "constant-1",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                1,
+                1523
+              ]
+            ],
+            "farFraction": 0.833,
+            "maxDeviation": 200,
+            "inputReduction": 1,
+            "fullWin": true
+          },
+          {
+            "policy": "period-8-0.5-0",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                0,
+                4
+              ],
+              [
+                1,
+                3
+              ]
+            ],
+            "farFraction": 0.415,
+            "maxDeviation": 85,
+            "inputReduction": -12.103,
+            "fullWin": true
+          },
+          {
+            "policy": "period-12-0.5-0",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                6
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                0,
+                5
+              ]
+            ],
+            "farFraction": 0.435,
+            "maxDeviation": 94,
+            "inputReduction": -7.724,
+            "fullWin": true
+          },
+          {
+            "policy": "period-160-0.25-0.5",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                0,
+                80
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                3
+              ]
+            ],
+            "farFraction": 0.948,
+            "maxDeviation": 268,
+            "inputReduction": 0.31,
+            "fullWin": true
+          },
+          {
+            "policy": "period-240-0.25-0.5",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                143
+              ]
+            ],
+            "farFraction": 0.948,
+            "maxDeviation": 238,
+            "inputReduction": 0.552,
+            "fullWin": true
+          },
+          {
+            "policy": "period-240-0.5-0.5",
+            "startTick": 5071,
+            "endTick": 6594,
+            "route": [
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                120
+              ],
+              [
+                1,
+                120
+              ],
+              [
+                0,
+                83
+              ]
+            ],
+            "farFraction": 0.948,
+            "maxDeviation": 242,
+            "inputReduction": 0.552,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 37,
+          "total": 58,
+          "failed": [
+            {
+              "tick": 5095,
+              "x": 5687,
+              "delta": -4,
+              "failureX": 5945
+            },
+            {
+              "tick": 5155,
+              "x": 5754,
+              "delta": 4,
+              "failureX": 5966
+            },
+            {
+              "tick": 5227,
+              "x": 5835,
+              "delta": -4,
+              "failureX": 6072
+            },
+            {
+              "tick": 5311,
+              "x": 5928,
+              "delta": 4,
+              "failureX": 6375
+            },
+            {
+              "tick": 5383,
+              "x": 6009,
+              "delta": -4,
+              "failureX": 6375
+            },
+            {
+              "tick": 5431,
+              "x": 6062,
+              "delta": 4,
+              "failureX": 6375
+            },
+            {
+              "tick": 5479,
+              "x": 6116,
+              "delta": -4,
+              "failureX": 6375
+            },
+            {
+              "tick": 5539,
+              "x": 6183,
+              "delta": 4,
+              "failureX": 6673
+            },
+            {
+              "tick": 5563,
+              "x": 6210,
+              "delta": -4,
+              "failureX": 6673
+            },
+            {
+              "tick": 5599,
+              "x": 6250,
+              "delta": 4,
+              "failureX": 6673
+            },
+            {
+              "tick": 5731,
+              "x": 6397,
+              "delta": -4,
+              "failureX": 6700
+            },
+            {
+              "tick": 5863,
+              "x": 6545,
+              "delta": 4,
+              "failureX": 6702
+            },
+            {
+              "tick": 5899,
+              "x": 6585,
+              "delta": -4,
+              "failureX": 6704
+            },
+            {
+              "tick": 5923,
+              "x": 6612,
+              "delta": 4,
+              "failureX": 6705
+            },
+            {
+              "tick": 5983,
+              "x": 6679,
+              "delta": -4,
+              "failureX": 6714
+            },
+            {
+              "tick": 6019,
+              "x": 6719,
+              "delta": 4,
+              "failureX": 6740
+            },
+            {
+              "tick": 6043,
+              "x": 6746,
+              "delta": -4,
+              "failureX": 6772
+            },
+            {
+              "tick": 6067,
+              "x": 6772,
+              "delta": 4,
+              "failureX": 6780
+            },
+            {
+              "tick": 6103,
+              "x": 6813,
+              "delta": -4,
+              "failureX": 6867
+            },
+            {
+              "tick": 6139,
+              "x": 6853,
+              "delta": 4,
+              "failureX": 6902
+            },
+            {
+              "tick": 6163,
+              "x": 6880,
+              "delta": -4,
+              "failureX": 6911
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 35,
+          "total": 58,
+          "failed": [
+            {
+              "tick": 5095,
+              "x": 5687,
+              "delta": -8,
+              "failureX": 5906
+            },
+            {
+              "tick": 5095,
+              "x": 5687,
+              "delta": 8,
+              "failureX": 6014
+            },
+            {
+              "tick": 5155,
+              "x": 5754,
+              "delta": -8,
+              "failureX": 6104
+            },
+            {
+              "tick": 5155,
+              "x": 5754,
+              "delta": 8,
+              "failureX": 5930
+            },
+            {
+              "tick": 5227,
+              "x": 5835,
+              "delta": -8,
+              "failureX": 5950
+            },
+            {
+              "tick": 5227,
+              "x": 5835,
+              "delta": 8,
+              "failureX": 6318
+            },
+            {
+              "tick": 5311,
+              "x": 5928,
+              "delta": 8,
+              "failureX": 6058
+            },
+            {
+              "tick": 5431,
+              "x": 6062,
+              "delta": 8,
+              "failureX": 6378
+            },
+            {
+              "tick": 5479,
+              "x": 6116,
+              "delta": -8,
+              "failureX": 6375
+            },
+            {
+              "tick": 5539,
+              "x": 6183,
+              "delta": 8,
+              "failureX": 6375
+            },
+            {
+              "tick": 5563,
+              "x": 6210,
+              "delta": -8,
+              "failureX": 6375
+            },
+            {
+              "tick": 5599,
+              "x": 6250,
+              "delta": 8,
+              "failureX": 6375
+            },
+            {
+              "tick": 5731,
+              "x": 6397,
+              "delta": -8,
+              "failureX": 6673
+            },
+            {
+              "tick": 5863,
+              "x": 6545,
+              "delta": 8,
+              "failureX": 6673
+            },
+            {
+              "tick": 5899,
+              "x": 6585,
+              "delta": -8,
+              "failureX": 6698
+            },
+            {
+              "tick": 5923,
+              "x": 6612,
+              "delta": 8,
+              "failureX": 6702
+            },
+            {
+              "tick": 5983,
+              "x": 6679,
+              "delta": -8,
+              "failureX": 6708
+            },
+            {
+              "tick": 6019,
+              "x": 6719,
+              "delta": 8,
+              "failureX": 6740
+            },
+            {
+              "tick": 6043,
+              "x": 6746,
+              "delta": -8,
+              "failureX": 6757
+            },
+            {
+              "tick": 6067,
+              "x": 6772,
+              "delta": 8,
+              "failureX": 6780
+            },
+            {
+              "tick": 6103,
+              "x": 6813,
+              "delta": -8,
+              "failureX": 6842
+            },
+            {
+              "tick": 6139,
+              "x": 6853,
+              "delta": 8,
+              "failureX": 6883
+            },
+            {
+              "tick": 6163,
+              "x": 6880,
+              "delta": -8,
+              "failureX": 6901
+            }
+          ]
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  {
+    "slot": 20,
+    "revision": 2,
+    "name": "Prism Shift",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Faceted staircase",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 20,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 44,
+          "total": 44,
+          "failed": []
+        }
+      },
+      {
+        "section": 1,
+        "chapter": "Pressure lens",
+        "mode": "ship",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 28,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 40,
+          "total": 56,
+          "failed": [
+            {
+              "tick": 1163,
+              "x": 1298,
+              "delta": -4,
+              "failureX": 1498
+            },
+            {
+              "tick": 1163,
+              "x": 1298,
+              "delta": 4,
+              "failureX": 1722
+            },
+            {
+              "tick": 1204,
+              "x": 1344,
+              "delta": -4,
+              "failureX": 1737
+            },
+            {
+              "tick": 1204,
+              "x": 1344,
+              "delta": 4,
+              "failureX": 1526
+            },
+            {
+              "tick": 1262,
+              "x": 1409,
+              "delta": -4,
+              "failureX": 1663
+            },
+            {
+              "tick": 1286,
+              "x": 1436,
+              "delta": 4,
+              "failureX": 1663
+            },
+            {
+              "tick": 1321,
+              "x": 1475,
+              "delta": -4,
+              "failureX": 1663
+            },
+            {
+              "tick": 1374,
+              "x": 1534,
+              "delta": 4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": -4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1422,
+              "x": 1587,
+              "delta": 4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1466,
+              "x": 1636,
+              "delta": -4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1513,
+              "x": 1689,
+              "delta": 4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1540,
+              "x": 1719,
+              "delta": -4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1566,
+              "x": 1748,
+              "delta": 4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1618,
+              "x": 1806,
+              "delta": -4,
+              "failureX": 1997
+            },
+            {
+              "tick": 1672,
+              "x": 1866,
+              "delta": 4,
+              "failureX": 2016
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 32,
+          "total": 56,
+          "failed": [
+            {
+              "tick": 1163,
+              "x": 1298,
+              "delta": -8,
+              "failureX": 1421
+            },
+            {
+              "tick": 1163,
+              "x": 1298,
+              "delta": 8,
+              "failureX": 1479
+            },
+            {
+              "tick": 1204,
+              "x": 1344,
+              "delta": -8,
+              "failureX": 1595
+            },
+            {
+              "tick": 1204,
+              "x": 1344,
+              "delta": 8,
+              "failureX": 1498
+            },
+            {
+              "tick": 1262,
+              "x": 1409,
+              "delta": -8,
+              "failureX": 1498
+            },
+            {
+              "tick": 1262,
+              "x": 1409,
+              "delta": 8,
+              "failureX": 1701
+            },
+            {
+              "tick": 1286,
+              "x": 1436,
+              "delta": -8,
+              "failureX": 1701
+            },
+            {
+              "tick": 1286,
+              "x": 1436,
+              "delta": 8,
+              "failureX": 1529
+            },
+            {
+              "tick": 1321,
+              "x": 1475,
+              "delta": -8,
+              "failureX": 1550
+            },
+            {
+              "tick": 1321,
+              "x": 1475,
+              "delta": 8,
+              "failureX": 1707
+            },
+            {
+              "tick": 1374,
+              "x": 1534,
+              "delta": -8,
+              "failureX": 1731
+            },
+            {
+              "tick": 1374,
+              "x": 1534,
+              "delta": 8,
+              "failureX": 1663
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": -8,
+              "failureX": 1663
+            },
+            {
+              "tick": 1404,
+              "x": 1567,
+              "delta": 8,
+              "failureX": 1792
+            },
+            {
+              "tick": 1422,
+              "x": 1587,
+              "delta": -8,
+              "failureX": 1795
+            },
+            {
+              "tick": 1422,
+              "x": 1587,
+              "delta": 8,
+              "failureX": 1683
+            },
+            {
+              "tick": 1466,
+              "x": 1636,
+              "delta": -8,
+              "failureX": 2174
+            },
+            {
+              "tick": 1513,
+              "x": 1689,
+              "delta": 8,
+              "failureX": 1998
+            },
+            {
+              "tick": 1540,
+              "x": 1719,
+              "delta": -8,
+              "failureX": 1997
+            },
+            {
+              "tick": 1566,
+              "x": 1748,
+              "delta": 8,
+              "failureX": 1997
+            },
+            {
+              "tick": 1618,
+              "x": 1806,
+              "delta": -8,
+              "failureX": 1997
+            },
+            {
+              "tick": 1672,
+              "x": 1866,
+              "delta": 8,
+              "failureX": 1997
+            },
+            {
+              "tick": 1693,
+              "x": 1890,
+              "delta": -8,
+              "failureX": 1997
+            },
+            {
+              "tick": 1723,
+              "x": 1923,
+              "delta": 8,
+              "failureX": 2003
+            }
+          ]
+        }
+      },
+      {
+        "section": 3,
+        "chapter": "Micro-refractions",
+        "mode": "wave",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 19,
+        "materialLocalBypasses": 0,
+        "materialFullWins": 0,
+        "witnesses": [],
+        "timing4": {
+          "passed": 14,
+          "total": 38,
+          "failed": [
+            {
+              "tick": 3336,
+              "x": 3724,
+              "delta": -4,
+              "failureX": 3742
+            },
+            {
+              "tick": 3336,
+              "x": 3724,
+              "delta": 4,
+              "failureX": 3819
+            },
+            {
+              "tick": 3405,
+              "x": 3801,
+              "delta": -4,
+              "failureX": 3819
+            },
+            {
+              "tick": 3405,
+              "x": 3801,
+              "delta": 4,
+              "failureX": 3877
+            },
+            {
+              "tick": 3457,
+              "x": 3859,
+              "delta": -4,
+              "failureX": 3877
+            },
+            {
+              "tick": 3457,
+              "x": 3859,
+              "delta": 4,
+              "failureX": 4012
+            },
+            {
+              "tick": 3530,
+              "x": 3940,
+              "delta": -4,
+              "failureX": 4012
+            },
+            {
+              "tick": 3530,
+              "x": 3940,
+              "delta": 4,
+              "failureX": 4137
+            },
+            {
+              "tick": 3582,
+              "x": 3998,
+              "delta": -4,
+              "failureX": 4137
+            },
+            {
+              "tick": 3582,
+              "x": 3998,
+              "delta": 4,
+              "failureX": 4012
+            },
+            {
+              "tick": 3619,
+              "x": 4040,
+              "delta": -4,
+              "failureX": 4271
+            },
+            {
+              "tick": 3619,
+              "x": 4040,
+              "delta": 4,
+              "failureX": 4137
+            },
+            {
+              "tick": 3690,
+              "x": 4119,
+              "delta": -4,
+              "failureX": 4137
+            },
+            {
+              "tick": 3690,
+              "x": 4119,
+              "delta": 4,
+              "failureX": 4271
+            },
+            {
+              "tick": 3772,
+              "x": 4211,
+              "delta": -4,
+              "failureX": 4271
+            },
+            {
+              "tick": 3827,
+              "x": 4272,
+              "delta": 4,
+              "failureX": 4276
+            },
+            {
+              "tick": 3857,
+              "x": 4305,
+              "delta": -4,
+              "failureX": 4445
+            },
+            {
+              "tick": 3916,
+              "x": 4371,
+              "delta": 4,
+              "failureX": 4445
+            },
+            {
+              "tick": 3995,
+              "x": 4459,
+              "delta": -4,
+              "failureX": 4669
+            },
+            {
+              "tick": 4055,
+              "x": 4526,
+              "delta": 4,
+              "failureX": 4669
+            },
+            {
+              "tick": 4130,
+              "x": 4610,
+              "delta": -4,
+              "failureX": 4669
+            },
+            {
+              "tick": 4181,
+              "x": 4667,
+              "delta": 4,
+              "failureX": 4672
+            },
+            {
+              "tick": 4208,
+              "x": 4697,
+              "delta": -4,
+              "failureX": 4742
+            },
+            {
+              "tick": 4273,
+              "x": 4770,
+              "delta": 4,
+              "failureX": 4775
+            }
+          ]
+        },
+        "timing8": {
+          "passed": 4,
+          "total": 38,
+          "failed": [
+            {
+              "tick": 3336,
+              "x": 3724,
+              "delta": -8,
+              "failureX": 3733
+            },
+            {
+              "tick": 3336,
+              "x": 3724,
+              "delta": 8,
+              "failureX": 3731
+            },
+            {
+              "tick": 3405,
+              "x": 3801,
+              "delta": -8,
+              "failureX": 3810
+            },
+            {
+              "tick": 3405,
+              "x": 3801,
+              "delta": 8,
+              "failureX": 3808
+            },
+            {
+              "tick": 3457,
+              "x": 3859,
+              "delta": -8,
+              "failureX": 3868
+            },
+            {
+              "tick": 3457,
+              "x": 3859,
+              "delta": 8,
+              "failureX": 3866
+            },
+            {
+              "tick": 3530,
+              "x": 3940,
+              "delta": -8,
+              "failureX": 3949
+            },
+            {
+              "tick": 3530,
+              "x": 3940,
+              "delta": 8,
+              "failureX": 3946
+            },
+            {
+              "tick": 3582,
+              "x": 3998,
+              "delta": -8,
+              "failureX": 4007
+            },
+            {
+              "tick": 3582,
+              "x": 3998,
+              "delta": 8,
+              "failureX": 4004
+            },
+            {
+              "tick": 3619,
+              "x": 4040,
+              "delta": -8,
+              "failureX": 4126
+            },
+            {
+              "tick": 3619,
+              "x": 4040,
+              "delta": 8,
+              "failureX": 4128
+            },
+            {
+              "tick": 3690,
+              "x": 4119,
+              "delta": -8,
+              "failureX": 4128
+            },
+            {
+              "tick": 3690,
+              "x": 4119,
+              "delta": 8,
+              "failureX": 4126
+            },
+            {
+              "tick": 3772,
+              "x": 4211,
+              "delta": -8,
+              "failureX": 4219
+            },
+            {
+              "tick": 3772,
+              "x": 4211,
+              "delta": 8,
+              "failureX": 4216
+            },
+            {
+              "tick": 3827,
+              "x": 4272,
+              "delta": -8,
+              "failureX": 4279
+            },
+            {
+              "tick": 3827,
+              "x": 4272,
+              "delta": 8,
+              "failureX": 4276
+            },
+            {
+              "tick": 3857,
+              "x": 4305,
+              "delta": -8,
+              "failureX": 4314
+            },
+            {
+              "tick": 3857,
+              "x": 4305,
+              "delta": 8,
+              "failureX": 4311
+            },
+            {
+              "tick": 3916,
+              "x": 4371,
+              "delta": -8,
+              "failureX": 4380
+            },
+            {
+              "tick": 3916,
+              "x": 4371,
+              "delta": 8,
+              "failureX": 4378
+            },
+            {
+              "tick": 3995,
+              "x": 4459,
+              "delta": -8,
+              "failureX": 4468
+            },
+            {
+              "tick": 3995,
+              "x": 4459,
+              "delta": 8,
+              "failureX": 4465
+            },
+            {
+              "tick": 4055,
+              "x": 4526,
+              "delta": -8,
+              "failureX": 4535
+            },
+            {
+              "tick": 4055,
+              "x": 4526,
+              "delta": 8,
+              "failureX": 4532
+            },
+            {
+              "tick": 4130,
+              "x": 4610,
+              "delta": -8,
+              "failureX": 4619
+            },
+            {
+              "tick": 4130,
+              "x": 4610,
+              "delta": 8,
+              "failureX": 4617
+            },
+            {
+              "tick": 4181,
+              "x": 4667,
+              "delta": -8,
+              "failureX": 4673
+            },
+            {
+              "tick": 4181,
+              "x": 4667,
+              "delta": 8,
+              "failureX": 4672
+            },
+            {
+              "tick": 4208,
+              "x": 4697,
+              "delta": -8,
+              "failureX": 4706
+            },
+            {
+              "tick": 4208,
+              "x": 4697,
+              "delta": 8,
+              "failureX": 4704
+            },
+            {
+              "tick": 4273,
+              "x": 4770,
+              "delta": -8,
+              "failureX": 4779
+            },
+            {
+              "tick": 4273,
+              "x": 4770,
+              "delta": 8,
+              "failureX": 4775
+            }
+          ]
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  },
+  {
+    "slot": 22,
+    "revision": 1,
+    "name": "Switch Theory",
+    "sections": [
+      {
+        "section": 0,
+        "chapter": "Crossed junctions",
+        "mode": "spider",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 24,
+        "materialLocalBypasses": 10,
+        "materialFullWins": 10,
+        "witnesses": [
+          {
+            "policy": "constant-1",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                1,
+                1301
+              ]
+            ],
+            "farFraction": 0.999,
+            "maxDeviation": 286,
+            "inputReduction": 0.958,
+            "fullWin": true
+          },
+          {
+            "policy": "period-32-0.25-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                8
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                5
+              ]
+            ],
+            "farFraction": 0.923,
+            "maxDeviation": 286,
+            "inputReduction": -2.375,
+            "fullWin": true
+          },
+          {
+            "policy": "period-32-0.5-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                16
+              ],
+              [
+                1,
+                5
+              ]
+            ],
+            "farFraction": 0.923,
+            "maxDeviation": 286,
+            "inputReduction": -2.375,
+            "fullWin": true
+          },
+          {
+            "policy": "period-64-0.25-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                16
+              ],
+              [
+                0,
+                37
+              ]
+            ],
+            "farFraction": 0.813,
+            "maxDeviation": 286,
+            "inputReduction": -0.667,
+            "fullWin": true
+          },
+          {
+            "policy": "period-64-0.5-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                32
+              ],
+              [
+                1,
+                32
+              ],
+              [
+                0,
+                21
+              ]
+            ],
+            "farFraction": 0.813,
+            "maxDeviation": 286,
+            "inputReduction": -0.667,
+            "fullWin": true
+          },
+          {
+            "policy": "period-80-0.25-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                20
+              ],
+              [
+                0,
+                41
+              ]
+            ],
+            "farFraction": 0.949,
+            "maxDeviation": 286,
+            "inputReduction": -0.333,
+            "fullWin": true
+          },
+          {
+            "policy": "period-80-0.5-0.5",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                40
+              ],
+              [
+                1,
+                40
+              ],
+              [
+                0,
+                21
+              ]
+            ],
+            "farFraction": 0.949,
+            "maxDeviation": 286,
+            "inputReduction": -0.333,
+            "fullWin": true
+          },
+          {
+            "policy": "period-96-0.25-0",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                72
+              ],
+              [
+                1,
+                24
+              ],
+              [
+                0,
+                29
+              ]
+            ],
+            "farFraction": 0.972,
+            "maxDeviation": 286,
+            "inputReduction": -0.167,
+            "fullWin": true
+          },
+          {
+            "policy": "period-96-0.5-0",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                48
+              ],
+              [
+                1,
+                48
+              ],
+              [
+                0,
+                5
+              ]
+            ],
+            "farFraction": 0.972,
+            "maxDeviation": 286,
+            "inputReduction": -0.167,
+            "fullWin": true
+          },
+          {
+            "policy": "period-96-0.75-0",
+            "startTick": 0,
+            "endTick": 1301,
+            "route": [
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                72
+              ],
+              [
+                0,
+                24
+              ],
+              [
+                1,
+                53
+              ]
+            ],
+            "farFraction": 0.972,
+            "maxDeviation": 286,
+            "inputReduction": -0.125,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 48,
+          "total": 48,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 24,
+          "total": 24,
+          "failed": []
+        }
+      },
+      {
+        "section": 2,
+        "chapter": "Falling counterpoint",
+        "mode": "ball",
+        "tests": 80,
+        "beamStatus": "disabled",
+        "referenceTransitions": 16,
+        "materialLocalBypasses": 4,
+        "materialFullWins": 4,
+        "witnesses": [
+          {
+            "policy": "constant-1",
+            "startTick": 2770,
+            "endTick": 4020,
+            "route": [
+              [
+                1,
+                1250
+              ]
+            ],
+            "farFraction": 0.962,
+            "maxDeviation": 285,
+            "inputReduction": 0.938,
+            "fullWin": true
+          },
+          {
+            "policy": "period-120-0.25-0",
+            "startTick": 2770,
+            "endTick": 4020,
+            "route": [
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                90
+              ],
+              [
+                1,
+                30
+              ],
+              [
+                0,
+                20
+              ]
+            ],
+            "farFraction": 0.882,
+            "maxDeviation": 285,
+            "inputReduction": -0.375,
+            "fullWin": true
+          },
+          {
+            "policy": "period-120-0.5-0",
+            "startTick": 2770,
+            "endTick": 4020,
+            "route": [
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                60
+              ],
+              [
+                0,
+                60
+              ],
+              [
+                1,
+                50
+              ]
+            ],
+            "farFraction": 0.882,
+            "maxDeviation": 285,
+            "inputReduction": -0.313,
+            "fullWin": true
+          },
+          {
+            "policy": "period-120-0.75-0",
+            "startTick": 2770,
+            "endTick": 4020,
+            "route": [
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                90
+              ],
+              [
+                0,
+                30
+              ],
+              [
+                1,
+                50
+              ]
+            ],
+            "farFraction": 0.882,
+            "maxDeviation": 285,
+            "inputReduction": -0.313,
+            "fullWin": true
+          }
+        ],
+        "timing4": {
+          "passed": 32,
+          "total": 32,
+          "failed": []
+        },
+        "timing8": {
+          "passed": 16,
+          "total": 16,
+          "failed": []
+        }
+      }
+    ],
+    "exhaustive": false,
+    "uniqueRouteProven": false
+  }
+]
