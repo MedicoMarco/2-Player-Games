@@ -71,3 +71,14 @@ Auf ausdrückliche Freigabe des Projektinhabers wurden die neuesten zertifiziert
 
 ## Bonus-Demon-Entwürfe: Schwierigkeit ohne Tempo
 Diese Bonus-Entwürfe verwenden durchgehend Stufe 0 (267,904 px/s). Die Kapitel besitzen eigene Eingaberhythmen und Kollisionsgeometrie statt kopierter Strukturvorlagen. Quellen zur Designanalyse: https://geometrydash.wiki.gg/wiki/Windy_Landscape ; https://geometrydash.wiki.gg/wiki/Nine_Circles ; https://geometrydash.wiki.gg/wiki/Shukketsu ; https://geometrydash.wiki.gg/wiki/Future_Funk . Die Bonus-Entwürfe bleiben im Vorschau-Modus (`?pulse-bonus=1`), bis ein manueller Spieltest und Freigabe erfolgen. Die Referenzroute, zeitversetzte Replays und Shortcut-Stichproben belegen keine menschliche Demon-Einstufung oder vollständige Unumgehbarkeit.
+
+
+## Bonus-Überarbeitung r2 nach Spielerfeedback
+Die erste Version der drei Bonusstrecken war laut Spielerfeedback zu schwer und zu repetitiv. Neue Bonusstrecken folgen getrennten, handgeschriebenen Geometrie-Konzepten. Normaltempo bleibt fest. Zertifizierung mit neun Verzögerungen (0–8 Ticks) und Checkpoint-Replays; zusätzlich ±8/±16-Tick-Stichproben. Kein numerischer Schwierigkeitsrang ist ohne tatsächlichen Spieltest bestätigt. Frühere Entwürfe bleiben im Review-Katalog, neue Entwürfe ersetzen sie nur im Bonus-Testmenü.
+
+- 13 Needlework: 25.5s, 21 Referenz-Klicks, ±8 Ticks 40/50, ±16 Ticks 22/50.
+- 14 Counterphase: 27s, 17 Referenz-Klicks, ±8 Ticks 49/56, ±16 Ticks 24/56.
+- 15 Fracture: 26.1s, 31 Referenz-Klicks, ±8 Ticks 50/56, ±16 Ticks 32/56.
+- 16 Tidal Drift: 28.5s, 29 Referenz-Klicks, ±8 Ticks 50/56, ±16 Ticks 29/56.
+- 17 Afterburn: 28.7s, 26 Referenz-Klicks, ±8 Ticks 44/56, ±16 Ticks 25/56.
+- 18 Clockwork: 28.2s, 41 Referenz-Klicks, ±8 Ticks 41/56, ±16 Ticks 22/56.

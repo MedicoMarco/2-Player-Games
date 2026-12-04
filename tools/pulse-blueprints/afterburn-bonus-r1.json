@@ -1,0 +1,617 @@
+{
+  "name": "Afterburn",
+  "difficulty": 10,
+  "bpm": 150,
+  "theme": 6,
+  "artTheme": "volcanic",
+  "seed": 90136,
+  "minTimingPass": 0.8,
+  "strictPlatformLayout": true,
+  "mechanicIntegration": true,
+  "blueprint": {
+    "lag": 8,
+    "tailTiles": 6,
+    "architecture": "industrial",
+    "sections": [
+      {
+        "mode": "robot",
+        "chapter": "Basalt stairway",
+        "artTheme": "volcanic",
+        "length": 1920,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "block",
+            "x": 175,
+            "y": 334,
+            "w": 80,
+            "h": 38
+          },
+          {
+            "type": "spike",
+            "x": 350,
+            "y": 342,
+            "w": 32,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 525,
+            "y": 302,
+            "w": 140,
+            "h": 70
+          },
+          {
+            "type": "block",
+            "x": 665,
+            "y": 333,
+            "w": 88,
+            "h": 39
+          },
+          {
+            "type": "spike",
+            "x": 800,
+            "y": 342,
+            "w": 35,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 930,
+            "y": 54,
+            "w": 110,
+            "h": 140,
+            "side": "top"
+          },
+          {
+            "type": "spike",
+            "x": 985,
+            "y": 348,
+            "w": 26,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 1160,
+            "y": 302,
+            "w": 145,
+            "h": 70
+          },
+          {
+            "type": "block",
+            "x": 1305,
+            "y": 328,
+            "w": 87,
+            "h": 44
+          },
+          {
+            "type": "block",
+            "x": 1392,
+            "y": 350,
+            "w": 90,
+            "h": 22
+          },
+          {
+            "type": "saw",
+            "x": 1570,
+            "y": 336,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "type": "block",
+            "x": 1740,
+            "y": 332,
+            "w": 84,
+            "h": 40
+          }
+        ],
+        "kind": "intro"
+      },
+      {
+        "mode": "spider",
+        "chapter": "Magma switches",
+        "artTheme": "volcanic",
+        "length": 1820,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 178,
+            "y": 218,
+            "w": 87,
+            "h": 154,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 354,
+            "y": 54,
+            "w": 68,
+            "h": 155,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 521,
+            "y": 217,
+            "w": 110,
+            "h": 155,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 741,
+            "y": 54,
+            "w": 116,
+            "h": 164,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 980,
+            "y": 237,
+            "w": 80,
+            "h": 135,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 1145,
+            "y": 54,
+            "w": 78,
+            "h": 148,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 1345,
+            "y": 209,
+            "w": 97,
+            "h": 163,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 1545,
+            "y": 54,
+            "w": 75,
+            "h": 145,
+            "side": "top"
+          }
+        ],
+        "kind": "development"
+      },
+      {
+        "mode": "cube",
+        "chapter": "Cinder relay",
+        "artTheme": "machine",
+        "length": 1860,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "orb",
+            "x": 225,
+            "y": 336,
+            "w": 22,
+            "h": 22,
+            "strength": 0,
+            "effect": "teleport"
+          },
+          {
+            "type": "hazard",
+            "x": 390,
+            "y": 222,
+            "w": 210,
+            "h": 150,
+            "side": "bottom"
+          },
+          {
+            "type": "orb",
+            "x": 670,
+            "y": 58,
+            "w": 22,
+            "h": 22,
+            "strength": 0,
+            "effect": "teleport"
+          },
+          {
+            "type": "hazard",
+            "x": 830,
+            "y": 54,
+            "w": 210,
+            "h": 151,
+            "side": "top"
+          },
+          {
+            "type": "spike",
+            "x": 1160,
+            "y": 342,
+            "w": 40,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "orb",
+            "x": 1370,
+            "y": 336,
+            "w": 22,
+            "h": 22,
+            "strength": 940
+          },
+          {
+            "type": "block",
+            "x": 1480,
+            "y": 253,
+            "w": 152,
+            "h": 119
+          },
+          {
+            "type": "block",
+            "x": 1632,
+            "y": 316,
+            "w": 106,
+            "h": 56
+          }
+        ],
+        "kind": "drop"
+      },
+      {
+        "mode": "wave",
+        "chapter": "Obsidian needle",
+        "artTheme": "abstract",
+        "length": 1890,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 175,
+            "y": 226,
+            "w": 168,
+            "h": 146,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                146
+              ],
+              [
+                168,
+                0
+              ],
+              [
+                168,
+                146
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 400,
+            "y": 54,
+            "w": 90,
+            "h": 125,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 580,
+            "y": 145,
+            "w": 95,
+            "h": 87,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                43.5
+              ],
+              [
+                47.5,
+                0
+              ],
+              [
+                95,
+                43.5
+              ],
+              [
+                47.5,
+                87
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 805,
+            "y": 227,
+            "w": 100,
+            "h": 145,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 1010,
+            "y": 54,
+            "w": 190,
+            "h": 165,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                190,
+                0
+              ],
+              [
+                190,
+                165
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1280,
+            "y": 218,
+            "w": 104,
+            "h": 154,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 1460,
+            "y": 119,
+            "w": 90,
+            "h": 100,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                50
+              ],
+              [
+                45,
+                0
+              ],
+              [
+                90,
+                50
+              ],
+              [
+                45,
+                100
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1665,
+            "y": 236,
+            "w": 90,
+            "h": 136,
+            "side": "bottom"
+          }
+        ],
+        "size": 20,
+        "kind": "finale"
+      }
+    ],
+    "route": [
+      [
+        0,
+        72
+      ],
+      [
+        1,
+        24
+      ],
+      [
+        0,
+        132
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        108
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        276
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        144
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        372
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        389
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        144
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        180
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        204
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        132
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        168
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        168
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        430
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        300
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        396
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        216
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        490
+      ],
+      [
+        1,
+        156
+      ],
+      [
+        0,
+        384
+      ],
+      [
+        1,
+        180
+      ],
+      [
+        0,
+        252
+      ],
+      [
+        1,
+        216
+      ],
+      [
+        0,
+        180
+      ],
+      [
+        1,
+        168
+      ],
+      [
+        0,
+        144
+      ],
+      [
+        1,
+        96
+      ],
+      [
+        0,
+        48
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        0,
+        35
+      ]
+    ]
+  }
+}

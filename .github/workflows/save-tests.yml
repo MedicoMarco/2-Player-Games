@@ -69,6 +69,7 @@ jobs:
       - run: node factory-empire.test.cjs
       - run: node save-progress.test.cjs
       - run: node pulse-circuit.test.cjs
+      - run: node tools/pulse-bonus-challenges.test.cjs
       - run: node tools/pulse-rhythm-audit.test.cjs
       - run: node tools/pulse-rhythm-optimizer.test.cjs
       - run: node tools/pulse-beat-architecture.test.cjs
