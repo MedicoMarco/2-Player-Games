@@ -53,7 +53,8 @@ const entries=[
  {id:'pulse-first-light-r15',title:'Pulse Circuit – neues erstes Level',body:'First Light ist jetzt als reguläres Kampagnenlevel aktiv: fünf individuell gestaltete Cube-Abschnitte, durchgehender Boden und großzügige Sprungfenster. Weitere Mechaniken werden in späteren Levels eingeführt.'},
  {id:'pulse-blue-horizon-r1',title:'Pulse Circuit – neues zweites Level',body:'Blue Horizon führt automatische Sprungpads in fünf neuen Abschnitten ein. Sichere Landungen, abwechslungsreiche Terrassen und durchgehender Boden; alle Spielmechaniken werden bis Level 10 eingeführt.'},
  {id:'pulse-signal-break-r1',title:'Pulse Circuit – neues drittes Level',body:'Signal Break führt normale Orbs und verschiedene Sprungstärken ein. Fünf neue Kapitel, sichtbare Steuerungshinweise, geprüfte Orb- und Pad-Landungen sowie durchgehender Boden.'},
- {id:'td-biomes-12',title:'Höllenwacht – neue Welten',body:'Vier neue Karten: Jadegarten, Dünenarchiv, Mondhafen und Uhrwerkbastion. Individuelle Wege, neue Landschaftsdetails, Bossphasen und Endlosrekorde. Die acht bisherigen Karten bleiben erhalten.'}
+ {id:'td-biomes-12',title:'Höllenwacht – neue Welten',body:'Vier neue Karten: Jadegarten, Dünenarchiv, Mondhafen und Uhrwerkbastion. Individuelle Wege, neue Landschaftsdetails, Bossphasen und Endlosrekorde. Die acht bisherigen Karten bleiben erhalten.'},
+ {id:'online-sports-v2',title:'Basketball & Tischkicker – Online',body:'Direkter Online-Start gegen Freunde, getrennte Spielersteuerung mit WASD/Pfeiltasten, Sprint und Schuss sowie zuverlässigere Touch-Eingaben. Lokale Modi und Computer bleiben verfügbar.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
