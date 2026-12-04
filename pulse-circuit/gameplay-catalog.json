@@ -824,7 +824,7 @@
         "ship.needle"
       ],
       "goal": "Unterschiedliche schräge und gebogene Formen; kein Randflug",
-      "status": "draft-tested",
+      "status": "certified-preview",
       "implementedPatterns": [
         "ship.ascending",
         "wave.diamond-thread",

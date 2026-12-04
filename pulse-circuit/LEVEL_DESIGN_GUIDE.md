@@ -117,3 +117,6 @@ Glassworks (24): five catalog-driven chapters, bounded periodic route checks; vi
 
 
 Tectonic (25): initial passive drops on distinct Ball ledges, irregular Spider cross-lanes, Robot descending terraces, mid-fall Cube rebound orb, variable Ball landing heights. Bounded periodic route checks; visual/manual review remains.
+
+
+Vector Cathedral (26): ship recovery chambers, sloped ascent, Wave diamonds, UFO arches and Cube roof-hop. Bounded periodic route checks; visual/manual review remains.

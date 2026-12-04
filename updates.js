@@ -64,7 +64,8 @@ const entries=[
  {id:'pulse-switch-theory-bonus-r1',title:'Pulse Circuit – Switch Theory',body:'Neue Rhythmusstrecke mit unterschiedlich langen Spider-Wechseln, variablen Robot-Akzenten und 4 geprüften Kapiteln.'},
  {id:'pulse-mini-physics-v2',title:'Pulse Circuit – neue Mini-Physik',body:'Mini-Modi reagieren anders: steile Wave, schnellere Ship/Ball/Swing-Bewegungen, kleinere Cube/Robot/UFO-Sprünge. Alle acht Formen im Editor. Alte zertifizierte Routen bleiben kompatibel.'},
  {id:'pulse-glassworks-r1',title:'Pulse Circuit – Glassworks',body:'Neue Kristallstrecke mit fünf abwechslungsreichen Gameplay-Arten im Testmodus.'},
- {id:'pulse-tectonic-r1',title:'Pulse Circuit – Tectonic',body:'Neue tektonische Strecke mit fünf Kapiteln, Fallwegen, Zwischenebenen und variablem Rhythmus im Testmodus.'}
+ {id:'pulse-tectonic-r1',title:'Pulse Circuit – Tectonic',body:'Neue tektonische Strecke mit fünf Kapiteln, Fallwegen, Zwischenebenen und variablem Rhythmus im Testmodus.'},
+ {id:'pulse-vector-cathedral-r1',title:'Pulse Circuit – Vector Cathedral',body:'Neue Kathedralenstrecke mit fünf Flug- und Sprungkapiteln im Testmodus.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
