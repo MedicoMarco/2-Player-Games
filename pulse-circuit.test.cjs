@@ -538,7 +538,7 @@ console.log('Region editor: selection, copy, paste, overlapping move, mirror, ro
 {
  const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'firebase/database.rules.json'),'utf8')).rules;
  const expr=rules.pulseLevelsV1.$id.params['.validate'];
- const patterns=[...expr.matchAll(/\\.matches\\(\\/([^/]+)\\/\\)/g)].map(m=>new RegExp(m[1]));
+ const patterns=[...expr.matchAll(/\.matches\(\/([^/]+)\/\)/g)].map(m=>new RegExp(m[1]));
  assert.equal(patterns.length,2);
  const accepts=s=>s.length<=8000&&patterns[0].test(s)&&!patterns[1].test(s);
  const records=n=>Array.from({length:n},(_,i)=>i+',0,-1,9999,-9999,2,3,4').join(';');
