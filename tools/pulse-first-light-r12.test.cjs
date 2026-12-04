@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const authored=require('./pulse-authored-level.cjs'),cfg=require('./pulse-blueprints/first-light-r12.json');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','campaign'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const a=authored.certify(ctx,cfg),s=a.level.sections;
+assert.equal(s.length,6);assert.equal(new Set(s.map(q=>q.mode)).size,4);
+assert.equal(new Set(s.map(q=>q.chapter)).size,6);
+assert.equal(new Set(s.map(q=>q.visual.theme)).size,6);
+assert.equal(new Set(s.map(q=>q.visual.backdrop)).size,6);
+assert.ok(a.quality.platformLayout.passed);assert.equal(a.quality.referenceReplayPasses,5);assert.equal(a.quality.checkpointReplayPasses,5);
+assert.ok(a.quality.requiredInteractions.passed);
+assert.ok(a.quality.nearTimingPassRatio>=.7);
+console.log('First Light r12: six themed chapters and four modes certified.');

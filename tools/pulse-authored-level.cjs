@@ -110,6 +110,8 @@ function compile(ctx,config){
   const phase=cursor/total,kind=s.kind??(phase<.15?'intro':phase<.35?'development':phase<.6?'drop':phase<.8?'variation':'finale');
   check(['intro','development','drop','variation','finale','authored'].includes(kind),'section phase');
   const sec={start:cursor,end:cursor+length,mode,speed,theme,kind,designDifficulty:int(s.difficulty??difficulty,0,difficulty,'section difficulty'),startTime:time,beats:length/speed*bpm/60,...(s.dualModes?{dualModes:s.dualModes.slice()}:{}),...(gravity===-1?{gravity}:{}),...(size===20?{size}:{})};
+  if(s.chapter!==undefined){check(typeof s.chapter==='string'&&s.chapter.trim()&&s.chapter.length<=40,'chapter name');sec.chapter=s.chapter}
+  if(s.artTheme!==undefined){art.themeFor(s.artTheme);sec.artTheme=s.artTheme}
   sections.push(sec);
   if(i&&s.checkpoint!==false)checkpoints.push(cursor);
   const speedChanged=!prev||prev.speed!==speed,gravityChanged=s.gravity!==undefined,sizeChanged=s.size!==undefined;

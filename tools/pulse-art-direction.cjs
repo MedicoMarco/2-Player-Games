@@ -149,7 +149,11 @@ const themes=Object.freeze([
 function themeFor(value){const t=typeof value==='string'?themes.find(t=>t.id===value):themes[value];if(!t)throw Error('Unknown art theme '+value);return t}
 function decorate(level,theme,seed){
  const t=themeFor(theme);
- const objects=level.objects.map((o,i)=>o.type!=='block'&&o.type!=='hazard'&&o.type!=='ramp'?{...o}:{...o,visual:{pattern:t.pattern,variant:(Math.imul((seed>>>0)^i,2654435761)>>>0)%3,role:o.side==='island'?'island':o.side==='top'?'ceiling':o.h<=32?'platform':o.h>o.w?'pillar':'mass'}});
- return {...level,...t.palette,objects,visual:{version:1,theme:t.id,backdrop:t.backdrop,palette:{...t.palette},seed:seed>>>0}};
+ const varied=level.sections?.some(s=>s.artTheme!==undefined);
+ const visualFor=(theme,localSeed)=>({version:1,theme:theme.id,backdrop:theme.backdrop,palette:{...theme.palette},seed:localSeed>>>0});
+ const sections=varied?level.sections.map((s,i)=>({...s,visual:visualFor(themeFor(s.artTheme??theme),Math.imul(i+1,2654435761)^seed)})):level.sections;
+ const forObject=o=>varied?themeFor((sections.find(s=>o.x>=s.start&&o.x<s.end)||sections.at(-1)).artTheme??theme):t;
+ const objects=level.objects.map((o,i)=>o.type!=='block'&&o.type!=='hazard'&&o.type!=='ramp'?{...o}:{...o,visual:{pattern:forObject(o).pattern,variant:(Math.imul((seed>>>0)^i,2654435761)>>>0)%3,role:o.side==='island'?'island':o.side==='top'?'ceiling':o.h<=32?'platform':o.h>o.w?'pillar':'mass'}});
+ return {...level,...t.palette,objects,...(varied?{sections}:{}),visual:visualFor(t,seed)};
 }
 module.exports={themes,themeFor,decorate};

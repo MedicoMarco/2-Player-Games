@@ -85,4 +85,5 @@ jobs:
       - run: node maumau.test.cjs
       - run: node online-join.test.cjs
       - run: node super-bowling.test.cjs
+      - run: node tools/pulse-first-light-r12.test.cjs
       - run: node updates.test.cjs

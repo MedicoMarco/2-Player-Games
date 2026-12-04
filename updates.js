@@ -45,7 +45,8 @@ const entries=[
  {id:'kicker-team-control-v4',title:'Tischkicker – neues Spielsystem',body:'Alle vier Stangen gemeinsam verschieben und mit einer Taste schießen. Keine Stangenauswahl, kein Festhalten; neue Touch-Steuerung, gemeinsame Abklingzeit und angepasste KI.'},
  {id:'kicker-online-v1',title:'Tischkicker – Online-Duelle',body:'Tischkicker für direkte Freundesduelle freigegeben. Spiele in Echtzeit mit gemeinsamer Teamsteuerung und den gewählten Torzielen.'},
  {id:'maumau-jack-stack-v1',title:'Mau-Mau – Bube auf Bube',body:'Buben dürfen jetzt auf andere Buben gelegt werden. Dabei kann erneut eine Farbe gewünscht werden.'},
- {id:'pulse-first-light-r11',title:'Pulse Circuit – First Light r11',body:'Überarbeitete Plattformprofile, Abgründe und abwechslungsreichere Höhenwechsel. Physikalisch geprüfte Testrevision über ?pulse-layout=0-r11; Live-Kampagne unverändert.'}
+ {id:'pulse-first-light-r11',title:'Pulse Circuit – First Light r11',body:'Überarbeitete Plattformprofile, Abgründe und abwechslungsreichere Höhenwechsel. Physikalisch geprüfte Testrevision über ?pulse-layout=0-r11; Live-Kampagne unverändert.'},
+ {id:'pulse-first-light-r12',title:'Pulse Circuit – First Light r12',body:'Sechs unterschiedliche Kapitel mit eigenen Farben, Hintergründen und Blockmustern. Cube, Ship, Robot und Wave mit neuen Flugkorridoren und Plattformpassagen; Vorschau über ?pulse-layout=0-r12.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
