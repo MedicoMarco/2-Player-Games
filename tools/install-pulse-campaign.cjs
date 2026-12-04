@@ -34,6 +34,7 @@ function checkArtifact(ctx,e){
 function stage(ctx,registry,slot,config){
  validateRegistry(registry);fail(slotOK(slot),'slot must be 0..11');
  fail(config?.blueprint,'authored blueprint required');
+ if(slot>=7)fail(config.mechanicIntegration===true,'new campaign levels require mechanic integration audit');
  // Keep names stable unless deliberately supplied; no automatic use of the
  // old layout or score. Enforce release floors regardless of author settings.
  const cfg=clone({...config,name:config.name??ctx.PulseCampaign.LEGACY_LEVELS[slot].name,minTimingPass:Math.max(.7,config.minTimingPass??.7),blueprint:{...config.blueprint,lag:Math.max(4,config.blueprint.lag??6)}});
