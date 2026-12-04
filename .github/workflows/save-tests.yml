@@ -94,5 +94,6 @@ jobs:
       - run: node tools/pulse-sunset-drive-r1.test.cjs
       - run: node tools/pulse-emerald-run-r1.test.cjs
       - run: node tools/pulse-afterimage-r1.test.cjs
+      - run: node tools/pulse-violet-rush-r1.test.cjs
       - run: node tools/pulse-render-performance.test.cjs
       - run: node updates.test.cjs
