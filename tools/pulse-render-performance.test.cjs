@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const ctx=vm.createContext({});ctx.window=ctx;
+for(const n of ['architecture','level-layouts','verified-layouts','authored-campaign','campaign','game'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../pulse-circuit',n+'.js'),'utf8'),ctx);
+const make=ctx.PulseCircuit.VISUAL.makeSceneryCache;
+let paints=0;const cache=make({document:{createElement:()=>({getContext:()=>({})})}},500,3),paint=()=>paints++;
+assert.equal(cache.get('a',10,10,paint),cache.get('a',10,10,paint));assert.equal(paints,1);
+for(const k of ['b','c','d','e'])cache.get(k,10,10,paint);
+assert.ok(cache.stats().entries<=3);assert.ok(cache.stats().pixels<=500);
+assert.equal(cache.get('oversize',100,100,paint),null);assert.equal(make({}).get('a',10,10,paint),null);
+cache.clear();assert.equal(cache.stats().pixels,0);
+console.log('Pulse raster cache: hits, bounds, fallback and clear passed');

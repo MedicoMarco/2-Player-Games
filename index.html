@@ -579,7 +579,7 @@ Deutschland</p>
 <script src="./pulse-circuit/architecture.js?v=1"></script>
 <script src="./pulse-circuit/level-layouts.js?v=2"></script>
 <script src="./pulse-circuit/verified-layouts.js?v=6"></script><script src="./pulse-circuit/authored-campaign.js"></script><script src="./pulse-circuit/campaign.js?v=7"></script>
-<script src="./pulse-circuit/game.js?v=11"></script>
+<script src="./pulse-circuit/game.js?v=12"></script>
 <script src="./super-bowling/game.js?v=4"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
@@ -622,6 +622,7 @@ function setView(off){
   {const st=document.querySelector('#game .stage');if(rc&&gdef.id=='racing'){const g=$('#game'),cs=getComputedStyle(g),aw=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=g.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),r=aw>0&&ah>0?aw/ah:lw/lh;if(por)lh=Math.max(640,Math.min(1100,Math.round(480/r)));else lw=Math.max(640,Math.min(1100,Math.round(480*r)));st.style.setProperty('--ar',(lw/lh).toFixed(4));cv.style.aspectRatio=lw+'/'+lh}else{st.style.removeProperty('--ar');cv.style.aspectRatio=''}V.pw=lw;V.ph=lh}
   /* Scharfe Darstellung: Zeichenfläche passt sich der echten Bildschirmgröße an (Spiellogik bleibt 800x480) */
   let k=1;if(!ON){const ow=cv.offsetWidth,d=Math.min(window.devicePixelRatio||1,2);if(ow>0)k=Math.max(1,Math.min(3,Math.round(ow*d/lw*4)/4))}
+  if(!off&&gdef?.id==='pulsecircuit')k=Math.min(k,isTouchDev()?1.5:2);
   KS=k;const pw=Math.round(lw*k),ph=Math.round(lh*k);
   if(cv.width!=pw||cv.height!=ph){cv.width=pw;cv.height=ph}
   document.body.classList.toggle('por',!!por);rotChk();$('#game').classList.toggle('cmp',(cv.offsetHeight||$('#gv').offsetHeight)>0&&(cv.offsetHeight||$('#gv').offsetHeight)<440);
@@ -6053,7 +6054,7 @@ RULES.snakes='Sammle Äpfel und werde länger. Wische direkt nach oben, unten, l
 /* ===== Ablauf ===== */
 let n1='Spieler 1';const n2=()=>S.cpu?'Computer':(ON&&ON.names?ON.names[1]:'Spieler 2');
 function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden&&!window.FriendRanks?.isOpen()){cur.update(dt);adTick(dt)}
-PA.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});PA=PA.filter(p=>p.l>0);const tw=turnW();if(tw!==TBw){TBw=tw;pageTurn(tw);ON&&ON.role==0&&ON.send&&ON.send({tw})}cur.draw();for(const p of PA){c.globalAlpha=Math.min(1,p.l*2);circ(p.x,p.y,4,p.c)}c.globalAlpha=1;if(gdef.id!=='fabrik')paintGameWorld(gdef.id,cv,cur.worldVariant)}
+PA.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});PA=PA.filter(p=>p.l>0);const tw=turnW();if(tw!==TBw){TBw=tw;pageTurn(tw);ON&&ON.role==0&&ON.send&&ON.send({tw})}cur.draw();for(const p of PA){c.globalAlpha=Math.min(1,p.l*2);circ(p.x,p.y,4,p.c)}c.globalAlpha=1;if(gdef.id!=='fabrik'&&gdef.id!=='pulsecircuit')paintGameWorld(gdef.id,cv,cur.worldVariant)}
 const cs=()=>{if(!cup){$('#cs').textContent='';return}const v=cup.i+(over?0:1);$('#cs').textContent=`Cup · Spiel ${v}${v<=cup.n?'/'+cup.n:''} · ${cup.w[0]} : ${cup.w[1]}`};
 const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnly).map(g=>g.id),newCup=(pool,n)=>({n,i:0,w:[0,0],pool:pool.length?pool:cupAll(),bag:[],last:null});
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
