@@ -51,7 +51,8 @@ const entries=[
  {id:'pulse-first-light-r14',title:'Pulse Circuit – First Light r14',body:'Pad-Landebahn korrigiert, größere Plattformen, offenere Flugkorridore und mehr Erholungsraum. Kontaktpositionen und Pad-Flug physikalisch geprüft. Testversion: ?pulse-layout=0-r14.'},
  {id:'pulse-render-performance-v1',title:'Pulse Circuit – Performance',body:'Zwischengespeicherte Hintergründe und Blockgrafiken, weniger Zeichenoperationen und angepasste Tablet-Auflösung. Die 240-Hz-Spielphysik bleibt unverändert.'},
  {id:'pulse-first-light-r15',title:'Pulse Circuit – neues erstes Level',body:'First Light ist jetzt als reguläres Kampagnenlevel aktiv: fünf individuell gestaltete Cube-Abschnitte, durchgehender Boden und großzügige Sprungfenster. Weitere Mechaniken werden in späteren Levels eingeführt.'},
- {id:'pulse-blue-horizon-r1',title:'Pulse Circuit – neues zweites Level',body:'Blue Horizon führt automatische Sprungpads in fünf neuen Abschnitten ein. Sichere Landungen, abwechslungsreiche Terrassen und durchgehender Boden; alle Spielmechaniken werden bis Level 10 eingeführt.'}
+ {id:'pulse-blue-horizon-r1',title:'Pulse Circuit – neues zweites Level',body:'Blue Horizon führt automatische Sprungpads in fünf neuen Abschnitten ein. Sichere Landungen, abwechslungsreiche Terrassen und durchgehender Boden; alle Spielmechaniken werden bis Level 10 eingeführt.'},
+ {id:'pulse-signal-break-r1',title:'Pulse Circuit – neues drittes Level',body:'Signal Break führt normale Orbs und verschiedene Sprungstärken ein. Fünf neue Kapitel, sichtbare Steuerungshinweise, geprüfte Orb- und Pad-Landungen sowie durchgehender Boden.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
