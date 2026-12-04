@@ -6,7 +6,7 @@ const api=new Function(source+'return {olDuelGame,olRoomGame,olOnlineGame,ONLINE
 const re=new RegExp(rules.matches.$mid.game['.validate'].match(/matches\(\/(.+)\/\)/)[1]);
 const rooms=[...rules.rooms.$code.game['.validate'].matchAll(/newData\.val\(\) === '([^']+)'/g)].map(x=>x[1]);
 const ids=[...html.matchAll(/\bid:'([a-z]+)'/g)].map(x=>x[1]);
-assert.equal(api.ONLINE_DUEL_GAMES.length,27);assert.equal(api.ONLINE_ROOM_GAMES.length,5);
+assert.equal(api.ONLINE_DUEL_GAMES.length,28);assert.equal(api.ONLINE_ROOM_GAMES.length,5);
 for(const id of api.ONLINE_DUEL_GAMES){assert.ok(re.test(id)&&ids.includes(id)&&api.olOnlineGame(id)&&!api.olRoomGame(id),id)}
 assert.deepEqual([...api.ONLINE_ROOM_GAMES].sort(),rooms.sort());
 for(const id of rooms){assert.ok(ids.includes(id)&&api.olOnlineGame(id)&&!api.olDuelGame(id),id)}
@@ -19,4 +19,4 @@ for(const id of api.ONLINE_DUEL_GAMES){calls.length=0;run(id);assert.equal(OL.qu
 for(const id of api.ONLINE_ROOM_GAMES){calls.length=0;run(id);assert.deepEqual(calls,['close','start:'+id,'online-entry-highlight','focus','scroll'])}
 calls.length=0;run('fabrik');assert.equal(calls.length,0);OL.sess={};run('pong');assert.deepEqual(calls,['toast']);delete OL.sess;
 assert.ok(html.includes('olOnlineGame(g.id)?')&&html.includes('olDuelGame(g.id)?')&&html.includes('olDuelGame(OL.quickGame)')&&html.includes('cupAll().filter(olDuelGame)'));
-console.log('Online entry: 27 duel games + 5 room games, Firebase allowlists, direct entry routing, blocked sessions and offline exclusions passed.');
+console.log('Online entry: 28 duel games + 5 room games, Firebase allowlists, direct entry routing, blocked sessions and offline exclusions passed.');

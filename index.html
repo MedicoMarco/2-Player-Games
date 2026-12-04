@@ -595,6 +595,9 @@ Deutschland</p>
 <script src="./new-games/traffic-control.js?v=2"></script>
 <script src="./new-games/parking-art.js?v=1"></script>
 <script src="./new-games/precision-parking.js?v=2"></script>
+<script src="./new-games/drift-physics.js?v=1"></script>
+<script src="./new-games/drift-art.js?v=1"></script>
+<script src="./new-games/drift-duel.js?v=1"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -680,7 +683,7 @@ const clearInput=()=>{Object.keys(K).forEach(k=>delete K[k]);Object.keys(PT).for
 addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();last=0});
 const textAt=(text,x,y,size=18,color='#f8fafc',weight='600')=>{c.font=weight+' '+size+'px system-ui';c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=color;c.fillText(text,x,y)};
-const highScoreKey=()=>gdef.id==='bball'?'fr-bball-v2-'+S.d+'-'+S.t:gdef.id+'-'+S.d;
+const highScoreKey=()=>gdef.id==='bball'?'fr-bball-v2-'+S.d+'-'+S.t:gdef.id+'-'+(gdef.id==='driftduell'?S.t:S.d);
 const highScore=()=>S.high?.[highScoreKey()]||0;
 function friendRankOpen(id){if(!window.FriendRanks?.eligible(id))return;if(ON){toast('Ranglisten sind im Hauptmenü verfügbar.');return}if(cur&&!idle&&!over){let safe=false;try{if(id==='pulsecircuit'){safe=['home','grid','select','icons','pause','win'].includes(cur.dbg().mode)}else if(id==='tdefense'){const q=cur.dbg.st();safe=q.scene==='select'||!!q.res;}}catch(_){}if(!safe){toast('Rangliste nach der Runde oder im Spielmenü öffnen.');return}}let level=0;try{if(id==='pulsecircuit'&&cur&&gdef.id===id)level=cur.dbg().selected||0}catch(_){}window.FriendRanks.open(id,{defaults:{d:S.d,t:S.t,level},clearInput,state:()=>({uid:OL.me,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{}})})}
 const soloHud=(score,sub)=>{LS=[score,0];textAt(score,400,39,32,'#f8fafc','800');textAt('SOLO  ·  BESTE '+Math.max(score,highScore())+'  ·  '+sub,400,60,12,'#a8b9cf')};
@@ -732,9 +735,9 @@ function pUp(p,id,cancel=false){
   delete PT[id];if(T[p].id===id)T[p].d=0;if(L.id===id)L.d=0;
 }
 
-const olSport=id=>id==='bball'||id==='kicker';
+const olSport=id=>id==='bball'||id==='kicker'||id==='driftduell';
 // Supported match types mirror the existing Firebase game allowlists.
-const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken"]);
+const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken","driftduell"]);
 const ONLINE_ROOM_GAMES=Object.freeze(["ludo","maumau","poker","blackjack","nereid"]);
 const olDuelGame=id=>ONLINE_DUEL_GAMES.includes(id);
 const olRoomGame=id=>ONLINE_ROOM_GAMES.includes(id);
@@ -760,7 +763,7 @@ function olSportInputBlocked(target){return !!target?.closest?.('input,textarea,
 function olSportsHostInput(ss,m){
  const gid=olSportId(ss);if(!olSport(gid)||!m||typeof m!=='object')return false;
  if(m.k!==undefined){
-  const valid=['ArrowUp','ArrowDown','Enter',...(gid==='bball'?['ArrowLeft','ArrowRight','BasketGuestSprint']:[])];
+  const valid=['ArrowUp','ArrowDown','Enter',...(gid!=='kicker'?['ArrowLeft','ArrowRight']:[]),...(gid==='bball'?['BasketGuestSprint']:[])];
   if(!valid.includes(m.k)||!(m.d===0||m.d===1))return true;
   if(!m.d||(!idle&&!over&&cur)){if(!m.d||!K[m.k])rKey(m.k,m.d)}
   return true;
@@ -1473,6 +1476,7 @@ function go(){if(!idle||coinB)return;
 /* Was der Zielwert (3/5/7) im jeweiligen Spiel konkret bedeutet */
 const GOALS={kicker:v=>v+' Tore',pong:v=>v+' Punkte',tennis:v=>({3:7,5:11,7:21}[v])+' Punkte',hockey:v=>v+' Tore',volley:v=>v+' Punkte',snakes:v=>Math.ceil(v/2)+' Siege',sumo:v=>Math.ceil(v/2)+' Siege',cup:v=>v+' Spiele',ttt:v=>Math.ceil(v/2)+' Siege',tug:v=>Math.ceil(v/2)+' Siege',spinner:v=>Math.ceil(v/2)+' Siege',elf:v=>v+' Schüsse',mini:v=>Math.min(v,MG_POOL.length)+' Bahnen',memory:v=>(v<4?16:v<6?24:36)/2+' Paare',sudoku:v=>({3:30,5:40,7:50}[v]||40)+' Felder',clash:v=>v*2+' Züge',target:v=>(v==3?30:v==5?45:60)+' s',spot:v=>({3:2,5:3,7:4}[v])+' Bilder',bball:v=>(30+v*5)+' s',micro:v=>({3:2,5:3,7:5}[v])+' Runden',racing:v=>v==3?'0,8 km':v==5?'1,4 km':'2,0 km'};
 const goalOf=(id,v)=>GOALS[id]?GOALS[id](v):null;
+GOALS.driftduell=DriftDuel.trackName;
 const goalLbl=(g,v)=>(g.id=='snakes'||g.id=='sudoku')&&isSolo()?null:goalOf(g.id,v);
 function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)){idle=0;$('#hint').textContent=gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
 showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2><p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olDuelGame(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}</div></div>`);
@@ -6197,6 +6201,13 @@ for(const game of [
     d:'Manövriere acht Fahrzeugtypen durch enge Parklücken, Parkhäuser und Hindernisparcours.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Touch: Tasten halten · R Neustart'}
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
+
+RULES.driftduell='Ihr fahrt gleichzeitig und könnt euch nicht rammen. In den farbig markierten Kurven geben Tempo, Driftwinkel und eine saubere Linie Punkte. Halte den Drift bis zur Zonenausfahrt, um ihn zu werten. Saubere Zonen erhöhen den Multiplikator. Ein Dreher oder ein Ausflug neben die Strecke beendet die Serie. Wer nach Ablauf der Zeit mehr Punkte hat, gewinnt.';
+GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:true,sub:'Online · Lokal · Computer · Solo',
+  d:'Sammle auf drei Strecken Punkte für kontrollierte Drifts. Fahre am Hafen, durch den Canyon oder auf der Neonhöhe.',
+  h:'WASD + Leertaste · Spieler 2: Pfeile + Enter · Touch: Lenken gibt leicht Gas, Drift hält das Tempo',
+  mk:()=>DriftDuel.create({ctx:c,settings:S,online:!!ON,names:[n1,n2()],keys:()=>K,pointerActive:id=>!!PT[id],
+    sound:snd,finish:fin,finishSolo:finSolo,best:highScore,botStrength:()=>LV([0,1,2]),score:(a,b)=>{LS=[a,b]},preview:!!window.NOFIN})});
 
 const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
 function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]==v?'on':'';b.onclick=()=>{S[key]=v;save();(cb||menu)()};el.append(b)})}
