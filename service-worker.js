@@ -1,4 +1,4 @@
-const CACHE_NAME = "play2gether-pwa-v164";
+const CACHE_NAME = "play2gether-pwa-v165";
 const APP_ROOT = new URL("./", self.registration.scope).href;
 const APP_ASSETS = new Set(["updates.js", "super-bowling/game.js?v=4", "pulse-circuit/architecture.js?v=1", "pulse-circuit/level-layouts.js?v=2", "pulse-circuit/verified-layouts.js?v=6", "pulse-circuit/authored-campaign.js?v=12", "pulse-circuit/campaign.js?v=8", "pulse-circuit/game.js?v=14", "friend-ranks.js?v=4", "friend-ranks.css?v=1", "notifications.js", "nereid/game.js?v=6", "nereid/game.css?v=6", "poker.js?v=2", "card-chip-picker.js", "poker-table.js?v=4", "poker.css?v=2", "blackjack.js?v=2", "blackjack-online.js", "blackjack-table.js?v=2", "direct-chat.js?v=3", "direct-chat.css?v=2", "group-chat.js?v=2", "game-chat.js?v=2", "game-chat.css"]
   .map(name => new URL(name, APP_ROOT).href));
