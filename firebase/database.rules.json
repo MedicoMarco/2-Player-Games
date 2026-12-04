@@ -194,7 +194,7 @@
               ".validate": "newData.isNumber() && newData.val() === now"
             },
             "g": {
-              ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|volley|cup|ludo|maumau|poker|blackjack|fabrik|kristall|tdefense|solitaire|nereid)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup|ludo|maumau|poker|blackjack|fabrik|kristall|tdefense|solitaire|nereid)$/)"
             },
             "$other": {
               ".validate": false
@@ -298,7 +298,7 @@
           ".validate": "newData.val() === root.child('users').child(newData.parent().child('guest').val()).child('name').val()"
         },
         "game": {
-          ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|volley|cup)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup)$/)"
         },
         "t": {
           ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 7"

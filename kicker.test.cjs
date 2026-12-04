@@ -38,3 +38,16 @@ for(let d=0;d<4;d++){
  assert.ok(shots>0,'CPU shooting');console.log('CPU',d,'shots',shots,'finished',finished);
 }
 console.log('Kicker regression tests passed');
+
+// Both Firebase game-ID whitelists must permit online table football.
+{
+ const rules=JSON.parse(fs.readFileSync('firebase/database.rules.json','utf8')).rules;
+ for(const field of [rules.matches.$mid.game,rules.presence.$uid.tabs.$tab.g]){
+  const pattern=field['.validate'].match(/matches\(\/(.+)\/\)/);
+  assert.ok(pattern,'game ID whitelist');const allowed=new RegExp(pattern[1]);
+  for(const id of ['kicker','bball','elf','cup'])assert.ok(allowed.test(id),id+' must be allowed');
+  assert.ok(!allowed.test('unknown-game'),'unknown IDs remain rejected');
+ }
+ assert.ok(html.includes("GAMES.push({id:'kicker'"));
+ console.log('Kicker online match and presence allowlists passed');
+}
