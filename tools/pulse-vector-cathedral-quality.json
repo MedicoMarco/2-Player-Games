@@ -639,16 +639,16 @@
   "changes": [
     {
       "section": 0,
-      "delta": 24,
-      "before4": 25,
+      "changes": 0,
+      "before4": 33,
       "after4": 33,
-      "before8": 15,
+      "before8": 19,
       "after8": 19,
       "total8": 40
     },
     {
       "section": 4,
-      "delta": 0,
+      "changes": 0,
       "before4": 27,
       "after4": 27,
       "before8": 21,
