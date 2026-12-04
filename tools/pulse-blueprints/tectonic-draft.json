@@ -1,0 +1,630 @@
+{
+  "name": "Tectonic",
+  "difficulty": 11,
+  "bpm": 148,
+  "theme": 6,
+  "artTheme": "ruins",
+  "seed": 90725,
+  "minTimingPass": 0.8,
+  "strictPlatformLayout": true,
+  "layeredPlatformLayout": true,
+  "mechanicIntegration": true,
+  "blueprint": {
+    "lag": 4,
+    "tailTiles": 6,
+    "architecture": "industrial",
+    "sections": [
+      {
+        "mode": "ball",
+        "chapter": "Fault descent",
+        "artTheme": "ruins",
+        "length": 1551.6106666666667,
+        "speedTier": 0,
+        "kind": "intro",
+        "objects": [
+          {
+            "type": "block",
+            "x": 0,
+            "y": 272,
+            "w": 205,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 235,
+            "y": 335,
+            "w": 220,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 410,
+            "y": 180,
+            "w": 255,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 700,
+            "y": 85,
+            "w": 220,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 910,
+            "y": 285,
+            "w": 240,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1130,
+            "y": 150,
+            "w": 275,
+            "h": 20,
+            "layered": true
+          }
+        ],
+        "teleportY": 226
+      },
+      {
+        "mode": "spider",
+        "chapter": "Cross-lane fracture",
+        "artTheme": "ruins",
+        "length": 1417.6586666666667,
+        "speedTier": 0,
+        "kind": "development",
+        "objects": [
+          {
+            "type": "block",
+            "x": 116,
+            "y": 128,
+            "w": 144,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 212,
+            "y": 260,
+            "w": 170,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 334,
+            "y": 88,
+            "w": 131,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 417,
+            "y": 310,
+            "w": 221,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 590,
+            "y": 195,
+            "w": 131,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 673,
+            "y": 335,
+            "w": 200,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 825,
+            "y": 144,
+            "w": 134,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 911,
+            "y": 265,
+            "w": 196,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1059,
+            "y": 68,
+            "w": 140,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1151,
+            "y": 310,
+            "w": 185,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1288,
+            "y": 168,
+            "w": 95,
+            "h": 20,
+            "layered": true
+          }
+        ]
+      },
+      {
+        "mode": "robot",
+        "chapter": "Subsiding terraces",
+        "artTheme": "ruins",
+        "length": 1696.7253333333335,
+        "speedTier": 0,
+        "kind": "drop",
+        "objects": [
+          {
+            "type": "block",
+            "x": 0,
+            "y": 225,
+            "w": 200,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 235,
+            "y": 280,
+            "w": 155,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 423,
+            "y": 330,
+            "w": 200,
+            "h": 20,
+            "layered": true
+          }
+        ],
+        "teleportY": 182
+      },
+      {
+        "mode": "cube",
+        "chapter": "Rebound fissure",
+        "artTheme": "volcanic",
+        "length": 1451.1466666666668,
+        "speedTier": 0,
+        "kind": "variation",
+        "objects": [
+          {
+            "type": "block",
+            "x": 0,
+            "y": 225,
+            "w": 200,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "orb",
+            "x": 284,
+            "y": 318,
+            "w": 22,
+            "h": 22,
+            "strength": 910
+          }
+        ],
+        "teleportY": 182
+      },
+      {
+        "mode": "ball",
+        "chapter": "Reverse fault",
+        "artTheme": "glacier",
+        "length": 1819.5146666666667,
+        "speedTier": 0,
+        "kind": "finale",
+        "objects": [
+          {
+            "type": "block",
+            "x": 183,
+            "y": 202,
+            "w": 176,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 337,
+            "y": 310,
+            "w": 157,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 502,
+            "y": 122,
+            "w": 176,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 666,
+            "y": 260,
+            "w": 161,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 827,
+            "y": 95,
+            "w": 202,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1052,
+            "y": 335,
+            "w": 136,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1187,
+            "y": 172,
+            "w": 199,
+            "h": 18,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1368,
+            "y": 290,
+            "w": 197,
+            "h": 20,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1578,
+            "y": 83,
+            "w": 143,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1737,
+            "y": 300,
+            "w": 48,
+            "h": 18,
+            "layered": true
+          }
+        ]
+      }
+    ],
+    "route": [
+      [
+        0,
+        325
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        427
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        232
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        477
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        78
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        101
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        67
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        147
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        66
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        128
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        69
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        125
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        74
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        115
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        597
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        167
+      ],
+      [
+        1,
+        40
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        0,
+        176
+      ],
+      [
+        1,
+        28
+      ],
+      [
+        0,
+        142
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        0,
+        173
+      ],
+      [
+        1,
+        36
+      ],
+      [
+        0,
+        384
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        147
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        0,
+        148
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        137
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        0,
+        138
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        137
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        0,
+        143
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        257
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        152
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        113
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        156
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        126
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        173
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        134
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        170
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        152
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        132
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        0,
+        372
+      ]
+    ]
+  }
+}
