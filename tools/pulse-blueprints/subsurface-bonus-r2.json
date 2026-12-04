@@ -1,0 +1,1203 @@
+{
+  "name": "Subsurface",
+  "difficulty": 10,
+  "bpm": 142,
+  "theme": 5,
+  "artTheme": "ocean",
+  "seed": 90143,
+  "minTimingPass": 0.8,
+  "strictPlatformLayout": true,
+  "layeredPlatformLayout": true,
+  "mechanicIntegration": true,
+  "blueprint": {
+    "lag": 8,
+    "tailTiles": 6,
+    "architecture": "industrial",
+    "sections": [
+      {
+        "mode": "ball",
+        "chapter": "Reef ledges",
+        "artTheme": "ocean",
+        "length": 1890,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "block",
+            "x": 138,
+            "y": 195,
+            "w": 345,
+            "h": 26,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 328,
+            "y": 318,
+            "w": 430,
+            "h": 24,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 588,
+            "y": 140,
+            "w": 438,
+            "h": 27,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 854,
+            "y": 275,
+            "w": 408,
+            "h": 26,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1102,
+            "y": 100,
+            "w": 437,
+            "h": 28,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1365,
+            "y": 310,
+            "w": 350,
+            "h": 22,
+            "layered": true
+          },
+          {
+            "type": "hazard",
+            "x": 295,
+            "y": 332,
+            "w": 55,
+            "h": 40,
+            "side": "bottom"
+          },
+          {
+            "type": "hazard",
+            "x": 205,
+            "y": 54,
+            "w": 55,
+            "h": 62,
+            "side": "top"
+          },
+          {
+            "type": "spike",
+            "x": 445,
+            "y": 221,
+            "w": 24,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 715,
+            "y": 294,
+            "w": 24,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 985,
+            "y": 167,
+            "w": 24,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1220,
+            "y": 251,
+            "w": 26,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1500,
+            "y": 128,
+            "w": 24,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "hazard",
+            "side": "island",
+            "x": 154,
+            "y": 285,
+            "w": 48,
+            "h": 40,
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                48,
+                0
+              ],
+              [
+                48,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          }
+        ],
+        "kind": "intro"
+      },
+      {
+        "mode": "spider",
+        "chapter": "Coral staircase",
+        "artTheme": "garden",
+        "length": 1790,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "block",
+            "x": 155,
+            "y": 198,
+            "w": 260,
+            "h": 26,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 285,
+            "y": 318,
+            "w": 340,
+            "h": 24,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 475,
+            "y": 144,
+            "w": 330,
+            "h": 28,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 675,
+            "y": 284,
+            "w": 360,
+            "h": 24,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 875,
+            "y": 95,
+            "w": 330,
+            "h": 28,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1075,
+            "y": 232,
+            "w": 360,
+            "h": 26,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 1275,
+            "y": 150,
+            "w": 355,
+            "h": 25,
+            "layered": true
+          },
+          {
+            "type": "hazard",
+            "x": 200,
+            "y": 54,
+            "w": 40,
+            "h": 65,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 245,
+            "y": 340,
+            "w": 30,
+            "h": 32,
+            "side": "bottom"
+          },
+          {
+            "type": "spike",
+            "x": 380,
+            "y": 224,
+            "w": 25,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 590,
+            "y": 294,
+            "w": 24,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 768,
+            "y": 172,
+            "w": 26,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 998,
+            "y": 260,
+            "w": 24,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1168,
+            "y": 123,
+            "w": 24,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1398,
+            "y": 208,
+            "w": 24,
+            "h": 24,
+            "direction": "up"
+          }
+        ],
+        "kind": "development"
+      },
+      {
+        "mode": "ship",
+        "chapter": "Reef tunnels",
+        "artTheme": "ocean",
+        "length": 1680,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "block",
+            "x": 185,
+            "y": 100,
+            "w": 245,
+            "h": 30,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 185,
+            "y": 272,
+            "w": 245,
+            "h": 30,
+            "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 235,
+            "y": 130,
+            "w": 32,
+            "h": 28,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 295,
+            "y": 247,
+            "w": 32,
+            "h": 25,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 550,
+            "y": 152,
+            "w": 91,
+            "h": 92,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                46
+              ],
+              [
+                45.5,
+                0
+              ],
+              [
+                91,
+                46
+              ],
+              [
+                45.5,
+                92
+              ]
+            ]
+          },
+          {
+            "type": "saw",
+            "x": 736,
+            "y": 260,
+            "w": 56,
+            "h": 56
+          },
+          {
+            "type": "block",
+            "x": 970,
+            "y": 116,
+            "w": 430,
+            "h": 24,
+            "layered": true
+          },
+          {
+            "type": "block",
+            "x": 970,
+            "y": 272,
+            "w": 430,
+            "h": 24,
+            "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 988,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 993,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1026,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1031,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1064,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1069,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1102,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1107,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1140,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1145,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1178,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1183,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1216,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1221,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1254,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1259,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1292,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1297,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1330,
+            "y": 140,
+            "w": 22,
+            "h": 20,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1335,
+            "y": 252,
+            "w": 22,
+            "h": 20,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 1510,
+            "y": 96,
+            "w": 55,
+            "h": 80,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                40
+              ],
+              [
+                27.5,
+                0
+              ],
+              [
+                55,
+                40
+              ],
+              [
+                27.5,
+                80
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "side": "island",
+            "x": 764,
+            "y": 54,
+            "w": 48,
+            "h": 40,
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                48,
+                0
+              ],
+              [
+                48,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "side": "island",
+            "x": 131,
+            "y": 270,
+            "w": 48,
+            "h": 40,
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                48,
+                0
+              ],
+              [
+                48,
+                40
+              ],
+              [
+                0,
+                40
+              ]
+            ]
+          }
+        ],
+        "kind": "drop"
+      },
+      {
+        "mode": "wave",
+        "chapter": "Rising tides",
+        "artTheme": "glacier",
+        "length": 1720,
+        "speedTier": 0,
+        "objects": [
+          {
+            "type": "hazard",
+            "x": 190,
+            "y": 54,
+            "w": 126,
+            "h": 128,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                126,
+                0
+              ],
+              [
+                126,
+                21
+              ],
+              [
+                0,
+                128
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 190,
+            "y": 187,
+            "w": 126,
+            "h": 185,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                107
+              ],
+              [
+                126,
+                0
+              ],
+              [
+                126,
+                185
+              ],
+              [
+                0,
+                185
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 316,
+            "y": 54,
+            "w": 100,
+            "h": 106,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                0
+              ],
+              [
+                100,
+                106
+              ],
+              [
+                0,
+                21
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 316,
+            "y": 187,
+            "w": 100,
+            "h": 185,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                85
+              ],
+              [
+                100,
+                185
+              ],
+              [
+                0,
+                185
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 535,
+            "y": 190,
+            "w": 85,
+            "h": 84,
+            "side": "island",
+            "vertices": [
+              [
+                0,
+                42
+              ],
+              [
+                42.5,
+                0
+              ],
+              [
+                85,
+                42
+              ],
+              [
+                42.5,
+                84
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 750,
+            "y": 54,
+            "w": 145,
+            "h": 143,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                145,
+                0
+              ],
+              [
+                145,
+                20
+              ],
+              [
+                0,
+                143
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 750,
+            "y": 180,
+            "w": 145,
+            "h": 192,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                123
+              ],
+              [
+                145,
+                0
+              ],
+              [
+                145,
+                192
+              ],
+              [
+                0,
+                192
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 895,
+            "y": 54,
+            "w": 140,
+            "h": 139,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                140,
+                0
+              ],
+              [
+                140,
+                139
+              ],
+              [
+                0,
+                20
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 895,
+            "y": 180,
+            "w": 140,
+            "h": 192,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                140,
+                119
+              ],
+              [
+                140,
+                192
+              ],
+              [
+                0,
+                192
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1035,
+            "y": 54,
+            "w": 120,
+            "h": 139,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                120,
+                0
+              ],
+              [
+                120,
+                37
+              ],
+              [
+                0,
+                139
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1035,
+            "y": 197,
+            "w": 120,
+            "h": 175,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                102
+              ],
+              [
+                120,
+                0
+              ],
+              [
+                120,
+                175
+              ],
+              [
+                0,
+                175
+              ]
+            ]
+          },
+          {
+            "type": "saw",
+            "x": 1300,
+            "y": 95,
+            "w": 62,
+            "h": 62
+          },
+          {
+            "type": "hazard",
+            "x": 1450,
+            "y": 54,
+            "w": 120,
+            "h": 131.5,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                120,
+                0
+              ],
+              [
+                120,
+                29.5
+              ],
+              [
+                0,
+                131.5
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1450,
+            "y": 188.5,
+            "w": 120,
+            "h": 183.5,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                102
+              ],
+              [
+                120,
+                0
+              ],
+              [
+                120,
+                183.5
+              ],
+              [
+                0,
+                183.5
+              ]
+            ]
+          }
+        ],
+        "kind": "finale"
+      }
+    ],
+    "route": [
+      [
+        0,
+        24
+      ],
+      [
+        1,
+        180
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        204
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        240
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        204
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        144
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        746
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        108
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        156
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        168
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        168
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        168
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        156
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        511
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        48
+      ],
+      [
+        1,
+        48
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        48
+      ],
+      [
+        0,
+        24
+      ],
+      [
+        1,
+        180
+      ],
+      [
+        0,
+        132
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        84
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        60
+      ],
+      [
+        1,
+        72
+      ],
+      [
+        0,
+        72
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        0,
+        84
+      ],
+      [
+        1,
+        108
+      ],
+      [
+        0,
+        161
+      ],
+      [
+        1,
+        192
+      ],
+      [
+        0,
+        108
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        156
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        120
+      ],
+      [
+        1,
+        132
+      ],
+      [
+        0,
+        192
+      ],
+      [
+        1,
+        180
+      ],
+      [
+        0,
+        156
+      ],
+      [
+        1,
+        84
+      ],
+      [
+        0,
+        87
+      ]
+    ]
+  }
+}
