@@ -55,7 +55,8 @@ const entries=[
  {id:'pulse-signal-break-r1',title:'Pulse Circuit – neues drittes Level',body:'Signal Break führt normale Orbs und verschiedene Sprungstärken ein. Fünf neue Kapitel, sichtbare Steuerungshinweise, geprüfte Orb- und Pad-Landungen sowie durchgehender Boden.'},
  {id:'td-biomes-12',title:'Höllenwacht – neue Welten',body:'Vier neue Karten: Jadegarten, Dünenarchiv, Mondhafen und Uhrwerkbastion. Individuelle Wege, neue Landschaftsdetails, Bossphasen und Endlosrekorde. Die acht bisherigen Karten bleiben erhalten.'},
  {id:'online-sports-v2',title:'Basketball & Tischkicker – Online',body:'Direkter Online-Start gegen Freunde, getrennte Spielersteuerung mit WASD/Pfeiltasten, Sprint und Schuss sowie zuverlässigere Touch-Eingaben. Lokale Modi und Computer bleiben verfügbar.'},
- {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'}
+ {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'},
+ {id:'pulse-normal-speed-bonus-r1',title:'Pulse Circuit – neue Präzisions-Testlevel',body:'3 neue Bonus-Entwürfe mit Normaltempo, engen Timing-Fenstern und individuellen Klickfolgen in der Levelprüfung.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

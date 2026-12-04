@@ -67,3 +67,7 @@ Zero Gravity r1 (Vorschau): sieben individuell gebaute Kapitel, durchgehend Temp
 
 ## Kampagnenfreigabe Level 1–12
 Auf ausdrückliche Freigabe des Projektinhabers wurden die neuesten zertifizierten Revisionen (15,2,2,1,2,2,1,1,1,1,1,1) aktiviert. `ownerApproved` dokumentiert die Freigabe getrennt von `reviewed` (manueller Spieltest). Frühere Revisionen und deren Score-IDs bleiben erhalten; die vollständige manuelle Prüfung wird nicht behauptet. Cache-Version 152.
+
+
+## Bonus-Demon-Entwürfe: Schwierigkeit ohne Tempo
+Diese Bonus-Entwürfe verwenden durchgehend Stufe 0 (267,904 px/s). Die Kapitel besitzen eigene Eingaberhythmen und Kollisionsgeometrie statt kopierter Strukturvorlagen. Quellen zur Designanalyse: https://geometrydash.wiki.gg/wiki/Windy_Landscape ; https://geometrydash.wiki.gg/wiki/Nine_Circles ; https://geometrydash.wiki.gg/wiki/Shukketsu ; https://geometrydash.wiki.gg/wiki/Future_Funk . Die Bonus-Entwürfe bleiben im Vorschau-Modus (`?pulse-bonus=1`), bis ein manueller Spieltest und Freigabe erfolgen. Die Referenzroute, zeitversetzte Replays und Shortcut-Stichproben belegen keine menschliche Demon-Einstufung oder vollständige Unumgehbarkeit.
