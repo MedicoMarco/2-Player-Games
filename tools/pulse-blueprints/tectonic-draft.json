@@ -69,6 +69,122 @@
             "w": 275,
             "h": 20,
             "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 418,
+            "y": 313,
+            "w": 22,
+            "h": 22,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 911,
+            "y": 105,
+            "w": 28,
+            "h": 30,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1171,
+            "y": 267,
+            "w": 18,
+            "h": 18,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 85,
+            "y": 310,
+            "w": 52,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                52,
+                0
+              ],
+              [
+                52,
+                62
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 357,
+            "y": 54,
+            "w": 32,
+            "h": 60,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                60
+              ],
+              [
+                0,
+                42
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 630,
+            "y": 310,
+            "w": 70,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                70,
+                0
+              ],
+              [
+                70,
+                62
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1174,
+            "y": 310,
+            "w": 58,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                58,
+                0
+              ],
+              [
+                58,
+                62
+              ]
+            ]
           }
         ],
         "teleportY": 226
@@ -168,6 +284,142 @@
             "w": 95,
             "h": 20,
             "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 140,
+            "y": 350,
+            "w": 22,
+            "h": 22,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 236,
+            "y": 146,
+            "w": 28,
+            "h": 30,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 358,
+            "y": 242,
+            "w": 18,
+            "h": 18,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 441,
+            "y": 110,
+            "w": 32,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 614,
+            "y": 284,
+            "w": 24,
+            "h": 26,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 697,
+            "y": 215,
+            "w": 22,
+            "h": 22,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 849,
+            "y": 305,
+            "w": 28,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 935,
+            "y": 162,
+            "w": 18,
+            "h": 18,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1083,
+            "y": 241,
+            "w": 32,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1175,
+            "y": 90,
+            "w": 24,
+            "h": 26,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1312,
+            "y": 288,
+            "w": 22,
+            "h": 22,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 822,
+            "y": 54,
+            "w": 44,
+            "h": 60,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                44,
+                0
+              ],
+              [
+                44,
+                60
+              ],
+              [
+                0,
+                42
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1067,
+            "y": 310,
+            "w": 58,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                58,
+                0
+              ],
+              [
+                58,
+                62
+              ]
+            ]
           }
         ]
       },
@@ -202,6 +454,98 @@
             "w": 200,
             "h": 20,
             "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 593,
+            "y": 303,
+            "w": 32,
+            "h": 69,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 556,
+            "y": 54,
+            "w": 38,
+            "h": 152,
+            "side": "top"
+          },
+          {
+            "type": "hazard",
+            "x": 789,
+            "y": 340,
+            "w": 49,
+            "h": 32,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                32
+              ],
+              [
+                49,
+                0
+              ],
+              [
+                49,
+                32
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 930,
+            "y": 54,
+            "w": 38,
+            "h": 100,
+            "side": "top"
+          },
+          {
+            "type": "spike",
+            "x": 1174,
+            "y": 340,
+            "w": 44,
+            "h": 32,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 1364,
+            "y": 358,
+            "w": 28,
+            "h": 14,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                14
+              ],
+              [
+                28,
+                0
+              ],
+              [
+                28,
+                14
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1326,
+            "y": 54,
+            "w": 38,
+            "h": 200,
+            "side": "top"
+          },
+          {
+            "type": "block",
+            "x": 1565,
+            "y": 340,
+            "w": 38,
+            "h": 32,
+            "layered": true
           }
         ],
         "teleportY": 182
@@ -229,6 +573,68 @@
             "w": 22,
             "h": 22,
             "strength": 910
+          },
+          {
+            "type": "spike",
+            "x": 346,
+            "y": 287,
+            "w": 32,
+            "h": 85,
+            "direction": "up"
+          },
+          {
+            "type": "block",
+            "x": 692,
+            "y": 332,
+            "w": 22,
+            "h": 40,
+            "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 854,
+            "y": 354,
+            "w": 44,
+            "h": 18,
+            "direction": "up"
+          },
+          {
+            "type": "hazard",
+            "x": 1015,
+            "y": 334,
+            "w": 28,
+            "h": 38,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                38
+              ],
+              [
+                28,
+                0
+              ],
+              [
+                28,
+                38
+              ]
+            ]
+          },
+          {
+            "type": "block",
+            "x": 1177,
+            "y": 343,
+            "w": 38,
+            "h": 29,
+            "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 1345,
+            "y": 332,
+            "w": 24,
+            "h": 40,
+            "direction": "up"
           }
         ],
         "teleportY": 182
@@ -320,6 +726,182 @@
             "w": 48,
             "h": 18,
             "layered": true
+          },
+          {
+            "type": "spike",
+            "x": 178,
+            "y": 350,
+            "w": 22,
+            "h": 22,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 364,
+            "y": 220,
+            "w": 28,
+            "h": 30,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 491,
+            "y": 292,
+            "w": 18,
+            "h": 18,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 675,
+            "y": 144,
+            "w": 32,
+            "h": 24,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 824,
+            "y": 234,
+            "w": 24,
+            "h": 26,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1026,
+            "y": 115,
+            "w": 22,
+            "h": 22,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1193,
+            "y": 305,
+            "w": 28,
+            "h": 30,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1383,
+            "y": 190,
+            "w": 18,
+            "h": 18,
+            "direction": "down"
+          },
+          {
+            "type": "spike",
+            "x": 1562,
+            "y": 266,
+            "w": 32,
+            "h": 24,
+            "direction": "up"
+          },
+          {
+            "type": "spike",
+            "x": 1718,
+            "y": 105,
+            "w": 24,
+            "h": 26,
+            "direction": "down"
+          },
+          {
+            "type": "hazard",
+            "x": 411,
+            "y": 54,
+            "w": 32,
+            "h": 60,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                60
+              ],
+              [
+                0,
+                42
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 737,
+            "y": 310,
+            "w": 70,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                70,
+                0
+              ],
+              [
+                70,
+                62
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1063,
+            "y": 54,
+            "w": 44,
+            "h": 60,
+            "side": "top",
+            "vertices": [
+              [
+                0,
+                0
+              ],
+              [
+                44,
+                0
+              ],
+              [
+                44,
+                60
+              ],
+              [
+                0,
+                42
+              ]
+            ]
+          },
+          {
+            "type": "hazard",
+            "x": 1389,
+            "y": 310,
+            "w": 58,
+            "h": 62,
+            "side": "bottom",
+            "vertices": [
+              [
+                0,
+                62
+              ],
+              [
+                58,
+                0
+              ],
+              [
+                58,
+                62
+              ]
+            ]
           }
         ]
       }
