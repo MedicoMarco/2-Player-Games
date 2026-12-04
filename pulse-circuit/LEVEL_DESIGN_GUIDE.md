@@ -111,3 +111,6 @@ Neue Mini-Physik in Community-/Editor-Strecken und explizit migrierten Kampagnen
 
 ## Verbindliche Gameplay-Bibliothek
 Neue Level und Überarbeitungen verwenden `GAMEPLAY_CATALOG.md` und `gameplay-catalog.json` als Designgrundlage. 80 Archetypen, zehn je Form, seedbasierte Varianten, Routen-/Timing-Prüfungen und zehn geplante Levelkonzepte. Neue Level erst als implementiert bezeichnen, nachdem Geometrie, Referenz, Alternativen und Checkpoints geprüft sind.
+
+
+Glassworks (24): five catalog-driven chapters, bounded periodic route checks; visual/manual review remains.

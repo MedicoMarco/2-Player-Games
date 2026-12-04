@@ -782,7 +782,14 @@
         "wave.offset-pulse"
       ],
       "goal": "Breite Diagonalen → gezielte kurze Einschnürungen; klare Ausläufe",
-      "status": "planned"
+      "status": "certified-preview",
+      "implementedPatterns": [
+        "wave.diagonal",
+        "ship.brake-step",
+        "cube.orb-burst",
+        "robot.low-roof",
+        "wave.offset-pulse"
+      ]
     },
     {
       "slot": 25,
