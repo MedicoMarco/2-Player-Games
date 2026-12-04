@@ -1,39 +1,52 @@
 const DriftDuel = (() => {
-  const { STEP, TAU, at, courseFor, makeCar, follow, step, complete, zoneAt, clamp } = DriftPhysics;
+  const { STEP, TAU, angle, makeCar, follow, step, clamp } = DriftPhysics;
+  const { SPAN } = DriftRoute;
+  const { PAINTS, MEDALS, open, record, progress, unlocked, medals, sectors } = DriftJourney;
   const TEXT = ['←', '→', 'Bremse', 'Drift', 'Gas'];
   const ACTIONS = ['left', 'right', 'brake', 'drift', 'gas'];
-  const keyboard = [['KeyA','KeyD','KeyS','Space','KeyW'], ['ArrowLeft','ArrowRight','ArrowDown','Enter','ArrowUp']];
+  const KEYBOARD = [['KeyA','KeyD','KeyS','Space','KeyW'], ['ArrowLeft','ArrowRight','ArrowDown','Enter','ArrowUp']];
+  const POSE = ['x','y','heading','speed','slip','score','pending','chain','style','progress','frontier','zone','best','maxChain','banks','flash','bank','heat','paint','lastBankZone'];
+  const NOTES = ['', 'Zurück auf der Strecke', 'Dreher · Serie verloren', 'Strecke verlassen'];
+  const SIZE = [3, 5, 7];
+  const choice = value => SIZE.includes(value) ? value : 3;
+  const routeSeed = () => Math.floor(Math.random() * 4294967296);
+  const km = n => `${(Math.max(0, n) / 1000).toFixed(2).replace('.', ',')} km`;
 
-  function create({ ctx, settings, names, online, keys, pointerActive, sound, finish, finishSolo, score, best, botStrength, preview }) {
+  function create({ ctx, settings, names, online, role = 0, mirror = false, seed = routeSeed(), target = settings.t, keys = () => ({}),
+    pointerActive = () => false, sound = () => {}, save = () => {}, send, botStrength = () => 1, preview }) {
     const { panel, disk, label, backdrop } = NewGameDrawing;
-    const { car: paintCar, VEHICLES, PALETTES } = DriftArt;
-    const track = courseFor(settings.t);
+    const { VEHICLES, tiles, car: paintCar } = DriftArt;
+    const track = DriftRoute.make(seed);
+    const scenery = tiles(track);
     const solo = !online && settings.cpu === 2;
     const againstBot = !online && settings.cpu === 1;
-    const playerCount = solo ? 1 : 2;
-    const cars = Array.from({ length: playerCount }, (_, i) => makeCar(track, playerCount === 1 ? 0 : i ? 10 : -10));
-    const touches = new Map();
-    const smoke = [];
-    const skid = [];
-    const tails = Array(playerCount).fill(null);
-    const actuators = Array.from({ length: playerCount }, () => ({}));
-    const banked = Array(playerCount).fill(0);
-    let remaining = track.time;
-    let accumulator = 0;
-    let paused = false;
-    let ended = false;
-    let terrain;
+    const split = !online && !solo && !againstBot && !preview;
+    const carCount = solo ? 1 : 2;
+    const cars = Array.from({ length: carCount }, (_, i) => makeCar(track, carCount === 1 ? 0 : i ? 10 : -10));
+    const cameras = cars.map(car => ({ x: car.x, y: car.y, ready: false }));
+    const profile = open(settings.driftJourney);
+    cars.forEach((car, i) => { car.paint = i === role ? profile.paint : 0; });
+    const boards = sectors(choice(target), carCount);
+    let result = boards.snapshot();
+    let presentation = null;
+    let lastResult = 0;
+    const touches = new Map(), visited = new Set();
+    const smoke = [], skid = [], tails = Array(carCount).fill(null);
+    const actuators = Array.from({ length: carCount }, () => ({}));
+    let accumulator = 0, elapsed = 0, sentAt = 0, profileAt = 0, savedBanks = 0, heardScore = 0;
+    let dirty = false, garage = false, recordsOpen = false, paused = false, priorPause = false;
+    let unlock = '', unlockUntil = 0;
+    let counter = 0, received = -1, targets = null;
 
     function buttons(player) {
-      const wide = solo || againstBot;
-      const x = wide ? 23 : (player === 0 ? 23 : 416);
-      const span = wide ? 152 : 73;
-      return ACTIONS.map((action, i) => ({ action, text: TEXT[i], x: x + span * i, width: span - 8 }));
+      const start = split ? (player === 0 ? 23 : 416) : 23;
+      const span = split ? 73 : 152;
+      return ACTIONS.map((action, i) => ({ action, text: TEXT[i], x: start + span * i, width: span - 8 }));
     }
-    const pads = [buttons(0), ...(solo || againstBot ? [] : [buttons(1)])];
+    const pads = cars.map((_, i) => buttons(i));
 
     function touchAction(x, y, player) {
-      if (y < 429 || y > 474) return undefined;
+      if (y < 429 || y > 474 || !online && !split && player > 0) return undefined;
       return pads[player]?.find(item => x >= item.x && x <= item.x + item.width)?.action;
     }
 
@@ -43,16 +56,37 @@ const DriftDuel = (() => {
         if (!pointerActive(id)) { touches.delete(id); continue; }
         if (point.player === player && point.action) active.add(point.action);
       }
-      const held = keys();
-      const keySet = keyboard[player];
-      const altKeys = solo || againstBot ? keyboard[1] : [];
-      const action = Object.fromEntries(ACTIONS.map((name, i) => [name, active.has(name) || !!held[keySet[i]] || !!held[altKeys[i]]]));
+      const held = keys(), aliases = solo || againstBot ? KEYBOARD[1] : [];
+      const action = Object.fromEntries(ACTIONS.map((name, i) => [name, active.has(name) || !!held[KEYBOARD[player][i]] || !!held[aliases[i]]]));
       actuators[player] = action;
       const touchSteer = active.has('left') || active.has('right');
       return {
         throttle: action.brake ? 0 : action.gas ? 1 : active.has('drift') ? 0.78 : touchSteer ? 0.67 : 0,
         steer: Number(action.right) - Number(action.left), brake: action.brake, drift: action.drift
       };
+    }
+
+    function flush() {
+      if (!dirty || preview) return;
+      dirty = false; profileAt = elapsed;
+      settings.driftJourney = profile;
+      save();
+    }
+
+    function collect(car) {
+      if (preview) return;
+      visited.add(track.biome(Math.floor(car.frontier / SPAN)).id);
+      const earned = Math.max(0, car.banks - savedBanks);
+      const scoredBiome = earned ? track.biome(car.lastBankZone + 1).id : undefined;
+      const change = record(profile, car, visited, earned, scoredBiome);
+      savedBanks = Math.max(savedBanks, car.banks);
+      dirty ||= change.changed;
+      if (change.unlocks.length) {
+        unlock = `${change.unlocks.map(i => PAINTS[i].name).join(' · ')} freigeschaltet`;
+        unlockUntil = elapsed + 5.2;
+        sound(750, 0.13, 'triangle');
+        flush();
+      } else if (elapsed - profileAt > 3.2) flush();
     }
 
     function dust(dt) {
@@ -66,149 +100,260 @@ const DriftDuel = (() => {
         if (skid[i].life <= 0) skid.splice(i, 1);
       }
       cars.forEach((car, i) => {
-        if (car.speed < 50 || car.speed < 75 && car.ground || car.heat < 0.45 && car.ground) { tails[i] = null; return; }
+        if (car.speed < 50 || car.ground && (car.speed < 75 || car.heat < 0.45)) { tails[i] = null; return; }
         const a = car.heading, x = car.x - Math.cos(a) * 10, y = car.y - Math.sin(a) * 10;
-        if (smoke.length < 102) {
+        if (smoke.length < 115) {
           const off = (Math.random() - 0.5) * 9;
           smoke.push({ x: x - Math.sin(a) * off, y: y + Math.cos(a) * off, life: .54 + Math.random() * .30,
-            drift: car.ground, vx: (Math.random() - 0.5) * 23 + car.vx * .08, vy: (Math.random() - 0.5) * 23 + car.vy * .08 });
+            drift: car.ground, vx: (Math.random() - 0.5) * 23, vy: (Math.random() - 0.5) * 23 });
         }
         const axle = [-5, 5].map(off => [x - Math.sin(a) * off, y + Math.cos(a) * off]);
         const last = tails[i];
-        if (car.ground && last && Math.hypot(axle[0][0] - last[0][0], axle[0][1] - last[0][1]) < 22) {
-          skid.push({ a: last, b: axle, life: 1.65 });
-        }
+        if (car.ground && last && Math.hypot(axle[0][0] - last[0][0], axle[0][1] - last[0][1]) < 22) skid.push({ a: last, b: axle, life: 1.65 });
         tails[i] = axle;
       });
     }
 
+    function snapshot() {
+      const drivers = cars.map((car, i) => [ ...POSE.map(k => Math.round(car[k] * 1000) / 1000), Number(car.ground),
+        Math.max(0, NOTES.indexOf(car.notice)), ACTIONS.reduce((bits, name, n) => bits | (actuators[i][name] ? 1 << n : 0), 0) ]);
+      return { counter: counter++, drivers, result };
+    }
+
+    function receive(message) {
+      if (!mirror || !Number.isSafeInteger(message?.counter) || message.counter <= received
+        || !Array.isArray(message.drivers) || message.drivers.length !== carCount || message.drivers.some(row =>
+          !Array.isArray(row) || row.length !== POSE.length + 3 || row.some(n => !Number.isFinite(n) || Math.abs(n) > 1e10))) return;
+      received = message.counter;
+      targets = message.drivers;
+      result = acceptResult(message.result, carCount) || result;
+    }
+
+    function updateMirror(dt) {
+      if (!targets) return;
+      cars.forEach((car, i) => {
+        const row = targets[i];
+        const catchUp = Math.hypot(row[0] - car.x, row[1] - car.y) > 106 ? 1 : 1 - Math.exp(-dt * 17);
+        car.x += (row[0] - car.x) * catchUp; car.y += (row[1] - car.y) * catchUp;
+        car.heading += angle(row[2] - car.heading) * catchUp;
+        for (let j = 3; j < POSE.length; j++) car[POSE[j]] = row[j];
+        car.ground = Boolean(row[POSE.length]);
+        car.notice = NOTES[row[POSE.length + 1]] || '';
+        actuators[i] = Object.fromEntries(ACTIONS.map((name, n) => [name, !!(row[POSE.length + 2] & 1 << n)]));
+      });
+    }
+
+    function installResult() {
+      if (!result.last || result.last.number === lastResult) return;
+      lastResult = result.last.number;
+      presentation = { ...result.last, until: elapsed + 4.2 };
+    }
+
     function run(dt) {
-      accumulator += Math.min(dt, .05);
-      const inputs = cars.map((_, i) => preview || againstBot && i === 1 ? null : read(i));
-      const botLevel = preview ? 2 : againstBot ? clamp(botStrength(), 0, 2) : 0;
-      while (accumulator >= STEP && (preview || remaining > 0)) {
-        for (let i = 0; i < cars.length; i++) {
-          step(track, cars[i], inputs[i] || follow(track, cars[i], botLevel), STEP);
+      elapsed += dt;
+      if (mirror) {
+        if (!targets) return;
+        updateMirror(dt);
+      } else {
+        accumulator += Math.min(dt, .05);
+        const inputs = cars.map((_, i) => preview || againstBot && i === 1 ? null : read(i));
+        const strength = preview ? 2 : againstBot ? clamp(botStrength(), 0, 2) : 0;
+        while (accumulator >= STEP) {
+          cars.forEach((car, i) => step(track, car, inputs[i] || follow(track, car, strength), STEP));
+          boards.update(cars);
+          accumulator -= STEP;
         }
-        accumulator -= STEP;
-        if (!preview) remaining = Math.max(0, remaining - STEP);
+        result = boards.snapshot();
+        if (send && elapsed - sentAt >= .042) { sentAt = elapsed; send(snapshot()); }
       }
-      dust(dt);
+      const driver = cars[role];
+      if (driver.score > heardScore && !preview) { sound(530, .075, 'triangle'); heardScore = driver.score; }
+      installResult(); collect(driver); dust(dt);
+      cars.forEach((car, i) => {
+        const cam = cameras[i], p = track.at(car.progress + 65);
+        const followX = car.x + Math.min(115, 64 + car.speed * .28), followY = car.y * .83 + p.y * .17;
+        const t = !cam.ready || Math.hypot(cam.x - followX, cam.y - followY) > 220 ? 1 : 1 - Math.exp(-dt * 7.6);
+        cam.x += (followX - cam.x) * t; cam.y += (followY - cam.y) * t;
+        cam.ready = true;
+      });
     }
 
-    if (preview) {
-      for (let i = 0; i < 245; i++) run(1 / 60);
-    }
+    if (preview) for (let i = 0; i < 235; i++) run(1 / 60);
 
-    function drawTrack() {
-      if (!terrain && typeof document !== 'undefined') {
-        terrain = document.createElement('canvas'); terrain.width = 800; terrain.height = 480;
-        DriftArt.course(terrain.getContext('2d'), track);
-      }
-      if (terrain) ctx.drawImage(terrain, 0, 0); else DriftArt.course(ctx, track);
-
-      ctx.save(); ctx.beginPath(); ctx.roundRect(5, 74, 790, 335, 15); ctx.clip();
+    function scene(i, viewX, viewW) {
+      const cam = cameras[i];
+      const zoom = split ? .85 : 1.12;
+      const left = cam.x - viewW / (2 * zoom), top = cam.y - 168 / zoom;
+      ctx.save(); ctx.beginPath(); ctx.roundRect(viewX, 74, viewW, 336, 13); ctx.clip();
+      ctx.translate(viewX, 74); ctx.scale(zoom, zoom); ctx.translate(-left, -top);
+      scenery(ctx, left, left + viewW / zoom);
       ctx.lineWidth = 1.45; ctx.lineCap = 'round';
       for (const trace of skid) {
         ctx.strokeStyle = `rgba(15,21,31,${trace.life * .20})`;
-        for (let tyre = 0; tyre < 2; tyre++) {
-          ctx.beginPath(); ctx.moveTo(...trace.a[tyre]); ctx.lineTo(...trace.b[tyre]); ctx.stroke();
-        }
+        for (let tyre = 0; tyre < 2; tyre++) { ctx.beginPath(); ctx.moveTo(...trace.a[tyre]); ctx.lineTo(...trace.b[tyre]); ctx.stroke(); }
       }
       for (const cloud of smoke) {
         ctx.globalAlpha = cloud.life * (cloud.drift ? .23 : .28);
-        disk(ctx, cloud.x, cloud.y, 3 + (1 - cloud.life) * 13, cloud.drift ? '#c1d9e8' : PALETTES[track.id].stone);
+        disk(ctx, cloud.x, cloud.y, 3 + (1 - cloud.life) * 13, cloud.drift ? '#c1d9e8' : '#cbb4a4');
       }
       ctx.globalAlpha = 1;
-      cars.forEach((car, i) => paintCar(ctx, car, i, track.id === 'night'));
-      const active = cars[0].zone % track.zones.length;
-      const p = at(track, track.zones[active].start);
-      const x = p.x - Math.sin(p.heading) * (track.width + 10);
-      const y = p.y + Math.cos(p.heading) * (track.width + 10);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = PALETTES[track.id].zone;
-      ctx.beginPath(); ctx.arc(x, y, 5.2 + Math.sin(remaining * 5) * 1.4, 0, TAU); ctx.stroke();
+      for (const index of carCount === 1 ? [0] : [1 - i, i]) {
+        const car = cars[index];
+        paintCar(ctx, car, index, track.biome(Math.floor(car.x / SPAN)).id === 'night', car.paint);
+      }
+      const marker = track.at(track.zone(cars[i].zone).start);
+      const color = track.biome(Math.floor(marker.x / SPAN)).accent;
+      ctx.lineWidth = 1.35; ctx.strokeStyle = color;
+      ctx.beginPath(); ctx.arc(marker.x + Math.sin(marker.heading) * (track.width + 9),
+        marker.y - Math.cos(marker.heading) * (track.width + 9), 6 + Math.sin(elapsed * 6) * 1.4, 0, TAU); ctx.stroke();
       ctx.restore();
+      if (!cam.ready) return;
+      const district = track.biome(Math.floor(cars[i].progress / SPAN));
+      panel(ctx, viewX + 9, 82, 113, 24, '#172838d9', 7, district.accent + '99');
+      label(ctx, district.name, viewX + 65, 94, 13, district.accent);
     }
 
     function driverHud(car, i) {
-      const x = i === 0 ? 15 : 517;
-      const w = 268;
+      const x = i === 0 ? 15 : 517, w = 268;
       const paint = VEHICLES[i];
       panel(ctx, x, 9, w, 56, '#18263a', 9, paint.dark);
       label(ctx, (names[i] || (i === 0 ? 'Spieler 1' : 'Spieler 2')).slice(0, 19), x + 12, 20, 12, paint.edge, 'left', 650);
       label(ctx, Math.round(car.score).toLocaleString('de-DE'), x + 12, 43, 26, paint.line, 'left', 850);
-      const gain = Math.round(car.pending);
-      const bank = car.flash > 0 && car.bank > 0;
-      if (gain || bank) label(ctx, gain ? `+${gain}` : `+${car.bank} ✓`, x + 170, 45, 16, paint.line, 'right');
-      const speed = Math.round(car.speed * 0.95);
-      label(ctx, `${speed} km/h`, x + w - 12, 19, 12, '#aebed4', 'right');
-      const zone = zoneAt(track, car.zone);
+      const gain = Math.round(car.pending), confirmed = car.flash > 0 && car.bank > 0;
+      if (gain || confirmed) label(ctx, gain ? `+${gain}` : `+${car.bank} ✓`, x + 168, 45, 16, paint.line, 'right');
+      label(ctx, `${Math.round(car.speed * 0.95)} km/h`, x + w - 12, 19, 12, '#aebed4', 'right');
+      const zone = track.zone(car.zone);
       const inZone = car.progress >= zone.start && car.progress <= zone.end;
-      const status = car.flash > 0 && car.notice ? car.notice : inZone ? (car.style > 0 ? 'Drift' : 'Wertungszone') : `Zone ${car.zone % track.zones.length + 1}/${track.zones.length}`;
+      const status = car.flash > 0 && car.notice ? car.notice : inZone ? (car.style > 0 ? 'Drift' : 'Wertungszone') : km(car.frontier);
       label(ctx, status, x + w - 12, 34, 11, car.style > 0 ? '#ffddb3' : '#a9bed5', 'right');
-      label(ctx, car.chain ? `×${(1 + car.chain * 0.19).toFixed(1).replace('.', ',')}` : '', x + w - 12, 52, 11.5, '#acc8d7', 'right');
-      if (car.style > 0) {
-        panel(ctx, x + 13, 61, (w - 26) * car.style, 2.2, paint.line, 1);
-      }
+      if (car.chain) label(ctx, `×${(1 + car.chain * .19).toFixed(1).replace('.', ',')}`, x + w - 12, 52, 11.5, '#acc8d7', 'right');
+      if (car.style > 0) panel(ctx, x + 13, 61, (w - 26) * car.style, 2.2, paint.line, 1);
     }
 
     function hud() {
       cars.forEach(driverHud);
-      label(ctx, track.name, 400, 18, 18, '#e8eefc', 'center', 800);
-      label(ctx, `${Math.ceil(remaining)} s`, 400, 45, 26, remaining < 11 ? '#fbb585' : '#f5f6ff', 'center', 850);
+      label(ctx, `Sektor ${result.counted[role] + 1} · ${cars[role].zone % boards.size}/${boards.size} Kurven`, 400, 18, 14, '#e8eefc');
       if (solo) {
-        label(ctx, `Bestleistung auf dieser Strecke · ${best().toLocaleString('de-DE')}`, 775, 22, 13, PALETTES[track.id].zone, 'right');
-        label(ctx, 'Drift in der Kurve halten, bis du die Zone verlässt.', 775, 45, 12, '#a9bed5', 'right');
+        label(ctx, `Rekord ${profile.score.toLocaleString('de-DE')} Punkte`, 776, 22, 14, '#bed7f0', 'right');
+        label(ctx, `Weiteste Fahrt ${km(profile.distance)}`, 776, 45, 13, '#a6bed5', 'right');
+      }
+      if (online) label(ctx, `Sektorsiege ${result.wins[0]} : ${result.wins[1]}`, 400, 44, 16, '#f4e4bc');
+      else {
+        panel(ctx, 324, 35, 152, 27, '#233651', 7, '#7896ac');
+        label(ctx, `Garage · G${solo ? '' : ` · ${result.wins[0]}:${result.wins[1]}`}`, 400, 49, 13, '#e3effe');
       }
     }
 
     function controls() {
-      pads.forEach((pad, i) => {
-        const color = VEHICLES[i];
+      const drivers = split ? [0, 1] : [role];
+      for (const i of drivers) {
+        const pad = pads[i], color = VEHICLES[i];
         panel(ctx, pad[0].x, 421, pad.at(-1).x + pad.at(-1).width - pad[0].x, 2, color.dark, 1);
         for (const item of pad) {
           const active = actuators[i][item.action];
           panel(ctx, item.x, 431, item.width, 41, active ? color.dark : '#162941', 8, active ? color.line : '#44627c');
           label(ctx, item.text, item.x + item.width / 2, 451, item.action === 'left' || item.action === 'right' ? 23 : 14, active ? color.edge : '#c5d8eb');
         }
-      });
+      }
+    }
+
+    function showGarage() {
+      if (online) return;
+      if (!garage) { priorPause = paused; paused = true; }
+      else { paused = priorPause; }
+      garage = !garage;
+      touches.clear();
+    }
+
+    function paintCard(i) {
+      const x = 56 + i % 2 * 346, y = 155 + Math.floor(i / 2) * 73;
+      const w = 332, h = 63;
+      return { x, y, w, h };
+    }
+
+    function garagePage() {
+      panel(ctx, 36, 82, 728, 311, '#122337f5', 17, '#6d92ae');
+      label(ctx, 'Garage', 59, 106, 22, '#eaf2ff', 'left');
+      label(ctx, 'Schließen · G', 736, 106, 15, '#cfdeea', 'right');
+      for (const [i, title] of ['Lackierungen', 'Landschaftsmedaillen'].entries()) {
+        const x = 56 + i * 198;
+        panel(ctx, x, 121, 186, 27, recordsOpen === !!i ? '#305273' : '#203348', 6, '#526d87');
+        label(ctx, title, x + 93, 134, 13, '#e3edff');
+      }
+      if (recordsOpen) {
+        for (const [i, biome] of DriftRoute.BIOMES.entries()) {
+          const x = 56, y = 155 + i * 40, best = profile.biomeBest[biome.id], tier = medals(best);
+          panel(ctx, x, y, 678, 34, '#253b55', 6, biome.accent + '59');
+          label(ctx, biome.name, x + 16, y + 17, 15, biome.accent, 'left');
+          label(ctx, '●'.repeat(tier) + '○'.repeat(MEDALS.length - tier), 282, y + 17, 16, '#efc588');
+          label(ctx, `Bester Drift ${best}`, 443, y + 17, 14, '#e5f4ff');
+          label(ctx, tier === MEDALS.length ? 'Gold erreicht' : `Nächste Medaille bei ${MEDALS[tier]}`, x + 662, y + 17, 13, '#b9cade', 'right');
+        }
+        label(ctx, 'Pro Landschaft zählen 100, 180 und 260 Punkte in einem Drift.', 400, 375, 13, '#bed2e5');
+        return;
+      }
+      for (let i = 0; i < PAINTS.length; i++) {
+        const item = PAINTS[i], { x, y, w, h } = paintCard(i), active = unlocked(profile, i);
+        panel(ctx, x, y, w, h, active ? '#25425b' : '#223247', 8, i === profile.paint ? '#beeacc' : '#49617d');
+        disk(ctx, x + 23, y + 23, 8, item.color || VEHICLES[0].base);
+        label(ctx, `${item.name}${i === profile.paint ? ' · Ausgewählt' : ''}`, x + 42, y + 20, 16, '#ebf4ff', 'left');
+        const metric = i === 0 ? 'Grundlackierung' : active ? 'Freigeschaltet · antippen zum Auswählen' : `${item.detail} · ${Math.min(item.target, progress(profile, i))}/${item.target}`;
+        label(ctx, metric, x + 13, y + 48, 13, active ? '#b9ebd2' : '#b5cbe3', 'left');
+      }
     }
 
     return {
+      seed,
       free: true,
-      inputPlayer(x) { return !solo && !againstBot && x >= 400 ? 1 : 0; },
+      inputPlayer(x) { return split && x >= 400 ? 1 : 0; },
+      receive,
+      snapshot,
+      paint(i, selected) { if (cars[i] && Number.isInteger(selected) && PAINTS[selected]) cars[i].paint = selected; },
       click(x, y, player, id) {
-        if (paused || ended) return;
+        if (garage) {
+          if (y <= 129 && x > 624) { showGarage(); return; }
+          if (y >= 121 && y <= 148 && x >= 56 && x <= 440) { recordsOpen = x >= 254; return; }
+          if (recordsOpen) return;
+          const i = PAINTS.findIndex((_, p) => {
+            const r = paintCard(p);
+            return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+          });
+          if (unlocked(profile, i)) { profile.paint = i; cars[role].paint = i; dirty = true; flush(); }
+          return;
+        }
+        if (!online && x >= 324 && x <= 476 && y >= 35 && y <= 63) { showGarage(); return; }
+        if (paused) return;
         const action = touchAction(x, y, player);
         if (action) touches.set(id, { player, action });
       },
-      dragMove(x, y, player, id) {
-        if (touches.has(id)) touches.set(id, { player, action: touchAction(x, y, player) });
-      },
+      dragMove(x, y, player, id) { if (touches.has(id)) touches.set(id, { player, action: touchAction(x, y, player) }); },
       dragEnd(_x, _y, _player, id) { touches.delete(id); },
       dragCancel(_player, id) { touches.delete(id); },
       key(key) {
-        if (!online && key === 'KeyP' && !ended) { paused = !paused; touches.clear(); }
+        if (key === 'KeyG') showGarage();
+        if (!online && key === 'KeyP' && !garage) { paused = !paused; touches.clear(); }
       },
-      update(dt) {
-        if (paused || ended || preview) return;
-        run(dt);
-        cars.forEach((car, i) => {
-          if (car.score > banked[i]) { sound(i ? 484 : 534, 0.075, 'triangle'); banked[i] = car.score; }
-        });
-        if (remaining > 0) return;
-        ended = true;
-        cars.forEach(complete);
-        const [left, right = 0] = cars.map(car => car.score);
-        score(left, right);
-        if (solo) finishSolo(left, `${track.name} · bester Drift ${cars[0].best}`);
-        else finish(left === right ? 0 : left > right ? 1 : 2);
-      },
+      update(dt) { if (!paused && !preview) run(dt); },
+      leave() { flush(); },
       draw() {
         ctx.save(); backdrop(ctx, '#14243b', '#10172a');
-        hud(); drawTrack(); controls();
-        if (paused) {
+        hud();
+        if (split) { scene(0, 4, 392); scene(1, 404, 392); }
+        else scene(role, 4, 792);
+        controls();
+        if (presentation && elapsed < presentation.until) {
+          const { number, totals, winner } = presentation;
+          const text = solo ? `${totals[0]} Punkte` : winner < 0 ? `Remis · ${totals[0]} : ${totals[1]}`
+            : `${winner === role && !split ? 'Du gewinnst' : names[winner]} · ${totals[0]} : ${totals[1]}`;
+          panel(ctx, 252, 371, 296, 31, '#172c3fef', 7, '#91bdc3');
+          label(ctx, `Sektor ${number} · ${text}`, 400, 387, 14, '#ebf6f7');
+        }
+        if (unlock && elapsed < unlockUntil) {
+          panel(ctx, 178, 80, 444, 31, '#173547eb', 8, '#b7eaad');
+          label(ctx, unlock, 400, 96, 14, '#e9ffd7');
+        }
+        if (garage) garagePage();
+        else if (paused) {
           panel(ctx, 257, 192, 286, 96, '#101e34ed', 15, '#6d95ad');
           label(ctx, 'Pause', 400, 222, 26);
           label(ctx, 'P drücken, um weiterzufahren', 400, 259, 14, '#c2d7e4');
@@ -218,5 +363,13 @@ const DriftDuel = (() => {
     };
   }
 
-  return { create, trackName: target => courseFor(target).name };
+  function acceptResult(data, drivers) {
+    const numbers = (xs, count) => Array.isArray(xs) && xs.length === count && xs.every(n => Number.isSafeInteger(n) && n >= 0);
+    if (!data || !numbers(data.wins, 2) || !numbers(data.counted, drivers)) return null;
+    if (data.last && (!Number.isSafeInteger(data.last.number) || data.last.number < 1
+      || !numbers(data.last.totals, drivers) || ![-1, 0, 1].includes(data.last.winner))) return null;
+    return data;
+  }
+
+  return { create, sectionName: target => `${choice(target)} Kurven je Sektor`, paintChoice: settings => open(settings.driftJourney).paint };
 })();

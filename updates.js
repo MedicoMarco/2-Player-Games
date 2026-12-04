@@ -58,7 +58,8 @@ const entries=[
  {id:'online-all-games-v1',title:'Online – direkter Einstieg',body:'Alle 30 unterstützten Online-Spiele haben einen eigenen Online-Button. Duellspiele öffnen die Freundesauswahl, Raumspiele ihre Raumverwaltung. Solo-Spiele bleiben unverändert.'},
  {id:'four-new-games-v1',title:'Vier neue Spiele',body:'Vier gewinnt und Schiffe versenken kannst du online gegen Freunde, zu zweit am selben Gerät oder gegen den Computer spielen. In Traffic Control regelst du den Verkehr auf fünf Karten. In Precision Parking parkst du vier Fahrzeugtypen in sechs Leveln ein.'},
  {id:'fleet-traffic-parking-v2',title:'Neue Flotte, mehr Verkehr und engere Parkkurse',body:'Schiffe versenken hat gemalte Schiffe und Wasser mit klaren Rasterlinien. Traffic Control bringt acht Stadtteile, Abbiegemanöver, Rettungswagen und Sterne. Precision Parking bietet zehn Kurse, acht Fahrzeugtypen und einen Modus zum feineren Rangieren.'},
- {id:'drift-duell-v1',title:'Drift Duell',body:'Fahre im Hafenring, am Kupferpass und auf der Neonhöhe um Driftpunkte. Saubere Kurven bauen eine Serie auf. Spiele online gegen Freunde, zu zweit am selben Gerät, gegen den Computer oder allein.'}
+ {id:'drift-duell-v1',title:'Drift Duell',body:'Fahre im Hafenring, am Kupferpass und auf der Neonhöhe um Driftpunkte. Saubere Kurven bauen eine Serie auf. Spiele online gegen Freunde, zu zweit am selben Gerät, gegen den Computer oder allein.'},
+ {id:'drift-endlos-v1',title:'Drift Duell – endlose Strecken',body:'Jede Fahrt führt über eine neue Straße durch fünf Landschaften. Die Kamera folgt deinem Wagen. Duelle werten unterwegs einzelne Sektoren. Erreiche Technikziele und wähle deine freigeschalteten Lackierungen in der Garage.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

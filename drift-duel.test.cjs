@@ -5,79 +5,117 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const context = vm.createContext({});
-for (const name of ['drawing', 'drift-physics', 'drift-art', 'drift-duel']) {
+for (const name of ['drawing', 'drift-route', 'drift-journey', 'drift-physics', 'drift-art', 'drift-duel']) {
   vm.runInContext(readFileSync(path.join(__dirname, 'new-games', `${name}.js`), 'utf8'), context);
 }
-const [model, duel] = vm.runInContext('[DriftPhysics,DriftDuel]', context);
+const [route, journey, model, duel] = vm.runInContext('[DriftRoute,DriftJourney,DriftPhysics,DriftDuel]', context);
 
-test('all circuits support banked drifts with digital pedals and steering', () => {
-  for (const track of model.TRACKS) {
-    const car = model.makeCar(track, 10);
-    for (let frame = 0; frame < track.time / model.STEP; frame++) {
-      const controls = model.follow(track, car, 1);
+test('generation is repeatable in either render order, with smooth seams and five biomes', () => {
+  const first = route.make(599), second = route.make(599), different = route.make(224);
+  const indices = [9450, 7, 0, 26059, -218, 180, 90, 8, 99999];
+  assert.ok(indices.some(index => first.at(index * route.SPAN).y !== different.at(index * route.SPAN).y));
+  assert.deepEqual(indices.map(i => first.at(i * route.SPAN)), indices.slice().reverse().map(i => second.at(i * route.SPAN)).reverse());
+  for (const i of indices) {
+    const distance = i * route.SPAN;
+    const a = first.at(distance - 0.0001), b = second.at(distance + 0.0001);
+    assert.ok(Math.abs(a.y - b.y) < .001 && Math.abs(a.heading - b.heading) < .001);
+    assert.ok(first.nearest(b.x, b.y).clearance < .001);
+  }
+  assert.equal(new Set(Array.from({ length: 25 }, (_, i) => first.biome(i).id)).size, 5);
+});
+
+test('digital controls attain repeated scoring far into the endless road', () => {
+  for (const seed of [33, 3983, 4275831471]) {
+    const world = route.make(seed), car = model.makeCar(world, 10);
+    for (let frame = 0; frame < 110 / model.STEP; frame++) {
+      const controls = model.follow(world, car, 1);
       const threshold = (frame % 12 + 0.5) / 12;
       controls.throttle = Number(controls.throttle > threshold);
       controls.steer = Math.abs(controls.steer) > threshold ? Math.sign(controls.steer) : 0;
-      model.step(track, car, controls, model.STEP);
+      model.step(world, car, controls, model.STEP);
     }
-    model.complete(car);
-    assert.ok(car.score > 2400 && car.best > 200 && car.zone > track.zones.length * 3, track.name);
-    assert.ok(car.crashes < 7, track.name);
+    assert.ok(car.progress > 11200 && car.score > 2400 && car.zone > 45);
+    assert.ok(car.crashes < 6);
   }
 });
 
 test('handbrake produces greater slip, and braking removes speed', () => {
-  const track = model.TRACKS[0];
+  const world = route.make(33);
   const results = [false, true].map(drift => {
-    const car = model.makeCar(track);
-    for (let n = 0; n < 104; n++) model.step(track, car, { throttle: 1, brake: false, steer: 0, drift: false }, model.STEP);
-    for (let n = 0; n < 45; n++) model.step(track, car, { throttle: 1, brake: false, steer: 0.93, drift }, model.STEP);
+    const car = model.makeCar(world);
+    for (let n = 0; n < 104; n++) model.step(world, car, { throttle: 1, brake: false, steer: 0, drift: false }, model.STEP);
+    for (let n = 0; n < 45; n++) model.step(world, car, { throttle: 1, brake: false, steer: 0.93, drift }, model.STEP);
     return car;
   });
-  assert.ok(Math.abs(results[1].slip) > Math.abs(results[0].slip) + 0.10);
+  assert.ok(Math.abs(results[1].slip) > Math.abs(results[0].slip) + .08);
   const car = results[0];
-  for (let n = 0; n < 120; n++) model.step(track, car, { throttle: 0, brake: true, steer: 0, drift: false }, model.STEP);
+  for (let n = 0; n < 120; n++) model.step(world, car, { throttle: 0, brake: true, steer: 0, drift: false }, model.STEP);
   assert.ok(car.speed < 4);
 });
 
-test('a stationary handbrake scores zero and leaving the road discards a pending series', () => {
-  const track = model.TRACKS[0];
-  const car = model.makeCar(track);
-  for (let i = 0; i < 250; i++) model.step(track, car, { throttle: 0, brake: false, steer: 1, drift: true }, model.STEP);
+test('stationary handbrake scores zero and leaving the road discards a pending series', () => {
+  const world = route.make(213), car = model.makeCar(world);
+  for (let i = 0; i < 250; i++) model.step(world, car, { throttle: 0, brake: false, steer: 1, drift: true }, model.STEP);
   assert.equal(car.score, 0);
   assert.equal(car.pending, 0);
   const x = car.x, y = car.y;
   Object.assign(car, { pending: 180, chain: 4, vx: -Math.sin(car.heading) * 148, vy: Math.cos(car.heading) * 148 });
-  for (let i = 0; i < 37; i++) model.step(track, car, { throttle: 0, brake: false, steer: 0, drift: true }, model.STEP);
+  for (let i = 0; i < 44; i++) model.step(world, car, { throttle: 0, brake: false, steer: 0, drift: true }, model.STEP);
   assert.ok(Math.hypot(car.x - x, car.y - y) > 20);
   assert.equal(car.pending, 0);
   assert.equal(car.chain, 0);
 });
 
-test('touch and keyboard are isolated by driver and releasing touch stops acceleration', () => {
-  const labels = [];
-  const ctx = new Proxy({}, { get: (_, property) => {
-    if (property === 'fillText') return (value, x) => labels.push({ value, x });
-    if (property === 'createLinearGradient' || property === 'createRadialGradient') return () => ({ addColorStop() {} });
-    return () => {};
-  } });
-  const held = {};
-  const pointers = new Set([1]);
-  const game = duel.create({ ctx, settings: { cpu: 0, t: 3 }, names: ['A', 'B'], online: false, keys: () => held,
-    pointerActive: id => pointers.has(id), sound() {}, finish() {}, finishSolo() {}, score() {}, best: () => 0 });
-  const speeds = () => {
-    labels.length = 0;
-    game.draw();
-    return labels.filter(entry => typeof entry.value === 'string' && entry.value.endsWith('km/h')).map(entry => parseInt(entry.value));
-  };
+test('sector results compare the same distance at different arrival times, and the next sector starts', () => {
+  const sector = journey.sectors(3, 2);
+  const cars = [{ zone: 3, score: 510 }, { zone: 0, score: 0 }];
+  sector.update(cars);
+  assert.equal(sector.snapshot().last, null);
+  cars[0].zone = 6; cars[0].score = 750;
+  sector.update(cars);
+  cars[1].zone = 3; cars[1].score = 325;
+  sector.update(cars);
+  assert.deepEqual([...sector.snapshot().wins], [1, 0]);
+  cars[1].zone = 6; cars[1].score = 900;
+  sector.update(cars);
+  assert.deepEqual([...sector.snapshot().wins], [1, 1]);
+  assert.deepEqual([...sector.snapshot().last.totals], [240, 575]);
+});
+
+test('records and paint unlocks survive reload without counting visits twice', () => {
+  const profile = journey.open({});
+  const car = { frontier: 7550, maxChain: 3, best: 280, score: 1190, bank: 196 };
+  const biomes = route.BIOMES.map(b => b.id);
+  const first = journey.record(profile, car, biomes, 6, 'coast');
+  assert.deepEqual([...first.unlocks], [1, 2, 3, 4]);
+  assert.equal(journey.record(profile, car, biomes, 0).changed, false);
+  profile.paint = 3;
+  const restored = journey.open(JSON.parse(JSON.stringify(profile)));
+  assert.equal(restored.paint, 3);
+  assert.equal(restored.banks, 6);
+  assert.equal(restored.distance, 7550);
+  assert.equal(restored.biomeBest.coast, 196);
+  assert.equal(journey.medals(restored.biomeBest.coast), 2);
+  assert.equal(journey.medals(restored.biomeBest.snow), 0);
+  assert.equal(journey.open({ paint: 3 }).paint, 0);
+});
+
+test('touch and keyboard are isolated and a remote camera accepts only newer snapshots', () => {
+  const settings = { cpu: 0, t: 3 };
+  const held = {}, pointers = new Set([1]);
+  const game = duel.create({ ctx: {}, settings, names: ['A', 'B'], online: false, seed: 33,
+    keys: () => held, pointerActive: id => pointers.has(id) });
   game.click(735, 449, 1, 1);
   for (let frame = 0; frame < 20; frame++) game.update(1 / 60);
-  const afterTouch = speeds();
-  assert.equal(afterTouch[0], 0);
-  assert.ok(afterTouch[1] > 28);
-  pointers.clear();
-  held.KeyW = true;
+  const first = game.snapshot();
+  assert.equal(first.drivers[0][3], 0);
+  assert.ok(first.drivers[1][3] > 28);
+  pointers.clear(); held.KeyW = true;
   for (let frame = 0; frame < 20; frame++) game.update(1 / 60);
-  const afterKeys = speeds();
-  assert.ok(afterKeys[0] > 28 && afterKeys[1] < afterTouch[1]);
+  const second = game.snapshot();
+  assert.ok(second.drivers[0][3] > 28 && second.drivers[1][3] < first.drivers[1][3]);
+  const guest = duel.create({ ctx: {}, settings, names: ['A', 'B'], online: true, role: 1, mirror: true, seed: game.seed });
+  guest.receive(second); guest.receive(first); guest.update(.03);
+  assert.deepEqual(guest.snapshot().drivers.map(row => row[3]), second.drivers.map(row => row[3]));
+  assert.equal(guest.seed, game.seed);
 });
