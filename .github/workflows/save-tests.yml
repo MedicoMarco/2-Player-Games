@@ -22,6 +22,7 @@ on:
       - 'save-progress.test.cjs'
       - 'firebase/database.rules.json'
       - 'index.html'
+      - 'hollenwacht.test.cjs'
       - 'service-worker.js'
       - '.github/workflows/save-tests.yml'
   push:
@@ -47,6 +48,7 @@ on:
       - 'save-progress.test.cjs'
       - 'firebase/database.rules.json'
       - 'index.html'
+      - 'hollenwacht.test.cjs'
       - 'service-worker.js'
       - '.github/workflows/save-tests.yml'
 permissions:
@@ -80,6 +82,7 @@ jobs:
       - run: node tools/pulse-interaction-repair.test.cjs
       - run: node tools/pulse-quality-pipeline.test.cjs
       - run: node friend-ranks.test.cjs
+      - run: node hollenwacht.test.cjs
       - run: node basketball.test.cjs
       - run: node kicker.test.cjs
       - run: node maumau.test.cjs

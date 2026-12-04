@@ -3,14 +3,14 @@
 'use strict';
 const names={snakes:'Snake Garden',blocks:'Block Battle',sudoku:'Sudoku',kristall:'Kristallfeld',solitaire:'Solitär',superbowling:'Super Bowling',bball:'Street Basketball',react:'Reaction Rush',tdefense:'Höllenwacht',pulsecircuit:'Pulse Circuit',fabrik:'Factory Empire'};
 const simple=['snakes','blocks','sudoku','kristall','solitaire','superbowling'];
-const keyRE=/^((snakes|blocks|sudoku|kristall|solitaire|superbowling)-[0-3]|fr-bball-(v2-)?[0-3]-[357]|td-(endless|s)-[0-7]-[0-3]|fr-pulse-([0-9]|1[01])|fr-pulse-v8-r[1-9][0-9]{0,3}-([0-9]|1[01])|fr-react|fr-fabrik-units)$/;
+const keyRE=/^((snakes|blocks|sudoku|kristall|solitaire|superbowling)-[0-3]|fr-bball-(v2-)?[0-3]-[357]|td-(endless|s)-([0-9]|1[01])-[0-3]|fr-pulse-([0-9]|1[01])|fr-pulse-v8-r[1-9][0-9]{0,3}-([0-9]|1[01])|fr-react|fr-fabrik-units)$/;
 const eligible=id=>Object.prototype.hasOwnProperty.call(names,id);
 const field=(label,items)=>({label,items:items.map((q,i)=>typeof q==='string'?{id:String(i),label:q}:q)});
 const diff=()=>field('Schwierigkeit',['Einfach','Normal','Schwer','Adaptiv']);
 function options(id){
  if(simple.includes(id))return [diff()];
  if(id==='bball')return [diff(),field('Rundendauer',[3,5,7].map(n=>({id:String(n),label:(30+n*5)+' Sekunden'})))];
- if(id==='tdefense')return [field('Modus',[{id:'endless',label:'Endlosmodus'},{id:'s',label:'Kampagne · Sterne'}]),field('Karte',['Aschepfad','Lavafluss','Knochenkathedrale','Seelenmoor','Thron des Fürsten','Frostgruft','Sternenbruch','Ewige Zitadelle']),diff()];
+ if(id==='tdefense')return [field('Modus',[{id:'endless',label:'Endlosmodus'},{id:'s',label:'Kampagne · Sterne'}]),field('Karte',['Aschepfad','Lavafluss','Knochenkathedrale','Seelenmoor','Thron des Fürsten','Frostgruft','Sternenbruch','Ewige Zitadelle','Jadegarten','Dünenarchiv','Mondhafen','Uhrwerkbastion']),diff()];
  if(id==='pulsecircuit'){const legacy=['First Light','Blue Horizon','Signal Break','Sunset Drive','Emerald Run','Afterimage','Violet Rush','Solar Flare','Crystal Core','Night Shift','Redline','Zero Gravity'],live=root.PulseCampaign?.LIVE_LEVELS;const items=legacy.map((n,i)=>({id:String(i),label:(i+1)+'. '+(live?.[i]?.name??n)+(live?.[i]?.layoutVersion===8?' · Neu r'+live[i].campaignRevision:'')}));for(let i=0;i<legacy.length;i++)if(live?.[i]?.layoutVersion===8)items.push({id:'legacy-'+i,label:(i+1)+'. '+legacy[i]+' · Alt'});for(const e of root.PulseAuthoredCampaign?.entries??[])if((e.reviewed||e.ownerApproved===true)&&live?.[e.slot]?.campaignRevision!==e.revision)items.push({id:'r'+e.revision+'-'+e.slot,label:(e.slot+1)+'. '+e.artifact.level.name+' · Archiv r'+e.revision});return [field('Level',items)]}
  return [];
 }
