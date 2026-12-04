@@ -61,7 +61,8 @@ const entries=[
  {id:'pulse-layered-bonus-r1',title:'Pulse Circuit – vertikale Bonusstrecken',body:'1 neue Teststrecken mit Zwischenebenen, schrägen Wave-Routen und Flugpassagen zwischen Spitzen.'},
  {id:'pulse-layered-bonus-r2',title:'Pulse Circuit – neue Flug- und Ebenenstrecken',body:'1 zusätzliche geprüfte Teststrecken mit räumlichen Gameplay-Strukturen.'},
  {id:'pulse-click-pattern-bonus-r1',title:'Pulse Circuit – neue Rhythmus-Challenges',body:'2 neue anspruchsvolle Teststrecken: gezielt komponierte Klickfolgen, Orb-Kombinationen, unterschiedliche Haltezeiten und abwechslungsreiche Moduswechsel.'},
- {id:'pulse-switch-theory-bonus-r1',title:'Pulse Circuit – Switch Theory',body:'Neue Rhythmusstrecke mit unterschiedlich langen Spider-Wechseln, variablen Robot-Akzenten und 4 geprüften Kapiteln.'}
+ {id:'pulse-switch-theory-bonus-r1',title:'Pulse Circuit – Switch Theory',body:'Neue Rhythmusstrecke mit unterschiedlich langen Spider-Wechseln, variablen Robot-Akzenten und 4 geprüften Kapiteln.'},
+ {id:'pulse-mini-physics-v2',title:'Pulse Circuit – neue Mini-Physik',body:'Mini-Modi reagieren anders: steile Wave, schnellere Ship/Ball/Swing-Bewegungen, kleinere Cube/Robot/UFO-Sprünge. Alle acht Formen im Editor. Alte zertifizierte Routen bleiben kompatibel.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

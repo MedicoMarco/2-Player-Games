@@ -101,7 +101,7 @@ function compile(ctx,config){
   else check(s.dualModes===undefined,'dualModes only for dualCustom');
   const primary=mode==='dualCustom'?s.dualModes[0]:mode;
   check(s.gravity===undefined||['cube','robot'].includes(primary)&&[1,-1].includes(s.gravity),'gravity mode');
-  check(s.size===undefined||['cube','robot','ship','wave'].includes(primary)&&[20,32].includes(s.size),'size mode');
+  check(s.size===undefined||ctx.PulseCampaign.individualModes.includes(primary)&&[20,32].includes(s.size),'size mode');
   const tier=int(s.speedTier??0,0,3,'speed tier'),speed=SPEEDS[tier],prev=sections.at(-1);
   const changed=!prev||prev.mode!==mode||JSON.stringify(prev.dualModes)!==JSON.stringify(s.dualModes);
   check(s.reset===undefined||typeof s.reset==='boolean','reset');
@@ -155,7 +155,8 @@ function compile(ctx,config){
  }
  const tail=int(b.tailTiles??6,0,24,'tail tiles')*TILE,end=cursor+tail;
  const [color,alt,sky,ink]=ctx.PulseCampaign.palettes[theme],last=sections.at(-1);
- let level={name,tag:TAGS[Math.floor(difficulty/2)],bpm,color,alt,sky,ink,themeIndex:theme,architecture:b.architecture??'industrial',rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+tail/last.speed,objects,gaps,movingHazards,movingPlatforms,physicalHazards,motionTriggers,visualTriggers};
+ check(config.miniPhysicsVersion===undefined||config.miniPhysicsVersion===2,'mini physics version');
+ let level={...(config.miniPhysicsVersion===2?{miniPhysicsVersion:2}:{}),name,tag:TAGS[Math.floor(difficulty/2)],bpm,color,alt,sky,ink,themeIndex:theme,architecture:b.architecture??'industrial',rev:2,speed:sections[0].speed,beat:sections[0].speed*60/bpm,sections,portals,checkpoints,end,seconds:time+tail/last.speed,objects,gaps,movingHazards,movingPlatforms,physicalHazards,motionTriggers,visualTriggers};
  level=art.decorate(level,art.themeFor(config.artTheme??theme).id,seed);
  if(config.strictPlatformLayout===true){const q=platformLayoutAudit(level,config.layeredPlatformLayout===true);check(q.passed,'platform layout '+JSON.stringify(q.violations.slice(0,8)))}
  return {level,seed,difficulty};

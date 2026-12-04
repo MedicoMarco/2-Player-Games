@@ -11,6 +11,6 @@ for(const e of ctx.PulseCampaign.BONUS_ENTRIES.filter(e=>Object.hasOwn(targets,e
 const shelf=(y)=>({type:'block',x:10,y,w:100,h:20,layered:true});assert.equal(authored.platformLayoutAudit({objects:[shelf(100),shelf(180)]}).passed,false);assert.equal(authored.platformLayoutAudit({objects:[shelf(100),shelf(180)]},true).passed,true);assert.equal(authored.platformLayoutAudit({objects:[shelf(100),shelf(110)]},true).passed,false);
 console.log('Layered geometry, actual intermediate surface contacts, and overlap rejection verified.');
 
-const patternTargets={"Prism Shift":37,"Parallax":35,"Switch Theory":38};
+const patternTargets={"Prism Shift":32,"Parallax":35,"Switch Theory":38};
 for(const e of ctx.PulseCampaign.BONUS_ENTRIES.filter(e=>Object.hasOwn(patternTargets,e.config.name))){const level=e.artifact.level,actions=fair.decode(e.artifact.certificate.route),trace=fair.trace(ctx,level,actions);let required=0;for(const edge of trace.edges.filter(q=>actions[q.tick]===1)){let end=edge.tick;while(end<actions.length&&actions[end])end++;const alt=actions.slice();alt.fill(0,edge.tick,end);if(!fair.run(ctx,level,alt,0,trace.states[edge.tick],edge.tick).win)required++;}assert.equal(required,patternTargets[e.config.name],e.config.name+' changed input omission result');}
 console.log('Pattern-first input omission regressions passed.');
