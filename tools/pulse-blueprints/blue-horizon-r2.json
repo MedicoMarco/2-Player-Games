@@ -583,5 +583,6 @@
       "type": "pad",
       "min": 2
     }
-  ]
+  ],
+  "mechanicIntegration": true
 }

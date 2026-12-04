@@ -619,5 +619,6 @@
         614
       ]
     ]
-  }
+  },
+  "mechanicIntegration": true
 }
