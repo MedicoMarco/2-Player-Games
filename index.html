@@ -600,10 +600,10 @@ Deutschland</p>
 <script src="./new-games/drift-physics.js?v=4"></script>
 <script src="./new-games/drift-art.js?v=4"></script>
 <script src="./new-games/drift-duel.js?v=3"></script>
-<link rel="stylesheet" href="./new-games/drift-race.css?v=1">
+<link rel="stylesheet" href="./new-games/drift-race.css?v=2">
 <script src="./new-games/drift-race-model.js?v=1"></script>
 <script src="./new-games/drift-race-view.js?v=1"></script>
-<script src="./new-games/drift-race.js?v=1"></script>
+<script src="./new-games/drift-race.js?v=2"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -614,6 +614,8 @@ Deutschland</p>
 const $=s=>document.querySelector(s),W=800,H=480,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),now=()=>performance.now();
 let S={vm:'auto',cpu:0,d:1,t:5,snd:1,anim:1,theme:'auto',ori:'a',side:0,st:{},fav:[],rec:[],cat:'all',ach:{},pl:0,sk:[0,0]},B='#3b82f6',R='#ef4444';
 try{Object.assign(S,JSON.parse(localStorage.getItem('2pg')||'{}'))}catch(e){}
+const catalogIds=ids=>Array.isArray(ids)?[...new Set(ids.map(id=>id==='driftrace'?'driftduell':id))]:[];
+S.rec=catalogIds(S.rec);S.fav=catalogIds(S.fav);
 if(!S.oriM){S.ori='a';S.oriM=1}/* einmalig: Ausrichtung auf Automatisch */
 let ON=null;const save=()=>{try{localStorage.setItem('2pg',JSON.stringify(ON&&ON.s0?{...S,...ON.s0}:S))}catch(e){}try{progPush()}catch(e){}};
 const cv=$('#cv');let c=cv.getContext('2d');
@@ -1484,9 +1486,12 @@ const GOALS={kicker:v=>v+' Tore',pong:v=>v+' Punkte',tennis:v=>({3:7,5:11,7:21}[
 const goalOf=(id,v)=>GOALS[id]?GOALS[id](v):null;
 GOALS.driftduell=DriftDuel.sectionName;
 const goalLbl=(g,v)=>(g.id=='snakes'||g.id=='sudoku')&&isSolo()?null:goalOf(g.id,v);
-function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)){idle=0;$('#hint').textContent=gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
-showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2><p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olDuelGame(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}${g.id==='driftduell'?'<button class="btn g" id=igrace>🏁 Race · bis zu 10</button>':''}</div></div>`);
-seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go);bd('igonline',()=>olOpenGame(g.id));bd('igrace',()=>olOpenGame('driftrace'))}
+function driftModeNav(mode){
+  return `<div class="seg drift-modes" role="group" aria-label="Spielmodus">${[['endless','Endlos'],['race','Race']].map(([value,label])=>`<button type="button" class="${value===mode?'on':''}" data-drift-mode="${value}" aria-pressed="${value===mode}">${label}</button>`).join('')}</div>`;
+}
+function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)||gdef.id==='driftduell'&&cur.showSetup){idle=0;$('#hint').textContent=gdef.id==='driftduell'?'A/D oder ←/→ lenken · S/↓ bremst · Leertaste für Angriff':gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
+showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2>${g.id==='driftduell'&&!ON?driftModeNav('endless'):''}<p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olDuelGame(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}</div></div>`);
+seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go);bd('igonline',()=>olOpenGame(g.id))}
 /* Spielansicht: Auto = auf Touch-Geräten (Handy/Tablet/iPad) Bildschirm ausfüllen + Scrollen/Zoomen sperren, am PC Vollbild */
 const isTouchDev=()=>{try{return matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1}catch(e){return false}};
 const vmFit=()=>S.vm=='fit'||(S.vm!='full'&&isTouchDev());
@@ -1586,7 +1591,7 @@ function fa(w){xa(w);if(!w)return;const o=w==1?LS[1]:LS[0],m=w==1?LS[0]:LS[1];if
 function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
 function ach(id,t){if(!S.ach[id]){S.ach[id]=1;save();const k=PAL.filter(q=>q.u==id).map(q=>q.n);toast('Erfolg: '+t+(k.length?' · Neue Farbe: '+k.join(', '):''))}}
 function prog(w){adLearn(w);S.pl=(S.pl||0)+1;ach('first','Erstes Match');if(S.pl>=10)ach('ten','10 Matches');if(S.pl>=25)ach('p25','25 Matches');if(S.pl>=50)ach('p50','50 Matches');if(GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.endless).every(g=>S.st[g.id]))ach('all','Alle Spiele probiert');if(S.cpu&&S.d==2&&w==1)ach('hard','Computer (Schwer) besiegt');if(cup&&cup.i>=cup.n)ach('cup','Cup beendet');save()}
-const list=()=>{const q=($('#q').value||'').toLowerCase();return GAMES.filter(g=>(S.cpu!==2||g.solo)&&(S.cat=='all'||(S.cat=='★'&&S.fav.includes(g.id))||g.cat==S.cat)&&(g.n+' '+g.d).toLowerCase().includes(q)).sort((a,b)=>S.fav.includes(b.id)-S.fav.includes(a.id))};
+const list=()=>{const q=($('#q').value||'').toLowerCase();return GAMES.filter(g=>(S.cpu!==2||g.solo)&&(S.cat=='all'||(S.cat=='★'&&S.fav.includes(g.id))||g.cat==S.cat)&&(g.n+' '+g.d+' '+(g.search||'')).toLowerCase().includes(q)).sort((a,b)=>S.fav.includes(b.id)-S.fav.includes(a.id))};
 function tabs(){$('#cnt').textContent=GAMES.length+' Spiele · solo, zu zweit oder gegen Computer · offline spielbar';$('#bt').textContent='Darstellung: '+({auto:'Auto',light:'Hell',dark:'Dunkel'}[S.theme]||'Auto');seg('sc','cat',['all','★','Sport','Geschick','Puzzle','Arcade','Strategie','Reaktion','Karten','Idle'].map(v=>[v,v=='all'?'Alle':v=='★'?'★ Favoriten':v]));
 $('#rec').innerHTML=S.rec.length?'Zuletzt: '+S.rec.map(id=>{const g=GAMES.find(x=>x.id==id);return g?`<button class=chip data-r=${id}>${g.n}</button>`:''}).join(''):'';
 const tot=Object.values(S.st).reduce((a,s)=>[a[0]+s[0],a[1]+s[1]],[0,0]);
@@ -4253,7 +4258,7 @@ ICON.maumau=GI(`<rect x="6" y="9" width="21" height="29" rx="4" fill="${Wh}" tra
 NM.maumau=['Mau-Mau','Das Kartenspiel für 2–10 Spieler, auch online.'];
 ICON.sudoku=GI(`<rect x="5" y="5" width="38" height="38" rx="5" fill="${Wh}"/><path d="M17.7 5v38M30.3 5v38M5 17.7h38M5 30.3h38" stroke-width="1.6"/><text x="11.3" y="15.3" text-anchor="middle" font-size="11" font-weight="800" fill="${Bl}" stroke="none" style="font-family:system-ui">5</text><text x="24" y="27.9" text-anchor="middle" font-size="11" font-weight="800" fill="${Ik}" stroke="none" style="font-family:system-ui">3</text><text x="36.7" y="40.5" text-anchor="middle" font-size="11" font-weight="800" fill="${Rd}" stroke="none" style="font-family:system-ui">9</text>`);
 NM.sudoku=['Sudoku','Allein auf Bestzeit oder abwechselnd im Duell – knifflige Felder bringen mehr Punkte.'];
-const ROOMG=['ludo','maumau','poker','blackjack','fabrik','nereid','driftrace'];
+const ROOMG=['ludo','maumau','poker','blackjack','fabrik','nereid'];
 GAMES.push({id:'nereid',n:'Abyss Protocol',ic:'◈',th:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20480%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sea%22%20x2%3D%22.3%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23167c91%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23031522%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22floor%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2327495a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2307121e%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22metal%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23e0e8e8%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23839ba5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23344a59%22%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%22light%22%3E%3Cstop%20stop-color%3D%22%2363f4ff%22%20stop-opacity%3D%22.45%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2363f4ff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3Cg%20id%3D%22bot%22%20stroke%3D%22%23091923%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M-39%2018L-54%2042-48%2064-35%2060-31%2039M39%2018L54%2042%2048%2064%2035%2060%2031%2039%22%20fill%3D%22url(%23metal)%22%2F%3E%3Cpath%20d%3D%22M-28%2056L-31%2083-10%2083-6%2060M28%2056L31%2083%2010%2083%206%2060%22%20fill%3D%22%23526875%22%2F%3E%3Crect%20x%3D%22-34%22%20y%3D%226%22%20width%3D%2268%22%20height%3D%2257%22%20rx%3D%2213%22%20fill%3D%22url(%23metal)%22%2F%3E%3Cpath%20d%3D%22M-26%2034H26L19%2048H-19Z%22%20fill%3D%22currentColor%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%22-42%22%20width%3D%2292%22%20height%3D%2261%22%20rx%3D%2218%22%20fill%3D%22url(%23metal)%22%2F%3E%3Crect%20x%3D%22-37%22%20y%3D%22-33%22%20width%3D%2274%22%20height%3D%2240%22%20rx%3D%2212%22%20fill%3D%22%23081e2a%22%2F%3E%3Cpath%20d%3D%22M-17%20-23V-7M17%20-23V-7%22%20stroke%3D%22currentColor%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%20-42L35%20-57%22%20stroke%3D%22%23849da9%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22-57%22%20r%3D%224%22%20fill%3D%22currentColor%22%20stroke%3D%22none%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cpath%20fill%3D%22%23071521%22%20d%3D%22M0%200H800V480H0Z%22%2F%3E%3Cpath%20fill%3D%22url(%23sea)%22%20d%3D%22M90%2025H710V310H90Z%22%2F%3E%3Cg%20fill%3D%22%2380efff%22%20opacity%3D%22.12%22%3E%3Cpath%20d%3D%22M140%200H220L410%20310H330Z%22%2F%3E%3Cpath%20d%3D%22M380%200H430L510%20310H465Z%22%2F%3E%3Cpath%20d%3D%22M620%200H650L610%20310H560Z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23062b3b%22%20opacity%3D%22.8%22%3E%3Cpath%20d%3D%22M480%20145Q550%2090%20630%20135L670%20112%20657%20151%20675%20176%20628%20160Q550%20190%20480%20145Z%22%2F%3E%3Cpath%20d%3D%22M150%20240Q190%20208%20225%20235L250%20222%20243%20249%20225%20245Q180%20260%20150%20240Z%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23162d3c%22%20stroke-width%3D%2213%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M90%2025H710V310H90ZM295%2025V310M505%2025V310M90%20195H710%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%200H90V310L0%20390ZM800%200H710V310L800%20390Z%22%20fill%3D%22%23172c39%22%2F%3E%3Cpath%20d%3D%22M0%20390L90%20310H710L800%20390V480H0Z%22%20fill%3D%22url(%23floor)%22%2F%3E%3Cg%20stroke%3D%22%2345606b%22%20opacity%3D%22.6%22%3E%3Cpath%20d%3D%22M0%20440H800M45%20360H755M160%20310L40%20480M320%20310L280%20480M480%20310L520%20480M640%20310L760%20480%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%2018H800M12%20295L78%20250M788%20295L722%20250%22%20stroke%3D%22%2307131d%22%20stroke-width%3D%2218%22%2F%3E%3Cpath%20d%3D%22M20%2028H180M620%2028H780%22%20stroke%3D%22%23b6f5ff%22%20stroke-width%3D%225%22%2F%3E%3Cellipse%20cx%3D%22400%22%20cy%3D%22338%22%20rx%3D%22260%22%20ry%3D%22105%22%20fill%3D%22url(%23light)%22%2F%3E%3Cg%20transform%3D%22translate(580%20305)%20scale(.83)%22%20color%3D%22%23f5c66e%22%3E%3Cuse%20href%3D%22%23bot%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(420%20300)%20scale(1.15)%22%20color%3D%22%2368e4db%22%3E%3Cuse%20href%3D%22%23bot%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(690%20340)%20scale(.65)%22%20color%3D%22%23aeb5ff%22%3E%3Cuse%20href%3D%22%23bot%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(115%20365)%20rotate(-12)%20scale(1.55)%22%20color%3D%22%23f05b61%22%3E%3Cuse%20href%3D%22%23bot%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%200H800V175H0Z%22%20fill%3D%22%2303111e%22%20opacity%3D%22.55%22%2F%3E%3Cg%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%3E%3Ctext%20x%3D%22400%22%20y%3D%2293%22%20font-size%3D%2267%22%20font-weight%3D%22900%22%20letter-spacing%3D%229%22%20fill%3D%22%23effaff%22%3EABYSS%3C%2Ftext%3E%3Ctext%20x%3D%22400%22%20y%3D%22132%22%20font-size%3D%2225%22%20font-weight%3D%22700%22%20letter-spacing%3D%2212%22%20fill%3D%22%2368e4db%22%3EPROTOCOL%3C%2Ftext%3E%3Ctext%20x%3D%22400%22%20y%3D%22158%22%20font-size%3D%2211%22%20letter-spacing%3D%223%22%20fill%3D%22%23b5d6df%22%3ETRUST%20NO%20SIGNAL%3C%2Ftext%3E%3C%2Fg%3E%3Cpath%20d%3D%22M110%20124H215M585%20124H690%22%20stroke%3D%22%2368e4db%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E',d:'Social Deduction auf einer versunkenen Forschungsstation: Aufgaben, geheime Rollen, Systemalarme und Abstimmungen.',cat:'Strategie',sub:'4–10 Teilnehmer · Online · Bot-Training',solo:true,mk:nereidGame,h:'WASD / Pfeile oder Touch-Joystick · E Aufgabe · R Melden · M Karte · F Sonderaktion'});
 /* ===== Karten-Bibliothek (für alle Kartenspiele) =====
    Karte = Zahl 0..51: Farbe = id/13 (0 Pik, 1 Herz, 2 Karo, 3 Kreuz), Rang = id%13 (0 = 2 ... 8 = 10, 9 = Bube, 10 = Dame, 11 = König, 12 = Ass).
@@ -6158,10 +6163,19 @@ const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnl
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
 const cupInfo=()=>'Cup: '+S.t+' zufällige Spiele, jederzeit beendbar · Haken wählt die Spiele ('+sel.size+')';
 let factoryPreviewEnabled=false;
-function start(id,sk,{preview=false}={}){gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();cur=id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();$('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();intro();olUpdateGame();if(sk)go()}
+function start(id,sk,{preview=false,mode}={}){gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
+cur=id==='driftduell'&&mode==='race'?makeDriftRace():id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();
+$('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();intro();olUpdateGame();if(sk)go()}
 function showOv(h){const o=$('#ov');o.innerHTML=h;o.style.display='flex';ON&&ON.role==0&&ON.send&&ON.send({o:h})}
 const bd=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
 $('#ov').addEventListener('click',e=>{const b=e.target.closest('[data-lu]');if(b&&cur&&cur.luClick)cur.luClick(b)});
+$('#ov').addEventListener('click',e=>{
+  const b=e.target.closest('[data-drift-mode]');
+  if(!b||b.getAttribute('aria-pressed')==='true'||gdef?.id!=='driftduell'||ON||OL.sess||OL.out||LUN.ref)return;
+  cur?.leave?.();
+  start('driftduell',0,{mode:b.dataset.driftMode});
+  $('#ov [aria-pressed=true][data-drift-mode]')?.focus({preventScroll:true});
+});
 const cupPick=on=>`<p style="margin:12px 0 6px;opacity:.85;font-size:14px">Nächstes Spiel wählen:</p><div class=cpick>${cup.pool.map(id=>{const g=GAMES.find(x=>x.id==id);return g?`<button class=cpg ${on?'data-a=cg data-g':'data-cg'}="${id}">${g.ic&&g.ic.length<5?g.ic+' ':''}${g.n}</button>`:''}).join('')}</div>`;
 function fin(w){if(window.NOFIN)return;over=1;cur.draw();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle'),i*120));let fw=0;const iv=setInterval(()=>{spark(rnd(100,700),rnd(80,400),w==1?B:R,26);if(++fw>5)clearInterval(iv)},170);
 const s=S.st[gdef.id]=S.st[gdef.id]||[0,0];if(w)s[w-1]++;save();if(cup){if(w)cup.w[w-1]++;cup.i++;cs()}prog(w);fa(w);ON&&ON.fin&&ON.fin(w);
@@ -6214,8 +6228,9 @@ function restartDrift(seed,target){
   try{start('driftduell',1)}finally{driftReplaySeed=undefined}
 }
 RULES.driftduell='Lenke zum Losfahren. Gas und Drift-Einleitung übernimmt die Fahrhilfe. Lenke in den markierten Kurven für Driftpunkte. Halte den Angriff schon bei der Drift-Einleitung, wenn du die goldene Linie treffen willst. Sie bringt das 1,65-Fache, ein Fehlschlag kostet Punkte. Im Duell zählt die Punktzahl je Sektor. Solo speichert das Spiel deine ersten drei Sektoren mit Punkten als Vergleichsfahrt für dieselbe Route.';
-GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:true,endless:true,sub:'Online · Lokal · Computer · Solo',
-  d:'Lenke auf einer endlosen Straße, riskiere die Goldlinie und fahre dieselbe Route ein zweites Mal gegen deinen Rekordgeist.',
+GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:true,endless:true,sub:'Endlos · Race bis 10 · Fahrserie',
+  d:'Sammle auf einer endlosen Straße Driftpunkte und fahre gegen deinen Rekordgeist.',
+  search:'race rennen fahrserie rivalentour',
   h:'A/D oder ←/→ lenken · S/↓ bremst · Leertaste/Enter für Angriff · Lokal P2: Pfeile + Enter · G Garage',
   mk:()=>DriftDuel.create({ctx:c,settings:S,online:!!ON,names:[n1,n2()],keys:()=>K,pointerActive:id=>!!PT[id],
     sound:snd,save,seed:driftReplaySeed,restart:restartDrift,botStrength:()=>LV([0,1,2]),preview:!!window.NOFIN,send:ON&&OL.sess?.drift?packet=>{
@@ -6223,13 +6238,13 @@ GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:tru
       if(channel?.bufferedAmount<12000)olSend(channel,{driftFrame:packet});
     }:undefined})});
 
-GAMES.push({id:'driftrace',n:'Drift Duell · Race',ic:'🏁',cat:'Geschick',solo:true,sub:'Online bis 10 · Rennen · Fahrserie',
-  d:'Rennen mit Ziellinie und Live-Platzierung. Übe in der Fahrserie oder tritt in einer Online-Lobby gegen bis zu neun andere Fahrer an.',
-  h:'A/D oder ←/→ lenken · S/↓ bremst · Leertaste für Angriff · gewertete Drifts geben Schwung',
-  mk:()=>DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
+function makeDriftRace(){
+  return DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
+    modeNav:()=>driftModeNav('race'),
     notify:toast,escape:value=>olEsc(value),error:luErr,now:()=>performance.now(),login:luLogin,user:()=>({uid:OL.me,name:OL.name}),
     db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,createRoom:luCreate,copy:luCopyCode,
-    blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite},!!window.NOFIN)});
+    blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite});
+}
 
 const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
 function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]==v?'on':'';b.onclick=()=>{S[key]=v;save();(cb||menu)()};el.append(b)})}
@@ -6241,7 +6256,13 @@ $('#grid').onclick=e=>{const online=e.target.closest('[data-online-game]');if(on
 $('#cup').onclick=()=>{if(S.cpu===2){toast('Für den Cup bitte 2 Spieler oder Computer wählen.');return}cup=newCup(GAMES.filter(g=>sel.has(g.id)&&!ROOMG.includes(g.id)).map(g=>g.id),S.t);start(cupNext())};
 $('#bs').onclick=()=>{S.snd^=1;save();menu();snd(600,.08)};$('#ba').onclick=()=>{S.anim^=1;save();menu()};$('#bo').onclick=()=>{S.ori={a:'l',l:'p',p:'a'}[S.ori]||'l';save();menu()};$('#bi').onclick=()=>{S.side=S.side?0:1;save();menu();if(S.cpu!==1)toast('Die Seitenwahl gilt gegen den Computer und im Online-Schach.')};
 $('#bf').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-$('#fr-game-btn').onclick=()=>{if(gdef)friendRankOpen(gdef.id)};$('#back').onclick=$('#factory-back').onclick=toMenu;$('#rs').onclick=()=>{if(ON)return;if(gdef.endless)cur?.leave?.();start(gdef.id,1)};
+$('#fr-game-btn').onclick=()=>{if(gdef)friendRankOpen(gdef.id)};$('#back').onclick=$('#factory-back').onclick=toMenu;$('#rs').onclick=()=>{
+  if(ON)return;
+  const race=gdef.id==='driftduell'&&!!cur?.showSetup;
+  if(race&&LUN.ref)return;
+  if(gdef.endless)cur?.leave?.();
+  start(gdef.id,1,{mode:race?'race':undefined});
+};
 /* ===== Einstellungen & Erfolge ===== */
 const SP={tab:'set',rst:0,t:0,from:null,pv:{}};
 const ACI={
@@ -6388,7 +6409,7 @@ const olOK=()=>!!(OL_CONFIG.apiKey&&OL_CONFIG.databaseURL);
 const olTS=()=>firebase.database.ServerValue.TIMESTAMP;
 const olMail=n=>n.toLowerCase()+'@spieler.2pg.invalid';
 const olNameOf=u=>(OL.P[u]&&OL.P[u].name)||(OL.directory?.[u]?.name)||(OL.U[u]&&OL.U[u].name)||(OL.RQ[u]&&OL.RQ[u].name)||(OL.BL[u]&&OL.BL[u].name)||'…';
-const olGameName=id=>{if(id=='cup')return'Cup (zufällige Spiele)';const g=GAMES.find(x=>x.id==id);return g?g.n:id};
+const olGameName=id=>{if(id=='cup')return'Cup (zufällige Spiele)';if(id==='driftrace')return'Drift Duell · Race';const g=GAMES.find(x=>x.id==id);return g?g.n:id};
 
 /* ---- Fortschritt im Konto (users/<uid>/progress) ----
    Erfolge, Siege/Niederlagen, Highscores, Zähler, Favoriten, Farben und einige Einstellungen liegen im Konto.
@@ -6458,8 +6479,8 @@ function progMerge(c){
   S.high=S.high||{};for(const k in (c.high||{}))S.high[k]=mx(S.high[k],c.high[k]);
   S.gw=S.gw||{};for(const k in (c.gw||{}))if(c.gw[k])S.gw[k]=1;
   S.ucol=[...new Set([...arr(S.ucol),...arr(c.ucol)].map(nu))];
-  S.fav=[...new Set([...arr(S.fav),...arr(c.fav)])];
-  S.rec=[...new Set([...arr(S.rec),...arr(c.rec)])].slice(0,4);
+  S.fav=catalogIds([...arr(S.fav),...arr(c.fav)]);
+  S.rec=catalogIds([...arr(S.rec),...arr(c.rec)]).slice(0,4);
   /* gewählte Farben und Einstellungen: Konto-Wert hat Vorrang, sonst bleibt der lokale */
   const ck=arr(c.sk);if(ck.length==2)S.sk=[nu(ck[0]),nu(ck[1])];
   if(c.oc!=null)S.oc=nu(c.oc);
@@ -6803,7 +6824,7 @@ function olOpenGame(id){
  if(cur)toMenu();cup=null;
  if(olRoomGame(id)){
   olClose();start(id);
-   const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"],[data-lu="race-create"]');
+  const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"]');
   if(create){const section=create.closest('.luon')||create.parentElement;section?.classList.add('online-entry-highlight');create.focus({preventScroll:true});section?.scrollIntoView?.({block:'nearest',behavior:'instant'})}
   return
  }
@@ -7117,10 +7138,12 @@ async function olAcceptOnce(u){
 async function olJoinRoom(code,gid){
   if(!olRoomGame(gid))return false;
   if(ON||OL.sess){toast('Beende zuerst dein aktuelles Online-Spiel.');return}
-  if(!(cur&&gdef&&gdef.id==gid&&cur.canJoin&&cur.canJoin())){
-    if(cur&&gdef&&gdef.id==gid&&cur.canJoin&&!cur.canJoin()){toast('Du bist schon in einem Raum.');return}
+  const race=gid==='driftrace', game=race?'driftduell':gid;
+  if(cur&&gdef?.id===game&&cur.canJoin){
+    if(!cur.canJoin()){toast('Öffne zuerst das Spielmenü oder verlasse den aktuellen Raum.');return}
+  }else{
     if(cur&&cur.leave)cur.leave();
-    cup=null;start(gid)
+    cup=null;start(game,0,race?{mode:'race'}:undefined)
   }
   if(cur&&cur.joinCode)return cur.joinCode(code)
 }

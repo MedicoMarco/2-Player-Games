@@ -7,7 +7,7 @@ const DriftRace = (() => {
   const members = room => Object.values(room?.seats || {}).filter(seat => seat?.k === 'p');
   const SOLO_DRIVERS = ['Du','Lina','Jona','Mika','Noah'];
 
-  function create(env, preview) {
+  function create(env) {
     const { ctx, settings, show, hide, keys, pointerActive, save, notify, escape } = env;
     const profile = progress(settings.driftRace);
     const pointers = new Map(), remote = new Map();
@@ -23,7 +23,7 @@ const DriftRace = (() => {
 
     function menu() {
       pane = 'menu';
-      show(shell('Drift Race', `<p>Fahre bis zur Ziellinie. Kontrollierte Drifts geben Schwung für die nächste Gerade.</p>
+      show(shell('Race', `${env.modeNav?.() || ''}<p>Fahre bis zur Ziellinie. Kontrollierte Drifts geben Schwung für die nächste Gerade.</p>
         <div class=drace-actions>${btn('school','Fahrserie')}${btn('practice','Freies Rennen')}</div>
         <div class=drace-actions>${btn('tour',tourAvailable(profile) ? `Rivalentour · Rennen ${profile.tour + 1}` : 'Rivalentour · nach der Fahrserie',!tourAvailable(profile),'g')}</div>
         <section class="luon drace-online"><h3>Online mit bis zu 10 Fahrern</h3>
@@ -310,12 +310,6 @@ const DriftRace = (() => {
       dragEnd(_x,_y,_p,id) { pointers.delete(id); }, dragCancel(_p,id) { pointers.delete(id); },
       leave() { active = false; leaveOnline(); }
     };
-    if (preview) {
-      const demo = race(33, COURSES[0].zones, 3);
-      for (let i = 0; i < 267; i++) demo.run(1 / 60, [], [true,true,true]);
-      view = raceView(ctx, demo.track, ['Du','Lina','Jona'],0,'Drift Race');
-      view.update(decode(demo.frame(), 3),1,false);
-    }
     return api;
   }
 
