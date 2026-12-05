@@ -604,6 +604,10 @@ Deutschland</p>
 <script src="./new-games/drift-race-model.js?v=1"></script>
 <script src="./new-games/drift-race-view.js?v=1"></script>
 <script src="./new-games/drift-race.js?v=2"></script>
+<link rel="stylesheet" href="./new-games/garage-republic.css?v=1">
+<script src="./new-games/garage-republic-model.js?v=1"></script>
+<script src="./new-games/garage-republic-art.js?v=1"></script>
+<script src="./new-games/garage-republic.js?v=1"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -792,7 +796,7 @@ function olSportsHostInput(ss,m){
 }
 function rKey(k,d){if(d){K[k]=1;if(idle||over||!cur||!cur.key)return;if(/^Digit/.test(k)&&!okp(1))return;gdef.id==='elf'?cur.key(k,1):cur.key(k)}else delete K[k]}
 const HM={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS',Enter:'Space'};
-addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1)return;if(ON?.role===0&&olSport(gdef?.id)){
+addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1)return;if(gdef?.id==='garagerepublic'&&e.target.closest?.('button,select')&&/^(Enter|Space|Arrow)/.test(e.code))return;if(ON?.role===0&&olSport(gdef?.id)){
  if(olSportInputBlocked(e.target)||OL.open||idle||over||e.ctrlKey||e.metaKey||e.altKey)return;
  const ss=OL.sess;if(ss&&olSportKeyEdge(ss.sportHostKeys||(ss.sportHostKeys={}),gdef.id,e.code,0,true,(k,d)=>{K[k]=1;if(!e.repeat)cur.key?.(k)})){e.preventDefault()}return;
  }if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&(gdef.id==='elf'?cur.key(k,ON?0:undefined):cur.key(k))});
@@ -1442,6 +1446,7 @@ function worldStrip(ctx,box,features,objects,brush,vertical){
 
 let worldLayout='';
 function paintGameWorld(id,surface,variant){
+  if(id==='garagerepublic')return;
   const art=id==='racing'?RACING_ART[variant]||WORLD_ART.racing:WORLD_ART[id];
   const game=document.getElementById('game'),w=game.clientWidth,h=game.clientHeight;
   if(!w||!h||!document.body.classList.contains('playing'))return;
@@ -1513,7 +1518,7 @@ function lockOff(){
 }
 /* Hochformat-Handy: Querformat-Spiele werden um 90° gedreht, damit sie den ganzen Bildschirm nutzen (Einstellung 'Hochformat') */
 function rotChk(){
- const b=document.body,allowRotation=V.factory?S.ori==='l':!V.por;
+ const b=document.body,allowRotation=!b.classList.contains('gr-playing')&&(V.factory?S.ori==='l':!V.por);
  const on=b.classList.contains('playing')&&isTouchDev()&&S.rot!==0&&allowRotation&&innerHeight>innerWidth*(V.factory?1:1.1);
  b.classList.toggle('rotg',on);
  V.factoryRotated=V.factory&&on;
@@ -1573,7 +1578,7 @@ function basketballCover(){
  return out.toDataURL('image/jpeg',.92);
 }
 function thumbs(){window.NOFIN=1;const sv=[S.snd,S.cpu,S.t],oc=cur,og=gdef,oo=over,oi=idle,op=PA;S.snd=0;S.cpu=0;S.t=5;
-GAMES.forEach(g=>{if(g.id==='bball'){try{g.th=basketballCover();return}catch(error){console.warn('Basketball cover fallback',error)}}if(['nereid','fabrik'].includes(g.id)){try{g.th=actualGameCover(g)}catch(error){console.warn('Game cover fallback',g.id,error)}return;}try{gdef=g;over=0;idle=0;PA=[];const o=g.mk();cur=o;for(let f=0;f<240;f++)o.update(.016);o.draw();const t=document.createElement('canvas');t.width=480;t.height=288;t.getContext('2d').drawImage(cv,0,0,480,288);g.th=t.toDataURL('image/jpeg',.82)}catch(e){g.th=''}
+GAMES.forEach(g=>{if(g.cover){try{g.th=g.cover()}catch(error){console.warn('Game cover fallback',g.id,error)}return}if(g.id==='bball'){try{g.th=basketballCover();return}catch(error){console.warn('Basketball cover fallback',error)}}if(['nereid','fabrik'].includes(g.id)){try{g.th=actualGameCover(g)}catch(error){console.warn('Game cover fallback',g.id,error)}return;}try{gdef=g;over=0;idle=0;PA=[];const o=g.mk();cur=o;for(let f=0;f<240;f++)o.update(.016);o.draw();const t=document.createElement('canvas');t.width=480;t.height=288;t.getContext('2d').drawImage(cv,0,0,480,288);g.th=t.toDataURL('image/jpeg',.82)}catch(e){g.th=''}
 c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.shadowBlur=0;c.shadowOffsetY=0;c.setLineDash([]);c.lineWidth=1;c.textAlign='center'});
 S.snd=sv[0];S.cpu=sv[1];S.t=sv[2];cur=oc;gdef=og;over=oo;idle=oi;PA=op;window.NOFIN=0}
 const applyTheme=()=>{document.documentElement.dataset.theme=S.theme=='auto'?'':S.theme};
@@ -6222,6 +6227,12 @@ for(const game of [
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 
+GAMES.push({id:'garagerepublic',n:'Garage Republic',ic:'🔧',cat:'Geschick',
+  d:'Baut eure Werkstatt auf, stimmt eure Autos ab und steigt gemeinsam vom Straßenrennen zur Prototypen-Serie auf.',
+  cover:GarageRepublicArt.cover,sub:'Lokaler Koop · 2 Spieler · Kampagne',search:'autos tuning garage motorsport rennen rallye',
+  localOnly:true,solo:true,campaign:true,endless:true,h:'Spieler 1: WASD · Spieler 2: Pfeiltasten · Touch-Tasten im Rennen',
+  mk:()=>GarageRepublic.create({stage:document.querySelector('#game .stage'),settings:S,save,keys:()=>K,clearInput,sound:snd})});
+
 let driftReplaySeed;
 function restartDrift(seed,target){
   driftReplaySeed=seed;S.t=target;
@@ -6373,7 +6384,7 @@ $('#spv').onclick=e=>{
   if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
   if(b.id=='sprs'){
     if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.garageRepublic;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
   }
 };
 
@@ -7499,7 +7510,7 @@ $('#ov').addEventListener('click',e=>{
   else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
 });
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(ac&&ac.state=='suspended')ac.resume()}catch(e){}},true));
-addEventListener('pagehide',()=>{if(gdef?.endless)cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});
+addEventListener('pagehide',()=>{if(gdef?.endless&&gdef.id!=='garagerepublic')cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});
 $('#olb').onclick=olOpen;
 try{if(localStorage.getItem('2pg_ol')&&olOK())setTimeout(olInit,1200)}catch(e){}
 
