@@ -6,7 +6,7 @@ const api=new Function(source+'return {olDuelGame,olRoomGame,olOnlineGame,ONLINE
 const re=new RegExp(rules.matches.$mid.game['.validate'].match(/matches\(\/(.+)\/\)/)[1]);
 const rooms=[...rules.rooms.$code.game['.validate'].matchAll(/newData\.val\(\) === '([^']+)'/g)].map(x=>x[1]);
 const ids=[...html.matchAll(/\bid:'([a-z]+)'/g)].map(x=>x[1]);
-assert.equal(api.ONLINE_DUEL_GAMES.length,28);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
+assert.equal(api.ONLINE_DUEL_GAMES.length,29);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
 for(const id of api.ONLINE_DUEL_GAMES){assert.ok(re.test(id)&&ids.includes(id)&&api.olOnlineGame(id)&&!api.olRoomGame(id),id)}
 assert.deepEqual([...api.ONLINE_ROOM_GAMES].sort(),rooms.sort());
 for(const id of rooms){assert.ok(api.olOnlineGame(id)&&!api.olDuelGame(id),id);assert.equal(ids.includes(id),id!=='driftrace',id)}

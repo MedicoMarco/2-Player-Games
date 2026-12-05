@@ -63,7 +63,8 @@ const entries=[
  {id:'drift-linien-geist-v1',title:'Drift Duell – Goldlinien und Rekordgeist',body:'Lenken reicht zum Losfahren. Die Kamera zeigt die verbreiterte Straße näher. Riskiere mehr Punkte auf der Goldlinie oder fahre solo dieselbe Route gegen den Rekordgeist deiner ersten drei Sektoren.'},
  {id:'drift-race-zehn-v1',title:'Drift Duell – Race und Fahrserie',body:'Fahre bis zur Ziellinie und sieh unterwegs Fortschritt und Platzierung. Im Online-Raum ist Platz für zehn Fahrer. Nach sechs Fahrprüfungen geht es in der Rivalentour weiter. Erreiche dort die geforderte Platzierung, um auf der nächsten Strecke anzutreten.'},
  {id:'drift-race-moduswahl-v1',title:'Drift Duell – Modus wählen',body:'Öffne Drift Duell und wähle direkt zwischen Endlos und Race. Die Fahrserie, die Rivalentour und die Rennlobby findest du im Race-Menü.'},
- {id:'garage-republic-v1',title:'Garage Republic',body:'Baut zu zweit am selben Gerät eine eigene Motorsport-Werkstatt auf. Verbessert eure Fahrzeuge, fahrt gemeinsam durch fünf Rennserien und investiert das Preisgeld in neue Autos und Werkstattausrüstung.'}
+ {id:'garage-republic-v1',title:'Garage Republic',body:'Baut zu zweit am selben Gerät eine eigene Motorsport-Werkstatt auf. Verbessert eure Fahrzeuge, fahrt gemeinsam durch fünf Rennserien und investiert das Preisgeld in neue Autos und Werkstattausrüstung.'},
+ {id:'garage-republic-werkstatt-v2',title:'Garage Republic – Werkstatt und Cockpit',body:'Richte deine eigene Garage ein und montiere Reifen, Bremsen, Motor- und Karosserieteile in getrennten Werkstattansichten. Fahre im Cockpit oder mit Verfolgerkamera gegen Bots und tritt online mit deinem eigenen Wagen gegen Freunde an.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

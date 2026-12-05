@@ -1,350 +1,587 @@
 (function (root) {
   'use strict';
+  const M=root.GarageRepublicModel,A=root.GarageRepublicArt,W=root.GarageRepublicWork,R=root.GarageRepublicRace, Road=root.GarageRepublicRoad;
+  const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
+  const credits=n=>nf.format(n)+' '+M.CURRENCY;
+  const time=n=>{
+    if(!n)return '–';
+    const ticks=Math.round(n*100),minutes=Math.floor(ticks/6000);
+    return minutes+':'+String(ticks%6000/100|0).padStart(2,'0')+','+String(ticks%100).padStart(2,'0');
+  };
+  const names=['Private Werkstatt','Doppelbühne','Motorsporthalle'];
+  const carSelect=(state,selected,exclude)=>state.cars.map(car=>`<option value="${car.id}" ${car.id===selected?'selected':''} ${car.id===exclude?'disabled':''}>${M.MODELS[car.model].name}</option>`).join('');
+  const keyFor={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake'};
+  const stageSize=2;
+  const artCanvas=label=>`<canvas width="${A.VW*stageSize}" height="${A.VH*stageSize}" aria-label="${label}"></canvas>`;
+  const jobScenes={side:'Hebebühne',wheel:'Radhaus',engine:'Motorraum',interior:'Innenraum',drive:'Unterboden',paint:'Lackierkabine',body:'Karosserie'};
+  const controlButtons=[['left','←','Links'],['right','→','Rechts'],['brake','↓','Bremse'],['gas','↑','Gas']];
 
-  const M = root.GarageRepublicModel;
-  const art = root.GarageRepublicArt;
-  const money = new Intl.NumberFormat('de-DE');
-  const km = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 1});
-  const credits = value => money.format(value) + ' G';
-  const time = value => value ? value.toFixed(2).replace('.', ',') + ' s' : '–';
-  const keysFor = [
-    {left: 'KeyA', right: 'KeyD', gas: 'KeyW', brake: 'KeyS'},
-    {left: 'ArrowLeft', right: 'ArrowRight', gas: 'ArrowUp', brake: 'ArrowDown'}
-  ];
-  const paintNames = ['Gold', 'Eisblau', 'Korallrot', 'Kieselweiß', 'Flieder', 'Moosgrün'];
-  const pages = [['parts','Teile'], ['setup','Setup'], ['shop','Handel']];
-  const carsText = ['WASD', 'Pfeiltasten'];
-  const garageNames = ['Kleine Werkstatt', 'Zweite Hebebühne', 'Motorsporthalle'];
-
-  function create({stage, settings, save, keys, clearInput, sound}) {
-    const state = M.load(settings.garageRepublic);
-    const seats = [
-      {car: state.cars[0].id, page: 'parts', ready: false},
-      {car: state.cars[1]?.id ?? 'loan', page: 'parts', ready: false}
-    ];
-    const panel = document.createElement('main');
-    panel.className = 'gr';
-    panel.tabIndex = -1;
-    panel.setAttribute('aria-label', 'Garage Republic');
-    stage.append(panel);
-    stage.classList.add('gr-active');
-    document.body.classList.add('gr-playing');
-
-    let round = M.unlocked(state);
-    let scene = 'garage';
-    let race, canvas, ctx, backdrop, raceHud, recap;
-    let request = null;
-    let notice = '';
-    let hudTimer = 0;
-    const held = new Map();
-    const selected = () => seats.map(seat => M.findCar(state, seat.car));
-    const record = () => {
-      settings.garageRepublic = state;
-      save();
+  function create({stage,settings,save,clearInput,sound,openOnline,leaveOnline,peer}) {
+    const state=M.load(settings.garageRepublic);
+    const panel=document.createElement('main');
+    panel.className='gr';panel.tabIndex=-1;panel.setAttribute('aria-label','Garage Republic');
+    stage.append(panel);stage.classList.add('gr-active');document.body.classList.add('gr-playing');
+    const seat=peer?.role??0;
+    let scene,scope='parts',group='Alle',activeTrack=M.unlocked(state), notice='';
+    let canvas,ctx,race,score,cockpit=true,renderHudAt=0,netAt=0,roundId=0;
+    let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
+    let lastFrame=performance.now();
+    let steps,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
+    const pressed=new Set(), held=new Map();
+    const cache=new Map();
+    const stateCore=()=>M.carOf(state);
+    const saveState=()=>{settings.garageRepublic=state;save();};
+    const dispatch=(payload,fast=false)=>peer?.send(payload,fast);
+    const localInput=()=>{
+      let mask=0;
+      for(const key of pressed)mask|=R.FLAG[keyFor[key]];
+      for(const key of held.values())mask|=R.FLAG[key];
+      return mask;
     };
-
-    function offer(p, type, item, label, description = '') {
-      const deal = {type, item, car: seats[p].car};
-      const quote = M.quote(state, deal);
-      const caption = quote ? credits(quote.cost) : '';
-      return `<button type="button" class="gr-row" data-offer="${type}" data-item="${item ?? ''}" data-player="${p}"
-        ${!quote || quote.cost > state.cash || request ? 'disabled' : ''}>
-        <span><strong>${label}</strong>${description ? '<small>' + description + '</small>' : ''}</span>
-        ${caption ? '<b>' + caption + '</b>' : ''}
-      </button>`;
+    const focusPanel=()=>panel.focus({preventScroll:true});
+    function setScene(name,html,focus=true) {
+      scene=name;lastFrame=performance.now();panel.dataset.scene=name;panel.innerHTML=html;canvas=panel.querySelector('canvas');
+      if(canvas){ctx=canvas.getContext('2d',{alpha:false});ctx.scale(stageSize,stageSize);}
+      if(focus){stage.scrollTop=0;focusPanel();}
     }
 
-    function parts(p, car) {
-      if (car.id === 'loan') return '<p>Der Leihwagen bleibt im Serienzustand. Wähle im Handel einen eigenen Wagen, sobald ihr euch einen leisten könnt.</p>';
-      return Object.entries(M.PARTS).map(([id, part]) => car.parts[id]
-        ? `<div class="gr-row gr-installed"><span><strong>${part.name}</strong><small>${part.description}</small></span><b>Verbaut</b></div>`
-        : offer(p, 'part', id, part.name, part.description)).join('')
-        + offer(p, 'repair', '', 'Motorservice', car.wear ? 'Stellt die Motorleistung wieder her.' : 'Motor in gutem Zustand.');
+    function mast(chapter,label,actions='') {
+      return `<header class="gr-mast">
+        <div class="gr-wordmark"><span class="gr-mark" aria-hidden="true"></span><div><h1>${chapter}</h1><p>${label}</p></div></div>
+        <div class="gr-header-actions">${actions}<div class="gr-bank"><span>Kasse</span><strong aria-label="${nf.format(state.cash)} Spielgeld">${credits(state.cash)}</strong></div></div>
+      </header>`;
+    }
+    const navButton=(id,label)=>`<button type="button" class="gr-tab" data-tab="${id}" aria-pressed="${scope===id}">${label}</button>`;
+    const cardButton=(action,item,name,caption,tail,disabled=false)=>
+      `<button type="button" class="gr-item" data-${action}="${item}" ${disabled?'disabled':''}>
+        <span><strong>${name}</strong><small>${caption}</small></span><b>${tail}</b></button>`;
+
+    function catalog(car) {
+      const categories=['Alle','Räder','Bremsen','Fahrwerk','Motor','Antrieb','Innenraum','Karosserie'];
+      return `<div class="gr-categories" aria-label="Bauteilgruppe">${categories.map(item=>
+        `<button type="button" data-group="${item}" aria-pressed="${item===group}">${item}</button>`).join('')}</div>
+        <div class="gr-items">${Object.entries(M.UPGRADES).filter(([,p])=>group==='Alle'||p.group===group).map(([id,p])=>{
+          const price=M.jobPrice(state,car,id);
+          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:credits(p.cost);
+          return cardButton('upgrade',id,p.name,p.description,title,!price||price>state.cash);
+        }).join('')}
+        ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
+          M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
+          !M.jobPrice(state,car,'service')||M.jobPrice(state,car,'service')>state.cash):''}</div>`;
+    }
+    function market() {
+      return `<div class="gr-items">${M.MODELS.map((model,i)=>{
+        const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.unlocked(state), full=state.cars.length>=M.capacity(state);
+        return cardButton('buy',i,model.name,model.style,owned?'Im Fuhrpark':locked?M.COURSES[i].series:full?'Garage voll':credits(model.cost),
+          owned||locked||full||model.cost>state.cash||!!state.job);
+      }).join('')}
+      ${state.garage<2?cardButton('buy','garage',names[state.garage+1],'Mehr Stellplätze für deinen Fuhrpark.',credits(M.garagePrice(state)),
+        state.cash<M.garagePrice(state)||!!state.job):''}
+      ${!state.tools?cardButton('buy','tools','Werkstattdiagnose','Motorservice wird günstiger.',credits(1450),state.cash<1450||!!state.job):''}</div>`;
+    }
+    function setup(car) {
+      return `<div class="gr-items">${M.SETUPS.map(row=>cardButton('setup',row.id,row.name,row.description,row.id===car.setup?'Aktiv':'Wählen',
+        row.id===car.setup||state.job?.car===car.id)).join('')}</div>
+      <h3 class="gr-subheading">Lackierkabine</h3>
+      <div class="gr-paints" aria-label="Lackfarben">${M.COLORS.map((value,i)=>{
+        const price=M.jobPrice(state,car,'paint',i);
+        return `<button type="button" data-paint="${i}" style="--paint:${value}" aria-label="${M.PAINT_NAMES[i]} · ${credits(450)}"
+          title="${M.PAINT_NAMES[i]} · ${credits(450)}" aria-pressed="${i===car.color}" ${!price||price>state.cash?'disabled':''}></button>`;
+      }).join('')}</div>`;
+    }
+    function metrics(car) {
+      const course=M.COURSES[activeTrack], t=M.tune(M.spec(car),course);
+      return `<dl class="gr-metrics"><div><dt>Höchsttempo</dt><dd>${Math.round(t.speed*3.6)} <small>km/h</small></dd></div>
+        <div><dt>Motorzustand</dt><dd>${100-car.wear}<small> %</small></dd></div>
+        <div><dt>Kilometer</dt><dd>${nf.format(car.km)} <small>km</small></dd></div>
+        <div><dt>Umbauten</dt><dd>${Object.keys(car.parts).length}<small> / ${Object.keys(M.UPGRADES).length}</small></dd></div></dl>`;
     }
 
-    function setup(p, car) {
-      if (car.id === 'loan') return '<p>Für den Leihwagen ist die Serienabstimmung fest eingestellt.</p>';
-      return M.SETUPS.map(profile => `<button type="button" class="gr-row" data-setup="${profile.id}" data-player="${p}" aria-pressed="${car.setup === profile.id}">
-          <span><strong>${profile.name}</strong><small>${profile.description}</small></span>${car.setup === profile.id ? '<b>Aktiv</b>' : ''}</button>`).join('')
-        + `<div class="gr-paints" role="group" aria-label="Lackierung">${M.COLORS.map((color, i) => {
-          const canPaint = state.cash >= 250 && !request;
-          return `<button type="button" data-offer="paint" data-player="${p}" data-item="${i}" style="--paint:${color}"
-            aria-label="${paintNames[i]} · 250 G" title="${paintNames[i]} · 250 G" aria-pressed="${i === car.color}" ${i === car.color || !canPaint ? 'disabled' : ''}></button>`;
-        }).join('')}</div>`;
-    }
-
-    function shop(p) {
-      return M.MODELS.map((model, i) => {
-        const owned = state.cars.some(car => car.model === i);
-        const locked = i > M.unlocked(state);
-        if (owned || locked || state.cars.length === M.capacity(state)) {
-          const reason = owned ? 'Im Besitz' : locked ? M.TRACKS[i].series : 'Garage voll';
-          return `<div class="gr-row gr-installed"><span><strong>${model.name}</strong><small>${model.style}</small></span><b>${reason}</b></div>`;
-        }
-        return offer(p, 'car', i, model.name, model.style);
-      }).join('')
-        + (state.garage < 2 ? offer(p, 'garage', '', garageNames[state.garage + 1], state.garage ? 'Platz für die komplette Sammlung.' : 'Vier Stellplätze und eine zweite Bühne.') : '')
-        + (!state.tools ? offer(p, 'tools', '', 'Diagnosegerät', 'Motorservice kostet dauerhaft weniger.') : '');
-    }
-
-    function seatView(p) {
-      const seat = seats[p];
-      const car = M.findCar(state, seat.car);
-      const cars = [...state.cars.map(entry => entry.id), 'loan'];
-      const options = cars.filter(id => id !== seats[1 - p].car).map(id => {
-        const entry = M.findCar(state, id);
-        const name = M.MODELS[entry.model].name + (id === 'loan' ? ' · Leihwagen' : '');
-        return `<option value="${id}" ${id === seat.car ? 'selected' : ''}>${name}</option>`;
-      });
-      return `<section class="gr-seat gr-p${p}" aria-label="Werkstatt Spieler ${p + 1}">
-        <header><h2>Spieler ${p + 1}</h2><span>${carsText[p]}</span></header>
-        <label class="gr-car-select"><span>Fahrzeug</span><select data-car="${p}">${options.join('')}</select></label>
-        <p class="gr-condition">${car.id === 'loan' ? 'Leihwagen · serienmäßig' : km.format(car.km) + ' km · Motor ' + (100 - car.wear) + ' %'}</p>
-        <div class="gr-tabs" role="group" aria-label="Werkstattbereich">${pages.map(([id, name]) =>
-          `<button type="button" data-page="${id}" data-player="${p}" aria-pressed="${id === seat.page}">${name}</button>`).join('')}</div>
-        <div class="gr-rows">${seat.page === 'parts' ? parts(p, car) : seat.page === 'setup' ? setup(p, car) : shop(p)}</div>
-        <button type="button" class="gr-ready" data-ready="${p}" aria-pressed="${seat.ready}" ${request ? 'disabled' : ''}>
-          ${seat.ready ? '✓ Bereit' : 'Bereit melden'}
-        </button>
-      </section>`;
-    }
-
-    function raceCard() {
-      const track = M.TRACKS[round];
-      const progress = state.results[round];
-      const champ = state.results.at(-1).points >= M.TRACKS.at(-1).target;
-      const full = state.cars.length === M.MODELS.length;
-      return `<section class="gr-race-card" aria-label="Rennserie">
-        <div><label for="gr-track">Rennserie</label>
-        <select id="gr-track" data-track>${M.TRACKS.map((row, i) =>
-          `<option value="${i}" ${i === round ? 'selected' : ''} ${i > M.unlocked(state) ? 'disabled' : ''}>${row.series} · ${row.name}</option>`).join('')}</select>
-        <p>${track.surface} · ${track.laps} ${track.laps === 1 ? 'Runde' : 'Runden'} · Teamziel ${track.target} Punkte · Bestwert ${progress.points}</p>
-        ${progress.times.some(Boolean) ? '<p>Bestzeiten · P1 ' + time(progress.times[0]) + ' · P2 ' + time(progress.times[1]) + '</p>' : ''}
-        ${champ ? '<p class="gr-champion">Meisterschaft gewonnen' + (full ? ' · Sammlung komplett' : '') + '</p>' : ''}
-        </div><div class="gr-race-actions">
-          <button type="button" class="gr-primary" data-start ${!seats.every(seat => seat.ready) || request ? 'disabled' : ''}>Rennen starten</button>
-          <button type="button" data-swap ${request ? 'disabled' : ''}>Autos tauschen</button>
-        </div>
-      </section>`;
-    }
-
-    function restoreFocus(active) {
-      if (!active) return;
-      const matching = [...panel.querySelectorAll('button:not(:disabled), select')].find(el =>
-        Object.keys(active).length && Object.keys(active).every(key => el.dataset[key] === active[key]));
-      matching?.focus({preventScroll: true});
-    }
-
-    function garage(focus) {
-      scene = 'garage';
-      held.clear();
-      panel.innerHTML = `<header class="gr-mast">
-        <div><h1>Garage Republic</h1><p>${garageNames[state.garage]} · Sammlung ${state.cars.length}/${M.MODELS.length}</p></div>
-        <div class="gr-bank"><span>Gemeinsame Kasse</span><strong>${credits(state.cash)}</strong></div>
-      </header>
-      <div class="gr-hero"><canvas width="${M.WIDTH * 2}" height="556" aria-label="Werkstatt mit den beiden ausgewählten Fahrzeugen"></canvas></div>
-      ${raceCard()}
-      ${request ? `<section class="gr-proposal" aria-label="Kaufvorschlag">
-        <div><strong>Spieler ${request.by + 1} schlägt vor: ${request.name}</strong><p>${credits(request.cost)} aus der Teamkasse</p></div>
-        <div><button type="button" class="gr-primary" data-confirm>Spieler ${2 - request.by}: zustimmen</button> <button type="button" data-cancel>Abbrechen</button></div>
-      </section>` : ''}
-      ${notice ? '<p class="gr-notice" role="status">' + notice + '</p>' : ''}
-      <div class="gr-seats">${seats.map((_, p) => seatView(p)).join('')}</div>
-      <p class="gr-footer">Lokaler Koop am selben Gerät · WASD und Pfeiltasten oder die eingeblendeten Touch-Tasten · Spielstand in diesem Browser</p>`;
-      const visual = panel.querySelector('canvas').getContext('2d');
-      visual.scale(2, 2);
-      art.workshop(visual, state, selected());
-      if (focus) restoreFocus(focus);
-    }
-
-    function pad(p) {
-      return `<section class="gr-pad gr-p${p}" aria-label="Fahrsteuerung Spieler ${p + 1}">
-        <div><strong>Spieler ${p + 1}</strong><small>${carsText[p]}</small></div>
-        <div class="gr-pad-buttons">${[['left','←','Links'],['right','→','Rechts'],['brake','↓','Bremse'],['gas','↑','Gas']].map(([id, icon, name]) =>
-          `<button type="button" data-drive="${id}" data-player="${p}" aria-label="Spieler ${p + 1}: ${name}">${icon}<small>${name}</small></button>`).join('')}</div>
-      </section>`;
-    }
-
-    function begin() {
-      clearInput();
-      race = M.raceFor(round, selected());
-      scene = 'race';
-      panel.innerHTML = `<header class="gr-mast"><div><h1>${race.course.name}</h1><p>${race.course.series} · Teamziel ${race.course.target} Punkte</p></div>
-        <button type="button" data-abort>Zur Werkstatt</button></header>
-        <div class="gr-race-hud"><span data-racer="0"></span><strong data-clock></strong><span data-racer="1"></span></div>
-        <div class="gr-field"><canvas width="${M.WIDTH * 2}" height="${M.HEIGHT * 2}" aria-label="Top-Down-Rennen"></canvas></div>
-        <div class="gr-seats gr-pads">${pad(0)}${pad(1)}</div>`;
-      canvas = panel.querySelector('canvas');
-      ctx = canvas.getContext('2d');
-      ctx.scale(2, 2);
-      backdrop = document.createElement('canvas');
-      backdrop.width = canvas.width;
-      backdrop.height = canvas.height;
-      const bg = backdrop.getContext('2d');
-      bg.scale(2, 2);
-      art.trackBackground(bg, race.course);
-      raceHud = panel.querySelectorAll('[data-racer], [data-clock]');
-      renderHud();
-      panel.focus({preventScroll: true});
-      stage.scrollTop = 0;
-      sound?.(330, .1);
-    }
-
-    function renderHud() {
-      const order = M.field(race);
-      for (let p = 0; p < 2; p++) {
-        const driver = race.drivers[p];
-        const place = order.indexOf(driver) + 1;
-        const lap = Math.min(race.course.laps, Math.max(1, Math.floor(driver.progress / race.course.length) + 1));
-        raceHud[p * 2].textContent = 'P' + (p + 1) + ' · ' + (driver.finish !== null ? 'Ziel · Platz ' + place
-          : driver.wrong ? 'Falsche Richtung' : 'Platz ' + place + ' · Runde ' + lap + '/' + race.course.laps);
+    function garage(keep=false) {
+      const car=stateCore(), model=M.MODELS[car.model], scroll=stage.scrollTop;
+      const focus=document.activeElement?.dataset;
+      const rented=state.job?.car===car.id;
+      const layout=`${mast('Garage Republic',names[state.garage]+' · '+state.cars.length+'/'+M.capacity(state)+' Stellplätze')}
+        <div class="gr-columns">
+          <section aria-label="Aktuelles Fahrzeug" class="gr-showcase">
+            <div class="gr-hero">${artCanvas('Eigener Wagen in der Werkstatt')}
+              <div class="gr-hero-text"><p>${model.style}</p><h2>${model.name}</h2></div>
+              <label class="gr-hero-select"><span>Fahrzeug</span><select data-car>${carSelect(state,car.id)}</select></label>
+            </div>
+            ${metrics(car)}
+            <section class="gr-next" aria-label="Rennen und Werkstattaufträge">
+              <div><span class="gr-kicker">${state.job?'Offener Werkstattauftrag':'Rennkalender'}</span><h2>${state.job?W.title(state.job):M.COURSES[activeTrack].name}</h2>
+                <p>${state.job?'Arbeit an '+M.MODELS[M.carOf(state,state.job.car).model].name+' · Schritt '+(state.job.step+1):M.COURSES[activeTrack].series+' · '+M.COURSES[activeTrack].setting}</p>
+              </div>
+              <div class="gr-inline">${state.job?'<button type="button" class="gr-primary" data-action="resume">Arbeit fortsetzen</button>':''}
+                <button type="button" ${state.job?'':'class="gr-primary"'} data-action="events">Rennen</button>
+              </div>
+            </section>
+          </section>
+          <aside class="gr-inventory" aria-label="Werkstatt und Teile">
+            <div class="gr-tabs" role="group" aria-label="Werkstattbereich">${navButton('parts','Teile')}${navButton('setup','Setup')}${navButton('market','Handel')}</div>
+            <div class="gr-inventory-body">
+              ${notice?`<p class="gr-notice" role="status">${notice}</p>`:''}
+              ${rented?'<p class="gr-notice">Dieser Wagen steht für den laufenden Auftrag auf der Bühne.</p>':''}
+              ${scope==='parts'?catalog(car):scope==='setup'?setup(car):market()}
+            </div>
+          </aside>
+        </div>`;
+      setScene('garage',layout,!keep);
+      A.studio(ctx,state,M.spec(car));
+      if(keep){
+        stage.scrollTop=scroll;
+        const keys=Object.keys(focus||{});
+        if(keys.length)[...panel.querySelectorAll('button:not(:disabled), select')].find(el=>
+          keys.every(k=>el.dataset[k]===focus[k]))?.focus({preventScroll:true});
       }
-      raceHud[1].textContent = race.countdown > 0 ? 'Start in ' + Math.ceil(race.countdown)
-        : race.elapsed < 1 ? 'LOS!' : time(race.elapsed);
     }
 
-    function results() {
-      if (!recap) return;
-      scene = 'result';
-      held.clear();
-      const wonSeries = round === M.TRACKS.length - 1 && recap.firstWin;
-      const qualified = recap.points >= race.course.target;
-      panel.innerHTML = `<header class="gr-mast"><div><h1>${wonSeries ? 'Meisterschaft gewonnen' : 'Rennergebnis'}</h1><p>${race.course.name} · ${race.course.series}</p></div>
-        <div class="gr-bank"><span>Preisgeld</span><strong>+${credits(recap.prize)}</strong></div></header>
-        <section class="gr-score">
-          <h2>${recap.points} von 17 möglichen Teampunkten</h2>
-          <p>${wonSeries ? 'Ihr habt die höchste Rennserie gewonnen.' : recap.firstWin ? 'Die nächste Rennserie ist freigeschaltet.' : qualified ? 'Teamziel erreicht.' : 'Teamziel: ' + race.course.target + ' Punkte.'}</p>
-          <div class="gr-seats">${recap.places.map((place, p) => `<article class="gr-seat gr-p${p}"><h3>Spieler ${p + 1}</h3>
-            <strong>${recap.times[p] ? 'Platz ' + place : 'Nicht im Ziel'}</strong>
-            <p>Zeit ${time(recap.times[p])} · Bestzeit ${time(state.results[round].times[p])}</p></article>`).join('')}</div>
-          <button type="button" class="gr-primary" data-return>Zur Werkstatt</button>
-        </section>`;
-      panel.querySelector('[data-return]').focus();
+    function events() {
+      const last=M.unlocked(state), car=stateCore(), blocked=state.job?.car===car.id;
+      const rows=M.COURSES.map((course,i)=>{
+        const result=state.results[i], unlocked=i<=last, active=i===activeTrack;
+        return `<button type="button" class="gr-event gr-event-${i}" data-course="${i}" ${unlocked?'':'disabled'} aria-pressed="${active}">
+          <span><small>${course.series}</small><strong>${course.name}</strong><span>${course.setting} · ${nf.format(course.length/1000)} km</span></span>
+          <b>${!unlocked?'Gesperrt':result.place?result.place+'. Platz':'Offen'}${unlocked&&result.time?' · '+time(result.time):''}</b></button>`;
+      }).join('');
+      const course=M.COURSES[activeTrack];
+      setScene('events',`${mast('Rennkalender','Wähle eine Veranstaltung')}
+        <div class="gr-event-layout">
+          <section class="gr-event-list" aria-label="Veranstaltungen">${rows}</section>
+          <section class="gr-event-details">
+            <span class="gr-kicker">${course.series}</span><h2>${course.name}</h2>
+            <p>${course.setting} · ${course.surface} · ${nf.format(course.length/1000)} km</p>
+            <dl class="gr-metrics"><div><dt>Weiter mit</dt><dd>${course.target===1?'Sieg':'Top '+course.target}</dd></div>
+              <div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
+            <label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
+            ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
+            <div class="gr-event-actions"><button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>Gegen Bots fahren</button>
+            <button type="button" data-action="online" ${blocked?'disabled':''}>Online gegen Freunde</button>
+            <button type="button" data-action="garage">Zur Werkstatt</button></div>
+          </section>
+        </div>`);
+    }
+
+    function stageState() {
+      const job=state.job, step=steps[job.step];
+      const car=M.carOf(state,job.car);
+      const previous=steps.slice(0,job.step).filter(x=>x.area===step.area);
+      const boltsNow=W.bolts.map(at=>{
+        const same=[...previous].reverse().find(p=>p.at===at);
+        return !same||!same.title.includes('lösen');
+      });
+      const lastWheel=[...previous].reverse().find(p=>['wheel-out','wheel-in'].includes(p.visual));
+      const drawWheel=(!lastWheel||lastWheel.visual==='wheel-in')&&!(step.visual==='wheel-out'&&pointer);
+      const last = (removal,installation) => {
+        const action = [...previous].reverse().find(p=>p.title.includes(removal)||p.title.includes(installation));
+        return Boolean(action?.title.includes(removal));
+      };
+      const assembly = {
+        hose:last('Ansaugschlauch aus','Neuen Schlauch zwischen'),
+        filter:last('Filterkasten aus','Sportluftfilter in'),
+        turbo:last('Serienlader vom','Turbolader auf den Flansch'),
+        cooler:last('Alten Kühler aus','Aluminiumkühler in'),
+        caliper:last('Bremssattel an den Halter','Bremssattel über die Scheibe'),
+        rotor:last('alte Bremsscheibe abnehmen','neue Bremsscheibe auf'),
+        strut:last('Altes Federbein aus','Neues Federbein in'),
+        drive:last('mit der Getriebestütze absenken','auf den Träger heben'),
+        seat:last('Seriensitz ausbauen','Leichten Sitz auf die Schienen')
+      };
+      return {job,step,profile:M.spec(car),boltsNow,drawWheel,assembly};
+    }
+
+    function showJob(focus=true) {
+      if(!state.job)return garage();
+      steps=cache.get(state.job.id)||W.plan(state.job.id);cache.set(state.job.id,steps);
+      if(state.job.step>=steps.length){finishJob();return;}
+      const {job,step}=stageState();
+      if(focus)tool='hand';
+      pointer=null;progress=0;keyboardJob=false;
+      const toolButtons=Object.entries(W.tools).filter(([id])=>steps.some(p=>p.tool===id)).map(([id,label])=>
+        `<button type="button" data-tool="${id}" aria-pressed="${id===tool}">${label}</button>`).join('');
+      const instructions=step.move==='hold'?'Auf dem markierten Punkt ansetzen und gedrückt halten.':
+        step.move==='drag'?'Das markierte Teil greifen und bis zur zweiten Markierung ziehen.':'Am markierten Punkt ansetzen und langsam bis zur zweiten Markierung sprühen.';
+      setScene('job',`${mast(W.title(job),jobScenes[step.view]+' · '+step.area,
+        '<button type="button" data-action="pause-job">Arbeit pausieren</button>')}
+        <section class="gr-job-card" aria-label="Arbeitsschritt">
+          <div class="gr-job-instruction"><div><span class="gr-kicker">Schritt ${job.step+1} von ${steps.length}</span><h2>${step.title}</h2>
+            <p>${instructions}</p></div><strong class="gr-job-tool">${W.tools[step.tool]}</strong></div>
+          <div class="gr-job-visual">${artCanvas('Bearbeitungsfläche. Mit Leertaste greifen und bei Bedarf mit den Pfeiltasten bewegen.')}
+            <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
+          <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div>
+          <div class="gr-job-footer"><p data-job-note role="status">Die Arbeit wird nach jedem Schritt gespeichert.</p><button type="button" data-action="cancel-job">Auftrag stornieren</button></div>
+        </section>`,focus);
+      canvas.tabIndex=0;
+      if(!focus)canvas.focus({preventScroll:true});
+      drawJob();
+    }
+
+    function drawJob(){
+      if(scene!=='job')return;
+      const s=stageState();
+      A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
+        assembly:s.assembly,pointer:pointer?.point,progress});
+      panel.querySelector('progress').value=progress;
+    }
+
+    function finishJob() {
+      const title=W.title(state.job);
+      M.closeJob(state,true);saveState();notice=title+' fertig.';
+      sound?.(620,.12);garage();
+    }
+    function completeStep() {
+      state.job.step++;
+      pointer=null;progress=0;keyboardJob=false;
+      if(state.job.step>=steps.length){finishJob();return;}
+      saveState();sound?.(440,.05);showJob(false);
+    }
+    function note(value){const el=panel.querySelector('[data-job-note]');if(el)el.textContent=value;}
+    function getJobStep(){return steps[state.job.step];}
+    function beginJobAction(point,id) {
+      const step=getJobStep();
+      if(tool!==step.tool){note('Werkzeug wählen: '+W.tools[step.tool]+'.');return false;}
+      if(!W.accepts(step,point)){note('Setze am gelb markierten Punkt an.');return false;}
+      const now=performance.now();
+      pointer={id,point,elapsed:0,path:0,started:now,validSince:now,soundAt:now,sweep:0,sweepAt:now};
+      lastFrame=pointer.started;
+      progress=0;
+      note(step.move==='hold'?'Werkzeug angesetzt.':'Teil aufgenommen.');
+      return true;
+    }
+    function moveJob(point) {
+      if(!pointer)return;
+      const jump=Math.hypot(point[0]-pointer.point[0],point[1]-pointer.point[1]);
+      pointer.path+=jump<160?jump:0;
+      pointer.point=point;
+      const step=getJobStep();
+      if(step.move==='hold'){
+        if(!W.accepts(step,point))pointer.validSince=null;
+        else pointer.validSince??=performance.now();
+      }else if(step.move==='sweep'){
+        const [dx,dy]=step.to.map((n,i)=>n-step.at[i]);
+        const [x,y]=point.map((n,i)=>n-step.at[i]);
+        const length=Math.hypot(dx,dy), along=(dx*x+dy*y)/(length*length);
+        const lane=Math.abs(dx*y-dy*x)/length;
+        const band=Math.floor(along*10), now=performance.now();
+        if(lane<32&&band===pointer.sweep&&now-pointer.sweepAt>=step.seconds*80){
+          pointer.sweep++;pointer.sweepAt=now;
+        }
+      }
+    }
+    function releaseJob() {
+      if(!pointer||scene!=='job')return;
+      const step=getJobStep(), p=pointer;
+      p.elapsed=Math.max(p.elapsed,(performance.now()-p.started)/1000);
+      if(step.move==='hold'&&p.validSince!==null&&performance.now()-p.validSince>=step.seconds*1000){completeStep();return;}
+      if(step.move!=='hold'&&W.transfer(step,p.point,p.elapsed,p.path)&&(step.move!=='sweep'||p.sweep===10)){
+        completeStep();return;
+      }
+      pointer=null;keyboardJob=false;progress=0;
+      note(step.move==='hold'?'Halte das Werkzeug angesetzt, bis der Ring geschlossen ist.':'Führe das Werkzeug oder Teil vollständig bis zur zweiten Markierung.');
+      drawJob();
+    }
+    function updateJob(dt) {
+      if(!pointer)return;
+      const step=getJobStep();
+      if(keyboardJob&&step.move!=='hold'){
+        const speed=step.move==='sweep'?106:365;
+        const dx=Number(pressed.has('ArrowRight'))-Number(pressed.has('ArrowLeft'));
+        const dy=Number(pressed.has('ArrowDown'))-Number(pressed.has('ArrowUp'));
+        accessiblePoint=[M.clamp(accessiblePoint[0]+dx*speed*dt,0,A.VW),M.clamp(accessiblePoint[1]+dy*speed*dt,0,A.VH)];
+        moveJob(accessiblePoint);
+      }
+      pointer.elapsed+=dt;
+      if(step.move==='hold'){
+        const now=performance.now();
+        progress=pointer.validSince===null?0:M.clamp((now-pointer.validSince)/(1000*step.seconds),0,1);
+        if(progress>0&&now>=pointer.soundAt&&['impact','ratchet','torque','jack'].includes(step.tool)){
+          const impact=step.tool==='impact';
+          sound?.(impact?65+Math.round(progress*19):step.tool==='jack'?83:143,impact?.045:.032,impact?'sawtooth':'triangle');
+          pointer.soundAt=now+(impact?102:330);
+        }
+        if(progress>=1){completeStep();return;}
+      }else{
+        const dist=Math.hypot(step.to[0]-pointer.point[0],step.to[1]-pointer.point[1]);
+        const total=Math.hypot(step.to[0]-step.at[0],step.to[1]-step.at[1]);
+        progress=M.clamp(1-dist/total,0,1);
+        if(step.move==='sweep')progress=pointer.sweep/10;
+      }
+      drawJob();
+    }
+
+    function loadRace(next,profiles,duel) {
+      race=R.create(next,profiles,duel);
+      cockpit=settings.garageCamera!=='chase';renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;
+      const course=race.track;
+      setScene('race',`${mast(course.name,course.series+' · '+course.surface,
+        '<button type="button" data-action="camera">Kamera wechseln</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
+        <section class="gr-race-card" aria-label="Rennansicht">
+          <div class="gr-race-hud">
+            <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong></div>
+            <div><span>Zeit</span><strong data-hud-time></strong></div><div><span>Distanz</span><strong data-hud-distance></strong></div>
+          </div>
+          <div class="gr-race-view">${artCanvas('Straße in Fahrerperspektive')}</div>
+          <div class="gr-race-controls" aria-label="Fahrsteuerung">${controlButtons.map(([id,icon,label])=>
+            `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
+            <small>WASD oder Pfeiltasten</small>
+          </div>
+        </section>`);
+      paintRaceHud();sound?.(310,.10);
+    }
+
+    function paintRaceHud() {
+      const car=race.cars[seat],course=race.track;
+      panel.querySelector('[data-hud-place]').textContent=(R.order(race).indexOf(car)+1)+' / '+race.cars.length;
+      panel.querySelector('[data-hud-speed]').textContent=Math.round(car.v*3.6)+' km/h';
+      panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
+      panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
+    }
+
+    function finishRace() {
+      score=R.verdict(race,seat);
+      const car=stateCore(), index=race.index;
+      const before=M.unlocked(state);
+      const amount=peer?0:M.settle(state,index,car.id,score);
+      if(!peer&&score){saveState();if(M.unlocked(state)>before)activeTrack=M.unlocked(state);}
+      const fastest=!peer&&state.results[index].time;
+      const title=score?score.place===1?'Rennsieg':'Platz '+score.place:'Rennen beendet';
+      const advance=score&&!peer&&M.unlocked(state)>before;
+      const champ=!peer&&index===M.COURSES.length-1&&score?.place===1;
+      setScene('result',`${mast(title,race.track.series+' · '+race.track.name)}
+        <section class="gr-finish">
+          <h2>${champ?'Prototypen-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
+          <dl class="gr-metrics"><div><dt>Zeit</dt><dd>${time(score?.time)}</dd></div>
+          ${peer?'':`<div><dt>Bestzeit</dt><dd>${time(fastest)}</dd></div><div><dt>Preisgeld</dt><dd>${credits(amount)}</dd></div>`}</dl>
+          <div class="gr-inline">${peer?'<button class="gr-primary" type="button" data-action="lobby">Zur Startaufstellung</button><button type="button" data-action="leave-online">Online verlassen</button>':
+            '<button class="gr-primary" type="button" data-action="events">Rennkalender</button><button type="button" data-action="garage">Zur Werkstatt</button>'}</div>
+        </section>`);
+      pressed.clear();held.clear();
+      sound?.(score?.place===1?700:420,.13);
+    }
+
+    function lobby() {
+      if(!peer)return;
+      localReady=false;remoteMask=0;
+      const car=stateCore(), blocked=state.job?.car===car.id;
+      setScene('lobby',`${mast('Online-Rennen','Startaufstellung · 1 gegen 1')}
+        <section class="gr-online-card">
+          <h2>Dein Startplatz</h2><p>Beide fahren mit ihrem eigenen Wagen. Online-Rennen verändern die Karrierewertung und Kasse nicht.</p>
+          <label class="gr-label">Dein Fahrzeug<select data-car>${carSelect(state,car.id,state.job?.car)}</select></label>
+          ${seat===0?`<label class="gr-label">Strecke<select data-track>
+            ${M.COURSES.map((course,i)=>`<option value="${i}" ${i===activeTrack?'selected':''} ${i>M.unlocked(state)?'disabled':''}>${course.series} · ${course.name}</option>`).join('')}</select></label>`:
+            '<p data-online-course>Der Gastgeber wählt die Strecke.</p>'}
+          ${blocked?'<p>Dieser Wagen ist noch auf der Werkstattbühne.</p>':''}
+          <div class="gr-online-status"><strong data-status-local>Nicht startbereit</strong><span data-status-remote>Gegner wartet</span></div>
+          <div class="gr-inline"><button type="button" class="gr-primary" data-action="ready" ${blocked?'disabled':''}>Startbereit</button>
+            <button type="button" data-action="leave-online">Online verlassen</button></div>
+        </section>`);
+      dispatch({type:'ready',round:roundId,car:null});
+      if(!seat)dispatch({type:'course',index:activeTrack});
+      syncLobby();
+    }
+    function syncLobby() {
+      if(scene!=='lobby')return;
+      panel.querySelector('[data-status-local]').textContent=localReady?'Du bist bereit':'Nicht startbereit';
+      panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':'Gegner wartet';
+      panel.querySelector('[data-action=ready]').textContent=localReady?'Bereitschaft zurücknehmen':'Startbereit';
+      const course=panel.querySelector('[data-online-course]');
+      if(course&&roundTrack!==null)course.textContent='Strecke: '+M.COURSES[roundTrack].name;
+    }
+    function toggleReady() {
+      if(state.job?.car===state.selected)return;
+      localReady=!localReady;
+      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null});
+      syncLobby();maybeStart();
+    }
+    function maybeStart() {
+      if(seat||scene!=='lobby'||!localReady||!remoteReady)return;
+      const profiles=[M.spec(stateCore()),remoteReady];
+      roundId++;remoteReady=null;
+      dispatch({type:'start',round:roundId,index:activeTrack,cars:profiles});
+      loadRace(activeTrack,profiles,true);
+    }
+    function receive(message) {
+      if(!peer||!message||typeof message!=='object')return;
+      if(message.type==='ready'&&message.round===roundId&&(scene==='lobby'||scene==='result')){
+        const ready=message.car===null?null:M.validSpec(message.car);
+        if(ready||message.car===null)remoteReady=ready;
+        syncLobby();maybeStart();return;
+      }
+      if(message.type==='course'&&seat&&Number.isInteger(message.index)&&M.COURSES[message.index]){
+        roundTrack=message.index;syncLobby();return;
+      }
+      if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1
+        &&Number.isInteger(message.index)&&M.COURSES[message.index]&&message.cars?.length===2){
+        const host=M.validSpec(message.cars[0]), guest=M.validSpec(message.cars[1]);
+        if(!host||!guest||JSON.stringify(guest)!==JSON.stringify(M.spec(stateCore())))return;
+        roundId=message.round;remoteReady=null;loadRace(message.index,[host,guest],true);return;
+      }
+      if(scene!=='race'||message.round!==roundId)return;
+      if(!seat&&message.type==='input'&&Number.isInteger(message.mask)&&message.mask>=0&&message.mask<=15){
+        remoteMask=message.mask;remoteLast=clock;
+      }else if(seat&&message.type==='frame'&&R.receive(race,message.state)){
+        if(race.done)finishRace();
+      }
     }
 
     function update(dt) {
-      if (scene !== 'race') return;
-      const control = keys();
-      const active = (p, action) => control[keysFor[p][action]] || [...held.values()].some(touch =>
-        touch.isConnected && Number(touch.dataset.player) === p && touch.dataset.drive === action);
-      M.tick(race, dt, [0, 1].map(p => ({
-        gas: active(p, 'gas'), brake: active(p, 'brake'),
-        steer: Number(!!active(p, 'right')) - Number(!!active(p, 'left'))
-      })));
-      hudTimer += dt;
-      if (hudTimer > .065) {
-        hudTimer = 0;
-        renderHud();
+      const now=performance.now();
+      dt=Math.min(.15,Math.max(dt,(now-lastFrame)/1000));
+      lastFrame=now;
+      clock+=dt;
+      if(scene==='job'){updateJob(dt);return;}
+      if(scene!=='race')return;
+      if(!seat)R.step(race,dt,[localInput(),clock-remoteLast<.7?remoteMask:0]);
+      netAt+=dt;renderHudAt+=dt;
+      if(peer&&(netAt>=.055||race.done)){
+        netAt=0;
+        if(!seat)dispatch({type:'frame',round:roundId,state:R.frame(race)},!race.done);
+        else dispatch({type:'input',round:roundId,mask:localInput()},true);
       }
-      if (race.done) {
-        recap = M.settle(state, race, seats.map(seat => seat.car));
-        record();
-        sound?.(recap.points >= race.course.target ? 740 : 400, .23);
-        results();
-      }
+      if(renderHudAt>.075){renderHudAt=0;paintRaceHud();}
+      if(!seat&&race.done)finishRace();
     }
 
-    panel.addEventListener('change', event => {
-      const {car, track} = event.target.dataset;
-      if (car !== undefined) {
-        seats[Number(car)].car = event.target.value;
-        seats[Number(car)].ready = false;
-        if (request?.by === Number(car)) request = null;
-      } else if (track !== undefined) {
-        round = Number(event.target.value);
-        seats.forEach(seat => { seat.ready = false; });
-      } else return;
-      notice = '';
-      garage({...event.target.dataset});
+    const canvasPoint=event=>{
+      const r=canvas.getBoundingClientRect();
+      return [(event.clientX-r.left)*A.VW/r.width,(event.clientY-r.top)*A.VH/r.height];
+    };
+    function releaseInputs() {
+      pressed.clear();held.clear();pointer=null;progress=0;keyboardJob=false;
+      lastFrame=performance.now();
+      panel.querySelectorAll('.held').forEach(button=>button.classList.remove('held'));
+      clearInput();
+      if(scene==='job')drawJob();
+    }
+
+    panel.addEventListener('pointerdown',event=>{
+      if(scene==='job'&&event.target===canvas&&!pointer){
+        event.preventDefault();canvas.focus({preventScroll:true});
+        if(beginJobAction(canvasPoint(event),event.pointerId)){
+          canvas.setPointerCapture(event.pointerId);drawJob();
+        }
+      }
+      if(scene==='race'){
+        const button=event.target.closest('[data-drive]');
+        if(!button)return;
+        event.preventDefault();button.setPointerCapture(event.pointerId);
+        held.set(event.pointerId,button.dataset.drive);button.classList.add('held');
+      }
+    });
+    panel.addEventListener('pointermove',event=>{
+      if(scene==='job'&&pointer?.id===event.pointerId)moveJob(canvasPoint(event));
+    });
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(type,event=>{
+      if(scene==='job'&&pointer?.id===event.pointerId){
+        if(type==='pointerup'){moveJob(canvasPoint(event));releaseJob();}
+        else{pointer=null;progress=0;drawJob();}
+      }
+      if(held.has(event.pointerId)){
+        held.delete(event.pointerId);event.target.classList.remove('held');
+      }
     });
 
-    panel.addEventListener('click', event => {
-      const button = event.target.closest('button');
-      if (!button || button.disabled) return;
-      const action = button.dataset;
-      const p = Number(action.player);
-      if ('drive' in action) return;
-      if ('start' in action && seats.every(seat => seat.ready) && !request) {
-        begin();
+    function keydown(event) {
+      if(event.metaKey||event.ctrlKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+      if(scene==='race'&&keyFor[event.code]){
+        event.preventDefault();pressed.add(event.code);
+      }
+      if(scene==='job'&&event.target===canvas&&(event.code==='Space'||event.code.startsWith('Arrow'))){
+        event.preventDefault();
+        if(event.code==='Space'&&!event.repeat&&!pointer){
+          accessiblePoint=[...getJobStep().at];
+          keyboardJob=beginJobAction(accessiblePoint,'keyboard');
+        }else if(event.code.startsWith('Arrow'))pressed.add(event.code);
+      }
+    }
+    function keyup(event){
+      pressed.delete(event.code);
+      if(scene==='job'&&keyboardJob&&event.code==='Space'){event.preventDefault();releaseJob();}
+    }
+    root.addEventListener('keydown',keydown);root.addEventListener('keyup',keyup);
+    root.addEventListener('blur',releaseInputs);document.addEventListener('visibilitychange',releaseInputs);
+
+    panel.addEventListener('change',event=>{
+      const data=event.target.dataset;
+      if('car' in data&&M.carOf(state,event.target.value)){
+        state.selected=event.target.value;saveState();notice='';
+        if(scene==='lobby'){if(localReady)dispatch({type:'ready',round:roundId,car:null});lobby();}
+        else if(scene==='events')events();else garage(true);
+      }
+      if('track' in data&&peer&&!seat){
+        const index=Number(event.target.value);
+        if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state)){
+          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null});
+          dispatch({type:'course',index});syncLobby();
+        }
+      }
+    });
+
+    panel.addEventListener('click',event=>{
+      const button=event.target.closest('button');
+      if(!button||button.disabled)return;
+      const d=button.dataset;
+      if('tool' in d){
+        tool=d.tool;pointer=null;progress=0;
+        for(const candidate of panel.querySelectorAll('[data-tool]'))candidate.setAttribute('aria-pressed',String(candidate===button));
+        note(W.tools[tool]+' gewählt.');drawJob();return;
+      }
+      if('tab' in d||'group' in d) {
+        scope=d.tab??scope;group=d.group??group;notice='';garage(true);return;
+      }
+      if('course' in d){
+        const index=Number(d.course);
+        if(index<=M.unlocked(state)){activeTrack=index;events();}
         return;
       }
-      notice = '';
-      if ('return' in action || 'abort' in action) {
-        if ('return' in action && recap?.firstWin) round = M.unlocked(state);
-        seats.forEach(seat => { seat.ready = false; });
-      } else if ('page' in action) {
-        seats[p].page = action.page;
-      } else if ('ready' in action) {
-        seats[Number(action.ready)].ready = !seats[Number(action.ready)].ready;
-      } else if ('swap' in action && !request) {
-        [seats[0].car, seats[1].car] = [seats[1].car, seats[0].car];
-        seats.forEach(seat => { seat.ready = false; });
-      } else if ('setup' in action) {
-        const car = selected()[p];
-        if (car.id !== 'loan') {
-          car.setup = action.setup;
-          seats[p].ready = false;
-          record();
+      if('upgrade' in d||'paint' in d){
+        if(M.orderJob(state,stateCore(),d.upgrade??'paint','paint' in d?Number(d.paint):undefined)){
+          saveState();showJob();
         }
-      } else if ('offer' in action && !request) {
-        const item = ['paint', 'car'].includes(action.offer) ? Number(action.item) : action.item;
-        const deal = {type: action.offer, item, car: seats[p].car};
-        const quote = M.quote(state, deal);
-        if (quote && quote.cost <= state.cash) request = {...deal, ...quote, by: p};
-      } else if ('confirm' in action && request) {
-        if (M.purchase(state, request)) {
-          notice = request.name + ' · gekauft.';
-          if (request.type === 'car') seats[request.by].car = 'car-' + request.item;
-          seats.forEach(seat => { seat.ready = false; });
-          record();
-          sound?.(580, .1);
-        }
-        request = null;
-      } else if ('cancel' in action) {
-        request = null;
+        return;
       }
-      garage({...action});
-      if ('offer' in action && request) panel.querySelector('[data-confirm]')?.focus();
-      if ('ready' in action && seats.every(seat => seat.ready)) panel.querySelector('[data-start]')?.focus();
-      if ('return' in action || 'abort' in action) stage.scrollTop = 0;
+      if('buy' in d){
+        const item=/^\d+$/.test(d.buy)?Number(d.buy):d.buy;
+        if(M.purchase(state,item)){notice='Kauf abgeschlossen.';saveState();garage(true);}
+        return;
+      }
+      if('setup' in d&&M.SETUPS.some(s=>s.id===d.setup)){
+        stateCore().setup=d.setup;notice='Abstimmung gespeichert.';saveState();garage(true);return;
+      }
+      switch(d.action){
+        case 'resume':showJob();break;
+        case 'pause-job':garage();break;
+        case 'cancel-job':{
+          button.textContent='Bestätigen und Teil zurückgeben';
+          button.dataset.action='cancel-confirm';note('Beim Stornieren wird der Teilepreis zurückgebucht.');break;
+        }
+        case 'cancel-confirm':M.closeJob(state,false);saveState();notice='Auftrag storniert.';garage();break;
+        case 'garage':garage();break;
+        case 'events':events();break;
+        case 'drive':if(state.job?.car!==state.selected){clearInput();loadRace(activeTrack,[M.spec(stateCore())],false);}break;
+        case 'online':openOnline?.(activeTrack);break;
+        case 'ready':toggleReady();break;
+        case 'lobby':lobby();break;
+        case 'leave-online':leaveOnline?.();break;
+        case 'exit-drive':releaseInputs();if(peer)leaveOnline?.();else events();break;
+        case 'camera':cockpit=!cockpit;settings.garageCamera=cockpit?'cockpit':'chase';save();focusPanel();break;
+      }
     });
 
-    panel.addEventListener('pointerdown', event => {
-      const button = event.target.closest('[data-drive]');
-      if (!button) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      button.classList.add('held');
-      held.set(event.pointerId, button);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      panel.addEventListener(type, event => {
-        const button = held.get(event.pointerId);
-        held.delete(event.pointerId);
-        if (button && ![...held.values()].includes(button)) button.classList.remove('held');
-      });
-    }
-    const release = () => {
-      clearInput();
-      for (const button of held.values()) button.classList.remove('held');
-      held.clear();
-    };
-    root.addEventListener('blur', release);
-    document.addEventListener('visibilitychange', release);
-    garage();
+    if(peer){
+      if(Number.isInteger(peer.track)&&peer.track>=0&&peer.track<=M.unlocked(state))activeTrack=peer.track;
+      lobby();
+    }else garage();
     return {
-      update,
-      draw() {if (scene === 'race') art.renderRace(ctx, race, backdrop);},
-      leave() {
-        release();
-        root.removeEventListener('blur', release);
-        document.removeEventListener('visibilitychange', release);
-        panel.remove();
-        stage.classList.remove('gr-active');
-        document.body.classList.remove('gr-playing');
+      update,receive,
+      draw(){if(scene==='race')Road.road(ctx,race,seat,cockpit);},
+      leave(){
+        releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);
+        root.removeEventListener('blur',releaseInputs);document.removeEventListener('visibilitychange',releaseInputs);
+        panel.remove();stage.classList.remove('gr-active');document.body.classList.remove('gr-playing');
       }
     };
   }
-
-  root.GarageRepublic = {create};
+  root.GarageRepublic={create};
 })(globalThis);

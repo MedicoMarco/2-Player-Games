@@ -1,286 +1,183 @@
 (function (root) {
   'use strict';
 
-  const WIDTH = 880;
-  const HEIGHT = 440;
-  const RACERS = 6;
-  const SCORES = [10, 7, 5, 3, 2, 1];
-  const COLORS = ['#eac863', '#6bc4d8', '#e56952', '#d2ded7', '#9d84c9', '#86aa74'];
-  const PARTS = {
-    tires: {name: 'Sportreifen', cost: 1600, description: 'Mehr Grip und weniger Rutschen in Kurven.'},
-    chassis: {name: 'Sportfahrwerk', cost: 1800, description: 'Direkter einlenken und auf Bodenwellen stabil bleiben.'},
-    engine: {name: 'Sportmotor', cost: 2600, description: 'Kräftiger beschleunigen und auf Geraden aufholen.'}
-  };
+  const CURRENCY = '¤';
+  const COLORS = ['#d7ad72', '#58a7ae', '#a84236', '#d2d7d2', '#6c6388', '#5b7a59', '#303b48', '#c89057'];
+  const PAINT_NAMES = ['Champagner', 'Petrolblau', 'Oxidrot', 'Kieselweiß', 'Aubergine', 'Salbeigrün', 'Schiefer', 'Kupfer'];
   const MODELS = [
-    {name: 'Meran T1', style: 'Kompakt · ausgewogen', cost: 3200, tier: 0, speed: 144, power: 117, turn: 2.7, grip: 7.8, shape: 0},
-    {name: 'Talvo S2', style: 'Leichtbau · wendig', cost: 4700, tier: 1, speed: 154, power: 134, turn: 3.25, grip: 8.6, shape: 1},
-    {name: 'Varda R4', style: 'Allrad · Schotter', cost: 7200, tier: 2, speed: 160, power: 146, turn: 2.9, grip: 8.2, shape: 2, gravel: true},
-    {name: 'Orvi K8', style: 'Heckantrieb · Drift', cost: 9600, tier: 3, speed: 183, power: 155, turn: 3.35, grip: 6.5, shape: 3},
-    {name: 'Ivaro P1', style: 'Prototyp · Höchsttempo', cost: 12800, tier: 4, speed: 198, power: 171, turn: 3.05, grip: 9.3, shape: 4}
+    {name:'Meran T1', style:'Kompakt · Frontantrieb', cost:0, tier:0, speed:43, power:9.5, turn:1.04, brake:17, size:[1.71,3.83,1.43], shape:0},
+    {name:'Talvo S2', style:'Coupé · Leichtbau', cost:4200, tier:1, speed:53, power:11.5, turn:1.10, brake:19, size:[1.82,4.14,1.29], shape:1},
+    {name:'Varda R4', style:'Rallye · Allrad', cost:7300, tier:2, speed:55, power:12.3, turn:1.04, brake:20, size:[1.86,4.12,1.45], shape:2, gravel:true},
+    {name:'Orvi K8', style:'GT · Heckantrieb', cost:11000, tier:3, speed:67, power:14.8, turn:1.16, brake:23, size:[1.96,4.56,1.24], shape:3},
+    {name:'Ivaro P1', style:'Prototyp · Mittelmotor', cost:16700, tier:4, speed:78, power:17.2, turn:1.25, brake:26, size:[2.01,4.70,1.07], shape:4}
   ];
+  const UPGRADES = {
+    tires:{name:'Sportreifen', group:'Räder', cost:1600, description:'Mehr Grip am Kurvenausgang und auf nasser Fahrbahn.'},
+    brakes:{name:'Sportbremsen', group:'Bremsen', cost:1950, description:'Kürzerer Bremsweg mit größeren Scheiben und neuen Belägen.'},
+    chassis:{name:'Gewindefahrwerk', group:'Fahrwerk', cost:1800, description:'Präziseres Einlenken und stabileres Fahrverhalten.'},
+    diff:{name:'Sperrdifferenzial', group:'Antrieb', cost:2700, description:'Mehr Traktion beim Beschleunigen aus engen Kurven.'},
+    engine:{name:'Sportansaugung', group:'Motor', cost:2200, description:'Verbessert Gasannahme und Durchzug.'},
+    turbo:{name:'Turbolader', group:'Motor', cost:3900, description:'Mehr Leistung und höhere Endgeschwindigkeit.', tier:1},
+    cooling:{name:'Aluminiumkühler', group:'Motor', cost:2050, description:'Hält die Leistung auch bei längerer Vollgasfahrt stabil.', tier:1},
+    gearbox:{name:'Renngetriebe', group:'Antrieb', cost:4800, description:'Engere Gänge für deutlich bessere Beschleunigung.', tier:2},
+    weight:{name:'Leichtbaupaket', group:'Innenraum', cost:2400, description:'Weniger Gewicht für schnellere Richtungswechsel.', tier:1},
+    aero:{name:'Aero-Paket', group:'Karosserie', cost:3600, description:'Mehr Anpressdruck in schnellen Kurven.', tier:2}
+  };
   const SETUPS = [
-    {id: 'balance', name: 'Balance', description: 'Ausgewogen für gemischte Strecken.'},
-    {id: 'short', name: 'Kurze Übersetzung', description: 'Mehr Antritt, etwas weniger Höchsttempo.'},
-    {id: 'grip', name: 'Kurvenabstimmung', description: 'Mehr Grip, etwas weniger Beschleunigung.'}
+    {id:'balance', name:'Ausgewogen', description:'Serienabstimmung für jede Strecke.'},
+    {id:'short', name:'Kurze Übersetzung', description:'Kräftigerer Antritt bei etwas weniger Endgeschwindigkeit.'},
+    {id:'grip', name:'Kurvenabstimmung', description:'Mehr Stabilität und ein ruhigeres Heck.'}
   ];
-  const TRACKS = [
-    {series: 'Straßenwagen', name: 'Depot-Ring', surface: 'Asphalt', width: 43, laps: 1, pace: 87, prize: 680, target: 9, bump: .39, theme: 0,
-      corners: [[432,350],[200,350],[119,309],[108,170],[162,104],[362,93],[489,109],[558,189],[731,184],[777,249],[728,329],[599,352]]},
-    {series: 'Clubrennen', name: 'Laternenkai', surface: 'Asphalt', width: 39, laps: 1, pace: 96, prize: 960, target: 11, bump: .53, theme: 1,
-      corners: [[445,347],[219,348],[114,305],[102,216],[167,176],[285,188],[342,120],[462,77],[711,86],[779,159],[728,225],[639,237],[615,317]]},
-    {series: 'Rallye', name: 'Schieferpass', surface: 'Schotter', width: 41, laps: 1, pace: 103, prize: 1310, target: 12, bump: .25, theme: 2,
-      corners: [[421,359],[205,355],[111,313],[106,225],[186,193],[146,112],[226,75],[328,111],[388,171],[519,171],[616,87],[719,102],[774,180],[715,235],[735,309],[634,350]]},
-    {series: 'Rennwagen', name: 'Bernsteinpark', surface: 'Asphalt', width: 38, laps: 2, pace: 115, prize: 1800, target: 13, bump: .68, theme: 3,
-      corners: [[441,350],[230,350],[124,308],[106,197],[153,110],[301,88],[423,116],[466,229],[599,240],[645,131],[738,122],[778,232],[720,326],[606,355]]},
-    {series: 'Prototypen', name: 'Nachtbogen', surface: 'Asphalt', width: 38, laps: 2, pace: 124, prize: 2400, target: 15, bump: .72, theme: 4,
-      corners: [[449,356],[218,356],[113,310],[101,205],[154,150],[276,153],[349,92],[573,85],[704,96],[772,158],[754,218],[628,215],[553,253],[594,316],[540,356]]}
+  const COURSES = [
+    {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen', surface:'Asphalt', width:6.5, length:1740, target:3, purse:1100, pace:29,
+      turns:[[180,220,.0028],[690,250,-.0031],[1140,240,.0036],[1520,160,-.0026]], hills:[[470,360,3],[1300,360,2]], scene:0},
+    {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße', surface:'Asphalt', width:5.7, length:2340, target:3, purse:1600, pace:33,
+      turns:[[240,280,-.0048],[550,250,.0053],[890,230,-.0056],[1250,350,.0032],[1740,260,.0052],[2080,180,-.0049]], hills:[[200,1050,43],[1270,860,29]], scene:1},
+    {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch', surface:'Schotter', width:5.2, length:2710, target:3, purse:2200, pace:36,
+      turns:[[200,220,.005],[545,270,-.006],[1000,190,.0061],[1270,280,-.0047],[1690,350,.0048],[2250,260,-.0051]], hills:[[300,680,16],[1230,580,22],[1880,650,12]], scene:2},
+    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Motorsport-Kurs', surface:'Asphalt', width:8.1, length:3490, target:2, purse:3100, pace:42,
+      turns:[[330,300,.0048],[745,250,-.0037],[1160,450,.00235],[1750,250,-.0059],[2340,430,.0042],[2980,260,.0026]], hills:[[1150,660,11],[2430,680,8]], scene:3},
+    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, purse:4400, pace:49,
+      turns:[[430,370,.004],[960,230,-.005],[1350,400,.0032],[1940,360,-.0041],[2430,310,.0048],[2900,470,-.0028],[3570,300,.0046]], hills:[[860,740,14],[2380,850,17]], scene:4}
   ];
-
-  const loaner = {id: 'loan', model: 0, color: 1, km: 0, wear: 0, setup: 'balance', parts: {}};
-  const ownedCar = (model, color = model % COLORS.length) => ({
-    id: 'car-' + model, model, color, km: 0, wear: 0, setup: 'balance', parts: {}
-  });
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
-  const number = (value, min, max, fallback = min) => Number.isFinite(value) ? clamp(value, min, max) : fallback;
-  const int = (...args) => Math.floor(number(...args));
+  const number = (v, min, max, fallback = min) => Number.isFinite(v) ? clamp(v, min, max) : fallback;
+  const integer = (...args) => Math.floor(number(...args));
+  const makeCar = (model, color = model) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
 
   function load(raw) {
-    const source = raw?.version === 1 ? raw : {};
-    const cars = MODELS.map((model, index) => {
-      const car = Array.isArray(source.cars) && source.cars.find(entry => entry?.model === index);
-      if (!car && index !== 0) return null;
-      const base = ownedCar(index);
-      return {
-        ...base,
-        color: int(car?.color, 0, COLORS.length - 1, base.color),
-        km: number(car?.km, 0, 10000000),
-        wear: int(car?.wear, 0, 90),
-        setup: SETUPS.find(setup => setup.id === car?.setup)?.id ?? base.setup,
-        parts: Object.fromEntries(Object.keys(PARTS).filter(part => car?.parts?.[part] === true).map(part => [part, true]))
-      };
+    const source = [1,2].includes(raw?.version) ? raw : {};
+    const legacy = source.version === 1;
+    const cars = MODELS.map((_, model) => {
+      const row = Array.isArray(source.cars) && source.cars.find(entry => entry?.model === model);
+      if (!row) return model === 0 ? makeCar(0) : null;
+      return {...makeCar(model), color:integer(row.color,0,COLORS.length-1,model),
+        wear:integer(row.wear,0,85), km:number(row.km,0,10000000),
+        setup:SETUPS.find(setup => setup.id === row.setup)?.id ?? 'balance',
+        parts:Object.fromEntries(Object.keys(UPGRADES).filter(id => row.parts?.[id] === true).map(id => [id,true]))};
     }).filter(Boolean);
-    return {
-      version: 1,
-      cash: int(source.cash, 0, 99999999, 4000), garage: int(source.garage, 0, 2), tools: int(source.tools, 0, 1),
-      races: int(source.races, 0, 9999999), cars,
-      results: TRACKS.map((track, i) => {
-        const row = source.results?.[i];
-        return {points: int(row?.points, 0, 17), times: [0, 1].map(p => number(row?.times?.[p], 1, 180, 0))};
-      })
-    };
+    const results = COURSES.map((course, i) => {
+      const row = source.results?.[i];
+      const oldTarget = [9,11,12,13,15][i];
+      return legacy ? {place:row?.points >= oldTarget ? course.target : 0, time:0,
+        legacyTimes:[0,1].map(p => number(row?.times?.[p],0,180))}
+        : {place:integer(row?.place,0,5), time:number(row?.time,0,360),
+          legacyTimes:[0,1].map(p => number(row?.legacyTimes?.[p],0,180))};
+    });
+    let job = null;
+    const row = source.job;
+    if (cars.some(car => car.id === row?.car) && (Object.hasOwn(UPGRADES,row.id) || ['service','paint'].includes(row.id))) {
+      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000), step:integer(row.step,0,150)};
+    }
+    return {version:2, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
+      tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
+      selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
+      results, cars, job};
   }
 
   function unlocked(state) {
-    const firstUnwon = TRACKS.findIndex((track, i) => state.results[i].points < track.target);
-    return firstUnwon < 0 ? TRACKS.length - 1 : firstUnwon;
+    const i = COURSES.findIndex((course,j) => !state.results[j].place || state.results[j].place > course.target);
+    return i < 0 ? COURSES.length - 1 : i;
   }
 
-  const capacity = state => [2, 4, 5][state.garage];
-  const findCar = (state, id) => id === loaner.id ? loaner : state.cars.find(car => car.id === id);
-  const repairCost = (state, car) => Math.ceil((state.tools ? 5 : 8) * (car?.wear ?? 0));
-  const garageCost = [4500, 8500];
+  const carOf = (state, id = state.selected) => state.cars.find(car => car.id === id);
+  const capacity = state => [2,4,5][state.garage];
+  const garagePrice = state => [4300,8100,0][state.garage];
+  const repairPrice = (state, car) => Math.max(50, Math.ceil(car.wear * (state.tools ? 5 : 8)));
 
-  function quote(state, deal) {
-    const car = state.cars.find(entry => entry.id === deal.car);
-    if (deal.type === 'part' && car && Object.hasOwn(PARTS, deal.item) && !car.parts[deal.item]) {
-      return PARTS[deal.item];
-    }
-    if (deal.type === 'repair' && car?.wear) return {name: 'Motorservice', cost: repairCost(state, car)};
-    if (deal.type === 'paint' && car && Number.isInteger(deal.item) && COLORS[deal.item] && deal.item !== car.color) {
-      return {name: 'Neue Lackierung', cost: 250};
-    }
-    if (deal.type === 'car') {
-      const model = MODELS[deal.item];
-      if (model && model.tier <= unlocked(state) && state.cars.length < capacity(state)
-        && !state.cars.some(entry => entry.model === deal.item)) return model;
-    }
-    if (deal.type === 'garage' && state.garage < 2) {
-      return {name: state.garage ? 'Motorsporthalle' : 'Zweite Hebebühne', cost: garageCost[state.garage]};
-    }
-    if (deal.type === 'tools' && !state.tools) return {name: 'Diagnosegerät', cost: 1450};
-    return null;
+  function jobPrice(state, car, id, paint) {
+    if (!car || state.job) return 0;
+    if (id === 'service') return car.wear ? repairPrice(state, car) : 0;
+    if (id === 'paint') return Number.isInteger(paint) && COLORS[paint] && paint !== car.color ? 450 : 0;
+    const part = Object.hasOwn(UPGRADES,id) && UPGRADES[id];
+    return part && !car.parts[id] && (!part.tier || part.tier <= unlocked(state)) ? part.cost : 0;
   }
 
-  function purchase(state, deal) {
-    const offer = quote(state, deal);
-    if (!offer || offer.cost > state.cash) return false;
-    const car = state.cars.find(entry => entry.id === deal.car);
-    state.cash -= offer.cost;
-    switch (deal.type) {
-      case 'part': car.parts[deal.item] = true; break;
-      case 'paint': car.color = deal.item; break;
-      case 'repair': car.wear = 0; break;
-      case 'car': state.cars.push(ownedCar(deal.item)); break;
-      case 'garage': state.garage++; break;
-      case 'tools': state.tools++; break;
-    }
+  function orderJob(state, car, id, paint) {
+    const price = jobPrice(state,car,id,paint);
+    if (!price || price > state.cash) return false;
+    state.cash -= price;
+    state.job = {id, car:car.id, paint:paint ?? 0, price, step:0};
     return true;
   }
 
-  function curvePoint(a, b, c, d, t) {
-    return b.map((coordinate, i) => .5 * ((2 * coordinate) + (-a[i] + c[i]) * t
-      + (2 * a[i] - 5 * coordinate + 4 * c[i] - d[i]) * t ** 2
-      + (-a[i] + 3 * coordinate - 3 * c[i] + d[i]) * t ** 3));
+  function closeJob(state, completed) {
+    const job = state.job;
+    if (!job) return false;
+    const car = carOf(state,job.car);
+    if (completed) {
+      if (job.id === 'paint') car.color = job.paint;
+      else if (job.id === 'service') car.wear = 0;
+      else car.parts[job.id] = true;
+    } else state.cash += job.price;
+    state.job = null;
+    return true;
   }
 
-  function buildTrack(track) {
-    const corners = track.corners;
-    const points = corners.flatMap((point, i) => {
-      const at = delta => corners[(i + delta + corners.length) % corners.length];
-      return Array.from({length: 12}, (_, step) => curvePoint(at(-1), point, at(1), at(2), step / 12));
-    });
-    let length = 0;
-    const segments = points.map(([x, y], i) => {
-      const [nextX, nextY] = points[(i + 1) % points.length];
-      const dx = nextX - x;
-      const dy = nextY - y;
-      const size = Math.hypot(dx, dy);
-      const segment = {x, y, dx, dy, size, offset: length};
-      length += size;
-      return segment;
-    });
-    return {...track, segments, length};
+  function purchase(state, item) {
+    if (state.job) return false;
+    const model = MODELS[item];
+    if (model) {
+      if (model.tier > unlocked(state) || state.cars.length >= capacity(state)
+        || state.cars.some(car => car.model === item) || model.cost > state.cash) return false;
+      state.cash -= model.cost;
+      const car = makeCar(item);
+      state.cars.push(car);
+      state.selected = car.id;
+    } else if (item === 'garage' && garagePrice(state) && state.cash >= garagePrice(state)) {
+      state.cash -= garagePrice(state);
+      state.garage++;
+    } else if (item === 'tools' && !state.tools && state.cash >= 1450) {
+      state.cash -= 1450;
+      state.tools = 1;
+    } else return false;
+    return true;
   }
-  const routes = TRACKS.map(buildTrack);
-  const wrap = (value, length) => ((value % length) + length) % length;
-  const angleDiff = angle => wrap(angle + Math.PI, 2 * Math.PI) - Math.PI;
 
-  function pointAt(course, distance, lane = 0) {
-    const arc = wrap(distance, course.length);
-    const segment = course.segments.find(s => arc < s.offset + s.size) ?? course.segments[0];
-    const t = (arc - segment.offset) / segment.size;
+  function spec(car) {
+    return {model:car.model,color:car.color,wear:car.wear,setup:car.setup,
+      upgrades:Object.keys(UPGRADES).filter(id => car.parts[id])};
+  }
+
+  function validSpec(value) {
+    if (!value || !Number.isInteger(value.model) || !MODELS[value.model]
+      || !Number.isInteger(value.color) || !COLORS[value.color] || !Number.isInteger(value.wear)
+      || value.wear < 0 || value.wear > 85 || !SETUPS.some(s => s.id === value.setup)
+      || !Array.isArray(value.upgrades) || value.upgrades.length > Object.keys(UPGRADES).length
+      || value.upgrades.some(id => !Object.hasOwn(UPGRADES,id))) return null;
+    return {model:value.model,color:value.color,wear:value.wear,setup:value.setup,upgrades:[...new Set(value.upgrades)]};
+  }
+
+  function tune(profile, course) {
+    const model = MODELS[profile.model];
+    const part = id => Number(profile.upgrades.includes(id));
+    const short = profile.setup === 'short';
     return {
-      x: segment.x + segment.dx * t - segment.dy / segment.size * lane,
-      y: segment.y + segment.dy * t + segment.dx / segment.size * lane,
-      angle: Math.atan2(segment.dy, segment.dx)
+      speed:model.speed + 3*part('engine') + 8*part('turbo') + 3*part('gearbox') - 3*short - profile.wear*.065,
+      power:model.power + 1.4*part('engine') + 2.4*part('turbo') + 2.3*part('gearbox') + 1.25*part('weight') + 1.8*short - profile.wear*.052,
+      turn:model.turn + .19*part('tires') + .13*part('chassis') + .1*part('weight') + .14*part('aero') + (profile.setup==='grip'?.13:0)
+        - (course.scene===2 && !model.gravel ? .21 : 0),
+      brake:model.brake + 6*part('brakes') + 2*part('tires'),
+      traction:1+.17*part('diff') + (model.gravel?.12:0),
+      fluids:part('cooling')
     };
   }
 
-  function project(course, x, y) {
-    let closest = {square: Infinity};
-    for (const segment of course.segments) {
-      const t = clamp(((x - segment.x) * segment.dx + (y - segment.y) * segment.dy) / segment.size ** 2, 0, 1);
-      const nearX = segment.x + segment.dx * t;
-      const nearY = segment.y + segment.dy * t;
-      const square = (nearX - x) ** 2 + (nearY - y) ** 2;
-      if (square < closest.square) closest = {x: nearX, y: nearY, square, arc: segment.offset + segment.size * t};
-    }
-    return closest;
-  }
-
-  function handling(car, course) {
-    const model = MODELS[car.model];
-    const gravel = course.theme === 2;
-    return {
-      speed: model.speed + (car.parts.engine ? 25 : 0) - (car.setup === 'short' ? 8 : 0) - car.wear * .16,
-      power: model.power + (car.parts.engine ? 36 : 0) + (car.setup === 'short' ? 26 : car.setup === 'grip' ? -7 : 0) - car.wear * .43,
-      turn: model.turn + (car.parts.chassis ? .53 : 0),
-      grip: model.grip + (car.parts.tires ? 3.1 : 0) + (car.setup === 'grip' ? 1.7 : 0) - (gravel && !model.gravel ? 2 : 0),
-      chassis: !!car.parts.chassis || !!model.gravel
-    };
-  }
-
-  function raceFor(index, cars) {
-    const course = routes[index];
-    const drivers = Array.from({length: RACERS}, (_, i) => {
-      const progress = -12 - Math.floor(i / 2) * 32;
-      const lane = i % 2 ? 11 : -11;
-      const car = cars[i];
-      const view = car ? {model: car.model, color: car.color} : {model: i % (index + 1), color: i};
-      return {...pointAt(course, progress, lane), ...view, id: i, progress,
-        arc: wrap(progress, course.length), lane, vx: 0, vy: 0, speed: 0, distance: 0,
-        finish: null, wrong: false, bot: !car, stats: car ? handling(car, course) : null};
-    });
-    return {index, course, drivers, countdown: 3, elapsed: 0, done: false, paid: false};
-  }
-
-  function controlCar(driver, input, course, dt) {
-    const nearest = project(course, driver.x, driver.y);
-    const away = Math.sqrt(nearest.square);
-    const off = away > course.width;
-    const bump = !driver.stats.chassis && Math.abs(driver.arc / course.length - course.bump) < .024;
-    const cap = driver.stats.speed * (off ? .49 : bump ? .84 : 1);
-    const desired = input.brake ? (driver.speed > 5 ? 0 : -27) : input.gas ? cap : 0;
-    const change = dt * (input.brake ? 240 : input.gas ? driver.stats.power : 52);
-    driver.speed += clamp(desired - driver.speed, -change, change);
-    driver.angle += input.steer * driver.stats.turn * clamp(Math.abs(driver.speed) / 46, .18, 1) * dt;
-    const blend = 1 - Math.exp(-dt * driver.stats.grip * (off ? .63 : 1));
-    driver.vx += (Math.cos(driver.angle) * driver.speed - driver.vx) * blend;
-    driver.vy += (Math.sin(driver.angle) * driver.speed - driver.vy) * blend;
-    driver.x += driver.vx * dt;
-    driver.y += driver.vy * dt;
-    const next = project(course, driver.x, driver.y);
-    const distance = Math.sqrt(next.square);
-    const barrier = course.width + 12;
-    if (distance > barrier) {
-      driver.x = next.x + (driver.x - next.x) * barrier / distance;
-      driver.y = next.y + (driver.y - next.y) * barrier / distance;
-      driver.speed *= .87;
-      driver.vx *= .8;
-      driver.vy *= .8;
-    }
-    const shift = wrap(next.arc - driver.arc + course.length / 2, course.length) - course.length / 2;
-    if (Math.abs(shift) < 38) driver.progress += shift;
-    driver.arc = next.arc;
-    driver.distance += Math.hypot(driver.vx, driver.vy) * dt;
-    driver.wrong = driver.speed > 24 && Math.abs(angleDiff(driver.angle - pointAt(course, driver.arc).angle)) > 1.9;
-  }
-
-  function tick(race, dt, controls) {
-    if (race.done) return;
-    dt = clamp(dt, 0, .04);
-    if (race.countdown > 0) {
-      race.countdown -= dt;
-      return;
-    }
-    const course = race.course;
-    const finish = course.length * course.laps;
-    race.elapsed += dt;
-    for (const driver of race.drivers) {
-      if (driver.finish !== null) continue;
-      if (driver.bot) {
-        const speed = course.pace + (driver.id - 3) * 7 + 7 * Math.sin(driver.progress / 151 + driver.id);
-        driver.progress += speed * dt;
-        Object.assign(driver, pointAt(course, driver.progress, driver.lane + 5 * Math.sin(driver.progress / 188 + driver.id)));
-      } else {
-        controlCar(driver, controls[driver.id], course, dt);
-      }
-      if (driver.progress >= finish) driver.finish = race.elapsed;
-    }
-    race.done = race.drivers.slice(0, 2).every(driver => driver.finish !== null) || race.elapsed >= 43 * course.laps;
-  }
-
-  function field(race) {
-    return [...race.drivers].sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
-  }
-
-  function settle(state, race, ids) {
-    if (!race.done || race.paid) return null;
-    race.paid = true;
-    const order = field(race);
-    const places = ids.map((_, i) => order.findIndex(driver => driver.id === i) + 1);
-    const result = state.results[race.index];
-    const times = race.drivers.slice(0, 2).map(driver => driver.finish);
-    const points = places.reduce((sum, place, i) => sum + (times[i] === null ? 0 : SCORES[place - 1]), 0);
-    const prize = points ? race.course.prize + points * Math.round(race.course.prize / 12) : 0;
-    const firstWin = result.points < race.course.target && points >= race.course.target;
-    result.points = Math.max(result.points, points);
-    state.cash += prize;
+  function settle(state, courseIndex, carId, finish) {
+    const car = carOf(state,carId);
+    if (!car || !finish) return 0;
+    const course = COURSES[courseIndex];
+    const result = state.results[courseIndex];
+    const amount = Math.round(course.purse * [1,.84,.72,.52,.36][finish.place - 1]);
+    result.place = Math.min(result.place || finish.place,finish.place);
+    result.time = Math.min(result.time || finish.time,finish.time);
+    state.cash += amount;
     state.races++;
-    ids.forEach((id, i) => {
-      const driver = race.drivers[i];
-      const car = state.cars.find(entry => entry.id === id);
-      if (car && driver.distance > 10) {
-        car.km += driver.distance / 900;
-        car.wear = Math.min(90, car.wear + (race.course.theme === 2 ? 7 : 4) * race.course.laps);
-      }
-      if (times[i] && (!result.times[i] || times[i] < result.times[i])) result.times[i] = times[i];
-    });
-    return {places, times, points, prize, firstWin};
+    car.km += course.length / 1000;
+    car.wear = Math.min(85,car.wear + 3 + courseIndex);
+    return amount;
   }
 
-  root.GarageRepublicModel = {
-    WIDTH, HEIGHT, COLORS, PARTS, MODELS, SETUPS, TRACKS, load, unlocked, capacity, findCar,
-    quote, purchase, pointAt, project, angleDiff, raceFor, tick, field, settle
-  };
+  root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,COURSES,clamp,load,unlocked,carOf,
+    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle};
 })(globalThis);
