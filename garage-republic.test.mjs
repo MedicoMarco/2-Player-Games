@@ -111,6 +111,46 @@ assert.notEqual(first.x,parked.x,'Steering must move the chase camera laterally'
 assert.notEqual(first.roll,parked.roll);
 const hood=camera(cameraRace.track,pilot,'hood',rig,1/60);
 assert.deepEqual(hood,{...camera(cameraRace.track,pilot,'hood'),view:'hood'});
+const atSpeed=camera(cameraRace.track,pilot,'chase');
+const steady=camera(cameraRace.track,pilot,'chase',undefined,undefined,true);
+assert(steady.focal>atSpeed.focal);
+assert.equal(steady.roll,0);
+
+function contactStart(mode){
+  const race=R.create(0,[driver(0),driver(0)],true,mode);
+  race.countdown=0;
+  Object.assign(race.cars[0],{d:100,x:0,v:30});
+  Object.assign(race.cars[1],{d:103.80,x:0,v:12});
+  return race;
+}
+const contactRace=contactStart('sprint'),ghostRace=contactStart('time');
+for(const race of [contactRace,ghostRace])R.step(race,1/120,[R.FLAG.gas,0]);
+const [pushing,pushed]=contactRace.cars;
+assert(pushing.v<ghostRace.cars[0].v-5&&pushed.v>ghostRace.cars[1].v+5,'A rear impact must transfer speed');
+assert(pushed.d-pushing.d>=M.MODELS[0].size[1]*.97);
+assert(pushing.hit>0&&pushed.hit>0);
+assert(ghostRace.cars.every(car=>car.hit===0),'Time duels are contact-free');
+const replica=R.create(0,[driver(0),driver(0)],true);
+assert(R.receive(replica,R.frame(contactRace)));
+assert(replica.cars[0].hit>0&&replica.cars[1].hit>0);
+
+const sideRace=contactStart('sprint');
+Object.assign(sideRace.cars[1],{d:100,x:1.75,v:26});
+sideRace.cars[0].yaw=.24;
+R.step(sideRace,1/120,[R.FLAG.gas,R.FLAG.gas]);
+assert(sideRace.cars[0].impactX<0&&sideRace.cars[1].impactX>0,'Sideswipes must push the cars apart');
+
+const railRace=contactStart('sprint');
+const wall=R.barrier(railRace.track,100,1);
+Object.assign(railRace.cars[0],{x:wall-1.10,yaw:.32});
+R.step(railRace,1/120,[R.FLAG.gas,0]);
+assert(railRace.cars[0].x<wall-1.25&&railRace.cars[0].hit>0&&railRace.cars[0].v<27,'Contact uses the visible rail');
+const pitRace=R.create(3,[driver(3),driver(3)],true);
+pitRace.countdown=0;
+Object.assign(pitRace.cars[0],{d:100,x:pitRace.track.width+2.7,v:15});
+R.step(pitRace,1/120,[R.FLAG.gas,R.FLAG.gas]);
+assert(pitRace.cars[0].x>pitRace.track.width+2.5);
+assert(R.receive(R.create(3,[driver(3),driver(3)],true),R.frame(pitRace)));
 
 const noTurn=R.create(0,[driver(0)]);
 let edge=false;
@@ -139,4 +179,4 @@ for(const mode of ['sprint','drag','time']){
   assert.equal(R.verdict(guest,1).place,1);assert.equal(guest.done,true);
   if(mode==='drag'){assert.equal(host.track.length,402.336);assert(host.cars.every(car=>car.gear>1));}
 }
-console.log('Garage Republic: migration, parts, avatar, qualification, chase camera, steering and online modes passed.');
+console.log('Garage Republic: migration, qualification, chase camera, steering, collisions and online modes passed.');

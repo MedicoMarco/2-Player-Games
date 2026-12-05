@@ -151,7 +151,7 @@
 
   function grandstand(c,p,scene,n,side){
     if(p.z<6||p.s<2.8||p.x<-550||p.x>1510)return false;
-    const s=p.s, w=s*(12+random(n,3)*12),h=s*5.6,x=p.x-w*.46, y=p.y;
+    const s=p.s, w=s*(12+random(n,3)*12),h=s*5.6,x=side>0?p.x+s:p.x-w-s, y=p.y;
     poly(c,[[x-side*s*.25,y],[x+w,y],[x+w+s*.6,y-h*.78],[x+s*.6,y-h]],'#384851');
     const metal=scene===4?'#708095':'#a2afb0';
     for(let j=0;j<5;j++){

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const M=root.GarageRepublicModel,A=root.GarageRepublicArt,D=root.GarageRepublicDetail,R=root.GarageRepublicRace,
-    S=root.GarageRepublicScenery;
+    S=root.GarageRepublicScenery,Car=root.GarageRepublicCarRender;
   const {VW:W,VH:H,gradient,rect,poly,ellipse,round,line,radial,lettering}=A;
   const TAU=Math.PI*2;
   const skins=[
@@ -48,14 +48,15 @@
     if(points.length>=3)poly(c,points,color);
   }
 
-  function camera(track,car,view,rig,dt){
+  function camera(track,car,view,rig,dt,reducedMotion=false){
     const at=track.at(car.d),chase=view==='chase';
     const heading=at.heading+car.yaw;
     const speed=Math.max(0,car.v), curve=track.at(car.d+Math.min(65,13+speed*.79));
     const px=at.x+Math.cos(at.heading)*car.x,pz=at.z-Math.sin(at.heading)*car.x;
     const lead=R.roundAngle(curve.heading-heading);
     const ls=M.clamp(car.steering*12+Math.sin(lead)*2.1,-2.35,2.35);
-    const behind=chase?7.1+Math.min(3.9,speed*.068):view==='hood'?-.75:.49;
+    const speedMix=M.clamp(speed/64,0,1);
+    const behind=chase?7.1+3.1*speedMix: view==='hood'?-.75:.49;
     const ahead=track.at(car.d+18);
     const pitch=M.clamp((ahead.y-at.y)/18,-.21,.21);
     const desired={
@@ -64,8 +65,8 @@
       z:pz-Math.cos(heading)*behind-Math.sin(heading)*(chase?ls:0),
       yaw:heading+(chase?M.clamp(lead*.39,-.27,.27):M.clamp(lead*.075,-.09,.09)),
       horizon:(chase?224:view==='hood'?232:238)+pitch*83-(chase?Math.abs(ls)*1.3:0),
-      focal:(chase?543:524)-M.clamp(speed*.60,0,42),
-      roll:M.clamp((car.steering*.14+lead*.031)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
+      focal:(chase?555:536)-speedMix*(reducedMotion?31:chase?102:88),
+      roll:reducedMotion?0:M.clamp((car.steering*.14+lead*.031)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
     };
     if(!rig)return {...desired};
     if(rig.view!==view||Math.hypot((rig.x??desired.x)-desired.x,(rig.z??desired.z)-desired.z)>32){
@@ -78,9 +79,9 @@
     return {...rig};
   }
 
-  function space(race,car,view,cameraState,dt) {
+  function space(race,car,view,cameraState,dt,reducedMotion) {
     const track=race.track;
-    const pose=camera(track,car,view,cameraState,dt),{yaw,horizon,focal}=pose;
+    const pose=camera(track,car,view,cameraState,dt,reducedMotion),{yaw,horizon,focal}=pose;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     function project(d,side=0,height=0) {
       const t=track.at(d),dx=t.x+Math.cos(t.heading)*side-pose.x,dz=t.z-Math.sin(t.heading)*side-pose.z;
@@ -251,14 +252,45 @@
     }
   }
 
+  function paintMotion(c,project,track,dist,speed,reducedMotion){
+    const dirt=track.scene===2, width=track.width;
+    const exposure=reducedMotion?0:M.clamp((speed-16)*.013,0,.68);
+    for(let n=Math.floor((dist+126)/3);n>=Math.floor((dist-20)/3);n--){
+      for(let j=0;j<4;j++){
+        const depth=n*3+seeded(n*31+j)*2.8;
+        const side=j%2?1:-1;
+        const across=width*side*(j<2?.36+seeded(n*5+j)*.58:1.04+seeded(n*19+j)*.57);
+        const a=project(depth,across),b=project(depth-(j<2?.12:.23)-exposure,across);
+        if(b.z<2.8||a.y>H+30||a.x<-40||a.x>W+40)continue;
+        const tone=j<2?(dirt?'#594b3d72':'#26363a62'):(track.scene===0?'#aaa28773':'#a9b38280');
+        line(c,a.x,a.y,b.x,b.y,tone,M.clamp(a.s*(j<2?.035:.051),1,4.2));
+      }
+    }
+  }
+
+  function motionOf(driver,states,dt){
+    const state=states?.[driver.id];
+    if(!state)return {spin:0,braking:0};
+    const change=driver.v-state.speed;
+    const damping=1-Math.exp(-dt*8);
+    state.accel+=(M.clamp(change/Math.max(.018,dt),-24,24)-state.accel)*damping;
+    state.speed=driver.v;
+    state.spin=(state.spin+driver.v*dt/(Car?.wheelRadius(driver.profile.model)??.33))%TAU;
+    return {spin:state.spin,braking:M.clamp((-state.accel-2.7)/7,0,1)};
+  }
+
   function road(c,race,seat,view,options={}){
     const track=race.track,car=race.cars[seat], skin=skins[track.scene];
-    const {project,horizon,yaw,pose}=space(race,car,view,options.rig,options.dt??1/60);
+    const dt=options.dt??1/60,reducedMotion=options.reducedMotion;
+    const {project,horizon,yaw,pose}=space(race,car,view,options.rig,dt,reducedMotion);
+    const motion=race.cars.map(driver=>motionOf(driver,options.motion,dt));
     const chase=view==='chase';
     const ground=S.ground(race), roadPath=new Path2D(), layers=[];
     c.save();
-    c.translate(W*.5,H*.5);
-    c.rotate(pose.roll);
+    const hit=options.poster||reducedMotion?0:car.hit;
+    const bump=options.poster||reducedMotion?0:Math.min(1,car.v/62);
+    c.translate(W*.5+Math.sin(race.elapsed*36)*hit*6,H*.5+Math.sin(car.d*1.9)*bump*.85);
+    c.rotate(pose.roll+Math.sin(race.elapsed*32)*hit*.026);
     c.scale(1.045,1.045);
     c.translate(-W*.5,-H*.5);
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
@@ -333,16 +365,21 @@
         }
         if(rail&&near.z<270){
           for(const sgn of [-1,1]){
-            const pit=track.scene>=3&&(dist<220||dist>track.length-240);
-            const outer=(pit&&sgn===1?w+4.18:w+.94)*sgn;
-            const a=project(dist,outer,.68),b=project(next,outer,.68);
+            const outer=R.barrier(track,dist,sgn)*sgn;
+            const nextOuter=R.barrier(track,next,sgn)*sgn;
+            const a=project(dist,outer,.68),b=project(next,nextOuter,.68);
             if(a.z<PIX_NEAR||b.z<PIX_NEAR)continue;
             layers.push({depth:a.z+.7,paint(){
               line(c,a.x,a.y,b.x,b.y,track.scene===4?'#879aa1':'#a3aca4',M.clamp(near.s*.133,1,8));
               line(c,a.x,a.y+a.s*.11,b.x,b.y+b.s*.11,'#3b4e4e',M.clamp(near.s*.087,.5,5));
-              if(Math.floor(dist/9)!==Math.floor(next/9)){
-                const foot=project(dist,outer);line(c,foot.x,foot.y,a.x,a.y,'#4c5856',M.clamp(near.s*.153,1,8));
-                if(near.s>8)ellipse(c,a.x,a.y-1,2.4,1.7,track.scene===4?'#e7d4a0':'#d7c7a5');
+              const poleD=Math.ceil(dist/8)*8;
+              if(poleD<next){
+                const side=R.barrier(track,poleD,sgn)*sgn;
+                const foot=project(poleD,side),head=project(poleD,side,.68);
+                if(foot.z<PIX_NEAR)return;
+                line(c,foot.x,foot.y,head.x,head.y,'#4c5856',M.clamp(head.s*.153,1,8));
+                const size=M.clamp(head.s*.085,1.3,5);
+                ellipse(c,head.x,head.y-1,size,size*.65,sgn>0?'#ffe9b3':'#d48665');
               }
             }});
           }
@@ -376,6 +413,7 @@
     }
     D.grain(c,'concrete',-65,horizon+22,W+130,H-horizon+65,.10);
     c.save();c.clip(roadPath);D.grain(c,track.scene===2?'concrete':'asphalt',-80,horizon,W+160,H-horizon+95,.26);c.restore();
+    if(!options.poster)paintMotion(c,project,track,car.d,car.v,reducedMotion);
     for(const driver of race.cars){
       const local=driver.id===seat;
       if(local&&(!chase||options.poster))continue;
@@ -389,7 +427,7 @@
       const scale=Math.min(148,p.s*(local?.98:.89));
       layers.push({depth:p.z,paint(){
         A.vehicle(c,driver.profile,[p.x,p.y],scale,{view:relative,exposure:track.scene===4?.93:1.19,
-          livery:driver.profile.model>=3,detail:local||scale>=48});
+          livery:driver.profile.model>=3,detail:local||scale>=36,...motion[driver.id],steer:driver.steering});
         if(!local&&!options.poster&&p.s>14)lettering(c,race.online?'Gegner':String(driver.id+1),p.x,p.y-p.s*1.52,
           M.clamp(p.s*.49,9,15),'#f4eddd',750,'center');
       }});
@@ -399,7 +437,8 @@
     c.restore();
     if(!options.poster&&view==='hood')hood(c,car);
     else if(!options.poster&&!chase)dashboard(c,car,track,race.elapsed);
-    if(car.hit>0&&!options.poster)rect(c,0,0,W,H,'#cc786426');
+    if(hit>0)rect(c,0,0,W,H,gradient(c,0,0,W,0,[[0,`rgba(211,106,82,${hit*.67})`],[.23,'#d36a5200'],
+      [.77,'#d36a5200'],[1,`rgba(211,106,82,${hit*.67})`]]));
     const sweep=gradient(c,0,0,W,0,[[0,'#06141930'],[.16,'#10232200'],[.84,'#10232200'],[1,'#06141930']]);
     rect(c,0,0,W,H,sweep);
     if(race.countdown>0&&!options.poster){

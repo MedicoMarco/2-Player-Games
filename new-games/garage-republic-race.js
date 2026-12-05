@@ -11,6 +11,13 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor'];
+  const VERSION=4;
+  const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
+
+  function barrier(track,d,side){
+    if(track.scene===2)return track.width+2.35;
+    return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:.94);
+  }
 
   function curve(course,d){
     return course.turns.reduce((sum,[from,len,k])=>sum+(d>from&&d<from+len?Math.sin((d-from)/len*Math.PI)**1.35*k:0),0);
@@ -86,7 +93,7 @@
       const profile=bot?{model,color:paint[i-1],wear:0,setup:'balance',upgrades:[]}:profiles[i];
       return {id:i,bot,profile,stats:M.tune(profile,track),d:online?0:-Math.floor(i/2)*10,
         x:online?(i?1.8:-1.8):(i===0?-1.9:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
-        steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false};
+        steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false,impactX:0};
     });
     return {index,track,cars,online,mode,countdown:3,elapsed:0,done:false,acc:0,seq:0,last:-1};
   }
@@ -110,7 +117,7 @@
 
   function recoverCar(car,track){
     car.x=track.drag?(car.id?1.8:-1.8):0;
-    car.yaw=0;car.steering=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;
+    car.yaw=0;car.steering=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
   }
 
   function drive(car,track,mask,dt){
@@ -139,35 +146,86 @@
     const drift=slide>10*grip?clamp((slide-10*grip)*.0019,0,.14)*Math.sign(car.steering):0;
     const direction=car.yaw-drift;
     const forward=car.v*Math.cos(direction);
-    const lateral=car.v*Math.sin(direction);
+    const lateral=car.v*Math.sin(direction)+car.impactX;
     const stepD=forward*dt/clamp(1-road.k*car.x,.56,1.54);
     car.d=Math.max(-36,car.d+stepD);
     car.yaw=roundAngle(car.yaw+yawRate*dt-roundAngle(track.at(car.d).heading-road.heading));
     car.vx=lateral;
     car.x+=lateral*dt;
-    car.hit=Math.max(0,car.hit-dt);
-    if(Math.abs(car.x)>track.width+1.5){
-      const side=Math.sign(car.x);
-      car.x=side*(track.width+1.5);
-      if(Math.sign(lateral)===side&&Math.abs(lateral)>1.5){
-        car.v=Math.max(0,car.v-Math.abs(lateral)*.20);
-        car.yaw*=.93;
-        car.hit=.20;
-      }
-    }
+    car.impactX*=Math.exp(-dt*5.2);
     car.heat=clamp(car.heat+(gas&&car.v>speedLimit*.72?.043:-.115)*dt*(stats.fluids?.45:1),0,1);
   }
 
-  function botDrive(car,track,clock,dt){
+  function botDrive(car,race,dt){
+    const {track,elapsed:clock,cars}=race;
     const curve=Math.max(...[10,30,55].map(d=>Math.abs(track.at(car.d+d).k)));
     const disadvantage=[0,-1.7,-.4,1.2,2.5][car.id];
-    const desired=Math.min(track.pace+disadvantage+Math.sin(car.d/135+car.id)*1.8,Math.sqrt((7.2+car.id*.21)/Math.max(.0005,curve)));
-    const target=lanes[car.id-1]+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
+    let desired=Math.min(track.pace+disadvantage+Math.sin(car.d/135+car.id)*1.8,Math.sqrt((7.2+car.id*.21)/Math.max(.0005,curve)));
+    let target=lanes[car.id-1]+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
+    const lead=cars.find(other=>other!==car&&!other.finish&&other.d>car.d&&other.d<car.d+5+car.v*.27&&
+      Math.abs(other.x-target)<1.9&&other.v+1<car.v);
+    if(lead){
+      const pass=clamp(lead.x+(lead.x<=0?2.45:-2.45),-track.width+1.25,track.width-1.25);
+      if(!cars.some(other=>other!==car&&Math.abs(other.d-car.d)<6&&Math.abs(other.x-pass)<1.9))target=pass;
+      if(Math.abs(car.x-lead.x)<1.85)desired=Math.min(desired,lead.v+Math.max(0,lead.d-car.d-4.9)*.95);
+    }
     car.v+=clamp(desired-car.v,-15*dt,(7.3+car.id*.4)*dt);
-    car.vx=(target-car.x)*1.3;
+    car.vx=clamp((target-car.x)*1.25,-2.7,2.7)*clamp(car.v/6,0,1)+car.impactX;
     car.x+=car.vx*dt;
-    car.yaw=Math.atan2(car.vx,Math.max(1,car.v));
-    car.d+=car.v*dt;
+    const heading=Math.atan2(car.vx,Math.max(2,car.v));
+    const steering=Math.atan(track.at(car.d+car.v*.14).k*M.MODELS[car.profile.model].size[1]*.638)+(heading-car.yaw)*1.6;
+    car.steering+=(clamp(steering,-.30,.30)-car.steering)*Math.min(1,dt*7);
+    car.yaw+=roundAngle(heading-car.yaw)*Math.min(1,dt*6.8);
+    car.d+=car.v*Math.cos(car.yaw)*dt;
+    car.impactX*=Math.exp(-dt*4.8);
+  }
+
+  function footprint(car){
+    const [width,length]=bodySizes[car.profile.model],s=Math.sin(car.yaw),c=Math.cos(car.yaw);
+    return {width,length,s,c};
+  }
+
+  function keepInside(car,track){
+    const side=Math.sign(car.x);
+    const {width,length,s,c}=footprint(car);
+    const limit=barrier(track,car.d,side)-width*Math.abs(c)-length*Math.abs(s);
+    if(Math.abs(car.x)<=limit)return;
+    car.x=side*limit;
+    const impact=car.vx*side;
+    if(impact<=.5)return;
+    car.v=Math.max(0,car.v-impact*.54);
+    car.impactX=clamp(car.impactX-impact*side*.68,-8,8);
+    car.yaw*=.77;
+    if(impact>1.3)car.hit=Math.max(car.hit,clamp(.19+impact*.009,.2,.44));
+  }
+
+  function contact(a,b){
+    const x=b.x-a.x,d=b.d-a.d;
+    if(a.finish||b.finish||a.resetFor||b.resetFor||Math.abs(x)>5||Math.abs(d)>5)return;
+    const u=footprint(a),v=footprint(b);
+    const radius=(body,nx,nd)=>body.width*Math.abs(nx*body.c-nd*body.s)+body.length*Math.abs(nx*body.s+nd*body.c);
+    let depth=Infinity,nx=0,nd=0;
+    for(const [px,pd] of [[u.c,-u.s],[u.s,u.c],[v.c,-v.s],[v.s,v.c]]){
+      const gap=x*px+d*pd;
+      const overlap=radius(u,px,pd)+radius(v,px,pd)-Math.abs(gap);
+      if(overlap<=0)return;
+      if(overlap<depth){depth=overlap;nx=px*(Math.sign(gap)||1);nd=pd*(Math.sign(gap)||1);}
+    }
+    const correction=(depth+.012)*.5;
+    a.x-=nx*correction;b.x+=nx*correction;
+    a.d=Math.max(-36,a.d-nd*correction);b.d=Math.max(-36,b.d+nd*correction);
+    const closing=(a.vx-b.vx)*nx+(a.v*u.c-b.v*v.c)*nd;
+    if(closing<=.2)return;
+    const impulse=Math.min(closing*.54,20);
+    a.v=clamp(a.v-impulse*nd*u.c,0,a.stats.speed+10);
+    b.v=clamp(b.v+impulse*nd*v.c,0,b.stats.speed+10);
+    a.impactX=clamp(a.impactX-nx*impulse,-9,9);
+    b.impactX=clamp(b.impactX+nx*impulse,-9,9);
+    for(const [car,side] of [[a,-1],[b,1]]){
+      car.yaw=roundAngle(car.yaw+nx*side*Math.min(.10,impulse*.014));
+      car.v*=1-Math.min(.095,closing*.009);
+      if(closing>1.25)car.hit=Math.max(car.hit,clamp(.18+closing*.014,.20,.50));
+    }
   }
 
   function step(race,dt,masks){
@@ -179,18 +237,19 @@
       race.elapsed+=STEP;
       for(const car of race.cars){
         if(car.finish)continue;
-        if(car.bot)botDrive(car,race.track,race.elapsed,STEP);
+        car.hit=Math.max(0,car.hit-STEP);
+        if(car.bot)botDrive(car,race,STEP);
         else drive(car,race.track,inputMask(masks[car.id]),STEP);
+      }
+      if(race.mode!=='time')for(let i=0;i<race.cars.length;i++)for(let j=i+1;j<race.cars.length;j++){
+        contact(race.cars[i],race.cars[j]);
+      }
+      for(const car of race.cars){
+        if(car.finish)continue;
+        keepInside(car,race.track);
         if(car.d>=race.track.length){
           car.d=race.track.length;car.finish=race.elapsed;
         }
-      }
-      if(race.mode!=='time')for(let i=0;i<race.cars.length;i++)for(let j=i+1;j<race.cars.length;j++){
-        const a=race.cars[i],b=race.cars[j];
-        if(a.finish||b.finish||Math.abs(a.d-b.d)>2.55||Math.abs(a.x-b.x)>1.28)continue;
-        const sign=Math.sign(a.x-b.x)||1;
-        if(!a.bot){a.x+=sign*.034;a.v=Math.max(0,a.v-.062);}
-        if(!b.bot){b.x-=sign*.034;b.v=Math.max(0,b.v-.062);}
       }
       race.done=race.online ? race.cars.every(c=>c.finish)||race.elapsed>=320 :
         Boolean(race.cars[0].finish)||race.elapsed>=320;
@@ -214,11 +273,11 @@
       ||!Number.isInteger(data.elapsed)||data.elapsed<0||data.elapsed>32002
       ||!Array.isArray(data.cars)||data.cars.length!==2
       ||data.cars.some(row=>!Array.isArray(row)||row.length!==values.length||row.some(n=>!Number.isFinite(n)||Math.abs(n)>race.track.length+10)))return false;
-    if(data.cars.some(row=>row[0]<-38||Math.abs(row[1])>race.track.width+2||row[2]<0||row[2]>100||row[4]<0||row[4]>320||row[5]<0||row[5]>1
+    if(data.cars.some(row=>row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>100||row[4]<0||row[4]>320||row[5]<0||row[5]>1
       ||Math.abs(row[7])>3.16||row[9]<1||row[9]>5||row[10]<0||row[10]>1.1))return false;
     race.last=data.seq;race.countdown=data.countdown/100;race.elapsed=data.elapsed/100;race.done=data.done;
     race.cars.forEach((car,i)=>values.forEach((key,j)=>{car[key]=data.cars[i][j];}));
     return true;
   }
-  root.GarageRepublicRace={FLAG,MODES,findMode,tracks,dragTracks,roundAngle,create,step,order,verdict,frame,receive};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive};
 })(globalThis);

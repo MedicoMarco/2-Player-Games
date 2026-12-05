@@ -2,6 +2,7 @@
   'use strict';
   const M=root.GarageRepublicModel;
   const TAU=Math.PI*2;
+  const wheelRadius=index=>variations[index].wheel;
   const smooth=(a,b,t)=>{const s=M.clamp((t-a)/(b-a),0,1);return s*s*(3-2*s);};
   const mix=(a,b,t)=>a+(b-a)*t;
   const add=(a,b)=>a.map((n,i)=>n+b[i]);
@@ -38,9 +39,10 @@
     const type=model.shape,v=variations[type], [width,length,height]=model.size;
     const half=width*.5, long=length*.5, radius=v.wheel;
     const material=new Map();
+    let wheel=[0,0,0,0];
     const batches=key=>{if(!material.has(key))material.set(key,[]);return material.get(key);};
     function triangle(key,a,b,c,na,nb,nc){
-      batches(key).push(...a,...na,...b,...nb,...c,...nc);
+      batches(key).push(...a,...na,...wheel,...b,...nb,...wheel,...c,...nc,...wheel);
     }
     function plane(key,points,normal){
       const n=normal||unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
@@ -279,6 +281,7 @@
       const zc=z*long, wheelWidth=.204+.034*(type>=3), xc=sgn*(half-.099), cy=radius;
       const axial=Array.from({length:10},(_,i)=>i/9);
       const faceX=xc+sgn*(wheelWidth*.534);
+      wheel=[xc,cy,zc,z<0?2:1];
       function torus(a,t){
         const radiusV=radius-.040*(1-Math.max(0,Math.sin(t*Math.PI))**.49);
         return [xc+(t-.5)*wheelWidth,cy+Math.sin(a)*radiusV,zc+Math.cos(a)*radiusV];
@@ -315,6 +318,7 @@
         plane('chrome',Array.from({length:6},(_,i)=>[faceX+sgn*.012,cy+Math.sin(a)*rimRadius*.20+Math.sin(i/6*TAU)*.009,
           zc+Math.cos(a)*rimRadius*.20+Math.cos(i/6*TAU)*.009]),[sgn,0,0]);
       }
+      wheel=[xc,cy,zc,z<0?4:3];
       box('caliper',faceX-sgn*.005,cy+.019,zc+.155,.014,.096,.043);
     }
     return material;
@@ -323,16 +327,24 @@
   const VERTEX=`
     attribute vec3 aPos;
     attribute vec3 aNormal;
+    attribute vec4 aWheel;
     uniform vec3 uRight, uUp, uForward;
     uniform mediump vec3 uCam;
     uniform float uZoom;
+    uniform vec4 uWheelTurn;
     varying mediump vec3 vPos, vNormal;
+    vec3 wheelTurn(vec3 p){
+      if(aWheel.w<2.5)p.yz=mat2(uWheelTurn.x,-uWheelTurn.y,uWheelTurn.y,uWheelTurn.x)*p.yz;
+      if(aWheel.w==2. || aWheel.w==4.)p.xz=mat2(uWheelTurn.z,uWheelTurn.w,-uWheelTurn.w,uWheelTurn.z)*p.xz;
+      return p;
+    }
     void main() {
-      vPos = aPos;
-      vNormal = aNormal;
-      vec3 rel = aPos-uCam;
+      vec3 pos=aWheel.w>0. ? aWheel.xyz+wheelTurn(aPos-aWheel.xyz) : aPos;
+      vPos=pos;
+      vNormal=aWheel.w>0. ? wheelTurn(aNormal) : aNormal;
+      vec3 rel = pos-uCam;
       float z=dot(rel,uForward);
-      gl_Position=vec4(vec2(dot(aPos,uRight),dot(aPos,uUp))*uZoom, 1.012*z-.48, z);
+      gl_Position=vec4(vec2(dot(pos,uRight),dot(pos,uUp))*uZoom, 1.012*z-.48, z);
     }
   `;
   const PIXEL=`
@@ -394,8 +406,8 @@
       gl.attachShader(program,shader(gl.VERTEX_SHADER,VERTEX));
       gl.attachShader(program,shader(gl.FRAGMENT_SHADER,PIXEL));gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-      attrib=['aPos','aNormal'].map(name=>gl.getAttribLocation(program,name));
-      uni=Object.fromEntries(['uRight','uUp','uForward','uCam','uZoom','uBase','uRough','uMetal','uGlow','uLivery','uExposure']
+      attrib=['aPos','aNormal','aWheel'].map(name=>gl.getAttribLocation(program,name));
+      uni=Object.fromEntries(['uRight','uUp','uForward','uCam','uZoom','uWheelTurn','uBase','uRough','uMetal','uGlow','uLivery','uExposure']
         .map(name=>[name,gl.getUniformLocation(program,name)]));
       gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
       models.length=0;
@@ -412,7 +424,7 @@
     for(const [key,data] of build(M.MODELS[index])){
       const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
-      groups.push({key,buffer,count:data.length/6});
+      groups.push({key,buffer,count:data.length/10});
     }
     return models[index]=groups;
   }
@@ -430,18 +442,23 @@
     const extent=3.30;
     gl.uniform1f(uni.uZoom,7.14/extent);
     gl.uniform1f(uni.uExposure,options.exposure??1.19);
+    const spin=options.spin??0,steer=options.steer??0;
+    gl.uniform4f(uni.uWheelTurn,Math.cos(spin),Math.sin(spin),Math.cos(steer),Math.sin(steer));
+    for(const location of attrib)gl.enableVertexAttribArray(location);
     for(const {key,buffer,count} of model){
       const [material,rough,metal,glow]=lighting[key];
       gl.uniform3fv(uni.uBase,color(key==='paint'?(options.paint||M.COLORS[profile.color]):material));
-      gl.uniform1f(uni.uRough,rough);gl.uniform1f(uni.uMetal,metal);gl.uniform1f(uni.uGlow,glow);
+      gl.uniform1f(uni.uRough,rough);gl.uniform1f(uni.uMetal,metal);
+      gl.uniform1f(uni.uGlow,key==='tail'?glow+(options.braking??0)*1.6:glow);
       gl.uniform1f(uni.uLivery,options.livery&&key==='paint'?1:0);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      gl.enableVertexAttribArray(attrib[0]);gl.enableVertexAttribArray(attrib[1]);
-      gl.vertexAttribPointer(attrib[0],3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(attrib[1],3,gl.FLOAT,false,24,12);
+      gl.vertexAttribPointer(attrib[0],3,gl.FLOAT,false,40,0);
+      gl.vertexAttribPointer(attrib[1],3,gl.FLOAT,false,40,12);
+      gl.vertexAttribPointer(attrib[2],4,gl.FLOAT,false,40,24);
       gl.drawArrays(gl.TRIANGLES,0,count);
     }
     context.drawImage(canvas,at[0]-extent*scale,at[1]-extent*scale,2*extent*scale,2*extent*scale);
     return true;
   }
-  root.GarageRepublicCarRender={render};
+  root.GarageRepublicCarRender={render,wheelRadius};
 })(globalThis);

@@ -25,7 +25,7 @@
     stage.append(panel);stage.classList.add('gr-active');document.body.classList.add('gr-playing');
     const seat=peer?.role??0;
     let scene,scope='parts',group='Alle',activeTrack=M.unlocked(state), notice='';
-    let workbench=false,vehicleView='front',raceRig={},paintDt=1/60;
+    let workbench=false,vehicleView='front',raceRig={},raceMotion=[],paintDt=1/60;
     let canvas,ctx,race,score,camera='chase',renderHudAt=0,netAt=0,roundId=0;
     let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
@@ -34,6 +34,7 @@
     let steps,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
     const pressed=new Set(), held=new Map();
     const cache=new Map();
+    const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
     const stateCore=()=>M.carOf(state);
     const saveState=()=>{settings.garageRepublic=state;save();};
     const dispatch=(payload,fast=false)=>peer?.send(payload,fast);
@@ -366,7 +367,7 @@
     function loadRace(next,profiles,duel) {
       race=R.create(next,profiles,duel,mode);
       camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'chase';
-      raceRig={};paintDt=1/60;
+      raceRig={};raceMotion=race.cars.map(car=>({spin:0,speed:car.v,accel:0}));paintDt=1/60;
       renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
       setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:course.series)+' · '+course.surface,
@@ -476,14 +477,14 @@
           <div class="gr-inline"><button type="button" class="gr-primary" data-action="ready" ${blocked?'disabled':''}>Startbereit</button>
             <button type="button" data-action="leave-online">Online verlassen</button></div>
         </section>`);
-      dispatch({type:'ready',round:roundId,car:null,version:3});
-      if(!seat)dispatch({type:'course',index:activeTrack,mode,version:3});
+      dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
+      if(!seat)dispatch({type:'course',index:activeTrack,mode,version:R.VERSION});
       syncLobby();
     }
     function syncLobby() {
       if(scene!=='lobby')return;
       panel.querySelector('[data-status-local]').textContent=localReady?'Du bist bereit':'Nicht startbereit';
-      panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':remoteVersion===2?'Gegner muss das Spiel aktualisieren':'Gegner wartet';
+      panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':remoteVersion&&remoteVersion!==R.VERSION?'Beide Spieler brauchen die aktuelle Version':'Gegner wartet';
       panel.querySelector('[data-action=ready]').textContent=localReady?'Bereitschaft zurücknehmen':'Startbereit';
       const course=panel.querySelector('[data-online-course]');
       if(course&&roundTrack!==null)course.textContent='Strecke: '+M.COURSES[roundTrack].name;
@@ -491,30 +492,30 @@
     function toggleReady() {
       if(state.job?.car===state.selected)return;
       localReady=!localReady;
-      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null,version:3});
+      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null,version:R.VERSION});
       syncLobby();maybeStart();
     }
     function maybeStart() {
       if(seat||scene!=='lobby'||!localReady||!remoteReady)return;
       const profiles=[M.spec(stateCore()),remoteReady];
       roundId++;remoteReady=null;
-      dispatch({type:'start',round:roundId,index:activeTrack,mode,cars:profiles,version:3});
+      dispatch({type:'start',round:roundId,index:activeTrack,mode,cars:profiles,version:R.VERSION});
       loadRace(activeTrack,profiles,true);
     }
     function receive(message) {
       if(!peer||!message||typeof message!=='object')return;
       if(message.type==='ready'&&message.round===roundId&&(scene==='lobby'||scene==='result')){
-        remoteVersion=message.version===3?3:2;
-        if(remoteVersion!==3){remoteReady=null;syncLobby();return;}
+        remoteVersion=message.version===R.VERSION?R.VERSION:-1;
+        if(remoteVersion!==R.VERSION){remoteReady=null;syncLobby();return;}
         const ready=message.car===null?null:M.validSpec(message.car);
         if(ready||message.car===null)remoteReady=ready;
         syncLobby();maybeStart();return;
       }
       if(message.type==='course'&&seat&&Number.isInteger(message.index)&&M.COURSES[message.index]){
-        if(message.version!==3){remoteVersion=2;syncLobby();return;}
+        if(message.version!==R.VERSION){remoteVersion=-1;syncLobby();return;}
         mode=R.findMode(message.mode).id;roundTrack=message.index;syncLobby();return;
       }
-      if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1&&message.version===3
+      if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1&&message.version===R.VERSION
         &&Number.isInteger(message.index)&&M.COURSES[message.index]&&message.cars?.length===2){
         const host=M.validSpec(message.cars[0]), guest=M.validSpec(message.cars[1]);
         if(!host||!guest||JSON.stringify(guest)!==JSON.stringify(M.spec(stateCore())))return;
@@ -638,8 +639,8 @@
       if('track' in data&&peer&&!seat){
         const index=Number(event.target.value);
         if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state)){
-          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:3});
-          dispatch({type:'course',index,mode,version:3});syncLobby();
+          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
+          dispatch({type:'course',index,mode,version:R.VERSION});syncLobby();
         }
       }
     });
@@ -730,7 +731,7 @@
     }else garage();
     return {
       update,receive,showroomProfile,openShowrooms:gallery,
-      draw(){if(scene==='race')Road.road(ctx,race,seat,camera,{rig:raceRig,dt:paintDt});},
+      draw(){if(scene==='race')Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches});},
       leave(){
         showroom?.leave();
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);

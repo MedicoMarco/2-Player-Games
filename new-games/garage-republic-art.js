@@ -58,7 +58,8 @@
     const [w,l,h] = model.size;
     const s = model.shape;
     const mesh = [];
-    function face(points, material, axis) {mesh.push({points,material,axis});}
+    let activeWheel;
+    function face(points, material, axis) {mesh.push({points,material,axis,wheel:activeWheel});}
     function p(x,y,z){return [x*w/2,y*h,z*l/2];}
     const upper = s===2?[.43,.48,.54,.58,.57,.53,.42]:s===4?[.34,.38,.43,.45,.43,.36,.33]:[.39,.45,.51,.53,.51,.49,.39];
     const coarse = [-1,-.89,-.62,-.09,.36,.76,1];
@@ -146,6 +147,7 @@
       wheels.push({x:sx*w*.415,y:.31+(s===2?.045:0),z:sz*l*.5,side:sx,r:.31+(s===2?.045:0),width:s>=3?.25:.21});
     }
     for(const wheel of wheels) {
+      activeWheel=wheel;
       const {x,y,z,side,r,width}=wheel, n=20;
       const ends=[x-width/2,x+width/2];
       const circle=(q,s)=>Array.from({length:n},(_,i)=>[q,y+Math.sin(i*TAU/n)*s,z+Math.cos(i*TAU/n)*s]);
@@ -189,8 +191,17 @@
       grille:'#182022',rubber:'#212526',tread:'#2d3334',metal:'#aaaead',chrome:'#d3d9d5',plate:'#b5b6a8',
       trim:'#202c2f',amber:'#c58a53',seam:'#4a504e',fog:'#d9c896'};
     const bodyMesh = meshes[profile.model];
+    const spin=options.spin??0,steer=options.steer??0;
+    const cosSpin=Math.cos(spin),sinSpin=Math.sin(spin),cosSteer=Math.cos(steer),sinSteer=Math.sin(steer);
     const faces = bodyMesh.map(face=>{
-      const vectors=face.points.map(project);
+      const pivot=face.wheel;
+      const vectors=pivot&&(spin||steer)?face.points.map(([x,y,z])=>{
+        const dy=y-pivot.y,dz=z-pivot.z,dx=x-pivot.x;
+        const spunZ=dz*cosSpin-dy*sinSpin;
+        const wheelY=pivot.y+dy*cosSpin+dz*sinSpin;
+        return project(pivot.z<0?[pivot.x+dx*cosSteer-spunZ*sinSteer,wheelY,pivot.z+dx*sinSteer+spunZ*cosSteer]:
+          [x,wheelY,pivot.z+spunZ]);
+      }):face.points.map(project);
       return {face,vectors,depth:vectors.reduce((acc,p)=>acc+p[2],0)/vectors.length};
     }).sort((a,b)=>b.depth-a.depth);
     const visible=(axis)=>axis==='front'?view[2]<-.2:axis==='back'?view[2]>.2:axis==='left'?view[0]<-.35:view[0]>.35;
@@ -200,7 +211,7 @@
       let brightness=.48+Math.abs(dot(face.normal,light))*.59;
       if(face.material==='paint') brightness += Math.max(0,Math.abs(face.normal[1])-.35)*.24;
       const material=face.material==='paint'?body:base[face.material];
-      const glow=face.material==='frontglass'?12:face.material==='chrome'?15:0;
+      const glow=face.material==='frontglass'?12:face.material==='chrome'?15:face.material==='tail'?(options.braking??0)*55:0;
       const color=tint(material,brightness,glow);
       c.beginPath();vectors.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
       c.fillStyle=color;c.fill();
