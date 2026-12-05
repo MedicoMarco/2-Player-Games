@@ -77,6 +77,12 @@ for(let i=0;i<5;i++){
   for(let heat=1;heat<=course.required;heat++){
     assert.equal(M.unlocked(initial),i);
     race=R.create(i,[profile]);
+    for(let j=0;j<race.cars.length;j++)for(const peer of race.cars.slice(0,j)){
+      const car=race.cars[j];
+      if(car.d!==peer.d)continue;
+      const clearance=(M.MODELS[car.profile.model].size[0]+M.MODELS[peer.profile.model].size[0])/2;
+      assert(Math.abs(car.x-peer.x)>clearance,'Cars on the same row must have room between their bodies');
+    }
     while(!race.done)R.step(race,.02,[pursue(race,race.cars[0],-.9)]);
     const result=R.verdict(race,0);
     assert(M.qualifies(course,result),`${race.track.name}: place ${result?.place}, time ${result?.time}`);

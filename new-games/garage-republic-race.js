@@ -9,7 +9,7 @@
   const findMode=id=>MODES.find(mode=>mode.id===id)??MODES[0];
   const inputMask=value=>Number.isInteger(value)&&value>=0&&value<=63?value:0;
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
-  const paint=[3,2,6,5], lanes=[-2.65,1.9,-1.7,2.4];
+  const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor'];
 
   function curve(course,d){
@@ -85,7 +85,7 @@
       const bot=!online&&i>0,model=bot?Math.max(0,index-(i%3===0?1:0)):profiles[i].model;
       const profile=bot?{model,color:paint[i-1],wear:0,setup:'balance',upgrades:[]}:profiles[i];
       return {id:i,bot,profile,stats:M.tune(profile,track),d:online?0:-Math.floor(i/2)*10,
-        x:online?(i?1.8:-1.8):(i===0?-1.35:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
+        x:online?(i?1.8:-1.8):(i===0?-1.9:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
         steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false};
     });
     return {index,track,cars,online,mode,countdown:3,elapsed:0,done:false,acc:0,seq:0,last:-1};
