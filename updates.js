@@ -67,7 +67,8 @@ const entries=[
  {id:'garage-republic-werkstatt-v2',title:'Garage Republic – Werkstatt und Cockpit',body:'Richte deine eigene Garage ein und montiere Reifen, Bremsen, Motor- und Karosserieteile in getrennten Werkstattansichten. Fahre im Cockpit oder mit Verfolgerkamera gegen Bots und tritt online mit deinem eigenen Wagen gegen Freunde an.'},
  {id:'garage-republic-showgaragen-v3',title:'Garage Republic – Showgaragen und neue Fahrphysik',body:'Sieh die Autos und Figuren in den Online-Showgaragen und fordere Kontakte zum Streckenduell, Drag Race oder Zeitduell heraus. Die Werkstatt zeigt Alt- und Neuteile im Inventar. Die Rennen haben echte Lenkwege, neue Perspektiven und zwei geschlossene Rundkurse.'},
  {id:'garage-republic-rennoptik-v4',title:'Garage Republic – Rennoptik und Qualifikation',body:'Detaillierte Fahrzeugmodelle, mehr Streckendetails und eine dynamische Verfolgerkamera. Garage und Rennkalender haben ein neues Layout. Für die nächste Strecke zählen Platzierung, Zielzeit und gewertete Läufe.'},
- {id:'garage-republic-startaufstellung-v4',title:'Garage Republic – Startaufstellung',body:'Beim Start der Solorennen haben beide Autos einer Startreihe ausreichend Platz nebeneinander.'}
+ {id:'garage-republic-startaufstellung-v4',title:'Garage Republic – Startaufstellung',body:'Beim Start der Solorennen haben beide Autos einer Startreihe ausreichend Platz nebeneinander.'},
+ {id:'garage-republic-leitplanken-v4',title:'Garage Republic – Leitplanken',body:'Die unteren Streben der Leitplanken folgen jetzt dem Streckenverlauf.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

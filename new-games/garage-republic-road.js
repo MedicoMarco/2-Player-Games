@@ -339,7 +339,7 @@
             if(a.z<PIX_NEAR||b.z<PIX_NEAR)continue;
             layers.push({depth:a.z+.7,paint(){
               line(c,a.x,a.y,b.x,b.y,track.scene===4?'#879aa1':'#a3aca4',M.clamp(near.s*.133,1,8));
-              line(c,a.x,a.y+near.s*.11,b.x,b.y+far.s*.11,'#3b4e4e',M.clamp(near.s*.087,.5,5));
+              line(c,a.x,a.y+a.s*.11,b.x,b.y+b.s*.11,'#3b4e4e',M.clamp(near.s*.087,.5,5));
               if(Math.floor(dist/9)!==Math.floor(next/9)){
                 const foot=project(dist,outer);line(c,foot.x,foot.y,a.x,a.y,'#4c5856',M.clamp(near.s*.153,1,8));
                 if(near.s>8)ellipse(c,a.x,a.y-1,2.4,1.7,track.scene===4?'#e7d4a0':'#d7c7a5');
