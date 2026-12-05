@@ -25,7 +25,8 @@
     stage.append(panel);stage.classList.add('gr-active');document.body.classList.add('gr-playing');
     const seat=peer?.role??0;
     let scene,scope='parts',group='Alle',activeTrack=M.unlocked(state), notice='';
-    let canvas,ctx,race,score,camera='cockpit',renderHudAt=0,netAt=0,roundId=0;
+    let workbench=false,vehicleView='front',raceRig={},paintDt=1/60;
+    let canvas,ctx,race,score,camera='chase',renderHudAt=0,netAt=0,roundId=0;
     let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
     let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
@@ -58,6 +59,12 @@
         <div class="gr-header-actions">${actions}<div class="gr-bank"><span>Kasse</span><strong aria-label="${nf.format(state.cash)} Spielgeld">${credits(state.cash)}</strong></div></div>
       </header>`;
     }
+    const navigation=active=>`<nav class="gr-main-nav" aria-label="Garage Republic">
+      ${[['garage','Garage'],['workbench','Werkstatt'],['events','Rennkalender'],['showrooms','Online']].map(([id,label])=>
+        `<button type="button" data-action="${id}" ${active===id?'aria-current="page"':''}>${label}</button>`).join('')}
+    </nav>`;
+    const goalPlace=course=>course.target===1?'Sieg':'Top '+course.target;
+    const licenseCount=(course,result)=>result.qualified+'/'+course.required;
     const navButton=(id,label)=>`<button type="button" class="gr-tab" data-tab="${id}" aria-pressed="${scope===id}">${label}</button>`;
     const cardButton=(action,item,name,caption,tail,disabled=false)=>
       `<button type="button" class="gr-item" data-${action}="${item}" ${disabled?'disabled':''}>
@@ -108,35 +115,44 @@
       const car=stateCore(), model=M.MODELS[car.model], scroll=stage.scrollTop;
       const focus=document.activeElement?.dataset;
       const rented=state.job?.car===car.id;
-      const layout=`${mast('Garage Republic',names[state.garage]+' · '+state.cars.length+'/'+M.capacity(state)+' Stellplätze',
-        '<button type="button" data-action="showrooms">Online-Showgaragen</button>')}
-        <div class="gr-columns">
+      const event=M.COURSES[activeTrack];
+      const jobTitle=state.job?W.title(state.job):'';
+      const layout=`${mast(workbench?'Werkstatt':'Garage Republic',names[state.garage]+' · '+state.cars.length+'/'+M.capacity(state)+' Stellplätze')}
+        ${navigation(workbench?'workbench':'garage')}
+        <div class="gr-columns ${workbench?'gr-workbench':'gr-depot'}">
           <section aria-label="Aktuelles Fahrzeug" class="gr-showcase">
             <div class="gr-hero">${artCanvas('Eigener Wagen in der Werkstatt')}
               <div class="gr-hero-text"><p>${model.style}</p><h2>${model.name}</h2></div>
               <label class="gr-hero-select"><span>Fahrzeug</span><select data-car>${carSelect(state,car.id)}</select></label>
+              <div class="gr-show-angle" role="group" aria-label="Fahrzeugansicht">${[['front','Front'],['side','Seite'],['rear','Heck']].map(([id,label])=>
+                `<button type="button" data-vehicle-view="${id}" aria-pressed="${vehicleView===id}">${label}</button>`).join('')}</div>
             </div>
             ${metrics(car)}
-            <section class="gr-next" aria-label="Rennen und Werkstattaufträge">
-              <div><span class="gr-kicker">${state.job?'Offener Werkstattauftrag':'Rennkalender'}</span><h2>${state.job?W.title(state.job):M.COURSES[activeTrack].name}</h2>
-                <p>${state.job?'Arbeit an '+M.MODELS[M.carOf(state,state.job.car).model].name+' · Schritt '+(state.job.step+1):M.COURSES[activeTrack].series+' · '+M.COURSES[activeTrack].setting}</p>
-              </div>
-              <div class="gr-inline">${state.job?'<button type="button" class="gr-primary" data-action="resume">Arbeit fortsetzen</button>':''}
-                <button type="button" ${state.job?'':'class="gr-primary"'} data-action="events">Rennen</button>
-              </div>
-            </section>
+            ${state.job?`<section class="gr-next gr-open-job" aria-label="Offener Werkstattauftrag"><div><span class="gr-kicker">Offener Auftrag</span>
+              <h2>${jobTitle}</h2><p>Schritt ${state.job.step+1} · ${M.MODELS[M.carOf(state,state.job.car).model].name}</p></div>
+              <button type="button" class="gr-primary" data-action="resume">Arbeit fortsetzen</button></section>`:''}
           </section>
-          <aside class="gr-inventory" aria-label="Werkstatt und Teile">
+          ${workbench?`<aside class="gr-inventory" aria-label="Werkstatt und Teile">
             <div class="gr-tabs" role="group" aria-label="Werkstattbereich">${navButton('parts','Teile')}${navButton('setup','Setup')}${navButton('market','Handel')}</div>
             <div class="gr-inventory-body">
               ${notice?`<p class="gr-notice" role="status">${notice}</p>`:''}
               ${rented?'<p class="gr-notice">Dieser Wagen steht für den laufenden Auftrag auf der Bühne.</p>':''}
               ${scope==='parts'?catalog(car):scope==='setup'?setup(car):market()}
             </div>
-          </aside>
+          </aside>`:`<aside class="gr-depot-rail" aria-label="Rennen und Werkstatt">
+            <section class="gr-depot-event">
+              <img src="${Road.preview(activeTrack)}" alt="">
+              <div class="gr-depot-event-copy"><span class="gr-kicker">${event.series} · ${event.surface}</span><h2>${event.name}</h2>
+                <p>${goalPlace(event)} · höchstens ${time(event.limit)} · ${licenseCount(event,state.results[activeTrack])} gewertet</p>
+                <button type="button" class="gr-primary" data-action="events">Zum Rennkalender <span aria-hidden="true">→</span></button>
+              </div>
+            </section>
+            <button type="button" class="gr-rail-link" data-action="workbench"><span><strong>Werkstatt</strong><small>Ausbau, Abstimmung und Fuhrpark</small></span><i aria-hidden="true">↗</i></button>
+            <button type="button" class="gr-rail-link" data-action="showrooms"><span><strong>Online-Showgaragen</strong><small>Autos, Fahrer und Duelle</small></span><i aria-hidden="true">↗</i></button>
+          </aside>`}
         </div>`;
       setScene('garage',layout,!keep);
-      A.studio(ctx,state,M.spec(car));
+      A.studio(ctx,state,M.spec(car),false,vehicleView);
       if(keep){
         stage.scrollTop=scroll;
         const keys=Object.keys(focus||{});
@@ -150,23 +166,32 @@
       const rows=M.COURSES.map((course,i)=>{
         const result=state.results[i], unlocked=i<=last, active=i===activeTrack;
         return `<button type="button" class="gr-event gr-event-${i}" data-course="${i}" ${unlocked?'':'disabled'} aria-pressed="${active}">
-          <span><small>${course.series}</small><strong>${course.name}</strong><span>${course.setting} · ${nf.format(course.length/1000)} km</span></span>
-          <b>${!unlocked?'Gesperrt':result.place?result.place+'. Platz':'Offen'}${unlocked&&result.time?' · '+time(result.time):''}</b></button>`;
+          <img alt="" src="${Road.preview(i)}">
+          <span><small>${course.series}</small><strong>${course.name}</strong><span>${course.surface} · ${nf.format(course.length/1000)} km</span></span>
+          <b>${!unlocked?'Gesperrt':result.qualified>=course.required?'Qualifiziert':licenseCount(course,result)}</b></button>`;
       }).join('');
-      const course=M.COURSES[activeTrack];
-      setScene('events',`${mast('Rennkalender','Wähle eine Veranstaltung')}
+      const course=M.COURSES[activeTrack], result=state.results[activeTrack];
+      setScene('events',`${mast('Rennkalender',M.COURSES[Math.min(last,M.COURSES.length-1)].series)}
+        ${navigation('events')}
         <div class="gr-event-layout">
           <section class="gr-event-list" aria-label="Veranstaltungen">${rows}</section>
           <section class="gr-event-details">
-            <span class="gr-kicker">${course.series}</span><h2>${course.name}</h2>
-            <p>${course.setting} · ${course.surface} · ${nf.format(course.length/1000)} km</p>
-            <dl class="gr-metrics"><div><dt>Weiter mit</dt><dd>${course.target===1?'Sieg':'Top '+course.target}</dd></div>
-              <div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
-            <label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
-            ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
-            <div class="gr-event-actions"><button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>Gegen Bots fahren</button>
-            <button type="button" data-action="showrooms">Online-Showgaragen</button>
-            <button type="button" data-action="garage">Zur Werkstatt</button></div>
+            <div class="gr-event-hero"><img src="${Road.preview(activeTrack)}" alt="">
+              <div><span class="gr-kicker">${course.series}</span><h2>${course.name}</h2>
+              <p>${course.setting} · ${course.surface} · ${nf.format(course.length/1000)} km</p></div></div>
+            <div class="gr-event-office">
+              <div class="gr-qualify"><h3>Qualifikation</h3>
+                <dl><div><dt>Platzierung</dt><dd>${goalPlace(course)}</dd></div>
+                <div><dt>Zeitlimit</dt><dd>${time(course.limit)}</dd></div>
+                <div><dt>Gewertete Läufe</dt><dd>${licenseCount(course,result)}</dd></div></dl>
+                <progress value="${result.qualified}" max="${course.required}" aria-label="Qualifikationsfortschritt"></progress>
+                <p>Platzierung und Zeit müssen im selben Rennen erreicht werden.</p>
+              </div>
+              <dl class="gr-metrics"><div><dt>Bestzeit</dt><dd>${time(result.time)}</dd></div><div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
+              <div class="gr-grid-start"><label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
+              <button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>Gegen Bots fahren <span aria-hidden="true">→</span></button></div>
+              ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
+            </div>
           </section>
         </div>`);
     }
@@ -340,7 +365,8 @@
 
     function loadRace(next,profiles,duel) {
       race=R.create(next,profiles,duel,mode);
-      camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'cockpit';
+      camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'chase';
+      raceRig={};paintDt=1/60;
       renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
       setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:course.series)+' · '+course.surface,
@@ -351,6 +377,7 @@
             <div><span>Zeit</span><strong data-hud-time></strong></div><div><span>Distanz</span><strong data-hud-distance></strong></div>
           </div>
           <div class="gr-race-view">${artCanvas('Straße in Fahrerperspektive')}</div>
+          ${duel?'':`<div class="gr-live-objective"><span>Qualifikation</span><b>${goalPlace(course)}</b><b data-hud-target>≤ ${time(course.limit)}</b></div>`}
           ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
           <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
@@ -366,6 +393,8 @@
       panel.querySelector('[data-hud-speed]').textContent=Math.round(car.v*3.6)+' km/h';
       panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
       panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
+      const target=panel.querySelector('[data-hud-target]');
+      if(target)target.classList.toggle('over-limit',(car.finish||race.elapsed)>course.limit);
       if(race.mode==='drag'){
         panel.querySelector('[data-drag-gear]').textContent=car.gear+'. Gang';
         panel.querySelector('[data-drag-rpm]').value=car.rpm;
@@ -377,19 +406,26 @@
       score=R.verdict(race,seat);
       const car=stateCore(), index=race.index;
       const before=M.unlocked(state);
+      const course=M.COURSES[index], runsBefore=state.results[index].qualified;
       const amount=peer?0:M.settle(state,index,car.id,score);
       if(!peer&&score){saveState();if(M.unlocked(state)>before)activeTrack=M.unlocked(state);}
       const fastest=!peer&&state.results[index].time;
       const title=score?score.place===1?'Rennsieg':'Platz '+score.place:'Rennen beendet';
       const advance=score&&!peer&&M.unlocked(state)>before;
-      const champ=!peer&&index===M.COURSES.length-1&&score?.place===1;
+      const hit=M.qualifies(course,score), runs=state.results[index].qualified;
+      const champ=!peer&&index===M.COURSES.length-1&&hit&&runs>=course.required;
+      const qualification=peer?'':`<div class="gr-finish-license ${hit?'earned':''}">
+        <strong>${runs>runsBefore?'Qualifikationslauf gewertet':hit?'Qualifikation erfüllt':'Qualifikationsziel verfehlt'}</strong>
+        <span>${goalPlace(course)} · höchstens ${time(course.limit)} · ${licenseCount(course,state.results[index])} Läufe</span>
+      </div>`;
       setScene('result',`${mast(title,(peer?R.findMode(mode).name:race.track.series)+' · '+race.track.name)}
         <section class="gr-finish">
           <h2>${champ?'Prototypen-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
           <dl class="gr-metrics"><div><dt>Zeit</dt><dd>${time(score?.time)}</dd></div>
           ${peer?'':`<div><dt>Bestzeit</dt><dd>${time(fastest)}</dd></div><div><dt>Preisgeld</dt><dd>${credits(amount)}</dd></div>`}</dl>
+          ${qualification}
           <div class="gr-inline">${peer?'<button class="gr-primary" type="button" data-action="lobby">Zur Startaufstellung</button><button type="button" data-action="leave-online">Online verlassen</button>':
-            '<button class="gr-primary" type="button" data-action="events">Rennkalender</button><button type="button" data-action="garage">Zur Werkstatt</button>'}</div>
+            '<button class="gr-primary" type="button" data-action="events">Rennkalender</button><button type="button" data-action="workbench">Zur Werkstatt</button>'}</div>
         </section>`);
       pressed.clear();held.clear();
       sound?.(score?.place===1?700:420,.13);
@@ -398,8 +434,8 @@
     function gallery() {
       if(peer)return;
       network?.activate();
-      setScene('showrooms',`${mast('Online-Showgaragen','Wische seitlich oder wähle einen Namen',
-        '<button type="button" data-action="events">Rennkalender</button><button type="button" data-action="garage">Werkstatt</button>')}
+      setScene('showrooms',`${mast('Online-Showgaragen','Wische seitlich oder wähle einen Namen')}
+        ${navigation('showrooms')}
         ${Show.layout(state)}`);
       panel.querySelector('[data-show-track]').value=activeTrack;
       panel.querySelector('[data-action=show-open]').setAttribute('aria-pressed',String(publicOpen));
@@ -496,6 +532,7 @@
       const now=performance.now();
       dt=Math.min(.15,Math.max(dt,(now-lastFrame)/1000));
       lastFrame=now;
+      paintDt=dt;
       clock+=dt;
       if(scene==='job'){updateJob(dt);return;}
       if(scene==='walk'){
@@ -611,6 +648,11 @@
       const button=event.target.closest('button');
       if(!button||button.disabled)return;
       const d=button.dataset;
+      if('vehicleView' in d){
+        vehicleView=d.vehicleView;
+        panel.querySelectorAll('[data-vehicle-view]').forEach(node=>node.setAttribute('aria-pressed',String(node===button)));
+        A.studio(ctx,state,M.spec(stateCore()),false,vehicleView);return;
+      }
       if('showNav' in d){showroom?.offset(Number(d.showNav));return;}
       if('showName' in d){showroom?.go(Number(d.showName));return;}
       if('challenge' in d||'contact' in d){
@@ -655,7 +697,8 @@
           button.dataset.action='cancel-confirm';note('Beim Stornieren wird der Teilepreis zurückgebucht.');break;
         }
         case 'cancel-confirm':M.closeJob(state,false);saveState();notice='Auftrag storniert.';garage();break;
-        case 'garage':garage();break;
+        case 'garage':workbench=false;garage();break;
+        case 'workbench':workbench=true;garage();break;
         case 'events':events();break;
         case 'showrooms':gallery();break;
         case 'show-open':
@@ -687,7 +730,7 @@
     }else garage();
     return {
       update,receive,showroomProfile,openShowrooms:gallery,
-      draw(){if(scene==='race')Road.road(ctx,race,seat,camera);},
+      draw(){if(scene==='race')Road.road(ctx,race,seat,camera,{rig:raceRig,dt:paintDt});},
       leave(){
         showroom?.leave();
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);

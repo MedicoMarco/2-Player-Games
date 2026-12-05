@@ -36,16 +36,16 @@
   };
   const defaultAvatar={s:1,h:0,o:0,a:0};
   const COURSES = [
-    {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen', surface:'Asphalt', width:6.5, length:1740, target:3, purse:1100, pace:29,
+    {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen', surface:'Asphalt', width:6.5, length:1740, target:2, limit:54, required:1, purse:1100, pace:30.3,
       turns:[[150,200,.0068],[548,194,-.0081],[942,255,.0055],[1400,210,-.0067]], hills:[[470,360,3],[1300,360,2]], scene:0},
-    {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße', surface:'Asphalt', width:5.7, length:2340, target:3, purse:1600, pace:33,
+    {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße', surface:'Asphalt', width:5.7, length:2340, target:2, limit:64, required:2, purse:1600, pace:34.2,
       turns:[[210,215,-.0092],[465,234,.0105],[780,185,-.0119],[1095,285,.0066],[1570,245,.0103],[1940,252,-.0098]], hills:[[200,1050,43],[1270,860,29]], scene:1},
-    {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch', surface:'Schotter', width:5.2, length:2710, target:3, purse:2200, pace:36,
+    {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch', surface:'Schotter', width:5.2, length:2710, target:2, limit:76, required:2, purse:2200, pace:37.2,
       turns:[[185,225,.0089],[505,230,-.0103],[824,200,.0106],[1140,219,-.0087],[1490,195,.010],[1805,266,-.0067],[2310,230,.0107]], hills:[[300,680,16],[1230,580,22],[1880,650,12]], scene:2},
-    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Permanenter Rundkurs', surface:'Asphalt', width:8.1, length:3490, target:2, purse:3100, pace:41,
+    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Permanenter Rundkurs', surface:'Asphalt', width:8.1, length:3490, target:1, limit:79, required:2, purse:3100, pace:42.5,
       circuit:[[0,0],[0,310],[27,550],[172,665],[329,691],[461,602],[479,461],[378,365],[488,253],[516,72],[432,-132],[229,-243],[62,-213],[0,-108]],
       hills:[[1150,660,11],[2430,680,8]], scene:3},
-    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, purse:4400, pace:46,
+    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, limit:92, required:1, purse:4400, pace:48.2,
       circuit:[[0,0],[0,455],[34,685],[171,792],[354,793],[474,713],[415,594],[495,495],[645,502],[807,389],[828,201],[691,104],[634,-106],[485,-256],[284,-282],[94,-174],[0,-98]],
       hills:[[860,740,14],[2380,850,17]], scene:4}
   ];
@@ -55,7 +55,7 @@
   const makeCar = (model, color = model) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
 
   function load(raw) {
-    const source = [1,2,3].includes(raw?.version) ? raw : {};
+    const source = [1,2,3,4].includes(raw?.version) ? raw : {};
     const legacy = source.version === 1;
     const cars = MODELS.map((_, model) => {
       const row = Array.isArray(source.cars) && source.cars.find(entry => entry?.model === model);
@@ -68,10 +68,12 @@
     const results = COURSES.map((course, i) => {
       const row = source.results?.[i];
       const oldTarget = [9,11,12,13,15][i];
-      return legacy ? {place:row?.points >= oldTarget ? course.target : 0, time:0,
-        legacyTimes:[0,1].map(p => number(row?.times?.[p],0,180))}
-        : {place:integer(row?.place,0,5), time:number(row?.time,0,360),
-          legacyTimes:[0,1].map(p => number(row?.legacyTimes?.[p],0,180))};
+      const oldPlace=[3,3,3,2,1][i];
+      const place=legacy?(row?.points>=oldTarget?oldPlace:0):integer(row?.place,0,5);
+      const qualified=source.version===4?integer(row?.qualified,0,course.required)
+        :place&&place<=oldPlace?course.required:0;
+      return {place,time:legacy?0:number(row?.time,0,360),qualified,
+        legacyTimes:[0,1].map(p=>number((legacy?row?.times:row?.legacyTimes)?.[p],0,180))};
     });
     let job = null;
     const row = source.job;
@@ -79,14 +81,14 @@
       job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000),
         step:integer(row.step,0,150), revision:row.revision===2?2:1};
     }
-    return {version:3, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
+    return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
       selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
       avatar:avatarOf(source.avatar),results, cars, job};
   }
 
   function unlocked(state) {
-    const i = COURSES.findIndex((course,j) => !state.results[j].place || state.results[j].place > course.target);
+    const i = COURSES.findIndex((course,j) => state.results[j].qualified < course.required);
     return i < 0 ? COURSES.length - 1 : i;
   }
 
@@ -197,6 +199,7 @@
     const amount = Math.round(course.purse * [1,.84,.72,.52,.36][finish.place - 1]);
     result.place = Math.min(result.place || finish.place,finish.place);
     result.time = Math.min(result.time || finish.time,finish.time);
+    if(qualifies(course,finish))result.qualified=Math.min(course.required,result.qualified+1);
     state.cash += amount;
     state.races++;
     car.km += course.length / 1000;
@@ -204,6 +207,10 @@
     return amount;
   }
 
+  function qualifies(course,finish) {
+    return !!finish&&finish.place<=course.target&&finish.time<=course.limit;
+  }
+
   root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,clamp,load,unlocked,carOf,
-    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle,avatarOf,cardOf,validCard};
+    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
 })(globalThis);

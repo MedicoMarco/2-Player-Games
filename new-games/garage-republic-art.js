@@ -4,6 +4,7 @@
   const M = root.GarageRepublicModel;
   const W = root.GarageRepublicWork;
   const D = root.GarageRepublicDetail;
+  const CR = root.GarageRepublicCarRender;
   const TAU = Math.PI * 2;
   const VW = 960, VH = 540;
   const subtract = (a,b) => a.map((n,i)=>n-b[i]);
@@ -183,6 +184,7 @@
       c.save();c.translate(at[0],at[1]+scale*.17);c.rotate(-view[0]/(Math.abs(view[2])+1)*.25);
       c.scale(1,.31);ellipse(c,0,0,scale*2.15,scale*1.40,radial(c,0,0,scale*2.15,'#070d10e6','#070d1000'));c.restore();
     }
+    if(options.detail!==false&&CR?.render(c,profile,at,scale,options))return;
     const base={sill:'#30373a',frontglass:'#395561',sideglass:'#31464e',lamp:'#e4e6d6',tail:'#b93027',
       grille:'#182022',rubber:'#212526',tread:'#2d3334',metal:'#aaaead',chrome:'#d3d9d5',plate:'#b5b6a8',
       trim:'#202c2f',amber:'#c58a53',seam:'#4a504e',fog:'#d9c896'};
@@ -217,7 +219,7 @@
     }
   }
 
-  function studio(c,state,profile,showroom=false) {
+  function studio(c,state,profile,showroom=false,angle='front') {
     rect(c,0,0,VW,VH,gradient(c,0,0,VW,VH,[[0,'#1f3739'],[.47,'#162629'],[1,'#11191d']]));
     poly(c,[[0,398],[960,392],[960,540],[0,540]],gradient(c,0,344,0,540,[[0,'#3b4544'],[.6,'#293133'],[1,'#1a2427']]));
     poly(c,[[0,0],[211,0],[211,319],[0,404]],'#172627');
@@ -303,7 +305,9 @@
       vehicle(c,profile,[409,421],119,{view:[-6.7,2.4,-5.7]});
       D.avatar(c,state.avatar,759,444,1.16);
     }else{
-      vehicle(c,profile,[509,408],150,{view:[-6.9,2.7,-6.8]});
+      const views={front:[-6.9,2.7,-6.8],side:[-8.6,2.1,-.28],rear:[-5.8,2.4,6.8]};
+      vehicle(c,profile,[509,419],154,{view:views[angle]??views.front,
+        livery:profile.model>=3,exposure:1.26});
     }
     poly(c,[[0,510],[960,485],[960,540],[0,540]],gradient(c,0,480,0,540,[[0,'#0e181900'],[1,'#0c1917bf']]));
   }
@@ -660,6 +664,7 @@
   }
 
   function cover() {
+    if(root.GarageRepublicRoad?.cover)return root.GarageRepublicRoad.cover();
     const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;
     const ctx=canvas.getContext('2d');ctx.scale(.5,.5);
     const state=M.load();studio(ctx,state,M.spec(M.carOf(state)));return canvas.toDataURL('image/jpeg',.9);

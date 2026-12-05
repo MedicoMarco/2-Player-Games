@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import './new-games/garage-republic-model.js';
 import './new-games/garage-republic-work.js';
 import './new-games/garage-republic-race.js';
+globalThis.GarageRepublicArt={VW:960,VH:540};
+await import('./new-games/garage-republic-road.js');
 
 const M=globalThis.GarageRepublicModel,W=globalThis.GarageRepublicWork,R=globalThis.GarageRepublicRace;
 const initial=M.load();
@@ -9,6 +11,10 @@ assert.equal(initial.cash,4000);
 const existing=M.load({version:1,cash:2400,cars:[{model:0,parts:{tires:true},km:14.2,wear:4}],results:[{points:11,times:[12.82,13.43]}]});
 assert.equal(existing.cash,2400);assert.equal(existing.cars[0].km,14.2);
 assert.equal(M.unlocked(existing),1);assert.deepEqual(existing.results[0].legacyTimes,[12.82,13.43]);
+const oldProgress=M.load({version:3,results:[{place:3,time:70},{place:3,time:80}]});
+assert.equal(M.unlocked(oldProgress),2);
+assert.equal(oldProgress.results[1].qualified,M.COURSES[1].required);
+assert.equal(oldProgress.results[1].time,80);
 const savedJob={version:2,job:{id:'tires',car:'car-0',step:18,price:1600}};
 const old=M.load(savedJob);
 assert.equal(old.job.revision,1);
@@ -58,18 +64,47 @@ function pursue(race,car,lane){
   return (v>targetV?R.FLAG.brake:R.FLAG.gas)|(motion>.028?R.FLAG.right:motion<-.028?R.FLAG.left:0);
 }
 const driver=i=>({model:i,color:i,wear:0,upgrades:[],setup:'balance'});
+const opening=M.COURSES[0];
+M.settle(initial,0,'car-0',{place:opening.target+1,time:opening.limit-1});
+M.settle(initial,0,'car-0',{place:opening.target,time:opening.limit+1});
+assert.equal(initial.results[0].qualified,0,'Placement and time must come from the same finish');
+assert.equal(M.unlocked(initial),0);
 for(let i=0;i<5;i++){
-  const race=R.create(i,[driver(i)]);
-  while(!race.done)R.step(race,.02,[pursue(race,race.cars[0],-.9)]);
-  const result=R.verdict(race,0);
-  assert(result&&result.place<=M.COURSES[i].target,'Campaign must be winnable on '+race.track.name);
-  assert(M.settle(initial,i,'car-0',result)>0);
+  const course=M.COURSES[i];
+  const profile=driver(i);
+  if(i>0)profile.upgrades=Object.keys(M.UPGRADES);
+  let race;
+  for(let heat=1;heat<=course.required;heat++){
+    assert.equal(M.unlocked(initial),i);
+    race=R.create(i,[profile]);
+    while(!race.done)R.step(race,.02,[pursue(race,race.cars[0],-.9)]);
+    const result=R.verdict(race,0);
+    assert(M.qualifies(course,result),`${race.track.name}: place ${result?.place}, time ${result?.time}`);
+    assert(M.settle(initial,i,'car-0',result)>0);
+    assert.equal(initial.results[i].qualified,heat);
+  }
   if(i>=3){
     const first=race.track.at(0),last=race.track.at(race.track.length);
     assert(Math.hypot(first.x-last.x,first.z-last.z)<.01,'Circuit has to close');
   }else assert(race.track.turns.length>=4);
 }
 assert.equal(M.unlocked(initial),4);
+
+const camera=globalThis.GarageRepublicRoad.camera;
+const cameraRace=R.create(0,[driver(0)]);
+const pilot=cameraRace.cars[0];
+const rig={};
+pilot.d=180;
+const parked=camera(cameraRace.track,pilot,'chase',rig,1/60);
+pilot.v=37;
+pilot.steering=.16;
+const first=camera(cameraRace.track,pilot,'chase',rig,1/60);
+const settled=camera(cameraRace.track,pilot,'chase',rig,1);
+assert(first.focal<parked.focal&&settled.focal<first.focal,'Field of view must widen smoothly');
+assert.notEqual(first.x,parked.x,'Steering must move the chase camera laterally');
+assert.notEqual(first.roll,parked.roll);
+const hood=camera(cameraRace.track,pilot,'hood',rig,1/60);
+assert.deepEqual(hood,{...camera(cameraRace.track,pilot,'hood'),view:'hood'});
 
 const noTurn=R.create(0,[driver(0)]);
 let edge=false;
@@ -98,4 +133,4 @@ for(const mode of ['sprint','drag','time']){
   assert.equal(R.verdict(guest,1).place,1);assert.equal(guest.done,true);
   if(mode==='drag'){assert.equal(host.track.length,402.336);assert(host.cars.every(car=>car.gear>1));}
 }
-console.log('Garage Republic: migrated jobs, parts, avatar, actual steering, all five routes and three online modes passed.');
+console.log('Garage Republic: migration, parts, avatar, qualification, chase camera, steering and online modes passed.');
