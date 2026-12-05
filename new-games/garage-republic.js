@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
-  const M=root.GarageRepublicModel,A=root.GarageRepublicArt,W=root.GarageRepublicWork,R=root.GarageRepublicRace, Road=root.GarageRepublicRoad;
+  const M=root.GarageRepublicModel,A=root.GarageRepublicArt,W=root.GarageRepublicWork,R=root.GarageRepublicRace,
+    Road=root.GarageRepublicRoad,Show=root.GarageRepublicShowroom;
   const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
   const credits=n=>nf.format(n)+' '+M.CURRENCY;
   const time=n=>{
@@ -10,21 +11,24 @@
   };
   const names=['Private Werkstatt','Doppelbühne','Motorsporthalle'];
   const carSelect=(state,selected,exclude)=>state.cars.map(car=>`<option value="${car.id}" ${car.id===selected?'selected':''} ${car.id===exclude?'disabled':''}>${M.MODELS[car.model].name}</option>`).join('');
-  const keyFor={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake'};
+  const keyFor={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',Space:'shift',KeyR:'recover'};
+  const cameraNames={cockpit:'Cockpit',chase:'Verfolger',hood:'Motorhaube'};
   const stageSize=2;
   const artCanvas=label=>`<canvas width="${A.VW*stageSize}" height="${A.VH*stageSize}" aria-label="${label}"></canvas>`;
   const jobScenes={side:'Hebebühne',wheel:'Radhaus',engine:'Motorraum',interior:'Innenraum',drive:'Unterboden',paint:'Lackierkabine',body:'Karosserie'};
   const controlButtons=[['left','←','Links'],['right','→','Rechts'],['brake','↓','Bremse'],['gas','↑','Gas']];
 
-  function create({stage,settings,save,clearInput,sound,openOnline,leaveOnline,peer}) {
+  function create({stage,settings,save,clearInput,sound,network,leaveOnline,peer}) {
     const state=M.load(settings.garageRepublic);
     const panel=document.createElement('main');
     panel.className='gr';panel.tabIndex=-1;panel.setAttribute('aria-label','Garage Republic');
     stage.append(panel);stage.classList.add('gr-active');document.body.classList.add('gr-playing');
     const seat=peer?.role??0;
     let scene,scope='parts',group='Alle',activeTrack=M.unlocked(state), notice='';
-    let canvas,ctx,race,score,cockpit=true,renderHudAt=0,netAt=0,roundId=0;
+    let canvas,ctx,race,score,camera='cockpit',renderHudAt=0,netAt=0,roundId=0;
     let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
+    let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
+    let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
     let lastFrame=performance.now();
     let steps,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
     const pressed=new Set(), held=new Map();
@@ -33,16 +37,19 @@
     const saveState=()=>{settings.garageRepublic=state;save();};
     const dispatch=(payload,fast=false)=>peer?.send(payload,fast);
     const localInput=()=>{
-      let mask=0;
+      let mask=momentRecover>0?R.FLAG.recover:0;
       for(const key of pressed)mask|=R.FLAG[keyFor[key]];
       for(const key of held.values())mask|=R.FLAG[key];
       return mask;
     };
     const focusPanel=()=>panel.focus({preventScroll:true});
     function setScene(name,html,focus=true) {
+      const leavingGallery=scene==='showrooms'||scene==='avatar'&&avatarFrom==='showrooms';
+      if(scene==='showrooms'){showroom?.leave();showroom=null;}
       scene=name;lastFrame=performance.now();panel.dataset.scene=name;panel.innerHTML=html;canvas=panel.querySelector('canvas');
       if(canvas){ctx=canvas.getContext('2d',{alpha:false});ctx.scale(stageSize,stageSize);}
       if(focus){stage.scrollTop=0;focusPanel();}
+      if(leavingGallery&&name!=='showrooms')network?.refresh();
     }
 
     function mast(chapter,label,actions='') {
@@ -101,7 +108,8 @@
       const car=stateCore(), model=M.MODELS[car.model], scroll=stage.scrollTop;
       const focus=document.activeElement?.dataset;
       const rented=state.job?.car===car.id;
-      const layout=`${mast('Garage Republic',names[state.garage]+' · '+state.cars.length+'/'+M.capacity(state)+' Stellplätze')}
+      const layout=`${mast('Garage Republic',names[state.garage]+' · '+state.cars.length+'/'+M.capacity(state)+' Stellplätze',
+        '<button type="button" data-action="showrooms">Online-Showgaragen</button>')}
         <div class="gr-columns">
           <section aria-label="Aktuelles Fahrzeug" class="gr-showcase">
             <div class="gr-hero">${artCanvas('Eigener Wagen in der Werkstatt')}
@@ -157,7 +165,7 @@
             <label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
             ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
             <div class="gr-event-actions"><button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>Gegen Bots fahren</button>
-            <button type="button" data-action="online" ${blocked?'disabled':''}>Online gegen Freunde</button>
+            <button type="button" data-action="showrooms">Online-Showgaragen</button>
             <button type="button" data-action="garage">Zur Werkstatt</button></div>
           </section>
         </div>`);
@@ -168,7 +176,7 @@
       const car=M.carOf(state,job.car);
       const previous=steps.slice(0,job.step).filter(x=>x.area===step.area);
       const boltsNow=W.bolts.map(at=>{
-        const same=[...previous].reverse().find(p=>p.at===at);
+        const same=[...previous].reverse().find(p=>p.at===at||p.visual==='bolt-kit');
         return !same||!same.title.includes('lösen');
       });
       const lastWheel=[...previous].reverse().find(p=>['wheel-out','wheel-in'].includes(p.visual));
@@ -178,8 +186,10 @@
         return Boolean(action?.title.includes(removal));
       };
       const assembly = {
+        refitted:last('Neues Rad auf','Rad gerade von')||previous.some(p=>p.visual==='bolt-kit'),
         hose:last('Ansaugschlauch aus','Neuen Schlauch zwischen'),
         filter:last('Filterkasten aus','Sportluftfilter in'),
+        filterFresh:last('Sportluftfilter in','Filterkasten aus'),
         turbo:last('Serienlader vom','Turbolader auf den Flansch'),
         cooler:last('Alten Kühler aus','Aluminiumkühler in'),
         caliper:last('Bremssattel an den Halter','Bremssattel über die Scheibe'),
@@ -193,22 +203,32 @@
 
     function showJob(focus=true) {
       if(!state.job)return garage();
-      steps=cache.get(state.job.id)||W.plan(state.job.id);cache.set(state.job.id,steps);
+      const key=state.job.id+':'+state.job.revision;
+      steps=cache.get(key)||W.plan(state.job.id,state.job.revision);cache.set(key,steps);
       if(state.job.step>=steps.length){finishJob();return;}
       const {job,step}=stageState();
+      const inventory=W.supply(job,step);
       if(focus)tool='hand';
       pointer=null;progress=0;keyboardJob=false;
       const toolButtons=Object.entries(W.tools).filter(([id])=>steps.some(p=>p.tool===id)).map(([id,label])=>
         `<button type="button" data-tool="${id}" aria-pressed="${id===tool}">${label}</button>`).join('');
-      const instructions=step.move==='hold'?'Auf dem markierten Punkt ansetzen und gedrückt halten.':
-        step.move==='drag'?'Das markierte Teil greifen und bis zur zweiten Markierung ziehen.':'Am markierten Punkt ansetzen und langsam bis zur zweiten Markierung sprühen.';
+      const instructions=step.move==='hold'?'Werkzeug wählen. Den markierten Punkt halten, bis der Ring geschlossen ist.':
+        step.move==='drag'?'Das Teil an der gelben Markierung greifen und zum grünen Ziel ziehen.':'Am Start ansetzen und der Linie langsam mit der Lackierpistole folgen.';
+      const wheels=Number.isInteger(step.corner)?`<ol class="gr-wheel-flow" aria-label="Rundgang um das Fahrzeug">
+        ${['Vorne links','Vorne rechts','Hinten links','Hinten rechts'].map((name,i)=>`<li data-wheel-stop="${i}" ${step.corner===i?'aria-current="step"':''}>${i<step.corner?'✓ ':''}${name}</li>`).join('')}</ol>`:'';
       setScene('job',`${mast(W.title(job),jobScenes[step.view]+' · '+step.area,
         '<button type="button" data-action="pause-job">Arbeit pausieren</button>')}
+        ${wheels}
         <section class="gr-job-card" aria-label="Arbeitsschritt">
           <div class="gr-job-instruction"><div><span class="gr-kicker">Schritt ${job.step+1} von ${steps.length}</span><h2>${step.title}</h2>
             <p>${instructions}</p></div><strong class="gr-job-tool">${W.tools[step.tool]}</strong></div>
           <div class="gr-job-visual">${artCanvas('Bearbeitungsfläche. Mit Leertaste greifen und bei Bedarf mit den Pfeiltasten bewegen.')}
             <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
+          <aside class="gr-parts-tray" aria-label="Teileinventar">
+            <div><small>Ausbau und Ablage</small><strong>${inventory.old}</strong></div>
+            <div><small>Neuteil</small><strong>${inventory.fresh}</strong></div>
+            <div><small>Bereitgelegt</small><strong>${inventory.refill}</strong></div>
+          </aside>
           <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div>
           <div class="gr-job-footer"><p data-job-note role="status">Die Arbeit wird nach jedem Schritt gespeichert.</p><button type="button" data-action="cancel-job">Auftrag stornieren</button></div>
         </section>`,focus);
@@ -221,7 +241,7 @@
       if(scene!=='job')return;
       const s=stageState();
       A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
-        assembly:s.assembly,pointer:pointer?.point,progress});
+        assembly:s.assembly,inventory:W.supply(s.job,s.step),pointer:pointer?.point,progress});
       panel.querySelector('progress').value=progress;
     }
 
@@ -231,10 +251,18 @@
       sound?.(620,.12);garage();
     }
     function completeStep() {
+      const previous=getJobStep();
       state.job.step++;
       pointer=null;progress=0;keyboardJob=false;
       if(state.job.step>=steps.length){finishJob();return;}
-      saveState();sound?.(440,.05);showJob(false);
+      saveState();sound?.(440,.05);
+      const next=getJobStep();
+      if(previous.corner!==next.corner&&Number.isInteger(previous.corner)&&Number.isInteger(next.corner)){
+        walk={from:previous.corner,to:next.corner,avatar:state.avatar,profile:M.spec(M.carOf(state,state.job.car)),elapsed:0,seconds:1.04};
+        setScene('walk',`${mast('Zum nächsten Rad',next.area,'<button type="button" data-action="pause-job">Arbeit pausieren</button>')}
+          <div class="gr-walk">${artCanvas('Deine Figur geht zur nächsten Seite des Wagens')}</div>`,false);
+        A.transition(ctx,walk);
+      }else showJob(false);
     }
     function note(value){const el=panel.querySelector('[data-job-note]');if(el)el.textContent=value;}
     function getJobStep(){return steps[state.job.step];}
@@ -311,20 +339,22 @@
     }
 
     function loadRace(next,profiles,duel) {
-      race=R.create(next,profiles,duel);
-      cockpit=settings.garageCamera!=='chase';renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;
+      race=R.create(next,profiles,duel,mode);
+      camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'cockpit';
+      renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
-      setScene('race',`${mast(course.name,course.series+' · '+course.surface,
-        '<button type="button" data-action="camera">Kamera wechseln</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
+      setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:course.series)+' · '+course.surface,
+        '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button><button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
         <section class="gr-race-card" aria-label="Rennansicht">
           <div class="gr-race-hud">
             <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong></div>
             <div><span>Zeit</span><strong data-hud-time></strong></div><div><span>Distanz</span><strong data-hud-distance></strong></div>
           </div>
           <div class="gr-race-view">${artCanvas('Straße in Fahrerperspektive')}</div>
-          <div class="gr-race-controls" aria-label="Fahrsteuerung">${controlButtons.map(([id,icon,label])=>
+          ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
+          <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
-            <small>WASD oder Pfeiltasten</small>
+            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':''}</small>
           </div>
         </section>`);
       paintRaceHud();sound?.(310,.10);
@@ -336,6 +366,11 @@
       panel.querySelector('[data-hud-speed]').textContent=Math.round(car.v*3.6)+' km/h';
       panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
       panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
+      if(race.mode==='drag'){
+        panel.querySelector('[data-drag-gear]').textContent=car.gear+'. Gang';
+        panel.querySelector('[data-drag-rpm]').value=car.rpm;
+        panel.querySelector('[data-drag-cue]').textContent=car.gear<5&&car.rpm>=.83?'Jetzt schalten':'';
+      }
     }
 
     function finishRace() {
@@ -348,7 +383,7 @@
       const title=score?score.place===1?'Rennsieg':'Platz '+score.place:'Rennen beendet';
       const advance=score&&!peer&&M.unlocked(state)>before;
       const champ=!peer&&index===M.COURSES.length-1&&score?.place===1;
-      setScene('result',`${mast(title,race.track.series+' · '+race.track.name)}
+      setScene('result',`${mast(title,(peer?R.findMode(mode).name:race.track.series)+' · '+race.track.name)}
         <section class="gr-finish">
           <h2>${champ?'Prototypen-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
           <dl class="gr-metrics"><div><dt>Zeit</dt><dd>${time(score?.time)}</dd></div>
@@ -360,11 +395,40 @@
       sound?.(score?.place===1?700:420,.13);
     }
 
+    function gallery() {
+      if(peer)return;
+      network?.activate();
+      setScene('showrooms',`${mast('Online-Showgaragen','Wische seitlich oder wähle einen Namen',
+        '<button type="button" data-action="events">Rennkalender</button><button type="button" data-action="garage">Werkstatt</button>')}
+        ${Show.layout(state)}`);
+      panel.querySelector('[data-show-track]').value=activeTrack;
+      panel.querySelector('[data-action=show-open]').setAttribute('aria-pressed',String(publicOpen));
+      showroom=Show.create(panel,()=>{
+        const info=network?.players()||{signedIn:false,ready:false,others:[]};
+        return {...info,mine:{id:'local',name:info.name||'Meine Garage',mine:true,card:M.cardOf(state,publicOpen)}};
+      });
+      showroom.sync();showroomAt=clock;
+      network?.refresh();
+    }
+
+    function character(focus=true) {
+      setScene('avatar',`${mast('Deine Fahrerfigur','Figur für deine Showgarage')}
+        <section class="gr-avatar-editor"><div class="gr-hero">${artCanvas('Vorschau der Fahrerfigur in deiner Showgarage')}</div>
+          <div class="gr-avatar-fields">${Show.avatarFields(state.avatar)}<button type="button" class="gr-primary" data-action="avatar-close">Fertig</button></div></section>`,focus);
+      A.showroom(ctx,M.cardOf(state,publicOpen));
+    }
+
+    function showroomProfile() {
+      const current=scene==='showrooms'||scene==='avatar'&&avatarFrom==='showrooms';
+      if(!current&&!peer)return null;
+      return M.cardOf(state,current&&publicOpen&&scene==='showrooms'&&state.job?.car!==state.selected);
+    }
+
     function lobby() {
       if(!peer)return;
       localReady=false;remoteMask=0;
       const car=stateCore(), blocked=state.job?.car===car.id;
-      setScene('lobby',`${mast('Online-Rennen','Startaufstellung · 1 gegen 1')}
+      setScene('lobby',`${mast('Online-Rennen',R.findMode(mode).name+' · Startaufstellung')}
         <section class="gr-online-card">
           <h2>Dein Startplatz</h2><p>Beide fahren mit ihrem eigenen Wagen. Online-Rennen verändern die Karrierewertung und Kasse nicht.</p>
           <label class="gr-label">Dein Fahrzeug<select data-car>${carSelect(state,car.id,state.job?.car)}</select></label>
@@ -376,14 +440,14 @@
           <div class="gr-inline"><button type="button" class="gr-primary" data-action="ready" ${blocked?'disabled':''}>Startbereit</button>
             <button type="button" data-action="leave-online">Online verlassen</button></div>
         </section>`);
-      dispatch({type:'ready',round:roundId,car:null});
-      if(!seat)dispatch({type:'course',index:activeTrack});
+      dispatch({type:'ready',round:roundId,car:null,version:3});
+      if(!seat)dispatch({type:'course',index:activeTrack,mode,version:3});
       syncLobby();
     }
     function syncLobby() {
       if(scene!=='lobby')return;
       panel.querySelector('[data-status-local]').textContent=localReady?'Du bist bereit':'Nicht startbereit';
-      panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':'Gegner wartet';
+      panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':remoteVersion===2?'Gegner muss das Spiel aktualisieren':'Gegner wartet';
       panel.querySelector('[data-action=ready]').textContent=localReady?'Bereitschaft zurücknehmen':'Startbereit';
       const course=panel.querySelector('[data-online-course]');
       if(course&&roundTrack!==null)course.textContent='Strecke: '+M.COURSES[roundTrack].name;
@@ -391,34 +455,37 @@
     function toggleReady() {
       if(state.job?.car===state.selected)return;
       localReady=!localReady;
-      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null});
+      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null,version:3});
       syncLobby();maybeStart();
     }
     function maybeStart() {
       if(seat||scene!=='lobby'||!localReady||!remoteReady)return;
       const profiles=[M.spec(stateCore()),remoteReady];
       roundId++;remoteReady=null;
-      dispatch({type:'start',round:roundId,index:activeTrack,cars:profiles});
+      dispatch({type:'start',round:roundId,index:activeTrack,mode,cars:profiles,version:3});
       loadRace(activeTrack,profiles,true);
     }
     function receive(message) {
       if(!peer||!message||typeof message!=='object')return;
       if(message.type==='ready'&&message.round===roundId&&(scene==='lobby'||scene==='result')){
+        remoteVersion=message.version===3?3:2;
+        if(remoteVersion!==3){remoteReady=null;syncLobby();return;}
         const ready=message.car===null?null:M.validSpec(message.car);
         if(ready||message.car===null)remoteReady=ready;
         syncLobby();maybeStart();return;
       }
       if(message.type==='course'&&seat&&Number.isInteger(message.index)&&M.COURSES[message.index]){
-        roundTrack=message.index;syncLobby();return;
+        if(message.version!==3){remoteVersion=2;syncLobby();return;}
+        mode=R.findMode(message.mode).id;roundTrack=message.index;syncLobby();return;
       }
-      if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1
+      if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1&&message.version===3
         &&Number.isInteger(message.index)&&M.COURSES[message.index]&&message.cars?.length===2){
         const host=M.validSpec(message.cars[0]), guest=M.validSpec(message.cars[1]);
         if(!host||!guest||JSON.stringify(guest)!==JSON.stringify(M.spec(stateCore())))return;
-        roundId=message.round;remoteReady=null;loadRace(message.index,[host,guest],true);return;
+        roundId=message.round;mode=R.findMode(message.mode).id;remoteReady=null;loadRace(message.index,[host,guest],true);return;
       }
       if(scene!=='race'||message.round!==roundId)return;
-      if(!seat&&message.type==='input'&&Number.isInteger(message.mask)&&message.mask>=0&&message.mask<=15){
+      if(!seat&&message.type==='input'&&Number.isInteger(message.mask)&&message.mask>=0&&message.mask<=63){
         remoteMask=message.mask;remoteLast=clock;
       }else if(seat&&message.type==='frame'&&R.receive(race,message.state)){
         if(race.done)finishRace();
@@ -431,8 +498,18 @@
       lastFrame=now;
       clock+=dt;
       if(scene==='job'){updateJob(dt);return;}
+      if(scene==='walk'){
+        walk.elapsed+=dt;
+        if(walk.elapsed>=walk.seconds)showJob(false);else A.transition(ctx,walk);
+        return;
+      }
+      if(scene==='showrooms'){
+        if(clock-showroomAt>.48){showroomAt=clock;showroom?.sync();}
+        return;
+      }
       if(scene!=='race')return;
       if(!seat)R.step(race,dt,[localInput(),clock-remoteLast<.7?remoteMask:0]);
+      momentRecover=Math.max(0,momentRecover-dt);
       netAt+=dt;renderHudAt+=dt;
       if(peer&&(netAt>=.055||race.done)){
         netAt=0;
@@ -484,7 +561,7 @@
 
     function keydown(event) {
       if(event.metaKey||event.ctrlKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
-      if(scene==='race'&&keyFor[event.code]){
+      if(scene==='race'&&keyFor[event.code]&&(event.code!=='Space'||race.mode==='drag')){
         event.preventDefault();pressed.add(event.code);
       }
       if(scene==='job'&&event.target===canvas&&(event.code==='Space'||event.code.startsWith('Arrow'))){
@@ -506,14 +583,26 @@
       const data=event.target.dataset;
       if('car' in data&&M.carOf(state,event.target.value)){
         state.selected=event.target.value;saveState();notice='';
-        if(scene==='lobby'){if(localReady)dispatch({type:'ready',round:roundId,car:null});lobby();}
+        if(scene==='lobby')lobby();
+        else if(scene==='showrooms'){showroom?.sync();network?.refresh();}
         else if(scene==='events')events();else garage(true);
+      }
+      if('showTrack' in data){
+        const index=Number(event.target.value);
+        if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state))activeTrack=index;
+      }
+      if('avatarField' in data&&Object.hasOwn(state.avatar,data.avatarField)){
+        const value=Number(event.target.value);
+        if(Number.isInteger(value)&&value>=0&&value<=3){
+          state.avatar[data.avatarField]=value;
+          saveState();A.showroom(ctx,M.cardOf(state,publicOpen));network?.refresh();
+        }
       }
       if('track' in data&&peer&&!seat){
         const index=Number(event.target.value);
         if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state)){
-          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null});
-          dispatch({type:'course',index});syncLobby();
+          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:3});
+          dispatch({type:'course',index,mode,version:3});syncLobby();
         }
       }
     });
@@ -522,6 +611,15 @@
       const button=event.target.closest('button');
       if(!button||button.disabled)return;
       const d=button.dataset;
+      if('showNav' in d){showroom?.offset(Number(d.showNav));return;}
+      if('showName' in d){showroom?.go(Number(d.showName));return;}
+      if('challenge' in d||'contact' in d){
+        const row=showroom?.row(Number(d.challenge??d.contact));
+        if(!row||row.mine)return;
+        if('challenge' in d)network?.challenge(row.id,activeTrack,R.findMode(d.mode).id);
+        else network?.contact(row.id);
+        return;
+      }
       if('tool' in d){
         tool=d.tool;pointer=null;progress=0;
         for(const candidate of panel.querySelectorAll('[data-tool]'))candidate.setAttribute('aria-pressed',String(candidate===button));
@@ -559,13 +657,27 @@
         case 'cancel-confirm':M.closeJob(state,false);saveState();notice='Auftrag storniert.';garage();break;
         case 'garage':garage();break;
         case 'events':events();break;
+        case 'showrooms':gallery();break;
+        case 'show-open':
+          publicOpen=!publicOpen;settings.garageOpen=publicOpen;save();
+          button.setAttribute('aria-pressed',String(publicOpen));
+          showroom?.sync();network?.refresh();break;
+        case 'avatar':
+          avatarFrom=scene==='showrooms'?'showrooms':'garage';character();break;
+        case 'avatar-close':if(avatarFrom==='showrooms')gallery();else garage();break;
+        case 'sign-in':network?.signIn();break;
         case 'drive':if(state.job?.car!==state.selected){clearInput();loadRace(activeTrack,[M.spec(stateCore())],false);}break;
-        case 'online':openOnline?.(activeTrack);break;
         case 'ready':toggleReady();break;
         case 'lobby':lobby();break;
         case 'leave-online':leaveOnline?.();break;
         case 'exit-drive':releaseInputs();if(peer)leaveOnline?.();else events();break;
-        case 'camera':cockpit=!cockpit;settings.garageCamera=cockpit?'cockpit':'chase';save();focusPanel();break;
+        case 'recover':
+          momentRecover=.29;focusPanel();break;
+        case 'camera':{
+          const options=Object.keys(cameraNames);
+          camera=options[(options.indexOf(camera)+1)%options.length];settings.garageCamera=camera;save();
+          button.textContent='Kamera · '+cameraNames[camera];focusPanel();break;
+        }
       }
     });
 
@@ -574,9 +686,10 @@
       lobby();
     }else garage();
     return {
-      update,receive,
-      draw(){if(scene==='race')Road.road(ctx,race,seat,cockpit);},
+      update,receive,showroomProfile,openShowrooms:gallery,
+      draw(){if(scene==='race')Road.road(ctx,race,seat,camera);},
       leave(){
+        showroom?.leave();
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);
         root.removeEventListener('blur',releaseInputs);document.removeEventListener('visibilitychange',releaseInputs);
         panel.remove();stage.classList.remove('gr-active');document.body.classList.remove('gr-playing');

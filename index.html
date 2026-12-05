@@ -604,13 +604,15 @@ Deutschland</p>
 <script src="./new-games/drift-race-model.js?v=1"></script>
 <script src="./new-games/drift-race-view.js?v=1"></script>
 <script src="./new-games/drift-race.js?v=2"></script>
-<link rel="stylesheet" href="./new-games/garage-republic.css?v=2">
-<script src="./new-games/garage-republic-model.js?v=2"></script>
-<script src="./new-games/garage-republic-work.js?v=1"></script>
-<script src="./new-games/garage-republic-art.js?v=2"></script>
-<script src="./new-games/garage-republic-race.js?v=1"></script>
-<script src="./new-games/garage-republic-road.js?v=1"></script>
-<script src="./new-games/garage-republic.js?v=2"></script>
+<link rel="stylesheet" href="./new-games/garage-republic.css?v=3">
+<script src="./new-games/garage-republic-model.js?v=3"></script>
+<script src="./new-games/garage-republic-work.js?v=2"></script>
+<script src="./new-games/garage-republic-detail.js?v=1"></script>
+<script src="./new-games/garage-republic-art.js?v=3"></script>
+<script src="./new-games/garage-republic-race.js?v=2"></script>
+<script src="./new-games/garage-republic-road.js?v=2"></script>
+<script src="./new-games/garage-republic-showroom.js?v=1"></script>
+<script src="./new-games/garage-republic.js?v=3"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -6232,19 +6234,44 @@ for(const game of [
 
 GAMES.push({id:'garagerepublic',n:'Garage Republic',ic:'🔧',cat:'Geschick',
   d:'Baue deine Werkstatt auf, montiere deine Upgrades von Hand und fahre aus dem Cockpit gegen Bots oder online.',
-  cover:GarageRepublicArt.cover,sub:'Solo-Karriere · Bots · Online',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
+  cover:GarageRepublicArt.cover,sub:'Solo-Karriere · Online-Showgaragen',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
   solo:true,campaign:true,endless:true,h:'Rennen: WASD, Pfeiltasten oder Touch · Werkstatt: Werkzeuge ansetzen und Teile ziehen',
   mk:()=>makeGarageRepublic()});
 let garageOnlineTrack;
+function garageVisibleCard(uid){
+  const valid=GarageRepublicModel.validCard;
+  const rows=[OL.directory?.[uid],OL.P?.[uid]].filter(row=>row?.g==='garagerepublic'&&valid(row.gr));
+  return rows.sort((a,b)=>b.ts-a.ts)[0]||null;
+}
 function makeGarageRepublic(peer){
-  return GarageRepublic.create({stage:document.querySelector('#game .stage'),settings:S,save,clearInput,sound:snd,peer,
-    openOnline:track=>{garageOnlineTrack=track;olOpenGame('garagerepublic')},leaveOnline:()=>olLeave()});
+  const network={
+    activate:()=>olInit(),
+    signIn:()=>olOpen(),
+    refresh:()=>OL.presence?.touch().catch(()=>{}),
+    players:()=>{
+      const others=[];
+      if(OL.me)for(const id of new Set([...Object.keys(OL.directory||{}),...Object.keys(OL.P)])){
+        if(id===OL.me||!olAllowed(id))continue;
+        const row=garageVisibleCard(id);
+        if(row)others.push({id,name:row.name,card:row.gr,friend:!!OL.F[id],requested:!!OL.sent[id]});
+      }
+      return {signedIn:!!OL.me,ready:!!OL.directoryReady||!!OL.pready,name:OL.name,others};
+    },
+    contact:uid=>olReq(uid).catch(error=>toast(olMsg(error))),
+    challenge:(uid,track,mode)=>{
+      if(!garageVisibleCard(uid)?.gr?.open){toast('Diese Garage nimmt gerade keine Herausforderungen an.');return}
+      if(!OL.F[uid]){toast('Nimm zuerst die Kontaktanfrage an.');return}
+      garageOnlineTrack=track;
+      olInvite(uid,'garagerepublic',GarageRepublicRace.findMode(mode).value,{garage:true});
+    }
+  };
+  return GarageRepublic.create({stage:document.querySelector('#game .stage'),settings:S,save,clearInput,sound:snd,peer,network,leaveOnline:()=>olLeave()});
 }
 function startOnlineGarage(ss){
   cur?.leave?.();clearInput();cup=null;
   gdef=GAMES.find(g=>g.id==='garagerepublic');ss.cur=gdef.id;over=0;idle=0;PA=[];TBw=-1;
   $('#ov').style.display='none';
-  cur=makeGarageRepublic({role:ss.role,track:ss.role?undefined:garageOnlineTrack,send:(packet,fast)=>{
+  cur=makeGarageRepublic({role:ss.role,mode:GarageRepublicRace.MODES.find(row=>row.value===ss.t)?.id,track:ss.role?undefined:garageOnlineTrack,send:(packet,fast)=>{
     const channel=fast&&ss.mv?.readyState==='open'?ss.mv:ss.ctl;
     if(OL.sess===ss&&!ss.dead&&channel?.bufferedAmount<84000)olSend(channel,{gr:packet});
   }});
@@ -6410,7 +6437,7 @@ $('#spv').onclick=e=>{
   if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
   if(b.id=='sprs'){
     if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.garageRepublic;delete S.garageCamera;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.garageRepublic;delete S.garageCamera;delete S.garageOpen;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
   }
 };
 
@@ -6597,7 +6624,10 @@ function olPresence(){
     const [row,lease]=paths(current.id);
     const game=OL.game;
     const write=(g,listed)=>{
-      const ts=olTS(),updates={[row]:{name:OL.name,ts,g},[lease]:ts};
+      const ts=olTS(),data={name:OL.name,ts,g};
+      const gr=g==='garagerepublic'?cur?.showroomProfile?.():null;
+      if(gr)data.gr=gr;
+      const updates={[row]:data,[lease]:ts};
       if(listed)updates[directoryPath(current.id)]={uid:me,tab:current.id,ts};
       return db.ref().update(updates);
     };
@@ -6686,7 +6716,7 @@ function olChatDot(uid){
 }
 function olPeerPresence(data){
   const tabs=Object.values(data?.tabs||{}).filter(v=>Number(v?.ts)>olNow()-PRESENCE_IDLE).sort((a,b)=>b.ts-a.ts);
-  return tabs.find(v=>v.g)||tabs[0]||null;
+  return tabs.find(v=>v.g==='garagerepublic'&&v.gr)||tabs.find(v=>v.g)||tabs[0]||null;
 }
 
 function olListen(){
@@ -6748,7 +6778,8 @@ function olDirectory(db,me){
     for(const {uid,value} of peers.values()){
       if(!olAllowed(uid)||!(Number(value?.ts)>olNow()-PRESENCE_IDLE))continue;
       const old=users[uid];
-      if(!old||value.g&&!old.g||!!value.g===!!old.g&&value.ts>old.ts)users[uid]=value;
+      const rank=v=>v?.g==='garagerepublic'&&v.gr?2:v?.g?1:0;
+      if(!old||rank(value)>rank(old)||rank(value)===rank(old)&&value.ts>old.ts)users[uid]=value;
     }
     OL.directory=users;olUpd(false);
   };
@@ -6858,6 +6889,10 @@ function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit(
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
  if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
+ if(id==='garagerepublic'){
+  if(!cur?.openShowrooms){if(cur)toMenu();start(id)}
+  cur?.openShowrooms?.();return
+ }
  if(cur)toMenu();cup=null;
  if(olRoomGame(id)){
   olClose();start(id);
@@ -7089,7 +7124,7 @@ function olCards(){
   let h='';
   if(OL.out)h+=`<div class=olinv><b>Herausforderung an ${olEsc(olNameOf(OL.out.uid))}</b><span>${olEsc(olGameName(OL.out.gid))}${goalOf(OL.out.gid,OL.out.t)?' · '+goalOf(OL.out.gid,OL.out.t):''} – warte auf Antwort…</span><div class=row><button class="btn g" data-o=cx>Abbrechen</button></div></div>`;
   if(OL.sess&&!OL.sess.live)h+=`<div class=olinv><b>Verbinde mit ${olEsc(OL.sess.names[OL.sess.role?0:1])}…</b><span>${olEsc(olGameName(OL.sess.gid))}</span><div class=row><button class="btn g" data-o=lv>Abbrechen</button></div></div>`;
-  for(const u in OL.INV){if(!olAllowed(u))continue;const v=OL.INV[u];if(!olInviteValid(v))continue;if(olIsRoom(v)){h+=`<div class=olinv><b>${olEsc(v.name)} lädt dich zu „${olEsc(olGameName(v.game))}“ ein!</b><span>Online-Raum ${olEsc(String(v.mid).slice(5))}</span><div class=row><button class=btn data-o=acc data-u=${u}>Beitreten</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`;continue}h+=`<div class=olinv><b>${olEsc(v.name)} fordert dich heraus!</b><span>${olEsc(olGameName(v.game))}${goalOf(v.game,+v.t||5)?' · '+goalOf(v.game,+v.t||5):''}</span><div class=row><button class=btn data-o=acc data-u=${u}>Annehmen</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`}
+  for(const u in OL.INV){if(!olAllowed(u))continue;const v=OL.INV[u];if(!olInviteValid(v))continue;if(olIsRoom(v)){h+=`<div class=olinv><b>${olEsc(v.name)} lädt dich zu „${olEsc(olGameName(v.game))}“ ein!</b><span>Online-Raum ${olEsc(String(v.mid).slice(5))}</span><div class=row><button class=btn data-o=acc data-u=${u}>Beitreten</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`;continue}h+=`<div class=olinv><b>${olEsc(v.name)} fordert dich heraus!</b><span>${olEsc(olGameName(v.game))}${v.game==='garagerepublic'?' · '+olEsc(GarageRepublicRace.MODES.find(m=>m.value===v.t)?.name||'Streckenduell'):''}${goalOf(v.game,+v.t||5)?' · '+goalOf(v.game,+v.t||5):''}</span><div class=row><button class=btn data-o=acc data-u=${u}>Annehmen</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`}
   $('#oli').innerHTML=h;
 }
 function olInvites(){
@@ -7100,13 +7135,14 @@ function olInvites(){
   }
   olCards();
 }
-async function olInvite(u,gid,t){
+async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
   if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
-  t=[3,5,7].includes(Number(t))?Number(t):5;
+  t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
-  if(!OL.F[u]||OL.P[u]?.g){toast(olNameOf(u)+' ist gerade nicht frei.');return}
+  const showroom=gid==='garagerepublic'&&garageVisibleCard(u)?.gr?.open===true;
+  if(!OL.F[u]||OL.P[u]?.g&&!showroom){toast(olNameOf(u)+' ist gerade nicht frei.');return}
   const me=OL.me,mid=OL.db.ref('matches').push().key;
   OL.out={mid,uid:u,gid,t,timer:setTimeout(()=>olCancelOut('Keine Antwort von '+olNameOf(u)+'.'),60000)};
   olClose();olCards();

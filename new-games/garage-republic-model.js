@@ -28,17 +28,26 @@
     {id:'short', name:'Kurze Übersetzung', description:'Kräftigerer Antritt bei etwas weniger Endgeschwindigkeit.'},
     {id:'grip', name:'Kurvenabstimmung', description:'Mehr Stabilität und ein ruhigeres Heck.'}
   ];
+  const AVATAR = {
+    skin:['#f3c9a6','#c08d6b','#925f45','#603e35'],
+    hair:['#242426','#765341','#ba8f56','#cac0b2'],
+    suit:['#32566a','#88493d','#73815e','#434954'],
+    head:['Kurzhaar','Locken','Seitenscheitel','Helm']
+  };
+  const defaultAvatar={s:1,h:0,o:0,a:0};
   const COURSES = [
     {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen', surface:'Asphalt', width:6.5, length:1740, target:3, purse:1100, pace:29,
-      turns:[[180,220,.0028],[690,250,-.0031],[1140,240,.0036],[1520,160,-.0026]], hills:[[470,360,3],[1300,360,2]], scene:0},
+      turns:[[150,200,.0068],[548,194,-.0081],[942,255,.0055],[1400,210,-.0067]], hills:[[470,360,3],[1300,360,2]], scene:0},
     {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße', surface:'Asphalt', width:5.7, length:2340, target:3, purse:1600, pace:33,
-      turns:[[240,280,-.0048],[550,250,.0053],[890,230,-.0056],[1250,350,.0032],[1740,260,.0052],[2080,180,-.0049]], hills:[[200,1050,43],[1270,860,29]], scene:1},
+      turns:[[210,215,-.0092],[465,234,.0105],[780,185,-.0119],[1095,285,.0066],[1570,245,.0103],[1940,252,-.0098]], hills:[[200,1050,43],[1270,860,29]], scene:1},
     {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch', surface:'Schotter', width:5.2, length:2710, target:3, purse:2200, pace:36,
-      turns:[[200,220,.005],[545,270,-.006],[1000,190,.0061],[1270,280,-.0047],[1690,350,.0048],[2250,260,-.0051]], hills:[[300,680,16],[1230,580,22],[1880,650,12]], scene:2},
-    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Motorsport-Kurs', surface:'Asphalt', width:8.1, length:3490, target:2, purse:3100, pace:42,
-      turns:[[330,300,.0048],[745,250,-.0037],[1160,450,.00235],[1750,250,-.0059],[2340,430,.0042],[2980,260,.0026]], hills:[[1150,660,11],[2430,680,8]], scene:3},
-    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, purse:4400, pace:49,
-      turns:[[430,370,.004],[960,230,-.005],[1350,400,.0032],[1940,360,-.0041],[2430,310,.0048],[2900,470,-.0028],[3570,300,.0046]], hills:[[860,740,14],[2380,850,17]], scene:4}
+      turns:[[185,225,.0089],[505,230,-.0103],[824,200,.0106],[1140,219,-.0087],[1490,195,.010],[1805,266,-.0067],[2310,230,.0107]], hills:[[300,680,16],[1230,580,22],[1880,650,12]], scene:2},
+    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Permanenter Rundkurs', surface:'Asphalt', width:8.1, length:3490, target:2, purse:3100, pace:41,
+      circuit:[[0,0],[0,310],[27,550],[172,665],[329,691],[461,602],[479,461],[378,365],[488,253],[516,72],[432,-132],[229,-243],[62,-213],[0,-108]],
+      hills:[[1150,660,11],[2430,680,8]], scene:3},
+    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, purse:4400, pace:46,
+      circuit:[[0,0],[0,455],[34,685],[171,792],[354,793],[474,713],[415,594],[495,495],[645,502],[807,389],[828,201],[691,104],[634,-106],[485,-256],[284,-282],[94,-174],[0,-98]],
+      hills:[[860,740,14],[2380,850,17]], scene:4}
   ];
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
   const number = (v, min, max, fallback = min) => Number.isFinite(v) ? clamp(v, min, max) : fallback;
@@ -46,7 +55,7 @@
   const makeCar = (model, color = model) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
 
   function load(raw) {
-    const source = [1,2].includes(raw?.version) ? raw : {};
+    const source = [1,2,3].includes(raw?.version) ? raw : {};
     const legacy = source.version === 1;
     const cars = MODELS.map((_, model) => {
       const row = Array.isArray(source.cars) && source.cars.find(entry => entry?.model === model);
@@ -67,12 +76,13 @@
     let job = null;
     const row = source.job;
     if (cars.some(car => car.id === row?.car) && (Object.hasOwn(UPGRADES,row.id) || ['service','paint'].includes(row.id))) {
-      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000), step:integer(row.step,0,150)};
+      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000),
+        step:integer(row.step,0,150), revision:row.revision===2?2:1};
     }
-    return {version:2, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
+    return {version:3, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
       selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
-      results, cars, job};
+      avatar:avatarOf(source.avatar),results, cars, job};
   }
 
   function unlocked(state) {
@@ -97,7 +107,7 @@
     const price = jobPrice(state,car,id,paint);
     if (!price || price > state.cash) return false;
     state.cash -= price;
-    state.job = {id, car:car.id, paint:paint ?? 0, price, step:0};
+    state.job = {id, car:car.id, paint:paint ?? 0, price, step:0, revision:2};
     return true;
   }
 
@@ -148,6 +158,22 @@
     return {model:value.model,color:value.color,wear:value.wear,setup:value.setup,upgrades:[...new Set(value.upgrades)]};
   }
 
+  function avatarOf(value) {
+    return {s:integer(value?.s,0,3,defaultAvatar.s),h:integer(value?.h,0,3,defaultAvatar.h),
+      o:integer(value?.o,0,3,defaultAvatar.o),a:integer(value?.a,0,3,defaultAvatar.a)};
+  }
+
+  function cardOf(state,open) {
+    const car=carOf(state);
+    return {m:car.model,c:car.color,...avatarOf(state.avatar),open:Boolean(open)};
+  }
+
+  function validCard(value) {
+    if(!value||!Number.isInteger(value.m)||!MODELS[value.m]||!Number.isInteger(value.c)||!COLORS[value.c]
+      ||typeof value.open!=='boolean'||['s','h','o','a'].some(key=>!Number.isInteger(value[key])||value[key]<0||value[key]>3))return null;
+    return {m:value.m,c:value.c,...avatarOf(value),open:value.open};
+  }
+
   function tune(profile, course) {
     const model = MODELS[profile.model];
     const part = id => Number(profile.upgrades.includes(id));
@@ -178,6 +204,6 @@
     return amount;
   }
 
-  root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,COURSES,clamp,load,unlocked,carOf,
-    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle};
+  root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,clamp,load,unlocked,carOf,
+    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle,avatarOf,cardOf,validCard};
 })(globalThis);

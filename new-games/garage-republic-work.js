@@ -21,7 +21,7 @@
   const shut = () => drag('Motorhaube absenken und einrasten lassen', [470,136], [470,373], 'closed');
   const test = (title, visual = 'motor') => hold(title,'tablet',[746,305],4.6,visual);
 
-  function wheel(job) {
+  function wheel(job,revision) {
     return corners.flatMap((corner, index) => {
       const axle = [];
       if (job === 'brakes') axle.push(
@@ -54,10 +54,11 @@
         drag('Rad gerade von der Nabe abziehen',rotorCenter,[771,387],'wheel-out'),
         ...axle,
         drag(job==='tires'?'Neues Rad auf die freie Nabe stecken':'Rad zurück auf die Nabe stecken',[771,387],rotorCenter,'wheel-in'),
-        ...bolts.map((at,i) => hold('Radschraube ' + (i + 1) + ' von Hand ansetzen','hand',at,1.15,'wheel')),
+        ...(revision===1?bolts.map((at,i) => hold('Radschraube ' + (i + 1) + ' von Hand ansetzen','hand',at,1.15,'wheel'))
+          : [drag('Schraubensatz aus der Ablage holen und handfest ansetzen',[800,412],rotorCenter,'bolt-kit')]),
         ...star.map((bolt,i) => hold('Über Kreuz festziehen · ' + (i+1) + '/5','torque',bolts[bolt],2.45,'wheel')),
         ...(index === corners.length - 1 ? [lower()] : [])
-      ].map(step => ({...step, view:step.tool === 'jack' ? 'side' : 'wheel', area:corner}));
+      ].map(step => ({...step, view:step.tool === 'jack' ? 'side' : 'wheel', area:corner, corner:index}));
     }).concat(job === 'brakes' ? [{...hold('Bremspedal pumpen, bis Druck anliegt','hand',[477,369],4.4,'pedal'),view:'interior',area:'Funktionsprüfung'}] : []);
   }
 
@@ -178,13 +179,44 @@
     ].map(step=>({...step,view:'body',area:step.visual==='wing'?'Heckflügel':'Frontsplitter'}));
   }
 
-  function plan(id) {
-    if (['tires','chassis','brakes'].includes(id)) return wheel(id);
-    if (id === 'diff' || id === 'gearbox') return driveUnit(id);
-    if (Object.hasOwn(engineJobs,id)) {
-      return [hood(),...engineJobs[id],shut()].map(step => ({...step,view:'engine',area:'Motorraum'}));
-    }
-    return cabinOrBody(id);
+  const component = {
+    wheel:'Rad', 'wheel-out':'Rad', 'wheel-in':'Rad','bolt-kit':'Radschraubensatz',
+    brake:'Bremssattel',caliper:'Bremssattel',pads:'Bremsbeläge',rotor:'Bremsscheibe',hub:'Radnabe',
+    strut:'Federbein','strut-out':'Federbein',intake:'Ansaugung',turbo:'Turbolader',cooling:'Kühler',
+    diff:'Differenzial',gearbox:'Getriebe',seat:'Sitz','seat-out':'Sitz',wing:'Heckflügel',splitter:'Frontsplitter',
+    open:'Motorhaube',closed:'Motorhaube',pedal:'Bremspedal',motor:'Ölfilter',mask:'Abdeckfolie',sand:'Schleifpad',
+    coat:'Lackierpistole',finish:'Abdeckfolie',raised:'Wagenheber',lower:'Wagenheber'
+  };
+  const carried = stage => stage.title.includes('Ölfilter') ? 'motor' : stage.title.includes('Schlauch') ? 'hose'
+    : stage.title.includes('Stecker') ? 'plug' : stage.title.includes('Dichtung') ? 'seal' : stage.visual;
+  const isNew = stage => /(?:^Neu|\bneue[nrms]?\b|\bSportluftfilter\b|\bAluminiumkühler\b|\bSchraubensatz\b|\bLeichten Sitz\b)/i.test(stage.title);
+  const isRemoved = stage => /(?:aus(?:bauen| dem| der| seiner)|abziehen|abnehmen|alte[nr]? |gerade von|Serienlader)/i.test(stage.title);
+
+  function plan(id,revision=2) {
+    let rows;
+    if (['tires','chassis','brakes'].includes(id)) rows=wheel(id,revision);
+    else if (id === 'diff' || id === 'gearbox') rows=driveUnit(id);
+    else if (Object.hasOwn(engineJobs,id)) rows=[hood(),...engineJobs[id],shut()].map(step=>({...step,view:'engine',area:'Motorraum'}));
+    else rows=cabinOrBody(id);
+    const short = {impact:.86,torque:.94,ratchet:1.04,hand:.83,jack:2.05,hose:2.65,tablet:2.5};
+    return rows.map(step=>{
+      const {tool,move,visual,title}=step;
+      const seconds=move==='hold'?Math.min(step.seconds,short[tool]??step.seconds):step.seconds;
+      const part=carried(step);
+      return {...step,seconds,part,label:component[part]??({hose:'Schlauch',plug:'Sensorstecker',seal:'Dichtung'}[part]||component[visual]),
+        newPart:isNew(step),oldPart:isRemoved(step)};
+    });
+  }
+
+  function supply(job,stage){
+    if(job.id==='tires')return {part:'wheel',old:'Serienrad',fresh:'Sportreifen auf Felge',refill:'Frisches Rad'};
+    if(job.id==='brakes')return {part:'rotor',old:'Serienbremsscheibe',fresh:'Belüftete Sportscheibe',refill:'Neue Bremsbeläge'};
+    if(job.id==='chassis')return {part:'strut',old:'Serienfederbein',fresh:'Gewindefederbein',refill:'Neues Federbein'};
+    if(job.id==='engine')return {part:'intake',old:'Serienfilterkasten',fresh:'Sportluftfilter',refill:'Neuer Ansaugschlauch'};
+    if(job.id==='service')return {part:'motor',old:'Gebrauchter Ölfilter',fresh:'Frischer Ölfilter',refill:'Frisches Öl'};
+    if(job.id==='paint')return {part:'coat',old:'Bisheriger Lack',fresh:'Neue Lackfarbe',refill:'Abdeckfolie'};
+    const name=component[stage.visual]||title(job);
+    return {part:stage.part,old:'Ausgebautes Teil',fresh:name,refill:'Neuteil bereit'};
   }
 
   const title = job => job.id === 'paint' ? 'Lackierung' : job.id === 'service' ? 'Motorservice' : root.GarageRepublicModel.UPGRADES[job.id].name;
@@ -197,5 +229,5 @@
     return seconds >= step.seconds && path >= length(step.at,step.to)*.86;
   }
 
-  root.GarageRepublicWork = {tools,plan,title,accepts,transfer,bolts,star,rotorCenter};
+  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,bolts,star,rotorCenter};
 })(globalThis);
