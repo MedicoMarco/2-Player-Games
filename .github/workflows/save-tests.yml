@@ -18,6 +18,7 @@ on:
       - 'new-games/**'
       - 'new-games.test.cjs'
       - 'drift-duel.test.cjs'
+      - 'drift-race.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -49,6 +50,7 @@ on:
       - 'new-games/**'
       - 'new-games.test.cjs'
       - 'drift-duel.test.cjs'
+      - 'drift-race.test.cjs'
       - 'super-bowling/**'
       - 'super-bowling.test.cjs'
       - 'updates.js'
@@ -101,6 +103,7 @@ jobs:
       - run: node online-entry.test.cjs
       - run: node new-games.test.cjs
       - run: node drift-duel.test.cjs
+      - run: node drift-race.test.cjs
       - run: node super-bowling.test.cjs
       - run: node tools/pulse-first-light-r12.test.cjs
       - run: node tools/pulse-first-light-r13.test.cjs

@@ -6,7 +6,10 @@ const DriftArt = (() => {
   const RESOLUTION = 2;
   const VEHICLES = [
     { base: '#66d0de', dark: '#285d80', edge: '#e5fbef', line: '#78f5ed', tint: '#263753' },
-    { base: '#f48e9b', dark: '#913a63', edge: '#fff0d4', line: '#ff9ebc', tint: '#442a52' }
+    { base: '#f48e9b', dark: '#913a63', edge: '#fff0d4', line: '#ff9ebc', tint: '#442a52' },
+    ...[['#e3bd66','#75582e'],['#80c58c','#365959'],['#ae9cfa','#573b78'],['#ef9b65','#804730'],['#88abf3','#345177'],
+      ['#b2d16d','#515f39'],['#db8dda','#6a3b69'],['#d8dcf3','#525f76']]
+      .map(([base,dark]) => ({ base, dark, edge: '#f9f4e3', line: base, tint: '#304258' }))
   ];
 
   function ribbon(ctx, track, start, end, offset = 0) {
@@ -115,7 +118,9 @@ const DriftArt = (() => {
 
   function road(ctx, track, tile) {
     const start = tile * SPAN, theme = track.biome(tile), width = track.width;
-    const edgeStart = start - 78, edgeEnd = start + SPAN + 78;
+    if (track.raceEnd && start > track.raceEnd + 139) return;
+    const edgeStart = start - 78, edgeEnd = Math.min(start + SPAN + 78, (track.raceEnd ?? Infinity) + 60);
+    if (edgeStart >= edgeEnd) return;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.lineWidth = width * 2 + 23; ctx.strokeStyle = '#10182748'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
     ctx.lineWidth = width * 2 + 12; ctx.strokeStyle = '#142033aa'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
@@ -139,6 +144,7 @@ const DriftArt = (() => {
     if (tile >= 0) {
       for (let index = Math.max(0, tile - 1); index <= tile; index++) {
         const zone = track.zone(index);
+        if (track.raceEnd && zone.end > track.raceEnd) continue;
         ctx.lineWidth = width * 1.64; ctx.strokeStyle = theme.accent + '19'; ribbon(ctx, track, zone.start, zone.end); ctx.stroke();
         for (const side of [-1, 1]) {
           ctx.setLineDash([7, 7]); ctx.lineWidth = 2.4; ctx.strokeStyle = theme.accent;
@@ -159,14 +165,22 @@ const DriftArt = (() => {
       }
     }
     ctx.setLineDash([8, 13]); ctx.lineWidth = 1.4; ctx.strokeStyle = '#eee3cc83'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke(); ctx.setLineDash([]);
-    if (tile === 0 || tile === -1) {
-      const p = track.at(0);
+    for (const point of [0, track.raceEnd]) {
+      if (point === undefined || Math.abs(start + SPAN / 2 - point) >= SPAN) continue;
+      const p = track.at(point);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.heading);
       for (let i = 0; i < 12; i++) for (let row = 0; row < 2; row++) {
         ctx.fillStyle = (i + row) % 2 ? '#f1efdf' : '#21374b';
         ctx.fillRect(-6 + row * 6, -width + i * width / 6, 6, width / 6);
       }
+      if (point) for (const side of [-1, 1]) panel(ctx, -8, side * (width + 9) - 5, 16, 10, '#ffe498', 2, '#4e3a34');
       ctx.restore();
+    }
+    for (const station of track.brakes || []) {
+      if (Math.abs(start + SPAN / 2 - station) >= SPAN) continue;
+      ctx.strokeStyle = '#ef8e685a'; ctx.lineWidth = width * 1.7;
+      ribbon(ctx, track, station - 66, station); ctx.stroke();
+      gate(ctx, track, station, width, true, '#ff997c');
     }
   }
 

@@ -98,7 +98,8 @@ const DriftPhysics = (() => {
     car.heading = angle(car.heading + car.yaw * dt);
 
     const assist = 1 - Math.abs(car.steer) * 0.26 * clamp((speed - 112) / 78, 0, 1);
-    const drive = gas * assist * (road ? 158 : 79);
+    const boost = road && !input.brake && car.turbo > 0 ? 72 : 0;
+    const drive = gas * assist * (road ? 158 : 79) + boost;
     const drag = speed * (road ? 0.32 : 1.2) + speed * speed * 0.00155;
     const brake = input.brake ? Math.min(296, speed * 19) : 0;
     const L = drive - drag - brake - (sliding ? 15 : 0);
