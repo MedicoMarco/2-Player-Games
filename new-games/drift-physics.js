@@ -1,6 +1,7 @@
 const DriftPhysics = (() => {
   const TAU = Math.PI * 2;
   const STEP = 1 / 120;
+  const GOLD_HOLD = .18;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
   const angle = n => Math.atan2(Math.sin(n), Math.cos(n));
 
@@ -12,7 +13,8 @@ const DriftPhysics = (() => {
       x, y, heading: grid.heading, vx: 0, vy: 0, yaw: 0, steer: 0, speed: 0, slip: 0,
       nearest: track.nearest(x, y), progress: 35, frontier: 35, ground: true, offTime: 0,
       recovery: 35, zone: 0, score: 0, pending: 0, chain: 0,
-      slipped: 0, style: 0, bank: 0, best: 0, maxChain: 0, banks: 0, lastBankZone: -1, crashes: 0, flash: 0, notice: '', heat: 0
+      slipped: 0, style: 0, bank: 0, best: 0, maxChain: 0, banks: 0, lastBankZone: -1, crashes: 0, flash: 0, notice: '', heat: 0,
+      line: 0, apexHold: 0
     };
   }
 
@@ -26,28 +28,29 @@ const DriftPhysics = (() => {
   }
 
   function lose(car, why) {
-    car.pending = 0; car.chain = 0; car.slipped = 0;
+    car.pending = 0; car.chain = 0; car.slipped = 0; car.apexHold = 0;
     car.bank = 0; car.notice = why; car.flash = 1.3;
   }
 
   function bank(car) {
     if (car.pending >= 40 && car.slipped >= 0.27) {
-      const points = Math.round(car.pending);
+      const gold = car.line === 2 && car.apexHold >= GOLD_HOLD;
+      const points = Math.round(car.pending * (car.line === 2 ? gold ? 1.65 : .68 : 1));
       car.score += points;
       car.chain = Math.min(5, car.chain + 1);
       car.maxChain = Math.max(car.maxChain, car.chain);
       car.best = Math.max(car.best, points);
       car.banks++;
       car.lastBankZone = car.zone;
-      car.bank = points; car.notice = ''; car.flash = 1.45;
+      car.bank = points; car.notice = gold ? 'Goldlinie · ×1,65' : car.line === 2 ? 'Goldlinie verpasst' : ''; car.flash = 1.45;
     } else {
       if (!car.flash) car.notice = '';
       car.chain = 0;
     }
-    car.pending = 0; car.slipped = 0;
+    car.pending = 0; car.slipped = 0; car.line = 0; car.apexHold = 0;
   }
 
-  function scoreStep(track, car, advance, dt) {
+  function scoreStep(track, car, input, advance, dt) {
     car.style = 0;
     const zone = track.zone(car.zone);
     if (car.progress >= zone.end && advance > 0) {
@@ -60,10 +63,14 @@ const DriftPhysics = (() => {
       lose(car, 'Dreher · Serie verloren');
       return;
     }
-    if (car.progress < zone.start || car.progress < car.frontier - 0.08 || !car.ground || advance < 0.13
-      || car.speed < 64 || slip < 0.18 || slip > 1.10) return;
+    if (input.scoring === false || car.progress < zone.start || car.progress < car.frontier - 0.08 || !car.ground || advance < 0.13
+      || car.speed < 64) return;
+    if (car.line === 2 && Math.abs(car.progress - zone.apex) < 33 && Math.abs(car.nearest.offset - zone.lane) < 15) car.apexHold += dt;
+    if (slip < 0.18 || slip > 1.10) return;
+    if (!car.line) car.line = input.attack && car.progress < zone.apex + 22 ? 2 : 1;
     const angleGrade = clamp(1 - Math.abs(slip - 0.47) / 0.53, 0, 1);
-    const lineGrade = clamp(1 - car.nearest.clearance / (track.width + 2), 0, 1);
+    const line = car.line === 2 ? zone.lane : 0;
+    const lineGrade = clamp(1 - Math.abs(car.nearest.offset - line) / (track.width + 2), 0, 1);
     const speedGrade = clamp((car.speed - 62) / 99, 0, 1);
     car.style = 0.46 * angleGrade + 0.31 * speedGrade + 0.23 * lineGrade;
     car.slipped += dt;
@@ -124,11 +131,11 @@ const DriftPhysics = (() => {
       return;
     }
     car.frontier = Math.max(car.frontier, car.progress);
-    scoreStep(track, car, advance, dt);
+    scoreStep(track, car, input, advance, dt);
     car.heat = clamp(Math.abs(car.slip) / 0.64 * car.speed / 110, 0, 1);
   }
 
-  function follow(track, car, difficulty) {
+  function follow(track, car, difficulty, offset = 0) {
     const strength = clamp(difficulty, 0, 2);
     const s = car.nearest.s;
     const look = 27 + car.speed * 0.19;
@@ -137,7 +144,7 @@ const DriftPhysics = (() => {
     const target = track.at(s + look);
     const curve = angle(future.heading - near.heading);
     const intervention = car.nearest.clearance > track.width * 0.62;
-    const desired = Math.atan2(target.y - car.y, target.x - car.x);
+    const desired = Math.atan2(target.y + Math.cos(target.heading) * offset - car.y, target.x - Math.sin(target.heading) * offset - car.x);
     const steer = clamp(angle(desired - car.heading) * (2.01 + strength * 0.27), -1, 1);
     const vTarget = clamp(166 + strength * 7 - Math.abs(curve) * (49 - strength * 5), 84, 180);
     const zone = track.zone(car.zone);
@@ -147,5 +154,19 @@ const DriftPhysics = (() => {
     return { throttle: clamp((vTarget - car.speed + 14) / 41, 0.21, 1), brake: car.speed > vTarget + 27, steer, drift };
   }
 
-  return { STEP, TAU, angle, makeCar, step, follow, clamp };
+  function assist(track, car, input) {
+    if (!input.started) return { throttle: 0, brake: false, steer: 0, drift: false, scoring: false };
+    const zone = track.zone(car.zone);
+    const inside = car.progress >= zone.start - 30 && car.progress <= zone.end - 6;
+    const attack = inside && (car.line === 2 || !car.line && input.attack);
+    const guide = follow(track, car, 1.25, attack ? zone.lane * .58 : 0);
+    // Let the player place the car while the guide absorbs abrupt digital key changes.
+    const steer = input.steer ? clamp(guide.steer * .74 + input.steer * .36, -1, 1) : guide.steer;
+    const braking = input.brake || guide.brake;
+    const scoring = input.recent > 0;
+    const drift = scoring && !braking && inside && (guide.drift || input.attack && car.speed > 68 && Math.abs(steer) > .14);
+    return { throttle: braking ? 0 : guide.throttle, steer, brake: braking, drift, attack, scoring };
+  }
+
+  return { STEP, TAU, GOLD_HOLD, angle, makeCar, step, follow, assist, clamp };
 })();

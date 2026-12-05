@@ -53,6 +53,49 @@ test('handbrake produces greater slip, and braking removes speed', () => {
   assert.ok(car.speed < 4);
 });
 
+test('assisted steering alone earns points, while using the attack line can pay off or cost points', () => {
+  const world = route.make(33);
+  for (const risky of [false, true]) {
+    const car = model.makeCar(world);
+    let gold = 0, missed = 0, zone = 0;
+    for (let frame = 0; frame < 3600; frame++) {
+      const desired = model.follow(world, car, 1, risky ? world.zone(car.zone).lane * .65 : 0);
+      const steer = Math.abs(desired.steer) > .09 ? Math.sign(desired.steer) : 0;
+      const input = model.assist(world, car, { started: true, recent: steer ? .43 : 0, steer, attack: risky, brake: false });
+      model.step(world, car, input, model.STEP);
+      if (car.zone === zone) continue;
+      gold += Number(car.notice === 'Goldlinie · ×1,65');
+      missed += Number(car.notice === 'Goldlinie verpasst');
+      zone = car.zone;
+    }
+    assert.ok(car.zone >= 14 && car.score > 700 && car.crashes === 0);
+    if (risky) assert.ok(gold > 1 && missed > 1);
+  }
+  const car = model.makeCar(world);
+  for (let frame = 0; frame < 1200; frame++) model.step(world, car,
+    model.assist(world, car, { started: true, recent: 0, steer: 0, attack: false, brake: false }), model.STEP);
+  assert.ok(car.progress > 800);
+  assert.equal(car.score, 0);
+});
+
+test('a same-route rival interpolates poses and only replaces a record with a better run', () => {
+  const first = journey.ghostCapture(33, 3, null);
+  first.frame({ x: 30, y: 6, heading: 3.1, score: 0 }, 0);
+  first.frame({ x: 50, y: 10, heading: -3.1, score: 180 }, 130);
+  assert.equal(first.finish(0, 130), null);
+  const record = first.finish(180, 130);
+  assert.equal(journey.ghost(record).seed, 33);
+  const pose = journey.ghostAt(record, 65);
+  assert.equal(pose.x, 40);
+  assert.ok(Math.abs(Math.abs(pose.heading) - Math.PI) < .02);
+  assert.equal(journey.ghostAt(record, 136), null);
+  const second = journey.ghostCapture(33, 3, record);
+  second.frame({ x: 30, y: 6, heading: 3.1, score: 0 }, 0);
+  second.frame({ x: 50, y: 10, heading: -3.1, score: 181 }, 138);
+  assert.equal(second.finish(180, 138), null);
+  assert.equal(second.finish(181, 138).score, 181);
+});
+
 test('stationary handbrake scores zero and leaving the road discards a pending series', () => {
   const world = route.make(213), car = model.makeCar(world);
   for (let i = 0; i < 250; i++) model.step(world, car, { throttle: 0, brake: false, steer: 1, drift: true }, model.STEP);
@@ -105,7 +148,7 @@ test('touch and keyboard are isolated and a remote camera accepts only newer sna
   const held = {}, pointers = new Set([1]);
   const game = duel.create({ ctx: {}, settings, names: ['A', 'B'], online: false, seed: 33,
     keys: () => held, pointerActive: id => pointers.has(id) });
-  game.click(735, 449, 1, 1);
+  game.click(540, 449, 1, 1);
   for (let frame = 0; frame < 20; frame++) game.update(1 / 60);
   const first = game.snapshot();
   assert.equal(first.drivers[0][3], 0);
@@ -113,7 +156,8 @@ test('touch and keyboard are isolated and a remote camera accepts only newer sna
   pointers.clear(); held.KeyW = true;
   for (let frame = 0; frame < 20; frame++) game.update(1 / 60);
   const second = game.snapshot();
-  assert.ok(second.drivers[0][3] > 28 && second.drivers[1][3] < first.drivers[1][3]);
+  assert.ok(second.drivers[0][3] > 28 && second.drivers[1][3] > first.drivers[1][3]);
+  assert.equal(second.drivers[1].at(-1), 0);
   const guest = duel.create({ ctx: {}, settings, names: ['A', 'B'], online: true, role: 1, mirror: true, seed: game.seed });
   guest.receive(second); guest.receive(first); guest.update(.03);
   assert.deepEqual(guest.snapshot().drivers.map(row => row[3]), second.drivers.map(row => row[3]));

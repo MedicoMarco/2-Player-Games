@@ -3,6 +3,7 @@ const DriftArt = (() => {
   const { SPAN, hash } = DriftRoute;
   const TOP = -600;
   const HEIGHT = 1200;
+  const RESOLUTION = 2;
   const VEHICLES = [
     { base: '#66d0de', dark: '#285d80', edge: '#e5fbef', line: '#78f5ed', tint: '#263753' },
     { base: '#f48e9b', dark: '#913a63', edge: '#fff0d4', line: '#ff9ebc', tint: '#442a52' }
@@ -67,13 +68,19 @@ const DriftArt = (() => {
   function ground(ctx, track, index) {
     const start = index * SPAN;
     const terrain = track.biome(index), previous = track.biome(index - 1);
-    const fade = ctx.createLinearGradient(0, -460, 0, 480);
-    fade.addColorStop(0, terrain.shade); fade.addColorStop(.52, terrain.ground); fade.addColorStop(1, terrain.shade);
-    ctx.fillStyle = fade; ctx.fillRect(start, TOP, SPAN, HEIGHT);
+    function shade(theme) {
+      const fade = ctx.createLinearGradient(0, -460, 0, 480);
+      fade.addColorStop(0, theme.shade); fade.addColorStop(.52, theme.ground); fade.addColorStop(1, theme.shade);
+      return fade;
+    }
+    ctx.fillStyle = shade(terrain); ctx.fillRect(start, TOP, SPAN, HEIGHT);
     if (previous !== terrain) {
-      const blend = ctx.createLinearGradient(start, 0, start + 74, 0);
-      blend.addColorStop(0, previous.ground); blend.addColorStop(1, terrain.ground + '00');
-      ctx.fillStyle = blend; ctx.fillRect(start, TOP, 74, HEIGHT);
+      ctx.fillStyle = shade(previous);
+      for (let x = 0; x < 75; x += 3) {
+        ctx.globalAlpha = 1 - x / 75;
+        ctx.fillRect(start + x, TOP, 3, HEIGHT);
+      }
+      ctx.globalAlpha = 1;
     }
     let salt = index * 4801;
     const random = () => hash(track.seed, salt++);
@@ -110,14 +117,24 @@ const DriftArt = (() => {
     const start = tile * SPAN, theme = track.biome(tile), width = track.width;
     const edgeStart = start - 78, edgeEnd = start + SPAN + 78;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = width * 2 + 15; ctx.strokeStyle = '#101b2c68'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
-    ctx.lineWidth = width * 2 + 8; ctx.strokeStyle = theme.edge; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
+    ctx.lineWidth = width * 2 + 23; ctx.strokeStyle = '#10182748'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
+    ctx.lineWidth = width * 2 + 12; ctx.strokeStyle = '#142033aa'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
+    ctx.lineWidth = width * 2 + 7; ctx.strokeStyle = theme.edge; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
     ctx.lineWidth = width * 2 - 1; ctx.strokeStyle = theme.asphalt; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke();
     ctx.lineCap = 'butt';
     for (const side of [-1, 1]) {
-      ctx.lineWidth = 1.25; ctx.strokeStyle = '#d9e3d98c'; ribbon(ctx, track, edgeStart, edgeEnd, side * (width - 3.8)); ctx.stroke();
-      ctx.setLineDash([9, 10]); ctx.lineWidth = 3.1; ctx.strokeStyle = theme.id === 'night' ? '#ce8fc7' : '#c07570';
+      ctx.lineWidth = 19; ctx.strokeStyle = '#141e2e2f'; ribbon(ctx, track, edgeStart, edgeEnd, side * 24); ctx.stroke();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#d6d3bc78'; ribbon(ctx, track, edgeStart, edgeEnd, side * (width - 2.5)); ctx.stroke();
+      ctx.setLineDash([12, 12]); ctx.lineWidth = 3.6; ctx.strokeStyle = theme.id === 'night' ? '#e5a1d9' : '#b45d5c';
       ribbon(ctx, track, edgeStart, edgeEnd, side * (width + 2)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (let i = 0; i < 245; i++) {
+      const s = start - 10 + hash(track.seed, tile * 577 + i) * (SPAN + 20);
+      const offset = (hash(track.seed, tile * 503 + i + 303) - .5) * (width - 3) * 2;
+      const p = track.at(s);
+      const x = p.x - Math.sin(p.heading) * offset, y = p.y + Math.cos(p.heading) * offset;
+      ctx.fillStyle = i % 4 ? '#f5ead822' : '#1c273f55';
+      ctx.fillRect(x, y, i % 5 ? .75 : 2.1, .7);
     }
     if (tile >= 0) {
       for (let index = Math.max(0, tile - 1); index <= tile; index++) {
@@ -129,6 +146,16 @@ const DriftArt = (() => {
         }
         gate(ctx, track, zone.start, width, true, theme.accent);
         gate(ctx, track, zone.end, width, false, theme.accent);
+        const gold = '#ffd680';
+        ctx.setLineDash([4, 7]); ctx.lineWidth = 2.1; ctx.strokeStyle = '#f9bd728c';
+        ribbon(ctx, track, zone.start + 14, zone.end - 13, zone.lane); ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineWidth = 13; ctx.strokeStyle = '#ffd07942';
+        ribbon(ctx, track, zone.apex - 33, zone.apex + 33, zone.lane); ctx.stroke();
+        ctx.lineWidth = 2.4; ctx.strokeStyle = gold; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+        const apex = track.at(zone.apex);
+        const x = apex.x - Math.sin(apex.heading) * zone.lane, y = apex.y + Math.cos(apex.heading) * zone.lane;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(apex.heading + Math.PI / 4);
+        panel(ctx, -3.4, -3.4, 6.8, 6.8, gold, 1, '#704734'); ctx.restore();
       }
     }
     ctx.setLineDash([8, 13]); ctx.lineWidth = 1.4; ctx.strokeStyle = '#eee3cc83'; ribbon(ctx, track, edgeStart, edgeEnd); ctx.stroke(); ctx.setLineDash([]);
@@ -154,21 +181,23 @@ const DriftArt = (() => {
       for (let index = Math.floor(left / SPAN); index <= Math.floor(right / SPAN); index++) {
         if (typeof document === 'undefined') { paint(ctx, index); continue; }
         if (!pool.has(index)) {
-          if (pool.size >= 16) pool.delete(pool.keys().next().value);
-          const bitmap = document.createElement('canvas'); bitmap.width = SPAN; bitmap.height = HEIGHT;
-          const view = bitmap.getContext('2d'); view.translate(-index * SPAN, -TOP); paint(view, index);
+          if (pool.size >= 9) pool.delete(pool.keys().next().value);
+          const bitmap = document.createElement('canvas'); bitmap.width = SPAN * RESOLUTION; bitmap.height = HEIGHT * RESOLUTION;
+          const view = bitmap.getContext('2d'); view.scale(RESOLUTION, RESOLUTION); view.translate(-index * SPAN, -TOP); paint(view, index);
           pool.set(index, bitmap);
         }
-        ctx.drawImage(pool.get(index), index * SPAN, TOP);
+        ctx.drawImage(pool.get(index), index * SPAN, TOP, SPAN, HEIGHT);
       }
     };
   }
 
-  function car(ctx, model, number, night, paint) {
+  function car(ctx, model, number, night, paint, ghost = false) {
     const color = VEHICLES[number];
     const base = DriftJourney.PAINTS[paint]?.color || color.base;
-    ctx.save(); ctx.translate(model.x, model.y); ctx.rotate(model.heading);
-    if (night) {
+    ctx.save();
+    if (ghost) ctx.globalAlpha *= .40;
+    ctx.translate(model.x, model.y); ctx.rotate(model.heading);
+    if (night && !ghost) {
       const beam = ctx.createLinearGradient(10, 0, 41, 0);
       beam.addColorStop(0, '#fff0c358'); beam.addColorStop(1, '#fff0c300');
       ctx.beginPath(); ctx.moveTo(11, -5); ctx.lineTo(41, -11); ctx.lineTo(41, 11); ctx.lineTo(11, 5);
@@ -179,19 +208,22 @@ const DriftArt = (() => {
     const light = ctx.createLinearGradient(0, -8, 0, 8);
     light.addColorStop(0, color.edge); light.addColorStop(.24, base); light.addColorStop(1, color.dark);
     panel(ctx, -14, -6.5, 28, 13, light, 4, '#192837');
+    panel(ctx, -12.3, -5.8, 24.9, 1.3, '#eef7ed87', 1);
     panel(ctx, -12.8, -5.6, 2.7, 11.2, color.dark, 1.5);
     panel(ctx, -6.8, -4.6, 13.4, 9.2, color.tint, 2.4);
     panel(ctx, 3.4, -3.8, 2.8, 7.6, '#a3cbe168', 1);
     panel(ctx, -6.1, -3.4, 1.8, 6.8, '#d5e0e754', 1);
     panel(ctx, -3.5, -2.6, 5.2, 5.2, base, 1);
     panel(ctx, 8.6, -0.75, 4.3, 1.5, color.dark, 1);
+    panel(ctx, 8.3, -3.9, 4.6, 1.0, color.edge + '88', .6);
+    panel(ctx, 8.3, 2.8, 4.6, 1.0, '#162d4d70', .6);
     for (const side of [-1, 1]) {
       panel(ctx, 11.3, side * 4.1 - 0.65, 2.8, 1.3, '#fff4bd', 0.5);
       panel(ctx, -13.6, side * 4.15 - .6, 1.3, 1.3, '#ff737b', 0.4);
     }
     ctx.restore();
     disk(ctx, model.x, model.y - 14.5, 6.7, '#16263ce0');
-    label(ctx, number + 1, model.x, model.y - 14.3, 8.7, color.line);
+    label(ctx, ghost ? 'G' : number + 1, model.x, model.y - 14.3, 8.7, ghost ? '#f2e3af' : color.line);
   }
 
   return { VEHICLES, tiles, car };

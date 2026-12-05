@@ -595,11 +595,11 @@ Deutschland</p>
 <script src="./new-games/traffic-control.js?v=2"></script>
 <script src="./new-games/parking-art.js?v=1"></script>
 <script src="./new-games/precision-parking.js?v=2"></script>
-<script src="./new-games/drift-route.js?v=1"></script>
-<script src="./new-games/drift-journey.js?v=1"></script>
-<script src="./new-games/drift-physics.js?v=2"></script>
-<script src="./new-games/drift-art.js?v=2"></script>
-<script src="./new-games/drift-duel.js?v=2"></script>
+<script src="./new-games/drift-route.js?v=2"></script>
+<script src="./new-games/drift-journey.js?v=2"></script>
+<script src="./new-games/drift-physics.js?v=3"></script>
+<script src="./new-games/drift-art.js?v=3"></script>
+<script src="./new-games/drift-duel.js?v=3"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -6204,12 +6204,17 @@ for(const game of [
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 
-RULES.driftduell='Fahre so lange du willst. In farbig markierten Kurven zählen Tempo, Driftwinkel und Fahrlinie. Kontrollierte Drifts erhöhen den Multiplikator. Ein Dreher oder Ausflug neben die Straße beendet die Serie. In Duellen zählt die Punktzahl je Sektor. Die nächste Wertung beginnt unterwegs. Technikziele in der Garage schalten Lackierungen frei.';
+let driftReplaySeed;
+function restartDrift(seed,target){
+  driftReplaySeed=seed;S.t=target;
+  try{start('driftduell',1)}finally{driftReplaySeed=undefined}
+}
+RULES.driftduell='Lenke zum Losfahren. Gas und Drift-Einleitung übernimmt die Fahrhilfe. Lenke in den markierten Kurven für Driftpunkte. Halte den Angriff schon bei der Drift-Einleitung, wenn du die goldene Linie treffen willst. Sie bringt das 1,65-Fache, ein Fehlschlag kostet Punkte. Im Duell zählt die Punktzahl je Sektor. Solo speichert das Spiel deine ersten drei Sektoren mit Punkten als Vergleichsfahrt für dieselbe Route.';
 GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:true,endless:true,sub:'Online · Lokal · Computer · Solo',
-  d:'Drifte auf einer endlosen, zufällig erzeugten Straße durch fünf Landschaften und schalte Lackierungen frei.',
-  h:'WASD + Leertaste · Lokal P2: Pfeile + Enter · Touch: Lenken gibt leicht Gas · G Garage (lokal)',
+  d:'Lenke auf einer endlosen Straße, riskiere die Goldlinie und fahre dieselbe Route ein zweites Mal gegen deinen Rekordgeist.',
+  h:'A/D oder ←/→ lenken · S/↓ bremst · Leertaste/Enter für Angriff · Lokal P2: Pfeile + Enter · G Garage',
   mk:()=>DriftDuel.create({ctx:c,settings:S,online:!!ON,names:[n1,n2()],keys:()=>K,pointerActive:id=>!!PT[id],
-    sound:snd,save,botStrength:()=>LV([0,1,2]),preview:!!window.NOFIN,send:ON&&OL.sess?.drift?packet=>{
+    sound:snd,save,seed:driftReplaySeed,restart:restartDrift,botStrength:()=>LV([0,1,2]),preview:!!window.NOFIN,send:ON&&OL.sess?.drift?packet=>{
       const channel=OL.sess?.mv?.readyState==='open'?OL.sess.mv:OL.sess?.ctl;
       if(channel?.bufferedAmount<12000)olSend(channel,{driftFrame:packet});
     }:undefined})});
@@ -6335,7 +6340,7 @@ $('#spv').onclick=e=>{
   if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
   if(b.id=='sprs'){
     if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.driftJourney;delete S.driftGhost;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
   }
 };
 

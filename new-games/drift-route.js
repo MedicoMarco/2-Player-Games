@@ -18,7 +18,8 @@ const DriftRoute = (() => {
 
   function make(seed) {
     const points = new Map();
-    const width = 39;
+    const zones = new Map();
+    const width = 46;
     const order = BIOMES.slice();
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(hash(seed, i + 419) * (i + 1));
@@ -85,7 +86,7 @@ const DriftRoute = (() => {
           const square = dx * dx + dy * dy;
           if (square >= distance) continue;
           distance = square;
-          best = { s: p.x + p.dx * t, heading: p.heading };
+          best = { s: p.x + p.dx * t, heading: p.heading, offset: (p.dx * dy - p.dy * dx) / Math.sqrt(p.square) };
         }
       }
       best.clearance = Math.sqrt(distance);
@@ -93,8 +94,15 @@ const DriftRoute = (() => {
     }
 
     function zone(ordinal) {
+      if (zones.has(ordinal)) return zones.get(ordinal);
       const center = (ordinal + 1) * SPAN;
-      return { start: center - 96, end: center + 96 };
+      const direction = at(center + 50).heading - at(center - 50).heading;
+      const side = Math.abs(direction) > .07 ? Math.sign(direction) : hash(seed, ordinal + 631) < .5 ? -1 : 1;
+      const apex = center + Math.floor((hash(seed, ordinal + 893) - .5) * 55);
+      const item = { start: center - 96, end: center + 96, apex, lane: side * width * .50 };
+      if (zones.size >= 24) zones.delete(zones.keys().next().value);
+      zones.set(ordinal, item);
+      return item;
     }
 
     return { seed, width, at, nearest, zone, biome, surface };
