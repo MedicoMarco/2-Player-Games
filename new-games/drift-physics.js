@@ -113,9 +113,9 @@ const DriftPhysics = (() => {
 
     const assist = 1 - Math.abs(car.steer) * 0.26 * clamp((speed - 112) / 78, 0, 1);
     const boost = road && !input.brake && car.turbo > 0 ? 72 : 0;
-    const drive = gas * assist * (road ? 158 : 79) + boost;
+    const drive = gas * assist * (road ? 193 : 79) + boost;
     const drag = speed * (road ? 0.32 : 1.2) + speed * speed * 0.00155;
-    const brake = input.brake ? Math.min(296, speed * 19) : 0;
+    const brake = input.brake ? Math.min(330, speed * 19) : 0;
     const L = drive - drag - brake - (sliding ? 15 : 0);
     const accel = forward < 1 ? Math.max(0, L) : L;
     car.vx += (x * accel + y * sideways * grip) * dt;
@@ -156,8 +156,8 @@ const DriftPhysics = (() => {
     const near = track.at(s + 15);
     const future = track.at(s + look * 1.75);
     const curve = angle(future.heading - near.heading);
-    const vTarget = clamp(166 + strength * 7 - Math.abs(curve) * (49 - strength * 5), 84, 180);
-    return { throttle: clamp((vTarget - car.speed + 14) / 41, 0.21, 1), brake: car.speed > vTarget + 27 };
+    const vTarget = clamp(200 + strength * 7 - Math.abs(curve) * (92 - strength * 6), 88, 210);
+    return { throttle: clamp((vTarget - car.speed + 14) / 41, 0.21, 1), brake: car.speed > vTarget + 25 };
   }
 
   function follow(track, car, difficulty, offset = 0) {

@@ -13,7 +13,7 @@ const [model, physics, raceGame, route] = vm.runInContext('[DriftRaceModel, Drif
 function assist(track, car, frame, lesson = {}) {
   const inside = !lesson.brake && car.frontier>=track.zone(car.zone).start-18 && car.frontier<track.zone(car.zone).end-10;
   const input = physics.follow(track,{...car,nearest:car.nearest??track.nearest(car.x,car.y)},1,inside&&!lesson.chain?track.zone(car.zone).lane*.65:0);
-  const threshold=lesson.chain?.23:.08;
+  const threshold=lesson.threshold??(lesson.chain?.23:.08);
   const steer = input.steer < -threshold ? 1 : input.steer > threshold || frame < 210 ? 2 : 0;
   const brake = lesson.brake?.some(s => car.frontier >= s-55 && car.frontier < s && car.speed*.95 > 92);
   return steer | (brake ? 4 : 0);
@@ -72,7 +72,7 @@ test('the Rivalentour saves advancement and loads a different course after a rel
   assert.match(html,/Rivalentour · Rennen 9/);
   game.luClick({dataset:{lu:'race-tour'}});
   for(let n=0;n<60*90&&!html;n++){
-    const mask=assist(reference.track,reference.cars[0],n,{gold:1});
+    const mask=assist(reference.track,reference.cars[0],n,{gold:1,threshold:.25});
     keys.KeyA=!!(mask&1);keys.KeyD=!!(mask&2);
     reference.run(1/60,[mask],bots);
     game.update(1/60);

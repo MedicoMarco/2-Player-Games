@@ -39,6 +39,25 @@ test('digital controls attain repeated scoring far into the endless road', () =>
   }
 });
 
+test('the automatic throttle accelerates quickly and carries more speed on a straight', () => {
+  const straight = {
+    width:46,
+    at:s=>({x:s,y:0,heading:0}),
+    nearest:(x,y)=>({s:x,offset:y,clearance:Math.abs(y)}),
+    surface:()=>1,
+    zone:()=>({start:20000,end:30000})
+  };
+  const car=model.makeCar(straight);
+  const run=seconds=>{
+    for(let i=0;i<seconds/model.STEP;i++)model.step(straight,car,
+      model.assist(straight,car,{started:true,steer:0,brake:false}),model.STEP);
+  };
+  run(1);
+  assert.ok(car.speed*.95>=140,'One-second speed reported by the HUD');
+  run(6);
+  assert.ok(car.speed*.95>=180&&car.ground);
+});
+
 test('grip breaks from speed and steering alone, and braking removes speed', () => {
   const world = route.make(33);
   const results = [0.08, .93].map(steer => {
