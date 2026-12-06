@@ -34,7 +34,7 @@ test('digital controls attain repeated scoring far into the endless road', () =>
       controls.steer = Math.abs(controls.steer) > threshold ? Math.sign(controls.steer) : 0;
       model.step(world, car, controls, model.STEP);
     }
-    assert.ok(car.progress > 11200 && car.score > 2400 && car.zone > 45);
+    assert.ok(car.progress > 11200 && car.score > 1400 && car.zone > 45, JSON.stringify({seed,progress:car.progress,score:car.score,crashes:car.crashes}));
     assert.ok(car.crashes < 6);
   }
 });
@@ -53,23 +53,24 @@ test('handbrake produces greater slip, and braking removes speed', () => {
   assert.ok(car.speed < 4);
 });
 
-test('assisted steering alone earns points, while using the attack line can pay off or cost points', () => {
+test('assisted steering alone scores zero, while a sustained deliberate drift scores', () => {
   const world = route.make(33);
   for (const risky of [false, true]) {
     const car = model.makeCar(world);
-    let gold = 0, missed = 0, zone = 0;
+    let gold = 0, zone = 0;
     for (let frame = 0; frame < 3600; frame++) {
       const desired = model.follow(world, car, 1, risky ? world.zone(car.zone).lane * .65 : 0);
       const steer = Math.abs(desired.steer) > .09 ? Math.sign(desired.steer) : 0;
-      const input = model.assist(world, car, { started: true, recent: steer ? .43 : 0, steer, attack: risky, brake: false });
+      const active=world.zone(car.zone);
+      const input = model.assist(world, car, { started: true, steer, attack: risky && car.progress>=active.start-18 && car.progress<active.end-10, brake: false });
       model.step(world, car, input, model.STEP);
       if (car.zone === zone) continue;
       gold += Number(car.notice === 'Goldlinie · ×1,65');
-      missed += Number(car.notice === 'Goldlinie verpasst');
       zone = car.zone;
     }
-    assert.ok(car.zone >= 14 && car.score > 700 && car.crashes === 0);
-    if (risky) assert.ok(gold > 1 && missed > 1);
+    assert.ok(car.zone >= 14 && car.crashes === 0);
+    if (risky) assert.ok(car.score > 700 && gold > 1, JSON.stringify({score:car.score,gold}));
+    else assert.equal(car.score,0);
   }
   const car = model.makeCar(world);
   for (let frame = 0; frame < 1200; frame++) model.step(world, car,

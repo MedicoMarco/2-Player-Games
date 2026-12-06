@@ -1,5 +1,5 @@
 const DriftRace = (() => {
-  const { COURSES, SCHOOL, available, progress, tourAvailable, tour, formatTime, order, assessment, create: race, decode, maskOk } = DriftRaceModel;
+  const { COURSES, SCHOOL, available, progress, tourAvailable, tour, formatTime, order, assessment, driftPenalty, create: race, decode, maskOk } = DriftRaceModel;
   const { create: raceView, touch } = DriftRaceView;
   const RANDOM = () => Math.floor(Math.random() * 4294967296);
   const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/;
@@ -105,7 +105,8 @@ const DriftRace = (() => {
       }
       const placed = ranks.map((id, rank) => {
         const driver = frame.cars[id];
-        return `<li><b>${driver.finish ? `${rank + 1}.` : '–'}</b><span>${escape(names[id])}${id === me ? ' · Du' : ''}</span><strong>${driver.finish ? formatTime(driver.finish) : `${Math.min(99, Math.max(0, Math.floor((driver.frontier - 35) / (viewDistance - 35) * 100)))} %`}</strong></li>`;
+        const penalty=driver.finish&&frame.driftRules?driftPenalty(driver):0;
+        return `<li><b>${driver.finish ? `${rank + 1}.` : '–'}</b><span>${escape(names[id])}${id === me ? ' · Du' : ''}${penalty?` · +${penalty} s`:''}</span><strong>${driver.finish ? formatTime(driver.finish) : `${Math.min(99, Math.max(0, Math.floor((driver.frontier - 35) / (viewDistance - 35) * 100)))} %`}</strong></li>`;
       }).join('');
       const detail = tourRound ? `<p>${advanced ? 'Nächste Strecke freigeschaltet.' : escape(tourRound.goal)}</p>`
         : grading ? grading.pass ? '<p>Prüfung geschafft.</p>' : `<p>Offen · ${escape(grading.missing.join(' · '))}</p>` : '';

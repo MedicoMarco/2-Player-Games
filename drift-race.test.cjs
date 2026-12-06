@@ -11,7 +11,7 @@ for (const name of ['drawing','drift-route','drift-journey','drift-physics','dri
 const [model, physics, raceGame, route] = vm.runInContext('[DriftRaceModel, DriftPhysics, DriftRace, DriftRoute]',context);
 
 function assist(track, car, frame, lesson = {}) {
-  const attack = !!(lesson.gold || lesson.chain);
+  const attack = !lesson.brake && car.frontier>=track.zone(car.zone).start-18 && car.frontier<track.zone(car.zone).end-10;
   const input = physics.follow(track, {...car,nearest:track.nearest(car.x,car.y),progress:car.frontier}, 1, attack ? track.zone(car.zone).lane * .65 : 0);
   const steer = input.steer < -.08 ? 1 : input.steer > .08 || frame < 210 ? 2 : 0;
   const brake = lesson.brake?.some(s => car.frontier >= s-55 && car.frontier < s && car.speed*.95 > 92);
@@ -19,6 +19,20 @@ function assist(track, car, frame, lesson = {}) {
 }
 
 const ticks = () => new Promise(resolve => setImmediate(resolve));
+
+test('race finish time adds five seconds for each missing drift', () => {
+  const clean=model.create(33,7,1), missing=model.create(33,7,1);
+  for(let n=0;n<3600&&!clean.cars[0].finish;n++){
+    const mask=assist(clean.track,clean.cars[0],n)&3;
+    clean.run(1/60,[mask]);
+    missing.run(1/60,[mask]);
+    if(n===0)clean.cars[0].banks=2;
+  }
+  assert.equal(missing.cars[0].banks,0);
+  assert.ok(missing.cars[0].finish>0);
+  assert.ok(Math.abs(missing.cars[0].finish-clean.cars[0].finish-10)<.001);
+  assert.equal(model.decode(missing.frame(),1).driftRules,true);
+});
 
 test('all six driving lessons have achievable goals and unlock in order', () => {
   const saved = model.progress();
@@ -31,7 +45,7 @@ test('all six driving lessons have achievable goals and unlock in order', () => 
     const car = race.cars[0];
     assert.equal(model.assessment(lesson,car).pass,false);
     for (let frame=0;frame<60*48&&!car.finish;frame++) race.run(1/60,[assist(race.track,car,frame,lesson)]);
-    assert.equal(model.assessment(lesson,car).pass,true,lesson.name);
+    assert.equal(model.assessment(lesson,car).pass,true,JSON.stringify({name:lesson.name,gold:car.gold,score:car.score,banks:car.banks,chain:car.maxChain,time:car.finish}));
     assert.ok(car.frontier>=race.target);
     saved.school[i]=Math.round(car.finish*1000);
   }

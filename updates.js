@@ -69,7 +69,8 @@ const entries=[
  {id:'garage-republic-rennoptik-v4',title:'Garage Republic – Rennoptik und Qualifikation',body:'Detaillierte Fahrzeugmodelle, mehr Streckendetails und eine dynamische Verfolgerkamera. Garage und Rennkalender haben ein neues Layout. Für die nächste Strecke zählen Platzierung, Zielzeit und gewertete Läufe.'},
  {id:'garage-republic-startaufstellung-v4',title:'Garage Republic – Startaufstellung',body:'Beim Start der Solorennen haben beide Autos einer Startreihe ausreichend Platz nebeneinander.'},
  {id:'garage-republic-leitplanken-v4',title:'Garage Republic – Leitplanken',body:'Die unteren Streben der Leitplanken folgen jetzt dem Streckenverlauf.'},
- {id:'garage-republic-rennkontakt-v5',title:'Garage Republic – Kollisionen und Tempo',body:'Autos und Leitplanken reagieren auf Berührungen. Die Gegner weichen aus und zeigen drehende Räder, Lenkeinschlag und Bremslichter. Bei hohem Tempo wird das Sichtfeld weiter und die Streckendetails ziehen sichtbar schneller vorbei.'}
+ {id:'garage-republic-rennkontakt-v5',title:'Garage Republic – Kollisionen und Tempo',body:'Autos und Leitplanken reagieren auf Berührungen. Die Gegner weichen aus und zeigen drehende Räder, Lenkeinschlag und Bremslichter. Bei hohem Tempo wird das Sichtfeld weiter und die Streckendetails ziehen sichtbar schneller vorbei.'},
+ {id:'drift-duell-aktiver-drift-v2',title:'Drift Duell – Drifts selbst einleiten',body:'Lenke in einer Wertungszone ein und halte die Drift-Taste. Punkte gibt es für anhaltende Drifts mit Tempo und Schräglage. Im Race kosten die ersten zwei fehlenden gewerteten Drifts je fünf Sekunden.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

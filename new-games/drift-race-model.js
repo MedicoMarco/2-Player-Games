@@ -13,6 +13,8 @@ const DriftRaceModel = (() => {
     { name: '6 · Sonderprüfung', goal: 'Hole 700 Driftpunkte und erreiche das Ziel in 23 Sekunden.', seed: 33, zones: 11, score: 700, time: 23 }
   ];
   const CONTROLS = { left: 1, right: 2, brake: 4, attack: 8 };
+  const REQUIRED_DRIFTS=2;
+  const driftPenalty=car=>Math.max(0,REQUIRED_DRIFTS-car.banks)*5;
   const MAX_TIME = 165;
   const ROW = ['x', 'y', 'heading', 'speed', 'slip', 'frontier', 'score', 'banks', 'maxChain', 'crashes', 'finish', 'turbo', 'line', 'zone', 'brakes', 'gold', 'mask', 'gone'];
   const positive = n => Number.isInteger(n) && n > 0 ? n : 0;
@@ -70,7 +72,7 @@ const DriftRaceModel = (() => {
     const target = finishDistance(zones);
     const track = { ...make(seed), raceEnd: target, brakes: challenge?.brake || [] };
     const cars = Array.from({ length: number }, (_, i) => Object.assign(makeCar(track, number === 1 ? 0 : (i % 5 - 2) * 11), {
-      finish: 0, turbo: 0, brakes: 0, gold: 0, brakeGate: 0, brakeHit: false, mask: 0, gone: 0, recent: 0, driveHold: 0
+      finish: 0, turbo: 0, brakes: 0, gold: 0, brakeGate: 0, brakeHit: false, mask: 0, gone: 0, driveHold: 0
     }));
     let remaining = 3, clock = 0, next = 0, verdict = false, firstFinish = 0, accumulator = 0;
 
@@ -86,9 +88,8 @@ const DriftRaceModel = (() => {
           car.mask = maskOk(input[i]) ? input[i] : 0;
           const steer = Number(bit(car.mask, 'right')) - Number(bit(car.mask, 'left'));
           car.driveHold = steer ? 3.8 : Math.max(0, car.driveHold - STEP);
-          car.recent = steer ? .43 : Math.max(0, car.recent - STEP);
           const command = bots[i] ? follow(track, car, 1 + (i % 3) * .32) : assist(track, car, {
-            started: car.driveHold > 0 || car.speed > 5, steer, recent: car.recent, brake: bit(car.mask, 'brake'), attack: bit(car.mask, 'attack')
+            started: car.driveHold > 0 || car.speed > 5, steer, brake: bit(car.mask, 'brake'), attack: bit(car.mask, 'attack')
           });
           if (!bots[i] && car.driveHold <= 0) command.throttle = 0;
           const lastBank = car.banks;
@@ -109,8 +110,9 @@ const DriftRaceModel = (() => {
           }
           if (car.frontier >= target) {
             const fraction = clamp((target - before) / Math.max(.001, car.frontier - before), 0, 1);
-            car.finish = clock - STEP * (1 - fraction);
-            firstFinish ||= car.finish;
+            const arrival=clock-STEP*(1-fraction);
+            firstFinish ||= arrival;
+            car.finish=arrival+(challenge?0:driftPenalty(car));
             car.mask = 0;
           }
         });
@@ -120,7 +122,7 @@ const DriftRaceModel = (() => {
     }
 
     function frame() {
-      return { seq: next++, clock: Math.round(clock * 1000), remaining: Math.ceil(remaining), end: verdict,
+      return { seq: next++, clock: Math.round(clock * 1000), remaining: Math.ceil(remaining), end: verdict, driftRules: !challenge,
         cars: cars.map(car => ROW.map(key => Math.round(car[key] * 1000) / 1000)) };
     }
 
@@ -146,5 +148,5 @@ const DriftRaceModel = (() => {
     });
   }
 
-  return { COURSES, SCHOOL, CONTROLS, STEP, MAX_TIME, available, progress, tourAvailable, tour, formatTime, finishDistance, order, assessment, create, decode, interpolate, maskOk };
+  return { COURSES, SCHOOL, CONTROLS, REQUIRED_DRIFTS, driftPenalty, STEP, MAX_TIME, available, progress, tourAvailable, tour, formatTime, finishDistance, order, assessment, create, decode, interpolate, maskOk };
 })();

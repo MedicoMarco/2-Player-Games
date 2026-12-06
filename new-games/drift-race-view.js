@@ -2,9 +2,9 @@ const DriftRaceView = (() => {
   const { panel, disk, label, backdrop } = NewGameDrawing;
   const { VEHICLES, tiles, car: paint } = DriftArt;
   const { SPAN } = DriftRoute;
-  const { order, formatTime, CONTROLS, interpolate } = DriftRaceModel;
+  const { order, formatTime, CONTROLS, REQUIRED_DRIFTS, interpolate } = DriftRaceModel;
   const { clamp } = DriftPhysics;
-  const buttons = [['←',1], ['→',2], ['Bremse',4], ['Angriff',8]];
+  const buttons = [['←',1], ['→',2], ['Bremse',4], ['Drift',8]];
   const pads = buttons.map(([text, bit], i) => ({ text, bit, x: 16 + i * 194, width: 185 }));
 
   function create(ctx, track, names, me, title, challenge) {
@@ -65,7 +65,8 @@ const DriftRaceView = (() => {
         disk(ctx, x, 38 + (i % 3 - 1) * 3, i === me ? 5.3 : 3.3, VEHICLES[i].base);
       }
       const own = rank.indexOf(me) + 1;
-      const status = `${Math.round(car.speed * .95)} km/h  ·  ${car.score} Driftpunkte${car.turbo > 0 ? '  ·  Schwung' : ''}`;
+      const progress=frame.driftRules?`  ·  gewertet ${Math.min(car.banks,REQUIRED_DRIFTS)}/${REQUIRED_DRIFTS}`:'';
+      const status = `${Math.round(car.speed * .95)} km/h  ·  ${car.score} Driftpunkte${progress}${car.turbo > 0 ? '  ·  Schwung' : ''}`;
       label(ctx, status, 19, 65, 14, car.turbo > 0 ? '#ffd281' : '#c3d6e9', 'left');
       label(ctx, `${own}. / ${names.length}${car.finish ? '  ·  Im Ziel' : ''}`, 779, 65, 15, '#edf6ff', 'right');
     }
@@ -78,6 +79,10 @@ const DriftRaceView = (() => {
       const biome = track.biome(Math.floor(driver.frontier / SPAN));
       panel(ctx, 15, 97, 113, 24, '#172838dc', 7, biome.accent + '99');
       label(ctx, biome.name, 71, 109, 13, biome.accent);
+      if (frame.driftRules && driver.banks < REQUIRED_DRIFTS) {
+        panel(ctx, 178, 96, 444, 27, '#13253bdc', 7);
+        label(ctx, 'Lenken + Drift halten · 5 s Aufschlag pro fehlendem Drift', 400, 110, 13, '#edf2fa');
+      }
       if (challenge) {
         panel(ctx, 142, 96, 512, 27, '#13253bdc', 7);
         label(ctx, challenge.goal, 398, 110, 13, '#edf2fa');
