@@ -26,7 +26,7 @@ test('Vier gewinnt checks gravity, diagonals and immediate computer wins', () =>
   assert.deepEqual(other, initial);
 });
 
-test('Schiffe versenken sends only readiness and announced shots, and rejects duplicates', () => {
+test('Schiffe versenken requires a deliberate shot after aiming and reviewing the last hit', () => {
   const queues = [[], []];
   const wins = [[], []];
   const games = queues.map((queue, role) => ships.create({
@@ -45,8 +45,19 @@ test('Schiffe versenken sends only readiness and announced shots, and rejects du
   exchange();
   const fleet = [5, 4, 3, 3, 2].flatMap((length, row) => Array.from({ length }, (_, col) => [row, col]));
   for (const [index, [row, col]] of fleet.entries()) {
+    if(index){
+      games[0].click(440 + col * 30, 120 + row * 30);
+      games[0].key('KeyF'); // Acknowledges the incoming shot, without choosing a target.
+      assert.deepEqual(queues[0],[]);
+    }
+    games[0].key('KeyF'); // Cannot fire without choosing a fresh target.
+    assert.deepEqual(queues[0],[]);
+    games[0].click(710, 390);
     games[0].click(440 + col * 30, 120 + row * 30);
     games[0].click(440 + col * 30, 120 + row * 30);
+    assert.deepEqual(queues[0],[]);
+    games[0].click(650,445);
+    games[0].click(650,445);
     assert.deepEqual(queues[0], [{ type: 'shot', cell: row * 10 + col }]);
     games[1].receive(queues[0].shift());
     const [result] = queues[1];
@@ -55,7 +66,9 @@ test('Schiffe versenken sends only readiness and announced shots, and rejects du
     assert.ok(result.sunk.every(cell => Math.floor(cell / 10) === row && cell <= result.cell));
     exchange();
     if (index !== fleet.length - 1) {
+      games[1].key('Enter');
       games[1].click(440 + (index % 10) * 30, index < 10 ? 360 : 390);
+      games[1].key('KeyF');
       exchange();
     }
   }
@@ -115,7 +128,9 @@ test('A complete fleet can drag, rotate, and move by keyboard without leaking po
     assert.equal(sent.at(-1).type,'result');
     assert.equal(sent.at(-1).hit,hit);
     const reply=90+index;
+    game.key('Enter');
     game.click(434+(reply%10)*30,120+Math.floor(reply/10)*30);
+    game.key('KeyF');
     game.receive({type:'result',cell:reply,hit:false,sunk:[]});
   }
 });
@@ -155,7 +170,7 @@ test('Precision Parking requires the vehicle to fit, face the arrow and stop', (
 
 test('Reverse-only parking bays require backing in and new cars have distinct handling', () => {
   const models = parking.LEVELS.map(level => parking.makeLevel(level).vehicle);
-  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 13);
+  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 14);
   const state = parking.makeLevel(parking.LEVELS[8]);
   [state.x, state.y, state.heading] = state.level.goal;
   for (let i = 0; i < 40; i++) parking.tick(state, 1 / 60, 0, 0, true);
@@ -174,5 +189,28 @@ test('Expert parking starts and bays fit their vehicles, with tighter rules than
     assert.equal(parking.collision(state,...level.goal),false,level.name);
     assert.equal(parking.aligned({...state,x:level.goal[0],y:level.goal[1],heading:level.goal[2]}),true,level.name);
     assert.ok(level.angle<.19&&level.hits<4);
+    const [sx,sy]=level.start,[gx,gy]=level.goal,heading=Math.atan2(gy-sy,gx-sx);
+    assert.ok(Array.from({length:60},(_,i)=>(i+15)/100).some(t=>
+      parking.collision(state,sx+(gx-sx)*t,sy+(gy-sy)*t,heading)),`${level.name} must block the direct approach well before the bay`);
   }
+});
+
+test('Bus overhang, truck braking and tracked rotation affect gameplay', () => {
+  const field={start:[390,250,0],goal:[670,330,0,130,65],time:60,obstacles:[]};
+  const [bus,truck,digger,compact]=['minibus','utility','excavator','compact'].map(vehicle=>
+    parking.makeLevel({...field,vehicle}));
+  const center=parking.advancePose({...bus.vehicle,rearAxle:0},bus.x,bus.y,bus.heading,28,1);
+  const swung=parking.advancePose(bus.vehicle,bus.x,bus.y,bus.heading,28,1);
+  assert.ok(swung.y>center.y+8);
+  for(const state of [bus,truck])state.velocity=50;
+  for(let i=0;i<16;i++)for(const state of [bus,truck])parking.tick(state,1/120,0,0,true);
+  assert.ok(truck.velocity>bus.velocity);
+  for(let i=0;i<40;i++)for(const state of [digger,compact])parking.tick(state,1/120,0,1,false);
+  assert.equal(compact.heading,0);
+  assert.ok(digger.heading>.5);
+  assert.equal(digger.x,390);
+  assert.equal(digger.y,250);
+  const obstructed=parking.makeLevel({...field,vehicle:'excavator',obstacles:[{x:405,y:271,w:15,h:20}]});
+  for(let i=0;i<100;i++)parking.tick(obstructed,1/120,0,1,false);
+  assert.equal(obstructed.hits,1,'Pivoting into a nearby obstacle must stop and register a hit');
 });

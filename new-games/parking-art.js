@@ -6,6 +6,29 @@ const ParkingArt = (() => {
     night: ['#343f59', '#64728b', '#a9a0b7']
   };
 
+  function excavator(ctx, n, w, paint) {
+    panel(ctx, -n + 4, -w + 3, n * 1.57, w * 2, '#151e2488', 5);
+    for (const side of [-1, 1]) {
+      const y = side < 0 ? -w : w * .52;
+      panel(ctx, -n + 1, y, n * 1.46, w * .48, '#263238', 3, '#4e4b40');
+      for (let x = -n + 5; x < n * .40; x += 3.8) {
+        ctx.fillStyle = '#847c64';
+        ctx.fillRect(x, y + 1, 1.4, w * .48 - 2);
+      }
+    }
+    disk(ctx, -n * .25, 0, w * .63, '#352f2d');
+    panel(ctx, -n + 4, -w * .57, n * .99, w * 1.14, paint, 4, '#674e36');
+    panel(ctx, -n + 5, -w * .44, n * .41, w * .87, '#907850', 2);
+    for (let x = -n + 7; x < -n * .56; x += 3.6) panel(ctx, x, -w * .33, 1, w * .65, '#e8b973', 0);
+    panel(ctx, -n * .47, -w * .51, n * .51, w * .63, '#4b6873', 2, '#e4d7ba');
+    ctx.strokeStyle = '#60462f'; ctx.lineWidth = Math.max(2, w * .37); ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.moveTo(-n*.38, w*.28); ctx.lineTo(n*.29, w*.15); ctx.lineTo(n*.76, w*.44); ctx.stroke();
+    ctx.strokeStyle = paint; ctx.lineWidth = Math.max(1.5, w * .23); ctx.stroke();
+    disk(ctx, n*.30, w*.15, w*.12, '#5d4b37');
+    panel(ctx, n*.68, w*.16, n*.29, w*.62, '#5d6260', 2, '#383d3a');
+    for (let i=0;i<3;i++) panel(ctx,n*.90,w*(.22+i*.20),n*.09,w*.10,'#a1a198',0);
+  }
+
   function vehicle(ctx, x, y, angle, spec, movingBack = false, lights = false) {
     const { length, width, paint, body } = spec;
     const n = length / 2;
@@ -18,6 +41,11 @@ const ParkingArt = (() => {
     const [roofOffset, roofSize] = types[body] || types.saloon;
     const roundness = { micro: 9, gt: 9, minibus: 3, utility: 2, crossover: 6, roadster: 7, hatch: 7 };
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    if (body === 'excavator') {
+      excavator(ctx, n, w, paint);
+      ctx.restore();
+      return;
+    }
     if (lights) {
       const beam = ctx.createLinearGradient(n, 0, n + 38, 0);
       beam.addColorStop(0, '#fff0b760'); beam.addColorStop(1, '#fff0b700'); ctx.fillStyle = beam;
@@ -26,7 +54,7 @@ const ParkingArt = (() => {
     }
     panel(ctx, -n + 2, -w + 2.8, length + 2, width + 1.2, '#0f152499', 5);
     for (const sign of [-1, 1]) {
-      for (const axle of body === 'utility' ? [-0.34, -0.22, 0.29] : [-0.29, 0.29]) {
+      for (const axle of body === 'utility' ? [-0.34, -0.22, 0.35] : body === 'minibus' ? [-0.27, 0.36] : [-0.29, 0.29]) {
         const tire = body === 'crossover' ? 5 : 4;
         panel(ctx, axle * length - 4.1, sign * (w - 1.2) - tire / 2, 8.2, tire, '#18232c', 1);
       }
@@ -95,9 +123,62 @@ const ParkingArt = (() => {
     ctx.restore();
   }
 
+  function building(ctx, {x,y,w,h}, index) {
+    const roofs = [['#88766e','#a18f82'],['#535c62','#737d83'],['#756f60','#929280']];
+    const [roof, trim] = roofs[index % roofs.length];
+    panel(ctx, x+3,y+5,w,h,'#10182370',3);
+    panel(ctx, x,y,w,h,'#4e4d50',2,'#acaa99');
+    panel(ctx, x+4,y+3,w-8,h-12,roof,1);
+    const terrace = Math.min(w,h)>50;
+    if (terrace) {
+      panel(ctx,x+w*.20,y+h*.16,w*.56,h*.45,trim,2,'#c7bdac');
+      ctx.fillStyle = '#282a2c39';
+      for (let row=y+h*.20;row<y+h*.58;row+=5) ctx.fillRect(x+w*.24,row,w*.48,1);
+      const cx=x+w*.49,cy=y+h*.39;
+      panel(ctx,cx-7,cy-5,19,12,'#41474a',2,'#aea69d');
+      disk(ctx,cx+3,cy+1,4.5,'#7c8181'); disk(ctx,cx+3,cy+1,1.3,'#373d41');
+    }
+    ctx.fillStyle = '#282e37';
+    ctx.fillRect(x+4,y+h-9,w-8,6);
+    for (let i=10;i<w-9;i+=12) panel(ctx,x+i,y+h-8,6,3.8,i%3?'#daca9e':'#7994a2',1);
+    for (let j=10;j<h-15;j+=15) panel(ctx,x+w-5,y+j,2.4,6,'#adbdba',1);
+  }
+
+  function works(ctx, {x,y,w,h,kind}, index) {
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    panel(ctx,x,y,w,h,'#786755',3,'#dbad73');
+    ctx.fillStyle='#d5bc8d4a';
+    for(let i=0;i<72;i++)ctx.fillRect(x+4+(i*19+index)%Math.max(1,w-8),y+5+(i*13)%Math.max(1,h-10),1+i%3,1+i%2);
+    if (kind === 'trench') {
+      panel(ctx,x+5,y+5,w-10,h-10,'#48403b',2,'#bc966d');
+      panel(ctx,x+10,y+9,w-19,h-18,'#2b2f30',2);
+      for (let yy=y+15; yy<y+h-9; yy+=13) {
+        ctx.fillStyle='#836750'; ctx.fillRect(x+9,yy,w-18,2);
+      }
+    } else {
+      for (let yy=y+14;yy<y+h-13;yy+=28) {
+        const offset=(Math.round(yy)+index)%9;
+        panel(ctx,x+12+offset,yy,24,15,'#977752',2,'#d7aa74');
+        for(let i=0;i<4;i++) panel(ctx,x+15+offset+i*5,yy+1,1,13,'#5d4a38',0);
+        if (w>68) for(let j=0;j<3;j++) {
+          disk(ctx,x+w-23+j*5,yy+6+j,4,'#aea092'); disk(ctx,x+w-23+j*5,yy+6+j,2,'#534f49');
+        }
+      }
+      if(w>75&&h>72&&index%2===0)vehicle(ctx,x+w*.59,y+h*.67,Math.PI/2,
+        {body:'excavator',length:48,width:25,paint:'#e4ae64'});
+    }
+    for(let yy=y+4;yy<y+h;yy+=13) {
+      panel(ctx,x+1,yy,2.5,7,'#e1b06b',0);
+      panel(ctx,x+w-4,yy,2.5,7,'#e1b06b',0);
+    }
+    stripes(ctx,x+1,y+1,w-2,3,'#f3c885','#4d473e');
+    stripes(ctx,x+1,y+h-4,w-2,3,'#f3c885','#4d473e');
+    ctx.restore();
+  }
+
   function obstacle(ctx, item, theme, index) {
     const { x, y, w, h, kind } = item;
-    const [floor, edge, feature] = COLORS[theme];
+    const [floor, edge] = COLORS[theme];
     const horizontal = w >= h;
     panel(ctx, x + 3, y + 4, w, h, '#121c3055', 3);
     if (kind === 'car') {
@@ -106,6 +187,19 @@ const ParkingArt = (() => {
       vehicle(ctx, x + w / 2, y + h / 2, horizontal ? 0 : Math.PI / 2, {
         length: Math.max(w, h), width: Math.min(w, h), paint: paints[index % paints.length], body: ['van','saloon','suv','hatch'][index % 4]
       });
+    } else if (kind === 'building') {
+      building(ctx,item,index);
+    } else if (kind === 'worksite' || kind === 'trench') {
+      works(ctx,item,index);
+    } else if (kind === 'platform') {
+      panel(ctx,x,y,w,h,'#8e9490',2,'#cbd2c8');
+      ctx.fillStyle='#616b6c66';
+      for(let xx=x+8;xx<x+w-4;xx+=13) ctx.fillRect(xx,y+4,1,h-8);
+      if(h>=20) {
+        panel(ctx,x+5,y+3,w-10,h-9,'#a3ada4',2);
+        panel(ctx,x+w*.22,y+h*.34,Math.min(w*.51,40),4,'#47565c',1);
+      }
+      stripes(ctx,x+2,y+h-5,w-4,3,'#efca86','#66615b');
     } else if (kind === 'cones' || kind === 'barrier') {
       panel(ctx, x, y, w, h, kind === 'barrier' ? '#304054' : '#66615c', 2, '#d6a874');
       if (kind === 'barrier') {
@@ -134,18 +228,11 @@ const ParkingArt = (() => {
       panel(ctx, x, y, w, h, '#8e8f91', 2, '#c9c4a8');
       stripes(ctx, x + 2, y + 2, w - 4, h - 4, '#cfb99a', '#96949a');
     } else {
-      panel(ctx, x, y, w, h, kind === 'worksite' ? '#8a6c58' : edge, 3, '#a7afad');
-      panel(ctx, x + 2, y + 2, w - 4, h - 5, kind === 'building' ? feature : floor, 2);
-      if (kind === 'building') {
-        for (let cx = x + 8; cx < x + w - 8; cx += 13) {
-          panel(ctx, cx, y + h - 11, 6, 5, '#f2ccaa85', 1);
-          ctx.fillStyle = '#513e4d3e'; ctx.fillRect(cx, y + 5, 1, h - 22);
-        }
-      } else if (kind === 'pillar') {
+      panel(ctx, x, y, w, h, edge, 3, '#a7afad');
+      panel(ctx, x + 2, y + 2, w - 4, h - 5, floor, 2);
+      if (kind === 'pillar') {
         stripes(ctx, x + 3, y + 3, w - 6, Math.min(7, h - 6), '#ffce80', '#404954');
         stripes(ctx, x + 3, y + h - 10, w - 6, 7, '#ffce80', '#404954');
-      } else if (kind === 'worksite') {
-        for (let i = 0; i < 6; i++) panel(ctx, x + 10 + Math.floor(i / 2) * 32, y + 13 + (i % 2) * 26, 23, 17, '#ad8d68', 2, '#cdb488');
       } else {
         ctx.fillStyle = '#a4a9b25f'; ctx.fillRect(x + 5, y + 5, w - 10, 2);
         ctx.fillStyle = '#2835477a'; ctx.fillRect(x + 5, y + h - 6, w - 10, 3);

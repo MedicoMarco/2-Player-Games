@@ -590,11 +590,11 @@ Deutschland</p>
 <script src="./new-games/drawing.js?v=1"></script>
 <script src="./new-games/vier-gewinnt.js?v=1"></script>
 <script src="./new-games/naval-art.js?v=1"></script>
-<script src="./new-games/schiffe-versenken.js?v=3"></script>
+<script src="./new-games/schiffe-versenken.js?v=4"></script>
 <script src="./new-games/traffic-network.js?v=1"></script>
 <script src="./new-games/traffic-control.js?v=2"></script>
-<script src="./new-games/parking-art.js?v=2"></script>
-<script src="./new-games/precision-parking.js?v=3"></script>
+<script src="./new-games/parking-art.js?v=3"></script>
+<script src="./new-games/precision-parking.js?v=4"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
 <script src="./new-games/drift-journey.js?v=2"></script>
 <script src="./new-games/drift-physics.js?v=6"></script>
@@ -6218,8 +6218,8 @@ const newDuels=[
     rules:'Wählt abwechselnd eine Spalte. Der Stein fällt nach unten. Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Brett voll, endet die Partie unentschieden.',
     h:'Spalte antippen · 1–7 · oder Pfeiltasten und Enter'},
   {id:'schiffeversenken',engine:SchiffeVersenken,n:'Schiffe versenken',ic:'⚓',d:'Verstecke deine Flotte und finde die fünf Schiffe deines Gegners.',
-    rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Bis zur Bestätigung kannst du jedes Schiff auswählen, ziehen und drehen. Schiffe dürfen sich berühren, aber keine Felder teilen. Ihr schießt abwechselnd. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
-    h:'Schiff ziehen oder antippen und Zielfeld wählen · R drehen · X Auswahl aufheben · F bereit'}
+    rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Bis zur Bestätigung kannst du jedes Schiff ziehen und drehen. Wähle im Gefecht erst ein Zielfeld und bestätige den Schuss. Lies den gegnerischen Trefferbericht, bevor du neu zielst. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
+    h:'Aufstellung: ziehen · R drehen · F bereit. Gefecht: Zielfeld antippen oder mit Enter wählen · F feuern.'}
 ];
 for(const game of newDuels){
   RULES[game.id]=game.rules;
@@ -6230,7 +6230,7 @@ for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
     d:'Regle den Verkehr in acht Stadtteilen, verhindere Rückstau und lass Rettungswagen durch.',h:'Kreuzung antippen oder 1–6 · X Zeitraffer · P Pause · R Neustart · L Levelwahl'},
   {id:'precisionparking',engine:PrecisionParking,n:'Precision Parking',ic:'🅿️',cat:'Geschick',
-    d:'Parke 13 Fahrzeugtypen in 20 Levels. Zehn Expertenkurse fordern dich mit engen Gassen, Lkw und knappen Parklücken.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Touch: Tasten halten · R Neustart'}
+    d:'Fahre 14 Fahrzeugtypen durch 20 Parkkurse. Manövriere Busse, Lkw und einen Kettenbagger durch enge Gassen und Baustellen.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Kettenbagger: im Stand lenken · R Neustart'}
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 

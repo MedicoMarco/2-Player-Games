@@ -73,7 +73,9 @@ const entries=[
  {id:'drift-duell-aktiver-drift-v2',title:'Drift Duell – Drifts selbst einleiten',body:'Lenke in einer Wertungszone ein und halte die Drift-Taste. Punkte gibt es für anhaltende Drifts mit Tempo und Schräglage. Im Race kosten die ersten zwei fehlenden gewerteten Drifts je fünf Sekunden.'},
  {id:'precision-parking-experten-v3',title:'Precision Parking – zehn Expertenkurse',body:'Knappe Lücken, Rückwärtsmanöver und strengere Kollisionsgrenzen in Level 11 bis 20. Fahre Stadtflitzer, GT-Sportwagen, Shuttlebus, Werkstatt-Lkw und Rallye-Buggy.'},
  {id:'schiffe-versenken-umbau-v3',title:'Schiffe versenken – Flotte umstellen',body:'Auswählen, ziehen und drehen geht bei jedem platzierten Schiff bis zur Bestätigung. Bei ungültigen Zielen bleibt das Schiff an seiner bisherigen Position.'},
- {id:'drift-duell-direkte-lenkung-v3',title:'Drift Duell – freie Lenkung',body:'Du lenkst selbst. Bei Tempo und kräftigem Einlenken bricht das Heck aus. Verlässt du die Straße, verlierst du Tempo und deine laufende Driftserie.'}
+ {id:'drift-duell-direkte-lenkung-v3',title:'Drift Duell – freie Lenkung',body:'Du lenkst selbst. Bei Tempo und kräftigem Einlenken bricht das Heck aus. Verlässt du die Straße, verlierst du Tempo und deine laufende Driftserie.'},
+ {id:'precision-parking-zufahrten-v4',title:'Precision Parking – Baustellen und enge Zufahrten',body:'Gebäude, parkende Autos und Baugruben machen schon die Anfahrt anspruchsvoll. Der Bus schwenkt aus, der Lkw bremst schwerer und der neue Kettenbagger dreht auf der Stelle.'},
+ {id:'schiffe-versenken-zielwahl-v4',title:'Schiffe versenken – erst zielen, dann feuern',body:'Wähle ein Zielfeld und bestätige den Schuss getrennt. Nach einem gegnerischen Schuss kannst du das Ergebnis lesen und deinen nächsten Zug selbst beginnen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

@@ -5,6 +5,7 @@ const SchiffeVersenken = (() => {
   const validCell = cell => Number.isInteger(cell) && cell >= 0 && cell < SIDE * SIDE;
   const emptyFleet = () => ({ ships: [], shots: new Set() });
   const coord = cell => `${'ABCDEFGHIJ'[cell % SIDE]}${Math.floor(cell / SIDE) + 1}`;
+  const outcome = result => result.sunk.length ? 'Versenkt' : result.hit ? 'Treffer' : 'Wasser';
   const isVertical = ship => ship[1] - ship[0] === SIDE;
   const fits = (fleet, cells, except = -1) => cells.length > 0 &&
     !fleet.ships.some((ship, index) => index !== except && ship.some(cell => cells.includes(cell)));
@@ -113,11 +114,15 @@ const SchiffeVersenken = (() => {
     let covered = false;
     let pending = null;
     let winner = null;
-    let wait = 0;
     let cursor = 0;
     let message = '';
     let selected = -1, grab = 0, drag = null;
+    let aim = null;
+    let review = false;
+    const lastShots = [null, null];
     const viewer = () => peer ? peer.role : cpu ? 0 : phase === 'setup' ? placing : turn;
+    const canAim = () => phase === 'battle' && !covered && !review && turn === viewer() && pending === null;
+    const fireButton = { x: 535, y: 420, w: 240, h: 46 };
 
     if (cpu) {
       fleets[1] = randomFleet();
@@ -149,7 +154,9 @@ const SchiffeVersenken = (() => {
     function resolve(player, result) {
       if (!record(reports[player], result)) return false;
       const name = peer && peer.role === player ? 'Du' : names[player];
-      message = `${name} · ${coord(result.cell)} · ${result.sunk.length ? 'Versenkt' : result.hit ? 'Treffer' : 'Wasser'}`;
+      lastShots[player] = result;
+      message = `${name} · ${coord(result.cell)} · ${outcome(result)}`;
+      aim = null;
       sound(result.hit ? 610 : 310, 0.1);
       if (reports[player].hits >= TOTAL) {
         winner = player;
@@ -158,15 +165,16 @@ const SchiffeVersenken = (() => {
         end(winner + 1);
       } else {
         turn = 1 - turn;
-        wait = 0;
         if (!peer && !cpu) covered = true;
+        else if (turn === viewer()) review = true;
       }
       return true;
     }
 
-    function target(cell) {
-      if (!validCell(cell) || phase !== 'battle' || turn !== viewer() || pending !== null
-        || reports[turn].shots.has(cell)) return;
+    function confirmShot() {
+      if (!canAim() || aim === null) return;
+      const cell = aim;
+      aim = null;
       if (peer) {
         pending = cell;
         peer.send({ type: 'shot', cell });
@@ -242,7 +250,7 @@ const SchiffeVersenken = (() => {
           message = place(fleet, cell, vertical) ? '' : 'Hier passt das Schiff nicht hin.';
         }
       } else if (phase === 'battle') {
-        target(cell);
+        if (canAim() && !reports[player].shots.has(cell)) aim = cell;
       }
     }
 
@@ -259,7 +267,7 @@ const SchiffeVersenken = (() => {
       for (const cell of [2, 16, 24, 53, 78]) fire(fleets[0], cell);
     }
 
-    function drawGrid(x, fleet, outgoing, highlight) {
+    function drawGrid(x, fleet, outgoing, highlight, reviewedCell = null) {
       const sunk = fleet ? fleet.ships.filter(ship => ship.every(cell => fleet.shots.has(cell))) : outgoing.sunk;
       const displayed = fleet ? fleet.ships : sunk;
       const active = fleet && highlight ? displayed[selected] : null;
@@ -278,7 +286,8 @@ const SchiffeVersenken = (() => {
         const row = Math.floor(cell / SIDE);
         const ox = tx(cell) - step / 2;
         const oy = ty(cell) - step / 2;
-        ctx.fillStyle = placement.includes(cell) ? (overlap ? '#d77f7170' : '#8be5bc55')
+        ctx.fillStyle = !fleet && cell === aim ? '#ffc06b58'
+          : placement.includes(cell) ? (overlap ? '#d77f7170' : '#8be5bc55')
           : (cell + row) % 2 ? '#0d273836' : '#9bd8d315';
         ctx.fillRect(ox, oy, step, step);
       }
@@ -313,6 +322,14 @@ const SchiffeVersenken = (() => {
         ctx.strokeStyle = '#fff0ba'; ctx.lineWidth = 2;
         ctx.strokeRect(tx(cursor) - step / 2 + 1.4, ty(cursor) - step / 2 + 1.4, step - 2.8, step - 2.8);
       }
+      if (!fleet && aim !== null) {
+        ctx.strokeStyle = '#ffcb82'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(tx(aim) - 13, ty(aim) - 13, 26, 26);
+      }
+      if (reviewedCell !== null) {
+        ctx.strokeStyle = '#ffcb82'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(tx(reviewedCell) - 13, ty(reviewedCell) - 13, 26, 26);
+      }
     }
 
     return {
@@ -324,6 +341,12 @@ const SchiffeVersenken = (() => {
         if (drag) return;
         if (covered) {
           if (x >= 275 && x <= 525 && y >= 250 && y <= 308) control('confirm');
+          return;
+        }
+        if (phase === 'battle' && x >= fireButton.x && x <= fireButton.x + fireButton.w &&
+          y >= fireButton.y && y <= fireButton.y + fireButton.h) {
+          if (review) review = false;
+          else confirmShot();
           return;
         }
         if (phase === 'setup' && x >= 456 && x <= 699) {
@@ -358,17 +381,23 @@ const SchiffeVersenken = (() => {
         if (key === 'KeyR') control('rotate');
         if (key === 'KeyZ') control('random');
         if (key === 'Backspace') control('undo');
-        if (key === 'Escape' || key === 'KeyX') control('clear');
+        if (key === 'Escape' || key === 'KeyX') {
+          if (phase === 'battle') aim = null;
+          else control('clear');
+        }
+        if (phase === 'battle' && !covered) {
+          if (review && (key === 'Space' || key === 'Enter' || key === 'KeyF')) { review = false; return; }
+          if (key === 'KeyF') return confirmShot();
+        }
         if (key === 'KeyF' || (covered && (key === 'Space' || key === 'Enter'))) return control('confirm');
         const dx = (key === 'ArrowRight' || key === 'KeyD') ? 1 : (key === 'ArrowLeft' || key === 'KeyA') ? -1 : 0;
         const dy = (key === 'ArrowDown' || key === 'KeyS') ? 1 : (key === 'ArrowUp' || key === 'KeyW') ? -1 : 0;
         if (dx || dy) cursor = Math.max(0, Math.min(9, cursor % SIDE + dx)) + SIDE * Math.max(0, Math.min(9, Math.floor(cursor / SIDE) + dy));
         if (!covered && (key === 'Space' || key === 'Enter')) select(cursor);
       },
-      update(dt) {
+      update() {
         if (!cpu || phase !== 'battle' || turn !== 1) return;
-        wait += dt;
-        if (wait >= 0.65) resolve(1, fire(fleets[0], botShot(reports[1], difficulty())));
+        resolve(1, fire(fleets[0], botShot(reports[1], difficulty())));
       },
       draw() {
         ctx.save();
@@ -378,17 +407,20 @@ const SchiffeVersenken = (() => {
           panel(ctx, 178, 135, 444, 191, '#11283ce8', 17, '#81aebc');
           label(ctx, `An ${names[player]} weitergeben`, 400, 171, 33);
           label(ctx, message || 'Die Flotte ist ausgeblendet.', 400, 219, 21, '#a7cddf');
-          button(ctx, 'Bereit', 275, 250, 250, 58);
+          button(ctx, phase === 'battle' && message ? 'Bericht gelesen · bereit' : 'Bereit', 275, 250, 250, 58);
           ctx.restore();
           return;
         }
         const status = winner !== null ? `${names[winner]} gewinnt` : phase === 'setup'
           ? (ready[player] ? 'Warte auf die andere Flotte' : peer || cpu ? 'Platziere deine Flotte' : `${names[player]} · Flotte platzieren`)
-          : pending !== null ? 'Schuss unterwegs …' : peer || cpu ? (turn === player ? 'Du bist dran' : `${names[turn]} ist dran`) : `${names[turn]} ist dran`;
+          : review ? message : pending !== null ? 'Schuss unterwegs …'
+          : canAim() ? (aim === null ? (!peer && !cpu ? `${names[player]} · Zielfeld wählen` : 'Wähle ein Zielfeld')
+            : `Ziel ${coord(aim)} ausgewählt`) : `${names[turn]} ist dran`;
         panel(ctx, 63, 11, 674, 40, '#102438d9', 10, '#7ea7ab');
         label(ctx, status, 400, 31, 24);
         label(ctx, 'Eigene Flotte', 223, 65, 19, '#c2f0e2');
-        drawGrid(left, fleets[player], null, phase === 'setup' && !ready[player]);
+        drawGrid(left, fleets[player], null, phase === 'setup' && !ready[player],
+          review ? lastShots[1 - player]?.cell ?? null : null);
         if (phase === 'setup') {
           const count = fleets[player].ships.length;
           panel(ctx, 426, 83, 303, 330, '#102438b9', 12, '#7ea7ab');
@@ -403,11 +435,18 @@ const SchiffeVersenken = (() => {
           else if (count < FLEET.length) NavalArt.vessel(ctx, 578, 385, FLEET[count], 0, 29);
         } else {
           label(ctx, 'Gegnerisches Gewässer', 577, 65, 19, '#d8d8ff');
-          drawGrid(right, null, reports[player], phase === 'battle' && player === turn && pending === null);
-          label(ctx, `${reports[player].sunk.length} von 5 Schiffen versenkt`, 577, 429, 17);
+          drawGrid(right, null, reports[player], canAim());
+          const last = lastShots[player];
+          label(ctx, `${reports[player].sunk.length} von 5 Schiffen versenkt`, 222, 433, 17);
+          if (last) label(ctx, `Letzter Schuss: ${coord(last.cell)} · ${outcome(last)}`, 222, 456, 15, '#c8e8ed');
+          const action = review ? 'Ergebnis gesehen · weiter' : pending !== null ? 'Schuss unterwegs …'
+            : aim !== null ? `Auf ${coord(aim)} feuern · F` : canAim() ? 'Erst Zielfeld wählen' : 'Gegner ist am Zug';
+          button(ctx, action, fireButton.x, fireButton.y, fireButton.w, fireButton.h, review || canAim() && aim !== null);
         }
-        panel(ctx, 63, 444, 674, 27, '#102438c9', 8);
-        label(ctx, message || (phase === 'setup' ? 'Schiff antippen und ziehen oder ein Zielfeld wählen · R dreht' : '× Treffer   ○ Wasser'), 400, 458, 16, '#c8e8ed');
+        if (phase === 'setup') {
+          panel(ctx, 63, 444, 674, 27, '#102438c9', 8);
+          label(ctx, message || 'Schiff antippen und ziehen oder ein Zielfeld wählen · R dreht', 400, 458, 16, '#c8e8ed');
+        }
         ctx.restore();
       }
     };
