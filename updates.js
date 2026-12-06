@@ -72,7 +72,8 @@ const entries=[
  {id:'garage-republic-rennkontakt-v5',title:'Garage Republic – Kollisionen und Tempo',body:'Autos und Leitplanken reagieren auf Berührungen. Die Gegner weichen aus und zeigen drehende Räder, Lenkeinschlag und Bremslichter. Bei hohem Tempo wird das Sichtfeld weiter und die Streckendetails ziehen sichtbar schneller vorbei.'},
  {id:'drift-duell-aktiver-drift-v2',title:'Drift Duell – Drifts selbst einleiten',body:'Lenke in einer Wertungszone ein und halte die Drift-Taste. Punkte gibt es für anhaltende Drifts mit Tempo und Schräglage. Im Race kosten die ersten zwei fehlenden gewerteten Drifts je fünf Sekunden.'},
  {id:'precision-parking-experten-v3',title:'Precision Parking – zehn Expertenkurse',body:'Knappe Lücken, Rückwärtsmanöver und strengere Kollisionsgrenzen in Level 11 bis 20. Fahre Stadtflitzer, GT-Sportwagen, Shuttlebus, Werkstatt-Lkw und Rallye-Buggy.'},
- {id:'schiffe-versenken-umbau-v3',title:'Schiffe versenken – Flotte umstellen',body:'Auswählen, ziehen und drehen geht bei jedem platzierten Schiff bis zur Bestätigung. Bei ungültigen Zielen bleibt das Schiff an seiner bisherigen Position.'}
+ {id:'schiffe-versenken-umbau-v3',title:'Schiffe versenken – Flotte umstellen',body:'Auswählen, ziehen und drehen geht bei jedem platzierten Schiff bis zur Bestätigung. Bei ungültigen Zielen bleibt das Schiff an seiner bisherigen Position.'},
+ {id:'drift-duell-direkte-lenkung-v3',title:'Drift Duell – freie Lenkung',body:'Du lenkst selbst. Bei Tempo und kräftigem Einlenken bricht das Heck aus. Verlässt du die Straße, verlierst du Tempo und deine laufende Driftserie.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

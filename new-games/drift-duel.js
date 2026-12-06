@@ -2,9 +2,9 @@ const DriftDuel = (() => {
   const { STEP, TAU, angle, makeCar, follow, assist, step, clamp } = DriftPhysics;
   const { SPAN } = DriftRoute;
   const { PAINTS, MEDALS, open, record, progress, unlocked, medals, sectors, ghost, ghostCapture, ghostAt } = DriftJourney;
-  const TEXT = ['←', '→', 'Bremse', 'Drift'];
-  const ACTIONS = ['left', 'right', 'brake', 'attack'];
-  const KEYBOARD = [['KeyA','KeyD','KeyS','Space'], ['ArrowLeft','ArrowRight','ArrowDown','Enter']];
+  const TEXT = ['←', '→', 'Bremse'];
+  const ACTIONS = ['left', 'right', 'brake'];
+  const KEYBOARD = [['KeyA','KeyD','KeyS'], ['ArrowLeft','ArrowRight','ArrowDown']];
   const POSE = ['x','y','heading','speed','slip','score','pending','chain','style','progress','frontier','zone','best','maxChain','banks','flash','bank','heat','paint','lastBankZone','started','line','apexHold'];
   const NOTES = ['', 'Zurück auf der Strecke', 'Dreher · Serie verloren', 'Strecke verlassen', 'Goldlinie · ×1,65', 'Goldlinie verpasst'];
   const SIZE = [3, 5, 7];
@@ -44,7 +44,7 @@ const DriftDuel = (() => {
 
     function buttons(player) {
       const start = split ? (player === 0 ? 23 : 416) : 23;
-      const span = split ? 91 : 190;
+      const span = split ? 121 : 252;
       return ACTIONS.map((action, i) => ({ action, text: TEXT[i], x: start + span * i, width: span - 8 }));
     }
     const pads = cars.map((_, i) => buttons(i));
@@ -63,9 +63,9 @@ const DriftDuel = (() => {
       const held = keys(), aliases = solo || againstBot ? KEYBOARD[1] : [];
       const action = Object.fromEntries(ACTIONS.map((name, i) => [name, active.has(name) || !!held[KEYBOARD[player][i]] || !!held[aliases[i]]]));
       actuators[player] = action;
-      const start = action.left || action.right || action.attack || held[player ? 'ArrowUp' : 'KeyW'];
+      const start = action.left || action.right || held[player ? 'ArrowUp' : 'KeyW'] || (!split && held.ArrowUp);
       if (start) cars[player].started = 1;
-      return { steer: Number(action.right) - Number(action.left), brake: action.brake, attack: action.attack };
+      return { steer: Number(action.right) - Number(action.left), brake: action.brake };
     }
 
     function flush() {
@@ -259,7 +259,7 @@ const DriftDuel = (() => {
       const zone = track.zone(car.zone);
       const inZone = car.progress >= zone.start && car.progress <= zone.end;
       const status = car.flash > 0 && car.notice ? car.notice : inZone ?
-        (car.style > 0 ? (car.line === 2 ? 'Goldlinie ✓' : 'Drift halten') : car.pending ? 'Drift vorgemerkt' : 'Lenken + Drift') : km(car.frontier);
+        (car.style > 0 ? (car.line === 2 ? 'Goldlinie ✓' : 'Drift halten') : car.pending ? 'Drift vorgemerkt' : 'Wertungszone') : km(car.frontier);
       label(ctx, status, x + w - 12, 34, 11, car.line === 2 || car.style > 0 ? '#ffddb3' : '#a9bed5', 'right');
       if (car.chain) label(ctx, `×${(1 + car.chain * .19).toFixed(1).replace('.', ',')}`, x + w - 12, 52, 11.5, '#acc8d7', 'right');
       if (car.style > 0) panel(ctx, x + 13, 61, (w - 26) * car.style, 2.2, paint.line, 1);
@@ -294,7 +294,7 @@ const DriftDuel = (() => {
           const active = actuators[i][item.action];
           panel(ctx, item.x, 431, item.width, 41, active ? color.dark : '#162941', 8, active ? color.line : '#44627c');
           label(ctx, item.text, item.x + item.width / 2, 451, item.action === 'left' || item.action === 'right' ? 24 : 15,
-            item.action === 'attack' ? '#ffd998' : active ? color.edge : '#c5d8eb');
+            active ? color.edge : '#c5d8eb');
         }
       }
     }

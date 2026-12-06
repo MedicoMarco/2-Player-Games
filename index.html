@@ -597,13 +597,13 @@ Deutschland</p>
 <script src="./new-games/precision-parking.js?v=3"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
 <script src="./new-games/drift-journey.js?v=2"></script>
-<script src="./new-games/drift-physics.js?v=5"></script>
+<script src="./new-games/drift-physics.js?v=6"></script>
 <script src="./new-games/drift-art.js?v=4"></script>
-<script src="./new-games/drift-duel.js?v=4"></script>
+<script src="./new-games/drift-duel.js?v=5"></script>
 <link rel="stylesheet" href="./new-games/drift-race.css?v=2">
-<script src="./new-games/drift-race-model.js?v=2"></script>
-<script src="./new-games/drift-race-view.js?v=2"></script>
-<script src="./new-games/drift-race.js?v=3"></script>
+<script src="./new-games/drift-race-model.js?v=3"></script>
+<script src="./new-games/drift-race-view.js?v=3"></script>
+<script src="./new-games/drift-race.js?v=4"></script>
 <link rel="stylesheet" href="./new-games/garage-republic.css?v=4">
 <script src="./new-games/garage-republic-model.js?v=4"></script>
 <script src="./new-games/garage-republic-work.js?v=2"></script>
@@ -1501,7 +1501,7 @@ const goalLbl=(g,v)=>(g.id=='snakes'||g.id=='sudoku')&&isSolo()?null:goalOf(g.id
 function driftModeNav(mode){
   return `<div class="seg drift-modes" role="group" aria-label="Spielmodus">${[['endless','Endlos'],['race','Race']].map(([value,label])=>`<button type="button" class="${value===mode?'on':''}" data-drift-mode="${value}" aria-pressed="${value===mode}">${label}</button>`).join('')}</div>`;
 }
-function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)||gdef.id==='driftduell'&&cur.showSetup){idle=0;$('#hint').textContent=gdef.id==='driftduell'?'A/D oder ←/→ lenken · S/↓ bremst · Leertaste/Enter zum Driften':gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
+function intro(){if(gdef.campaign||gdef.id==='pulsecircuit'){idle=0;$('#ov').style.display='none';$('#hint').textContent=gdef.h;return}if(gdef.id=='fabrik'){idle=0;$('#hint').textContent=gdef.h;cur.boot();return}if(ROOMG.includes(gdef.id)||gdef.id==='driftduell'&&cur.showSetup){idle=0;$('#hint').textContent=gdef.id==='driftduell'?'A/D oder ←/→ lenken · S/↓ bremst':gdef.h;cur.showSetup();return}idle=1;const g=gdef,again=()=>{clearInput();PA=[];cur=g.mk();intro();$('#hint').textContent=g.h+(isSolo()?' · Solo: spiele auf Highscore':'')};
 showOv(`<div class=intro style='--k:${KC[g.cat]||"#888"}'><div class=ipic>${g.th?'<img alt="" src="'+g.th+'">':g.ic}</div><div class=itx><div class=kick>${g.cat} · ${g.soloOnly?'Solo':'1–2 Spieler'}</div><h2>${g.n}</h2>${g.id==='driftduell'&&!ON?driftModeNav('endless'):''}<p class=lead>${g.d}</p><h4>So funktioniert’s</h4><p>${isSolo()?(g.soloRules||RULES[g.id]):RULES[g.id]}</p><h4>Steuerung</h4><p>${g.h}</p><h4>Einstellungen</h4><div class=bar style='justify-content:flex-start'><div class=seg id=im></div><div class=seg id=id></div><div class=seg id=it${goalLbl(g,3)?'':' style=display:none'}></div></div><button class=btn id=ig>Spiel starten</button>${olDuelGame(g.id)?'<button class="btn g" id=igonline>🌐 Online gegen Freunde</button>':''}</div></div>`);
 seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...(g.solo&&!cup?[[2,'Solo']]:[])],again);seg('id','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],again);if(goalLbl(g,3))seg('it','t',[3,5,7].map(v=>[v,goalLbl(g,v)]),again);bd('ig',go);bd('igonline',()=>olOpenGame(g.id))}
 /* Spielansicht: Auto = auf Touch-Geräten (Handy/Tablet/iPad) Bildschirm ausfüllen + Scrollen/Zoomen sperren, am PC Vollbild */
@@ -6293,11 +6293,11 @@ function restartDrift(seed,target){
   driftReplaySeed=seed;S.t=target;
   try{start('driftduell',1)}finally{driftReplaySeed=undefined}
 }
-RULES.driftduell='Lenke zum Losfahren. Halte in der Kurve beim Einlenken die Drift-Taste und fange den Wagen mit Gegenlenken ab. Punkte gibt es in markierten Zonen für anhaltende Drifts. Die Goldlinie bringt das 1,65-Fache. Im Endlos-Duell zählen Punkte je Sektor. Im Race zählen Zielzeit und mindestens zwei gewertete Drifts für eine straffreie Fahrt.';
+RULES.driftduell='Lenke zum Losfahren. Wenn du mit Tempo kräftig einlenkst, verliert der Wagen Haftung. Fange ihn mit Gegenlenken ab. Punkte gibt es für anhaltende Drifts in markierten Zonen. Die Goldlinie bringt das 1,65-Fache. Abseits der Straße verlierst du Tempo und deine laufende Driftserie. Im Race kosten die ersten zwei fehlenden gewerteten Drifts je fünf Sekunden.';
 GAMES.push({id:'driftduell',n:'Drift Duell',ic:'🏎️',cat:'Geschick',solo:true,endless:true,sub:'Endlos · Race bis 10 · Fahrserie',
   d:'Sammle auf einer endlosen Straße Driftpunkte und fahre gegen deinen Rekordgeist.',
   search:'race rennen fahrserie rivalentour',
-  h:'A/D oder ←/→ lenken · S/↓ bremst · Leertaste/Enter zum Driften · Lokal P2: Pfeile + Enter · G Garage',
+  h:'A/D oder ←/→ lenken · S/↓ bremst · G Garage',
   mk:()=>DriftDuel.create({ctx:c,settings:S,online:!!ON,names:[n1,n2()],keys:()=>K,pointerActive:id=>!!PT[id],
     sound:snd,save,seed:driftReplaySeed,restart:restartDrift,botStrength:()=>LV([0,1,2]),preview:!!window.NOFIN,send:ON&&OL.sess?.drift?packet=>{
       const channel=OL.sess?.mv?.readyState==='open'?OL.sess.mv:OL.sess?.ctl;

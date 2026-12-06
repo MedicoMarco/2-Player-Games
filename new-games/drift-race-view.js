@@ -4,8 +4,8 @@ const DriftRaceView = (() => {
   const { SPAN } = DriftRoute;
   const { order, formatTime, CONTROLS, REQUIRED_DRIFTS, interpolate } = DriftRaceModel;
   const { clamp } = DriftPhysics;
-  const buttons = [['←',1], ['→',2], ['Bremse',4], ['Drift',8]];
-  const pads = buttons.map(([text, bit], i) => ({ text, bit, x: 16 + i * 194, width: 185 }));
+  const buttons = [['←',1], ['→',2], ['Bremse',4]];
+  const pads = buttons.map(([text, bit], i) => ({ text, bit, x: 16 + i * 256, width: 247 }));
 
   function create(ctx, track, names, me, title, challenge) {
     const terrain = tiles(track);
@@ -81,7 +81,7 @@ const DriftRaceView = (() => {
       label(ctx, biome.name, 71, 109, 13, biome.accent);
       if (frame.driftRules && driver.banks < REQUIRED_DRIFTS) {
         panel(ctx, 178, 96, 444, 27, '#13253bdc', 7);
-        label(ctx, 'Lenken + Drift halten · 5 s Aufschlag pro fehlendem Drift', 400, 110, 13, '#edf2fa');
+        label(ctx, 'Mit Tempo einlenken · 5 s Aufschlag pro fehlendem Drift', 400, 110, 13, '#edf2fa');
       }
       if (challenge) {
         panel(ctx, 142, 96, 512, 27, '#13253bdc', 7);
@@ -102,7 +102,7 @@ const DriftRaceView = (() => {
       for (const button of pads) {
         const selected = !!(active & button.bit);
         panel(ctx, button.x, 431, button.width, 40, selected ? '#2b5b79' : '#162941', 8, selected ? '#a5e3ef' : '#4a6682');
-        label(ctx, button.text, button.x + button.width / 2, 451, button.bit < CONTROLS.brake ? 25 : 16, button.bit === CONTROLS.attack ? '#ffdb91' : '#d8e9f8');
+        label(ctx, button.text, button.x + button.width / 2, 451, button.bit < CONTROLS.brake ? 25 : 16, '#d8e9f8');
       }
       ctx.restore();
     }

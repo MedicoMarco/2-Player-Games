@@ -12,7 +12,7 @@ const DriftRaceModel = (() => {
     { name: '5 · Anschluss halten', goal: 'Werte drei Drifts in Folge und erreiche das Ziel.', seed: 4275831471, zones: 13, chain: 3 },
     { name: '6 · Sonderprüfung', goal: 'Hole 700 Driftpunkte und erreiche das Ziel in 23 Sekunden.', seed: 33, zones: 11, score: 700, time: 23 }
   ];
-  const CONTROLS = { left: 1, right: 2, brake: 4, attack: 8 };
+  const CONTROLS = { left: 1, right: 2, brake: 4 };
   const REQUIRED_DRIFTS=2;
   const driftPenalty=car=>Math.max(0,REQUIRED_DRIFTS-car.banks)*5;
   const MAX_TIME = 165;
@@ -85,11 +85,11 @@ const DriftRaceModel = (() => {
         clock += STEP;
         cars.forEach((car, i) => {
           if (car.finish || car.gone) return;
-          car.mask = maskOk(input[i]) ? input[i] : 0;
+          car.mask = maskOk(input[i]) ? input[i] & 7 : 0;
           const steer = Number(bit(car.mask, 'right')) - Number(bit(car.mask, 'left'));
           car.driveHold = steer ? 3.8 : Math.max(0, car.driveHold - STEP);
           const command = bots[i] ? follow(track, car, 1 + (i % 3) * .32) : assist(track, car, {
-            started: car.driveHold > 0 || car.speed > 5, steer, brake: bit(car.mask, 'brake'), attack: bit(car.mask, 'attack')
+            started: car.driveHold > 0 || car.speed > 5, steer, brake: bit(car.mask, 'brake')
           });
           if (!bots[i] && car.driveHold <= 0) command.throttle = 0;
           const lastBank = car.banks;

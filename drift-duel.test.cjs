@@ -39,21 +39,23 @@ test('digital controls attain repeated scoring far into the endless road', () =>
   }
 });
 
-test('handbrake produces greater slip, and braking removes speed', () => {
+test('grip breaks from speed and steering alone, and braking removes speed', () => {
   const world = route.make(33);
-  const results = [false, true].map(drift => {
+  const results = [0.08, .93].map(steer => {
     const car = model.makeCar(world);
-    for (let n = 0; n < 104; n++) model.step(world, car, { throttle: 1, brake: false, steer: 0, drift: false }, model.STEP);
-    for (let n = 0; n < 45; n++) model.step(world, car, { throttle: 1, brake: false, steer: 0.93, drift }, model.STEP);
+    for (let n = 0; n < 104; n++) model.step(world, car, { throttle: 1, brake: false, steer: 0 }, model.STEP);
+    for (let n = 0; n < 45; n++) model.step(world, car, { throttle: 1, brake: false, steer }, model.STEP);
     return car;
   });
+  assert.equal(results[0].drifting, false);
+  assert.equal(results[1].drifting, true);
   assert.ok(Math.abs(results[1].slip) > Math.abs(results[0].slip) + .08);
   const car = results[0];
-  for (let n = 0; n < 120; n++) model.step(world, car, { throttle: 0, brake: true, steer: 0, drift: false }, model.STEP);
+  for (let n = 0; n < 120; n++) model.step(world, car, { throttle: 0, brake: true, steer: 0 }, model.STEP);
   assert.ok(car.speed < 4);
 });
 
-test('assisted steering alone scores zero, while a sustained deliberate drift scores', () => {
+test('steering in curves scores naturally and hitting no keys cannot steer or score', () => {
   const world = route.make(33);
   for (const risky of [false, true]) {
     const car = model.makeCar(world);
@@ -61,21 +63,23 @@ test('assisted steering alone scores zero, while a sustained deliberate drift sc
     for (let frame = 0; frame < 3600; frame++) {
       const desired = model.follow(world, car, 1, risky ? world.zone(car.zone).lane * .65 : 0);
       const steer = Math.abs(desired.steer) > .09 ? Math.sign(desired.steer) : 0;
-      const active=world.zone(car.zone);
-      const input = model.assist(world, car, { started: true, steer, attack: risky && car.progress>=active.start-18 && car.progress<active.end-10, brake: false });
+      const input = model.assist(world, car, { started: true, steer, brake: false });
       model.step(world, car, input, model.STEP);
       if (car.zone === zone) continue;
       gold += Number(car.notice === 'Goldlinie · ×1,65');
       zone = car.zone;
     }
     assert.ok(car.zone >= 14 && car.crashes === 0);
-    if (risky) assert.ok(car.score > 700 && gold > 1, JSON.stringify({score:car.score,gold}));
-    else assert.equal(car.score,0);
+    assert.ok(car.score > 700,JSON.stringify({score:car.score,gold}));
+    if(risky)assert.ok(gold>=1);
   }
   const car = model.makeCar(world);
-  for (let frame = 0; frame < 1200; frame++) model.step(world, car,
-    model.assist(world, car, { started: true, recent: 0, steer: 0, attack: false, brake: false }), model.STEP);
-  assert.ok(car.progress > 800);
+  let wentOff=false;
+  for (let frame = 0; frame < 1200; frame++){
+    model.step(world, car,model.assist(world, car, { started: true, steer: 0, brake: false }), model.STEP);
+    wentOff ||= !car.ground;
+  }
+  assert(wentOff);
   assert.equal(car.score, 0);
 });
 
@@ -97,17 +101,19 @@ test('a same-route rival interpolates poses and only replaces a record with a be
   assert.equal(second.finish(181, 138).score, 181);
 });
 
-test('stationary handbrake scores zero and leaving the road discards a pending series', () => {
-  const world = route.make(213), car = model.makeCar(world);
-  for (let i = 0; i < 250; i++) model.step(world, car, { throttle: 0, brake: false, steer: 1, drift: true }, model.STEP);
-  assert.equal(car.score, 0);
-  assert.equal(car.pending, 0);
-  const x = car.x, y = car.y;
-  Object.assign(car, { pending: 180, chain: 4, vx: -Math.sin(car.heading) * 148, vy: Math.cos(car.heading) * 148 });
-  for (let i = 0; i < 44; i++) model.step(world, car, { throttle: 0, brake: false, steer: 0, drift: true }, model.STEP);
-  assert.ok(Math.hypot(car.x - x, car.y - y) > 20);
-  assert.equal(car.pending, 0);
-  assert.equal(car.chain, 0);
+test('holding either direction can leave the road and discard a drift chain', () => {
+  const world=route.make(213);
+  for(const steer of [-1,1]){
+    const car=model.makeCar(world);
+    for(let i=0;i<80;i++)model.step(world,car,{throttle:1,brake:false,steer:0},model.STEP);
+    Object.assign(car,{pending:180,chain:4,slipped:.6});
+    for(let i=0;i<180&&car.ground;i++)model.step(world,car,
+      model.assist(world,car,{started:true,steer,brake:false}),model.STEP);
+    assert.equal(car.ground,false);
+    assert.equal(car.pending,0);
+    assert.equal(car.chain,0);
+    assert.equal(car.notice,'Strecke verlassen');
+  }
 });
 
 test('sector results compare the same distance at different arrival times, and the next sector starts', () => {

@@ -11,22 +11,26 @@ for (const name of ['drawing','drift-route','drift-journey','drift-physics','dri
 const [model, physics, raceGame, route] = vm.runInContext('[DriftRaceModel, DriftPhysics, DriftRace, DriftRoute]',context);
 
 function assist(track, car, frame, lesson = {}) {
-  const attack = !lesson.brake && car.frontier>=track.zone(car.zone).start-18 && car.frontier<track.zone(car.zone).end-10;
-  const input = physics.follow(track, {...car,nearest:track.nearest(car.x,car.y),progress:car.frontier}, 1, attack ? track.zone(car.zone).lane * .65 : 0);
-  const steer = input.steer < -.08 ? 1 : input.steer > .08 || frame < 210 ? 2 : 0;
+  const inside = !lesson.brake && car.frontier>=track.zone(car.zone).start-18 && car.frontier<track.zone(car.zone).end-10;
+  const input = physics.follow(track,{...car,nearest:car.nearest??track.nearest(car.x,car.y)},1,inside&&!lesson.chain?track.zone(car.zone).lane*.65:0);
+  const threshold=lesson.chain?.23:.08;
+  const steer = input.steer < -threshold ? 1 : input.steer > threshold || frame < 210 ? 2 : 0;
   const brake = lesson.brake?.some(s => car.frontier >= s-55 && car.frontier < s && car.speed*.95 > 92);
-  return steer | (attack ? 8 : 0) | (brake ? 4 : 0);
+  return steer | (brake ? 4 : 0);
 }
 
 const ticks = () => new Promise(resolve => setImmediate(resolve));
 
 test('race finish time adds five seconds for each missing drift', () => {
   const clean=model.create(33,7,1), missing=model.create(33,7,1);
-  for(let n=0;n<3600&&!clean.cars[0].finish;n++){
-    const mask=assist(clean.track,clean.cars[0],n)&3;
-    clean.run(1/60,[mask]);
-    missing.run(1/60,[mask]);
-    if(n===0)clean.cars[0].banks=2;
+  for(const [race,banks] of [[clean,2],[missing,0]]){
+    race.run(.05,[0]);
+    while(race.frame().remaining>0)race.run(.05,[0]);
+    const p=race.track.at(race.target-2);
+    Object.assign(race.cars[0],{x:p.x,y:p.y,heading:p.heading,vx:Math.cos(p.heading)*100,
+      vy:Math.sin(p.heading)*100,speed:100,nearest:race.track.nearest(p.x,p.y),zone:8,banks,
+      progress:race.target-2,frontier:race.target-2});
+    for(let i=0;i<5&&!race.cars[0].finish;i++)race.run(.05,[0]);
   }
   assert.equal(missing.cars[0].banks,0);
   assert.ok(missing.cars[0].finish>0);
@@ -69,7 +73,7 @@ test('the Rivalentour saves advancement and loads a different course after a rel
   game.luClick({dataset:{lu:'race-tour'}});
   for(let n=0;n<60*90&&!html;n++){
     const mask=assist(reference.track,reference.cars[0],n,{gold:1});
-    keys.KeyA=!!(mask&1);keys.KeyD=!!(mask&2);keys.Space=!!(mask&8);
+    keys.KeyA=!!(mask&1);keys.KeyD=!!(mask&2);
     reference.run(1/60,[mask],bots);
     game.update(1/60);
   }
@@ -147,7 +151,7 @@ test('ten independent room clients join, control distinct cars, finish and retur
     const frame=model.decode(JSON.parse(room.snap).packet,10);
     players.forEach((player,i)=>{
       const mask=assist(track,frame.cars[i],n,i%2?{gold:1}:{});
-      player.keys.KeyA=!!(mask&1);player.keys.KeyD=!!(mask&2);player.keys.Space=!!(mask&8);
+      player.keys.KeyA=!!(mask&1);player.keys.KeyD=!!(mask&2);
     });
     for(const driver of players.slice(1))driver.game.update(1/60);
     await ticks();

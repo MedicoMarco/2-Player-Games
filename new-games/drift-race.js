@@ -127,7 +127,7 @@ const DriftRace = (() => {
     function readMask() {
       const pressed = keys();
       let mask = (pressed.KeyA || pressed.ArrowLeft ? 1 : 0) | (pressed.KeyD || pressed.ArrowRight ? 2 : 0)
-        | (pressed.KeyS || pressed.ArrowDown ? 4 : 0) | (pressed.Space || pressed.Enter ? 8 : 0);
+        | (pressed.KeyS || pressed.ArrowDown ? 4 : 0);
       for (const [id, control] of pointers) {
         if (!pointerActive(id)) pointers.delete(id);
         else mask |= control;
