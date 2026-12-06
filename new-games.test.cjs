@@ -170,7 +170,8 @@ test('Precision Parking requires the vehicle to fit, face the arrow and stop', (
 
 test('Reverse-only parking bays require backing in and new cars have distinct handling', () => {
   const models = parking.LEVELS.map(level => parking.makeLevel(level).vehicle);
-  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 14);
+  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, parking.LEVELS.length);
+  assert.equal(new Set(parking.LEVELS.map(level=>level.theme)).size, parking.LEVELS.length);
   const state = parking.makeLevel(parking.LEVELS[8]);
   [state.x, state.y, state.heading] = state.level.goal;
   for (let i = 0; i < 40; i++) parking.tick(state, 1 / 60, 0, 0, true);

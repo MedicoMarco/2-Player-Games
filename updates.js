@@ -76,7 +76,8 @@ const entries=[
  {id:'drift-duell-direkte-lenkung-v3',title:'Drift Duell – freie Lenkung',body:'Du lenkst selbst. Bei Tempo und kräftigem Einlenken bricht das Heck aus. Verlässt du die Straße, verlierst du Tempo und deine laufende Driftserie.'},
  {id:'precision-parking-zufahrten-v4',title:'Precision Parking – Baustellen und enge Zufahrten',body:'Gebäude, parkende Autos und Baugruben machen schon die Anfahrt anspruchsvoll. Der Bus schwenkt aus, der Lkw bremst schwerer und der neue Kettenbagger dreht auf der Stelle.'},
  {id:'schiffe-versenken-zielwahl-v4',title:'Schiffe versenken – erst zielen, dann feuern',body:'Wähle ein Zielfeld und bestätige den Schuss getrennt. Nach einem gegnerischen Schuss kannst du das Ergebnis lesen und deinen nächsten Zug selbst beginnen.'},
- {id:'drift-duell-mehr-tempo-v4',title:'Drift Duell – mehr Tempo',body:'Die Autos beschleunigen kräftiger und erreichen auf Geraden mehr Tempo. In engen Kurven regelt das automatische Gas früher zurück.'}
+ {id:'drift-duell-mehr-tempo-v4',title:'Drift Duell – mehr Tempo',body:'Die Autos beschleunigen kräftiger und erreichen auf Geraden mehr Tempo. In engen Kurven regelt das automatische Gas früher zurück.'},
+ {id:'precision-parking-eigene-kurse-v5',title:'Precision Parking – 20 neue Kurslayouts',body:'Rangiere am Fähranleger, in der Boxengasse, am Busbahnhof oder im Palettenlager. Jeder Kurs hat ein eigenes Fahrzeug. Neu sind Formelwagen, Stadtlinienbus, Gabelstapler, Tandemwalze, Abschleppwagen und Flughafen-Servicewagen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

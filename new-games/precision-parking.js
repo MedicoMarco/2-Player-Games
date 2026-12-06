@@ -17,53 +17,83 @@ const PrecisionParking = (() => {
       rearAxle: 27, reverseSpeed: 33, brakes: 185, coast: 97, paint: '#ddaf78' },
     crossover: { name: 'Rallye-Buggy', body: 'crossover', length: 46, width: 29, wheelbase: 29, steer: 0.73, speed: 130, acceleration: 176, paint: '#92c183' },
     excavator: { name: 'Kettenbagger', body: 'excavator', length: 60, width: 31, wheelbase: 26, steer: 0.70, speed: 45, acceleration: 98,
-      pivotRate: 1.65, reverseSpeed: 39, brakes: 235, coast: 155, paint: '#f1b85c' }
+      pivotRate: 1.65, reverseSpeed: 39, brakes: 235, coast: 155, paint: '#f1b85c' },
+    formula: { name: 'Formel-Rennwagen', body: 'formula', length: 59, width: 25, wheelbase: 38, steer: .60, speed: 187, acceleration: 237,
+      brakes: 398, reverseSpeed: 29, fastSteer: .56, paint: '#ff795f' },
+    citybus: { name: 'Stadtlinienbus', body: 'citybus', length: 101, width: 32, wheelbase: 56, steer: .72, speed: 71, acceleration: 61,
+      rearAxle: 26, reverseSpeed: 31, brakes: 190, coast: 101, paint: '#74c9d4' },
+    forklift: { name: 'Gabelstapler', body: 'forklift', length: 45, width: 27, wheelbase: 23, steer: .74, speed: 53, acceleration: 145,
+      rearAxle: -10, reverseSpeed: 51, brakes: 330, paint: '#e8b057' },
+    roller: { name: 'Tandemwalze', body: 'roller', length: 55, width: 34, wheelbase: 29, steer: .62, speed: 43, acceleration: 65,
+      reverseSpeed: 43, brakes: 275, fastSteer: .77, paint: '#edaa59' },
+    tow: { name: 'Abschleppwagen', body: 'tow', length: 76, width: 28, wheelbase: 42, steer: .65, speed: 89, acceleration: 81,
+      rearAxle: 19, reverseSpeed: 41, brakes: 234, paint: '#e5c16c' },
+    patrol: { name: 'Flughafen-Servicewagen', body: 'patrol', length: 40, width: 22, wheelbase: 25, steer: .69, speed: 100, acceleration: 178,
+      brakes: 400, reverseSpeed: 55, paint: '#deba70' }
   };
   const rect = (x, y, w, h, kind = 'wall') => ({ x, y, w, h, kind });
   const LEVELS = [
-    { name: 'Übungsparkplatz', theme: 'lot', vehicle: 'compact', time: 52, start: [154, 242, 0], goal: [658, 242, 0, 67, 38], obstacles: [rect(581, 174, 95, 37, 'car'), rect(581, 273, 95, 36, 'car'), rect(104, 100, 371, 27, 'garden'), rect(112, 346, 323, 29, 'garden')] },
-    { name: 'Querparken', theme: 'lot', vehicle: 'saloon', time: 62, start: [135, 287, 0], goal: [575, 151, -Math.PI / 2, 73, 37], obstacles: [rect(491, 110, 53, 105, 'car'), rect(606, 110, 53, 105, 'car'), rect(470, 91, 206, 12, 'curb'), rect(281, 322, 128, 35, 'garden')] },
-    { name: 'Rückwärts in die Lücke', theme: 'lot', vehicle: 'saloon', reverse: true, time: 75, start: [632, 239, 0], goal: [368, 305, 0, 75, 38], obstacles: [rect(248, 280, 78, 46, 'car'), rect(410, 280, 90, 46, 'car'), rect(225, 332, 307, 19, 'curb'), rect(207, 100, 304, 29, 'garden')] },
-    { name: 'Untergeschoss', theme: 'garage', vehicle: 'van', time: 85, start: [126, 313, 0], goal: [685, 164, 0, 83, 43], obstacles: [rect(32, 93, 220, 159), rect(350, 203, 235, 190), rect(390, 93, 35, 29, 'pillar'), rect(569, 93, 30, 43, 'pillar'), rect(625, 201, 129, 16, 'barrier')] },
-    { name: 'Hütchen-Slalom', theme: 'works', vehicle: 'pickup', time: 87, start: [112, 190, 0], goal: [695, 231, 0, 76, 40], obstacles: [rect(241, 82, 24, 157, 'cones'), rect(397, 232, 24, 160, 'cones'), rect(550, 82, 24, 159, 'cones'), rect(653, 268, 97, 17, 'barrier')] },
-    { name: 'Rampe im Parkhaus', theme: 'garage', vehicle: 'van', time: 100, start: [116, 164, 0], goal: [646, 326, Math.PI / 2, 83, 40], obstacles: [rect(190, 220, 135, 173), rect(396, 82, 130, 120), rect(421, 304, 168, 89), rect(685, 263, 83, 130), rect(599, 374, 85, 15, 'barrier')] },
-    { name: 'Schmale Tiefgarage', theme: 'garage', vehicle: 'suv', time: 100, start: [113, 318, 0], goal: [689, 310, 0, 73, 41], obstacles: [rect(33, 89, 128, 157), rect(238, 248, 48, 145, 'pillar'), rect(387, 82, 49, 171, 'pillar'), rect(528, 254, 53, 139, 'pillar'), rect(643, 247, 107, 28, 'car'), rect(643, 344, 107, 29, 'car')] },
-    { name: 'Baustellenzufahrt', theme: 'works', vehicle: 'truck', time: 108, start: [120, 157, 0], goal: [685, 156, 0, 91, 43], obstacles: [rect(229, 82, 28, 132, 'barrier'), rect(400, 231, 31, 162, 'barrier'), rect(559, 81, 26, 108, 'barrier'), rect(620, 201, 140, 27, 'cones'), rect(96, 296, 146, 86, 'worksite')] },
-    { name: 'Altstadtgasse', theme: 'city', vehicle: 'taxi', reverse: true, time: 105, start: [114, 180, 0], goal: [654, 317, -Math.PI / 2, 75, 38], obstacles: [rect(176, 224, 96, 169, 'garden'), rect(342, 82, 122, 114, 'building'), rect(450, 318, 123, 75, 'building'), rect(576, 269, 47, 105, 'car'), rect(687, 269, 56, 105, 'car'), rect(595, 381, 159, 12, 'curb')] },
-    { name: 'Parkdeck bei Nacht', theme: 'night', vehicle: 'roadster', reverse: true, time: 115, start: [104, 308, 0], goal: [679, 300, Math.PI, 64, 34], obstacles: [rect(199, 222, 38, 171, 'barrier'), rect(333, 81, 46, 166, 'pillar'), rect(477, 249, 47, 144, 'pillar'), rect(613, 224, 121, 37, 'car'), rect(604, 338, 123, 38, 'car'), rect(747, 259, 17, 81, 'curb')] },
-    { name: 'Gassen am Innenhof', theme:'city', vehicle:'micro', time: 64, hits: 3, angle: .14, start:[86,305,0], goal:[706,154,0,45,24],
-      obstacles:[rect(30,81,117,127,'building'),rect(204,239,72,154,'building'),rect(327,81,81,178,'building'),
-        rect(463,235,88,158,'building'),rect(601,81,32,89,'car'),rect(601,174,32,75,'car'),rect(666,110,85,31,'car'),
-        rect(665,168,85,35,'car'),rect(648,306,96,44,'garden')] },
-    { name: 'Boxengasse', theme:'works', vehicle:'gt', time: 60, hits: 3, angle: .13, start:[102,154,0], goal:[708,313,0,65,33],
-      obstacles:[rect(174,81,105,143,'worksite'),rect(315,258,84,135,'worksite'),rect(450,81,83,147,'worksite'),
-        rect(563,273,45,120,'trench'),rect(685,244,71,29,'car'),rect(671,331,95,36,'car')] },
-    { name: 'Shuttle-Haltestelle', theme:'city', vehicle:'minibus', time: 65, hits: 3, angle: .13, start:[120,315,0], goal:[698,143,0,101,41],
-      obstacles:[rect(35,81,153,155,'building'),rect(252,256,58,137,'building'),rect(411,81,69,150,'building'),
-        rect(525,244,56,149,'building'),rect(638,81,130,38,'platform'),rect(638,166,130,29,'platform'),
-        rect(642,295,91,32,'car')] },
-    { name: 'Rückwärts am Depot', theme:'garage', vehicle:'utility', time: 65, hits: 2, angle: .12, reverse:true, start:[696,306,0], goal:[105,139,0,114,42],
-      obstacles:[rect(28,81,159,35,'building'),rect(38,163,131,31,'platform'),rect(239,81,45,34,'building'),
-        rect(307,251,65,142,'building'),rect(520,81,58,118,'building'),rect(616,348,147,45,'platform'),
+    { name:'Markt am Kanal', theme:'market', vehicle:'compact', time:59, start:[133,294,0], goal:[663,257,0,65,38],
+      obstacles:[rect(22,81,170,127,'water'),rect(237,81,124,165,'market'),rect(428,291,126,102,'market'),
+        rect(598,193,113,39,'car'),rect(640,288,91,36,'car'),rect(453,112,104,34,'garden')] },
+    { name:'Kino-Parkhof', theme:'cinema', vehicle:'saloon', time:66, start:[665,307,Math.PI], goal:[183,148,-Math.PI/2,75,38],
+      obstacles:[rect(22,81,110,178,'building'),rect(224,81,501,86,'building'),rect(367,202,105,50,'garden'),
+        rect(136,107,26,84,'car'),rect(207,104,32,89,'car'),rect(255,317,110,76,'garden'),rect(544,324,74,25,'car')] },
+    { name:'Pannenhof', theme:'service', vehicle:'tow', reverse:true,time:75,start:[642,198,0],goal:[303,329,0,95,41],
+      obstacles:[rect(22,81,363,88,'building'),rect(432,81,113,105,'building'),rect(560,282,218,111,'building'),
+        rect(179,299,71,35,'car'),rect(357,303,85,40,'car'),rect(198,360,235,30,'platform'),rect(461,242,65,30,'car')] },
+    { name:'Werkstatt im Untergeschoss', theme:'underground', vehicle:'van', time:82, start:[122,312,0], goal:[690,151,0,83,43],
+      obstacles:[rect(22,81,226,156,'building'),rect(350,221,224,172,'wall'),rect(610,197,143,18,'platform'),
+        rect(387,81,28,30,'pillar'),rect(557,81,27,42,'pillar'),rect(215,348,91,29,'car')] },
+    { name:'Deichbaustelle', theme:'quarry', vehicle:'pickup', time:78,start:[114,154,0],goal:[686,337,0,76,44],
+      obstacles:[rect(22,235,189,158,'water'),rect(298,81,235,148,'worksite'),rect(350,339,194,54,'water'),
+        rect(587,213,191,77,'trench'),rect(592,355,36,38,'pile'),rect(737,298,41,95,'worksite')] },
+    { name:'Kennfeld am Terminal', theme:'airport', vehicle:'patrol', time:64,start:[682,313,Math.PI],goal:[112,158,-Math.PI/2,58,33],
+      obstacles:[rect(174,209,408,61,'hangar'),rect(298,81,212,51,'hangar'),rect(591,81,187,94,'hangar'),
+        rect(44,118,36,75,'car'),rect(133,114,33,76,'car'),rect(232,311,69,34,'car'),rect(344,312,69,34,'car')] },
+    { name:'Kreisverkehr am Klinikum', theme:'hospital', vehicle:'suv', time:87,start:[118,308,-Math.PI/2],goal:[688,151,0,73,43],
+      obstacles:[rect(22,81,154,96,'building'),rect(262,174,227,124,'island'),rect(567,81,211,45,'building'),
+        rect(605,183,148,34,'platform'),rect(556,302,140,91,'garden'),rect(166,348,77,32,'car')] },
+    { name:'Fähranleger', theme:'harbor', vehicle:'truck', time:92,start:[125,168,0],goal:[326,325,Math.PI,95,43],
+      obstacles:[rect(22,81,144,31,'water'),rect(22,236,461,54,'water'),rect(624,81,154,130,'container'),
+        rect(609,249,169,144,'water'),rect(22,353,460,40,'water'),rect(383,81,159,36,'container')] },
+    { name:'Hotelpassage', theme:'hotel', vehicle:'taxi', reverse:true,time:89,start:[126,180,0],goal:[673,312,-Math.PI/2,76,40],
+      obstacles:[rect(177,223,105,170,'building'),rect(329,81,141,117,'building'),rect(441,317,123,76,'garden'),
+        rect(584,268,49,105,'car'),rect(707,267,45,106,'car'),rect(594,382,164,11,'curb')] },
+    { name:'Nachtmarkt-Promenade', theme:'promenade', vehicle:'roadster', reverse:true,time:92,start:[121,302,0],goal:[661,300,Math.PI,65,36],
+      obstacles:[rect(191,216,83,177,'market'),rect(320,81,129,160,'water'),rect(485,254,64,139,'market'),
+        rect(616,213,106,38,'car'),rect(607,337,115,41,'car'),rect(747,252,18,87,'curb')] },
+    { name:'Zwei Höfe', theme:'courtyard', vehicle:'micro', time:64,hits:3,angle:.14,start:[106,314,0],goal:[685,140,0,47,25],
+      obstacles:[rect(22,81,154,116,'building'),rect(219,273,98,120,'garden'),rect(360,81,65,191,'building'),
+        rect(480,224,112,169,'building'),rect(624,177,154,41,'platform'),rect(649,81,110,30,'building')] },
+    { name:'Boxengasse', theme:'circuit', vehicle:'formula', time:67,hits:3,angle:.13,start:[101,149,0],goal:[678,326,Math.PI,75,38],
+      obstacles:[rect(22,222,238,58,'tire'),rect(318,81,224,87,'hangar'),rect(330,261,206,132,'hangar'),
+        rect(589,185,150,33,'tire'),rect(618,360,160,33,'tire'),rect(596,263,79,31,'car')] },
+    { name:'Busbahnhof', theme:'station', vehicle:'citybus', time:78,hits:3,angle:.13,start:[120,313,0],goal:[684,142,0,117,43],
+      obstacles:[rect(22,81,207,147,'building'),rect(316,226,201,60,'platform'),rect(363,81,166,48,'building'),
+        rect(562,283,126,37,'car'),rect(630,81,148,38,'platform'),rect(634,167,144,32,'platform')] },
+    { name:'Depot am Güterbahnhof', theme:'rail', vehicle:'utility', time:75,hits:2,angle:.12,reverse:true,start:[696,306,0],goal:[105,139,0,114,42],
+      obstacles:[rect(28,81,159,35,'building'),rect(38,163,131,31,'platform'),rect(239,81,45,34,'container'),
+        rect(307,251,65,142,'container'),rect(520,81,58,118,'hangar'),rect(616,348,147,45,'platform'),
         rect(433,205,31,78,'car')] },
-    { name: 'Kettenbagger im Rohbau', theme:'works', vehicle:'excavator', time: 78, hits: 2, angle: .14, reverse:true, start:[95,219,0], goal:[705,277,Math.PI,73,43],
-      obstacles:[rect(148,81,67,179,'worksite'),rect(266,244,70,149,'trench'),rect(385,81,69,159,'worksite'),
-        rect(508,233,54,160,'trench'),rect(627,179,128,64,'worksite'),rect(631,309,134,84,'worksite')] },
-    { name: 'Tiefgarage Nord', theme:'garage', vehicle:'micro', time: 64, hits: 2, angle: .12, reverse:true, start:[107,161,0], goal:[719,308,-Math.PI/2,44,25],
-      obstacles:[rect(151,81,80,164,'building'),rect(285,222,70,171,'building'),rect(402,81,85,168,'building'),
-        rect(529,244,36,72,'car'),rect(528,322,37,71,'car'),rect(614,316,91,77,'wall'),rect(734,283,36,83,'car'),rect(705,336,29,25,'curb')] },
-    { name: 'Betonkehre', theme:'garage', vehicle:'gt', time: 72, hits: 2, angle: .12, start:[120,156,0], goal:[136,323,Math.PI,64,32],
-      obstacles:[rect(24,212,566,63,'building'),rect(267,81,97,54,'building'),rect(399,177,73,32,'car'),
+    { name:'Kettenbagger im Rohbau', theme:'excavation', vehicle:'excavator', time:78,hits:2,angle:.14,reverse:true,start:[94,292,0],goal:[699,157,Math.PI,74,43],
+      obstacles:[rect(177,174,224,110,'trench'),rect(22,81,141,119,'worksite'),rect(462,245,162,148,'worksite'),
+        rect(535,81,243,48,'worksite'),rect(623,188,155,42,'trench'),rect(264,352,99,41,'pile')] },
+    { name:'Palettenlager', theme:'warehouse', vehicle:'forklift', time:65,hits:2,angle:.12,reverse:true,start:[692,299,Math.PI],goal:[119,157,Math.PI/2,60,37],
+      obstacles:[rect(22,81,73,150,'container'),rect(149,81,80,150,'rack'),rect(299,173,196,44,'rack'),
+        rect(301,274,196,51,'rack'),rect(560,93,182,49,'rack'),rect(210,343,398,50,'rack')] },
+    { name:'Kehre am Staudamm', theme:'dam', vehicle:'gt', time:72,hits:2,angle:.12,start:[120,156,0],goal:[136,323,Math.PI,64,34],
+      obstacles:[rect(22,212,567,63,'water'),rect(267,81,97,54,'building'),rect(398,175,74,34,'car'),
         rect(519,81,76,41,'car'),rect(424,344,119,49,'platform'),rect(85,278,98,27,'car'),rect(85,342,98,39,'car')] },
-    { name: 'Laderampe 04', theme:'works', vehicle:'utility', time: 62, hits: 2, angle: .11, reverse:true, start:[116,161,0], goal:[665,323,0,117,43],
-      obstacles:[rect(204,234,98,159,'worksite'),rect(368,81,57,139,'building'),rect(474,285,45,108,'trench'),
-        rect(556,83,115,56,'worksite'),rect(660,266,109,32,'platform'),rect(660,348,109,35,'platform')] },
-    { name: 'Nachtwende', theme:'night', vehicle:'minibus', time: 70, hits: 2, angle: .11, start:[108,308,0], goal:[118,155,Math.PI,100,41],
-      obstacles:[rect(24,206,525,56,'building'),rect(290,81,139,40,'platform'),rect(273,350,112,43,'platform'),
-        rect(442,267,78,27,'car'),rect(70,103,103,29,'car'),rect(70,179,103,26,'car'),rect(745,152,33,163,'building')] },
-    { name: 'Millimeterfinale', theme:'night', vehicle:'crossover', time: 60, hits: 1, angle: .10, reverse:true, start:[109,157,0], goal:[704,291,Math.PI,57,35],
-      obstacles:[rect(171,81,65,171,'building'),rect(300,229,71,164,'worksite'),rect(422,81,82,168,'building'),
-        rect(553,225,59,168,'building'),rect(670,244,89,28,'car'),rect(670,310,89,36,'car'),rect(747,272,18,38,'curb')] }
+    { name:'Asphaltkolonne', theme:'roadwork', vehicle:'roller', time:79,hits:2,angle:.13,reverse:true,start:[695,148,Math.PI],goal:[121,320,0,71,43],
+      obstacles:[rect(573,203,205,190,'worksite'),rect(260,81,244,108,'worksite'),rect(242,236,230,35,'trench'),
+        rect(22,208,158,56,'trench'),rect(28,350,189,43,'worksite'),rect(316,351,168,42,'pile')] },
+    { name:'Shuttle am Messering', theme:'expo', vehicle:'minibus', time:74,hits:2,angle:.12,start:[676,291,-Math.PI/2],goal:[140,302,Math.PI*.75,104,44],
+      obstacles:[rect(246,164,304,139,'hangar'),rect(577,81,94,105,'building'),rect(309,81,123,33,'platform'),
+        rect(22,81,126,126,'garden'),rect(227,345,96,39,'car'),rect(42,234,41,95,'car'),rect(114,350,94,32,'car')] },
+    { name:'Felsbucht', theme:'cliff', vehicle:'crossover', time:69,hits:1,angle:.10,reverse:true,start:[123,323,0],goal:[677,294,Math.PI,61,39],
+      obstacles:[rect(22,81,166,123,'rock'),rect(245,278,108,115,'rock'),rect(436,81,101,149,'rock'),
+        rect(463,332,105,61,'rock'),rect(617,81,161,151,'water'),rect(645,326,133,67,'rock'),rect(749,238,29,91,'rock')] }
   ];
   const PAGE_SIZE = 10;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -136,7 +166,8 @@ const PrecisionParking = (() => {
     if (distance || pivot) {
       if (pivot) state.velocity = 0;
       const pose = pivot ? { x: state.x, y: state.y, heading: angleDiff(state.heading + dt * steer * vehicle.pivotRate, 0) }
-        : advancePose(vehicle, state.x, state.y, state.heading, distance, steer);
+        : advancePose(vehicle, state.x, state.y, state.heading, distance,
+          steer * (1 - (1 - (vehicle.fastSteer ?? 1)) * clamp((Math.abs(state.velocity) - 36) / 85, 0, 1)));
       if (collision(state, pose.x, pose.y, pose.heading)) {
         state.velocity = 0;
         if (!state.blocked) state.hits++;
@@ -195,7 +226,7 @@ const PrecisionParking = (() => {
     }
 
     if (preview) {
-      index = 14;
+      index = 11;
       scene = 'play';
       state = makeLevel(LEVELS[index]);
     }
@@ -210,7 +241,7 @@ const PrecisionParking = (() => {
       if (lot) ctx.drawImage(lot, 0, 0);
       else ParkingArt.floor(ctx, BOUNDS, level, index);
       ParkingArt.bay(ctx, level.goal, aligned(state), level.reverse);
-      ParkingArt.vehicle(ctx, state.x, state.y, state.heading, vehicle, state.velocity < -4, level.theme === 'night');
+      ParkingArt.vehicle(ctx, state.x, state.y, state.heading, vehicle, state.velocity < -4, ParkingArt.lightsAt(level.theme));
     }
 
     function drawSelect() {
@@ -308,6 +339,8 @@ const PrecisionParking = (() => {
           label(ctx, limit === 1 ? 'Ohne Kollision' : `${hits} / ${limit} Kollisionen`, 774, 28, 20, hits ? '#ffc095' : '#d6e6e9', 'right');
           const linedUp = aligned(state) && (!level.reverse || state.parkingDirection < 0);
           const maneuver = vehicle.pivotRate ? 'Im Stand lenken zum Drehen · rückwärts parken'
+            : vehicle.rearAxle < 0 ? 'Hinterradlenkung · rückwärts ins Regal'
+            : vehicle.fastSteer && vehicle.speed > 150 ? 'Bei hohem Tempo größerer Wendekreis'
             : vehicle.rearAxle ? level.reverse ? 'Kurven weit nehmen · rückwärts parken' : 'Heck schwenkt aus · Kurven weit nehmen'
             : level.reverse ? 'Rückwärts einparken · Pfeil zeigt Fahrzeugfront' : 'Grüne Lücke · Pfeil zeigt Fahrzeugfront';
           label(ctx, linedUp ? 'Bremsen und kurz stehen bleiben' : maneuver, 400, 56, 15, '#a9e3be');
