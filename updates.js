@@ -78,7 +78,8 @@ const entries=[
  {id:'schiffe-versenken-zielwahl-v4',title:'Schiffe versenken – erst zielen, dann feuern',body:'Wähle ein Zielfeld und bestätige den Schuss getrennt. Nach einem gegnerischen Schuss kannst du das Ergebnis lesen und deinen nächsten Zug selbst beginnen.'},
  {id:'drift-duell-mehr-tempo-v4',title:'Drift Duell – mehr Tempo',body:'Die Autos beschleunigen kräftiger und erreichen auf Geraden mehr Tempo. In engen Kurven regelt das automatische Gas früher zurück.'},
  {id:'precision-parking-eigene-kurse-v5',title:'Precision Parking – 20 neue Kurslayouts',body:'Rangiere am Fähranleger, in der Boxengasse, am Busbahnhof oder im Palettenlager. Jeder Kurs hat ein eigenes Fahrzeug. Neu sind Formelwagen, Stadtlinienbus, Gabelstapler, Tandemwalze, Abschleppwagen und Flughafen-Servicewagen.'},
- {id:'puzzle-atlas-v1',title:'Neues Spiel – Puzzle Atlas',body:'Löse Lichtgitter, Pfadnetze, Schalterfelder und Schiebebilder in 240 miteinander verbundenen Räumen. Vier Fähigkeiten führen zurück in frühere Gebiete und öffnen 24 versteckte Räume.'}
+ {id:'puzzle-atlas-v1',title:'Neues Spiel – Puzzle Atlas',body:'Löse Lichtgitter, Pfadnetze, Schalterfelder und Schiebebilder in 240 miteinander verbundenen Räumen. Vier Fähigkeiten führen zurück in frühere Gebiete und öffnen 24 versteckte Räume.'},
+ {id:'precision-parking-axles-v6',title:'Precision Parking – Lenkung und neue Fahrzeuge',body:'Sichtbarer Radeinschlag, achsengerechte Lenkung und tempoabhängiger Schaden. Vier neue Kurse mit Rennkart, Rettungswagen, Kehrmaschine und Drehleiterwagen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

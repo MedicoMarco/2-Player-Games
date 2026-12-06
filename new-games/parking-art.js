@@ -10,7 +10,9 @@ const ParkingArt = (() => {
     station:['#505f62','#9aafa8','asphalt'], rail:['#53585d','#919795','concrete'],
     excavation:['#806950','#bda185','dirt'], warehouse:['#565867','#879eac','concrete'],
     dam:['#575f62','#a1b9b8','asphalt'], roadwork:['#655644','#be9b6b','dirt'],
-    expo:['#343e54','#7e93ad','apron'], cliff:['#6d665c','#af9b80','dirt']
+    expo:['#343e54','#7e93ad','apron'], cliff:['#6d665c','#af9b80','dirt'],
+    rescue:['#516364','#9ac6b7','concrete'], karting:['#46475a','#ab86a5','circuit'],
+    oldtown:['#786958','#c8ae8e','tiles'], firehouse:['#52565b','#d39980','concrete']
   };
   const night = new Set(['cinema','promenade','expo']);
   const lightsAt = theme => night.has(theme);
@@ -40,8 +42,6 @@ const ParkingArt = (() => {
 
   function specialist(ctx, body, n, w, paint) {
     if (body === 'formula') {
-      for (const x of [-n*.52,n*.55])for(const side of [-1,1])
-        panel(ctx,x-n*.15,side*w*.73-w*.26,n*.3,w*.52,'#17202a',2,'#626477');
       ctx.fillStyle=paint;ctx.beginPath();
       ctx.moveTo(-n*.85,-w*.49);ctx.lineTo(n*.34,-w*.37);ctx.lineTo(n*.93,-w*.12);
       ctx.lineTo(n*.93,w*.12);ctx.lineTo(n*.34,w*.37);ctx.lineTo(-n*.85,w*.49);ctx.closePath();ctx.fill();
@@ -51,7 +51,6 @@ const ParkingArt = (() => {
       disk(ctx,-n*.10,0,w*.16,'#f3e8c3');
     } else if (body === 'forklift') {
       for(const side of [-1,1]){
-        panel(ctx,-n*.78,side*w*.79-w*.19,n*.52,w*.38,'#273039',2);
         panel(ctx,n*.26,side*w*.35-w*.08,n*.71,w*.16,'#a8b2ae',0,'#444a46');
       }
       panel(ctx,-n,-w*.74,n*1.32,w*1.48,paint,4,'#594837');
@@ -69,7 +68,30 @@ const ParkingArt = (() => {
     }
   }
 
-  function vehicle(ctx, x, y, angle, spec, movingBack = false, lights = false) {
+  function tires(ctx, spec, steering) {
+    const { length, width, body } = spec;
+    const base = spec.wheelbase ?? length * .58;
+    const offset = spec.rearAxle ?? base / 2;
+    const rearSteer = offset < 0;
+    const turn = Math.tan((spec.steer ?? 0) * steering);
+    const track = width / 2 - 3;
+    const exposed = ['formula', 'kart', 'forklift', 'sweeper', 'crossover'].includes(body);
+    const tireLength = Math.min(length * .23, exposed ? 10 : 9);
+    for (const axle of [-offset, (rearSteer ? -1 : 1) * base - offset]) {
+      for (const side of [-1, 1]) {
+        const angle = axle === -offset ? 0
+          : Math.atan2((rearSteer ? -1 : 1) * turn, 1 - side * track * turn / base);
+        ctx.save();
+        ctx.translate(axle, side * track);
+        ctx.rotate(angle);
+        panel(ctx, -tireLength / 2, -2.35, tireLength, 4.7, '#16202a', 1.4, '#576470');
+        panel(ctx, -tireLength * .26, -.43, tireLength * .52, .86, '#a8b8ba', .25);
+        ctx.restore();
+      }
+    }
+  }
+
+  function vehicle(ctx, x, y, angle, spec, movingBack = false, lights = false, steering = 0) {
     const { length, width, paint, body } = spec;
     const n = length / 2;
     const w = width / 2;
@@ -77,7 +99,7 @@ const ParkingArt = (() => {
       hatch: [0.27, 0.39], saloon: [0.28, 0.34], van: [0.23, 0.56], pickup: [0.06, 0.36],
       suv: [0.31, 0.47], truck: [-0.12, 0.36], taxi: [0.26, 0.38], roadster: [0.31, 0.25],
       micro: [0.21, 0.47], gt: [0.33, 0.29], minibus: [0.12, 0.70], citybus:[.08,.82],
-      utility: [0.08, 0.38], crossover: [0.25, 0.33], tow:[.67,.17], patrol:[.28,.39]
+      utility: [0.08, 0.38], crossover: [0.25, 0.33], tow:[.67,.17], patrol:[.28,.39], ambulance:[.11,.69], sweeper:[.43,.34], firetruck:[.63,.24]
     };
     const [roofOffset, roofSize] = types[body] || types.saloon;
     const roundness = { micro: 9, gt: 9, minibus: 3, utility: 2, crossover: 6, roadster: 7, hatch: 7 };
@@ -89,6 +111,17 @@ const ParkingArt = (() => {
     }
     if (['formula','forklift','roller'].includes(body)) {
       specialist(ctx,body,n,w,paint);
+      if (body !== 'roller') tires(ctx, spec, steering);
+      ctx.restore();
+      return;
+    }
+    if (body === 'kart') {
+      panel(ctx, -n*.82, -w*.49, n*1.63, w*.98, '#293742', 4);
+      panel(ctx, -n*.52, -w*.34, n*.75, w*.68, '#5e6272', 4);
+      panel(ctx, n*.44, -w*.34, n*.48, w*.68, paint, 2, '#d7e8b3');
+      for (const side of [-1, 1]) panel(ctx, -n*.20, side*w*.52-1.6, n*.59, 3.2, paint, 1.3);
+      disk(ctx, n*.17, 0, w*.19, '#c6d1ba');
+      tires(ctx, spec, steering);
       ctx.restore();
       return;
     }
@@ -99,12 +132,6 @@ const ParkingArt = (() => {
       ctx.lineTo(n + 42, w * 1.6); ctx.lineTo(n - 1, w * 0.75); ctx.fill();
     }
     panel(ctx, -n + 2, -w + 2.8, length + 2, width + 1.2, '#0f152499', 5);
-    for (const sign of [-1, 1]) {
-      for (const axle of body === 'utility' ? [-0.34, -0.22, 0.35] : body === 'minibus' ? [-0.27, 0.36] : [-0.29, 0.29]) {
-        const tire = body === 'crossover' ? 5 : 4;
-        panel(ctx, axle * length - 4.1, sign * (w - 1.2) - tire / 2, 8.2, tire, '#18232c', 1);
-      }
-    }
     panel(ctx, -n, -w + 0.3, length, width - 0.6, paint, roundness[body] ?? 5, '#263442');
     panel(ctx, -n + 3, -w + 1.7, length - 7, 2, '#fff4d857', 1);
     panel(ctx, -n + 2, w - 3.2, length - 5, 2, '#283d5b55', 1);
@@ -152,6 +179,26 @@ const ParkingArt = (() => {
         for(let i=5;i<span;i+=5)panel(ctx,-n+4+i,-w*.75,1,w*1.5,'#737b7970',0);
         panel(ctx, -n+length*.57, -w*.65, length*.20, w*1.3, '#4d6170', 2);
       }
+      if (body === 'ambulance') {
+        panel(ctx, -n+3, -w*.77, n*1.29, w*1.54, '#f2eee3', 2, '#748396');
+        for (const side of [-1, 1]) panel(ctx, -n+3, side*w*.69-1.5, n*1.20, 3, '#e07849', 1);
+        panel(ctx, -n*.43, -1.6, 10, 3.2, '#4b7f9b', .8);
+        panel(ctx, -n*.43+3.4, -5, 3.2, 10, '#4b7f9b', .8);
+        panel(ctx, n*.34, -w*.63, 3.4, w*1.26, '#64bcf4', 1);
+      }
+      if (body === 'firetruck') {
+        panel(ctx, -n+4, -w*.77, n*1.21, w*1.54, '#525b63', 3, '#d39481');
+        for (let x = -n*.83; x < n*.24; x += 4) panel(ctx, x, -w*.29, 1.8, w*.58, '#d0d5d4', .3);
+        for (const side of [-1, 1]) panel(ctx, -n*.87, side*w*.31-1, n*1.11, 2, '#eef0e1', .4);
+        panel(ctx, n*.44, -w*.65, 3.6, w*1.3, '#65bafa', 1);
+      }
+      if (body === 'sweeper') {
+        panel(ctx, -n*.91, -w*.59, n*.69, w*1.18, '#b67a46', 3, '#ffd492');
+        for (const side of [-1, 1]) {
+          disk(ctx, n*.71, side*w*.47, w*.30, '#344150');
+          disk(ctx, n*.71, side*w*.47, w*.14, '#d6a86e');
+        }
+      }
       if (body === 'gt') {
         panel(ctx, -n+4, -w*.89, 3.6, w*1.78, '#283747', 1);
         panel(ctx, roofX+roofW+6, -w*.17, Math.max(2,n-roofX-roofW-12), w*.34, '#f4e3b1ad', 1);
@@ -165,6 +212,7 @@ const ParkingArt = (() => {
         disk(ctx,-n*.57,0,w*.15,'#788682');
       }
     }
+    tires(ctx, spec, steering);
     panel(ctx, n - 3, -w * 0.23, 2.1, w * 0.46, '#263b49', 1);
     for (const side of [-1, 1]) {
       disk(ctx, n - 3.1, side * w * 0.55, 1.8, '#fff3c9');

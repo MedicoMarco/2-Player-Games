@@ -29,7 +29,15 @@ const PrecisionParking = (() => {
     tow: { name: 'Abschleppwagen', body: 'tow', length: 76, width: 28, wheelbase: 42, steer: .65, speed: 89, acceleration: 81,
       rearAxle: 19, reverseSpeed: 41, brakes: 234, paint: '#e5c16c' },
     patrol: { name: 'Flughafen-Servicewagen', body: 'patrol', length: 40, width: 22, wheelbase: 25, steer: .69, speed: 100, acceleration: 178,
-      brakes: 400, reverseSpeed: 55, paint: '#deba70' }
+      brakes: 400, reverseSpeed: 55, paint: '#deba70' },
+    ambulance: { name: 'Rettungswagen', body: 'ambulance', length: 68, width: 29, wheelbase: 44, steer: .67,
+      speed: 109, acceleration: 129, brakes: 290, paint: '#e9e9dc' },
+    kart: { name: 'Rennkart', body: 'kart', length: 32, width: 23, wheelbase: 19, steer: .68,
+      speed: 145, acceleration: 230, brakes: 420, fastSteer: .56, paint: '#acdb71' },
+    sweeper: { name: 'Kehrmaschine', body: 'sweeper', length: 51, width: 27, wheelbase: 28, steer: .77,
+      rearAxle: -13, speed: 62, acceleration: 118, reverseSpeed: 40, brakes: 310, paint: '#ef9d59' },
+    firetruck: { name: 'Drehleiterwagen', body: 'firetruck', length: 91, width: 32, wheelbase: 55, rearAxle: 24,
+      steer: .73, speed: 77, acceleration: 75, reverseSpeed: 42, brakes: 210, paint: '#d95250' }
   };
   const rect = (x, y, w, h, kind = 'wall') => ({ x, y, w, h, kind });
   const LEVELS = [
@@ -93,7 +101,23 @@ const PrecisionParking = (() => {
         rect(22,81,126,126,'garden'),rect(227,345,96,39,'car'),rect(42,234,41,95,'car'),rect(114,350,94,32,'car')] },
     { name:'Felsbucht', theme:'cliff', vehicle:'crossover', time:69,hits:1,angle:.10,reverse:true,start:[123,323,0],goal:[677,294,Math.PI,61,39],
       obstacles:[rect(22,81,166,123,'rock'),rect(245,278,108,115,'rock'),rect(436,81,101,149,'rock'),
-        rect(463,332,105,61,'rock'),rect(617,81,161,151,'water'),rect(645,326,133,67,'rock'),rect(749,238,29,91,'rock')] }
+        rect(463,332,105,61,'rock'),rect(617,81,161,151,'water'),rect(645,326,133,67,'rock'),rect(749,238,29,91,'rock')] },
+    { name:'Rettungswache am Ring', theme:'rescue', vehicle:'ambulance', time:79,hits:3,angle:.15,
+      start:[102,313,0],goal:[689,148,0,87,43],
+      obstacles:[rect(22,81,208,139,'building'),rect(303,228,121,165,'garden'),rect(475,81,107,38,'building'),
+        rect(593,210,185,61,'platform'),rect(629,310,149,83,'building')] },
+    { name:'Kartbahn im Hangar', theme:'karting', vehicle:'kart', time:62,hits:2,angle:.14,
+      start:[100,133,0],goal:[670,330,0,43,33],
+      obstacles:[rect(220,81,59,209,'tire'),rect(379,193,51,200,'tire'),rect(509,81,50,203,'tire'),
+        rect(603,246,175,46,'tire'),rect(625,357,153,36,'tire')] },
+    { name:'Altstadt am Brunnen', theme:'oldtown', vehicle:'sweeper', time:86,hits:2,angle:.13,reverse:true,
+      start:[690,136,Math.PI],goal:[110,310,Math.PI/2,67,39],
+      obstacles:[rect(22,81,191,88,'building'),rect(260,179,187,214,'market'),rect(496,81,71,109,'building'),
+        rect(506,251,272,142,'garden'),rect(140,268,75,96,'platform')] },
+    { name:'Feuerwache am Tunnel', theme:'firehouse', vehicle:'firetruck', time:97,hits:2,angle:.14,reverse:true,
+      start:[122,156,0],goal:[667,305,Math.PI,113,49],
+      obstacles:[rect(22,211,306,182,'hangar'),rect(315,81,152,41,'building'),rect(583,177,195,54,'platform'),
+        rect(546,351,232,42,'platform'),rect(731,81,47,63,'building')] }
   ];
   const PAGE_SIZE = 10;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -101,7 +125,7 @@ const PrecisionParking = (() => {
 
   function makeLevel(level) {
     const [x, y, heading] = level.start;
-    return { level, vehicle: VEHICLES[level.vehicle], x, y, heading, velocity: 0, clock: 0, hits: 0, blocked: false, parked: 0, parkingDirection: 0, result: null };
+    return { level, vehicle: VEHICLES[level.vehicle], x, y, heading, velocity: 0, clock: 0, damage: 0, touching: false, steering: 0, parked: 0, parkingDirection: 0, result: null };
   }
 
   function axes(heading) {
@@ -110,26 +134,53 @@ const PrecisionParking = (() => {
     return [[x, y], [-y, x]];
   }
 
-  function overlaps(x, y, basis, halfLength, halfWidth, obstacle) {
+  function overlapNormal(x, y, basis, halfLength, halfWidth, obstacle) {
     const dx = obstacle.x + obstacle.w / 2 - x;
     const dy = obstacle.y + obstacle.h / 2 - y;
     const [forward, across] = basis;
+    let overlap = Infinity;
+    let normal = null;
     for (const [ax, ay] of [...basis, [1, 0], [0, 1]]) {
       const carRadius = halfLength * Math.abs(ax * forward[0] + ay * forward[1]) + halfWidth * Math.abs(ax * across[0] + ay * across[1]);
       const obstacleRadius = (obstacle.w * Math.abs(ax) + obstacle.h * Math.abs(ay)) / 2;
-      if (Math.abs(dx * ax + dy * ay) >= carRadius + obstacleRadius) return false;
+      const offset = dx * ax + dy * ay;
+      const depth = carRadius + obstacleRadius - Math.abs(offset);
+      if (depth <= 0) return null;
+      if (depth < overlap) {
+        overlap = depth;
+        const sign = offset < 0 ? -1 : 1;
+        normal = [sign * ax, sign * ay];
+      }
     }
-    return true;
+    return normal;
+  }
+
+  function contact(state, x, y, heading, padding = 0) {
+    const basis = axes(heading);
+    const length = state.vehicle.length / 2 + padding;
+    const width = state.vehicle.width / 2 + padding;
+    const extentX = Math.abs(basis[0][0]) * length + Math.abs(basis[1][0]) * width;
+    const extentY = Math.abs(basis[0][1]) * length + Math.abs(basis[1][1]) * width;
+    if (x - extentX < BOUNDS.x) return [-1, 0];
+    if (x + extentX > BOUNDS.x + BOUNDS.w) return [1, 0];
+    if (y - extentY < BOUNDS.y) return [0, -1];
+    if (y + extentY > BOUNDS.y + BOUNDS.h) return [0, 1];
+    for (const obstacle of state.level.obstacles) {
+      const normal = overlapNormal(x, y, basis, length, width, obstacle);
+      if (normal) return normal;
+    }
+    return null;
   }
 
   function collision(state, x, y, heading) {
-    const basis = axes(heading);
-    const length = state.vehicle.length / 2;
-    const width = state.vehicle.width / 2;
-    const extentX = Math.abs(basis[0][0]) * length + Math.abs(basis[1][0]) * width;
-    const extentY = Math.abs(basis[0][1]) * length + Math.abs(basis[1][1]) * width;
-    return x - extentX < BOUNDS.x || x + extentX > BOUNDS.x + BOUNDS.w || y - extentY < BOUNDS.y
-      || y + extentY > BOUNDS.y + BOUNDS.h || state.level.obstacles.some(obstacle => overlaps(x, y, basis, length, width, obstacle));
+    return contact(state, x, y, heading) !== null;
+  }
+
+  function foremostPoint(vehicle, pose, [nx, ny]) {
+    const [forward, across] = axes(pose.heading);
+    return pose.x * nx + pose.y * ny
+      + vehicle.length / 2 * Math.abs(forward[0] * nx + forward[1] * ny)
+      + vehicle.width / 2 * Math.abs(across[0] * nx + across[1] * ny);
   }
 
   function aligned(state) {
@@ -149,39 +200,71 @@ const PrecisionParking = (() => {
     const turn = curvature * distance;
     const chord = turn ? 2 * Math.sin(turn / 2) / curvature : distance;
     const mid = heading + turn / 2;
-    const swing = 2 * (vehicle.rearAxle ?? 0) * Math.sin(turn / 2);
+    // The non-steering axle follows the arc. Reconstruct the center from its overhang.
+    const swing = 2 * (vehicle.rearAxle ?? vehicle.wheelbase / 2) * Math.sin(turn / 2);
     return { x: x + Math.cos(mid) * chord - Math.sin(mid) * swing,
       y: y + Math.sin(mid) * chord + Math.cos(mid) * swing, heading: angleDiff(heading + turn, 0) };
   }
 
-  function tick(state, dt, throttle, steer, brake) {
-    if (state.result) return;
-    state.clock += dt;
+  function drive(state, dt, throttle, steer, brake) {
     const { vehicle } = state;
     const target = brake ? 0 : throttle * (throttle < 0 ? vehicle.reverseSpeed ?? vehicle.speed * .57 : vehicle.speed);
     const acceleration = brake ? vehicle.brakes ?? 355 : throttle ? vehicle.acceleration : vehicle.coast ?? 182;
-    state.velocity += clamp(target - state.velocity, -acceleration * dt, acceleration * dt);
-    const distance = state.velocity * dt;
+    const previousSpeed = state.velocity;
+    state.velocity += clamp(target - previousSpeed, -acceleration * dt, acceleration * dt);
+    const speed = (state.velocity + previousSpeed) / 2;
+    const turnInput = steer * (1 - (1 - (vehicle.fastSteer ?? 1)) * clamp((Math.abs(speed) - 36) / 85, 0, 1));
+    state.steering += clamp(turnInput - state.steering, -8 * dt, 8 * dt);
+
     const pivot = vehicle.pivotRate && steer && !brake && !throttle && Math.abs(state.velocity) < 3;
-    if (distance || pivot) {
-      if (pivot) state.velocity = 0;
-      const pose = pivot ? { x: state.x, y: state.y, heading: angleDiff(state.heading + dt * steer * vehicle.pivotRate, 0) }
-        : advancePose(vehicle, state.x, state.y, state.heading, distance,
-          steer * (1 - (1 - (vehicle.fastSteer ?? 1)) * clamp((Math.abs(state.velocity) - 36) / 85, 0, 1)));
-      if (collision(state, pose.x, pose.y, pose.heading)) {
-        state.velocity = 0;
-        if (!state.blocked) state.hits++;
-        state.blocked = true;
-      } else {
-        Object.assign(state, pose, { blocked: false });
-        if (Math.abs(state.velocity) >= 7) state.parkingDirection = Math.sign(state.velocity);
-      }
+    if (!speed && !pivot) return;
+    if (pivot) state.velocity = 0;
+    const poseAt = fraction => pivot
+      ? { x: state.x, y: state.y, heading: angleDiff(state.heading + dt * fraction * steer * vehicle.pivotRate, 0) }
+      : advancePose(vehicle, state.x, state.y, state.heading, speed * dt * fraction, state.steering);
+    const pose = poseAt(1);
+    const normal = contact(state, pose.x, pose.y, pose.heading);
+    if (!normal) {
+      Object.assign(state, pose);
+      if (state.touching && !contact(state, state.x, state.y, state.heading, 1.8)) state.touching = false;
+      if (Math.abs(state.velocity) >= 7) state.parkingDirection = Math.sign(state.velocity);
+      return;
     }
-    state.parked = !pivot && aligned(state) && (!state.level.reverse || state.parkingDirection === -1) &&
-      Math.abs(state.velocity) < 7 ? state.parked + dt : 0;
-    if (state.parked >= 0.55) state.result = 'win';
-    else if (state.hits >= (state.level.hits ?? 4)) state.result = 'damage';
-    else if (state.clock >= state.level.time) state.result = 'time';
+
+    if (!state.touching) {
+      const impact = (foremostPoint(vehicle, pose, normal) - foremostPoint(vehicle, state, normal)) / dt;
+      // Use approach speed along the wall normal, including a swinging corner.
+      const severity = clamp((impact - 12) / 90, 0, 1);
+      const tolerance = 0.66 + (state.level.hits ?? 4) * .17;
+      state.damage = Math.min(100, state.damage + Math.round(62 * severity ** 1.2 / tolerance));
+    }
+    state.touching = true;
+    state.velocity = 0;
+    let clear = 0;
+    let blocked = 1;
+    for (let i = 0; i < 6; i++) {
+      const middle = (clear + blocked) / 2;
+      const trial = poseAt(middle);
+      if (collision(state, trial.x, trial.y, trial.heading)) blocked = middle;
+      else clear = middle;
+    }
+    Object.assign(state, poseAt(clear));
+  }
+
+  function tick(state, dt, throttle, steer, brake) {
+    if (state.result || dt <= 0) return;
+    const steps = Math.ceil(dt * 120);
+    const step = dt / steps;
+    for (let i = 0; i < steps && !state.result; i++) {
+      state.clock += step;
+      drive(state, step, throttle, steer, brake);
+      const turningInPlace = state.vehicle.pivotRate && steer && !brake && !throttle;
+      state.parked = !turningInPlace && aligned(state) && (!state.level.reverse || state.parkingDirection === -1) &&
+        Math.abs(state.velocity) < 7 ? state.parked + step : 0;
+      if (state.damage >= 100) state.result = 'damage';
+      else if (state.parked >= 0.55) state.result = 'win';
+      else if (state.clock >= state.level.time) state.result = 'time';
+    }
   }
 
   function create({ ctx, settings, save, keys, pointerActive, sound, preview }) {
@@ -241,7 +324,7 @@ const PrecisionParking = (() => {
       if (lot) ctx.drawImage(lot, 0, 0);
       else ParkingArt.floor(ctx, BOUNDS, level, index);
       ParkingArt.bay(ctx, level.goal, aligned(state), level.reverse);
-      ParkingArt.vehicle(ctx, state.x, state.y, state.heading, vehicle, state.velocity < -4, ParkingArt.lightsAt(level.theme));
+      ParkingArt.vehicle(ctx, state.x, state.y, state.heading, vehicle, state.velocity < -4, ParkingArt.lightsAt(level.theme), state.steering);
     }
 
     function drawSelect() {
@@ -259,12 +342,13 @@ const PrecisionParking = (() => {
         if (unlocked) {
           const spec = VEHICLES[level.vehicle];
           const scale = Math.min(.8, 63 / spec.length);
-          const icon = { ...spec, length: spec.length * scale, width: spec.width * scale };
+          const icon = { ...spec, length: spec.length * scale, width: spec.width * scale, wheelbase: spec.wheelbase * scale,
+            rearAxle: spec.rearAxle === undefined ? undefined : spec.rearAxle * scale };
           ParkingArt.vehicle(ctx, x + 316, y + 28, 0, icon);
         }
         if (i < cleared()) label(ctx, '✓', x + 345, y + 43, 13, '#a4e7b6');
       });
-      label(ctx, page === 0 ? 'Level 1–10 · Grundlagen' : 'Level 11–20 · Expertenkurse', 400, 448, 16, '#bcd0d9');
+      label(ctx, page === 0 ? 'Level 1–10 · Grundlagen' : page === 1 ? 'Level 11–20 · Expertenkurse' : 'Level 21–24 · Spezialfahrzeuge', 400, 448, 16, '#bcd0d9');
       button(ctx, '← Zurück', 37, 428, 145, 40, page > 0);
       button(ctx, 'Weiter →', 618, 428, 145, 40, (page + 1) * PAGE_SIZE < LEVELS.length);
     }
@@ -314,9 +398,9 @@ const PrecisionParking = (() => {
         const pressed = (action, arrow, letter) => Number(held(action) || !!key[arrow] || !!key[letter]);
         const throttle = pressed('forward', 'ArrowUp', 'KeyW') - pressed('reverse', 'ArrowDown', 'KeyS');
         const steer = pressed('right', 'ArrowRight', 'KeyD') - pressed('left', 'ArrowLeft', 'KeyA');
-        const hits = state.hits;
+        const damage = state.damage;
         tick(state, dt, throttle * (fine ? 0.48 : 1), steer, held('brake') || key.Space);
-        if (state.hits > hits) sound(160, 0.14);
+        if (state.damage > damage) sound(160, 0.14);
         if (!state.result) return;
         if (state.result === 'win' && index >= cleared()) {
           settings.parkingCleared = index + 1;
@@ -331,15 +415,14 @@ const PrecisionParking = (() => {
         backdrop(ctx, '#1a2539', '#1d3039');
         if (scene === 'select') drawSelect();
         else {
-          const { level, vehicle, clock, hits, result } = state;
+          const { level, vehicle, clock, damage, result } = state;
           label(ctx, level.name, 24, 27, 21, '#eff7ff', 'left');
           label(ctx, vehicle.name, 24, 56, 16, '#b9cddd', 'left');
           label(ctx, `${Math.max(0, Math.ceil(level.time - clock))} s`, 400, 28, 22);
-          const limit = level.hits ?? 4;
-          label(ctx, limit === 1 ? 'Ohne Kollision' : `${hits} / ${limit} Kollisionen`, 774, 28, 20, hits ? '#ffc095' : '#d6e6e9', 'right');
+          label(ctx, 'Schaden ' + damage + ' %', 774, 28, 20, damage ? '#ffc095' : '#d6e6e9', 'right');
           const linedUp = aligned(state) && (!level.reverse || state.parkingDirection < 0);
           const maneuver = vehicle.pivotRate ? 'Im Stand lenken zum Drehen · rückwärts parken'
-            : vehicle.rearAxle < 0 ? 'Hinterradlenkung · rückwärts ins Regal'
+            : vehicle.rearAxle < 0 ? 'Hinterradlenkung · Heck schwenkt aus'
             : vehicle.fastSteer && vehicle.speed > 150 ? 'Bei hohem Tempo größerer Wendekreis'
             : vehicle.rearAxle ? level.reverse ? 'Kurven weit nehmen · rückwärts parken' : 'Heck schwenkt aus · Kurven weit nehmen'
             : level.reverse ? 'Rückwärts einparken · Pfeil zeigt Fahrzeugfront' : 'Grüne Lücke · Pfeil zeigt Fahrzeugfront';
@@ -354,9 +437,9 @@ const PrecisionParking = (() => {
           button(ctx, scene === 'pause' ? 'Weiter' : 'Pause', 672, 416, 110, 46, scene !== 'result');
           if (scene === 'pause' || scene === 'result') {
             panel(ctx, 194, 135, 412, 192, '#101e2bf7', 19, '#7b9fa6');
-            const title = scene === 'pause' ? 'Pause' : result === 'win' ? (index === LEVELS.length - 1 ? 'Alle Level geschafft' : 'Sauber eingeparkt!') : result === 'damage' ? 'Zu viele Kollisionen' : 'Zeit abgelaufen';
+            const title = scene === 'pause' ? 'Pause' : result === 'win' ? (index === LEVELS.length - 1 ? 'Alle Level geschafft' : 'Sauber eingeparkt!') : result === 'damage' ? 'Fahrzeug zu stark beschädigt' : 'Zeit abgelaufen';
             label(ctx, title, 400, 174, 28);
-            label(ctx, `${hits} ${hits === 1 ? 'Kollision' : 'Kollisionen'} · ${Math.floor(clock)} Sekunden`, 400, 216, 18, '#b9dbde');
+            label(ctx, damage + ' % Schaden · ' + Math.floor(clock) + ' Sekunden', 400, 216, 18, '#b9dbde');
             if (scene === 'result') button(ctx, result === 'win' && index + 1 < LEVELS.length ? 'Nächstes Level' : 'Erneut versuchen', 280, 250, 240, 51);
           }
         }

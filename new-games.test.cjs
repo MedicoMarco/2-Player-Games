@@ -183,7 +183,7 @@ test('Reverse-only parking bays require backing in and new cars have distinct ha
 });
 
 test('Expert parking starts and bays fit their vehicles, with tighter rules than the opening levels', () => {
-  assert.equal(parking.LEVELS.length,20);
+  assert.equal(parking.LEVELS.length,24);
   for(const level of parking.LEVELS.slice(10)){
     const state=parking.makeLevel(level);
     assert.equal(parking.collision(state,...level.start),false,level.name);
@@ -213,5 +213,51 @@ test('Bus overhang, truck braking and tracked rotation affect gameplay', () => {
   assert.equal(digger.y,250);
   const obstructed=parking.makeLevel({...field,vehicle:'excavator',obstacles:[{x:405,y:271,w:15,h:20}]});
   for(let i=0;i<100;i++)parking.tick(obstructed,1/120,0,1,false);
-  assert.equal(obstructed.hits,1,'Pivoting into a nearby obstacle must stop and register a hit');
+  assert.equal(obstructed.touching, true, 'A pivot into an obstacle must stop at contact');
+  assert.equal(parking.collision(obstructed, obstructed.x, obstructed.y, obstructed.heading), false);
+});
+
+
+test('Road vehicles roll about their fixed axle and steer the opposite way when reversing', () => {
+  for (const id of ['compact', 'citybus', 'forklift']) {
+    const { vehicle } = parking.makeLevel({...parking.LEVELS[0], vehicle: id});
+    const offset = vehicle.rearAxle ?? vehicle.wheelbase / 2;
+    const turn = 20 * Math.tan(vehicle.steer) / vehicle.wheelbase;
+    const pose = parking.advancePose(vehicle, 100, 200, 0, 20, 1);
+    const fixedAxle = pose.y - offset * Math.sin(pose.heading);
+    assert.ok(Math.abs(fixedAxle - (200 + 20 * (1 - Math.cos(turn)) / turn)) < 1e-8, id);
+    const back = parking.advancePose(vehicle, pose.x, pose.y, pose.heading, -20, 1);
+    assert.ok(Math.hypot(back.x - 100, back.y - 200, back.heading) < 1e-8, id);
+  }
+  const car = parking.makeLevel(parking.LEVELS[0]);
+  parking.tick(car, 0.1, 0, 1, false);
+  assert.ok(car.steering > 0 && car.steering < 1);
+  assert.deepEqual([car.x, car.y, car.heading], Array.from(car.level.start));
+});
+
+test('Slow brush and shallow scrape cause less damage and holding against a wall counts once', () => {
+  const field = {...parking.LEVELS[0], hits:1, start: [278,250,0], obstacles:[{x:300,y:81,w:2,h:312}]};
+  const contactAtSpeed = (speed, heading = 0) => {
+    const state = parking.makeLevel(field);
+    state.heading = heading;
+    state.x = 299.8 - Math.abs(Math.cos(heading)) * 21 - Math.abs(Math.sin(heading)) * 10.5;
+    state.velocity = speed;
+    for (let i = 0; i < 10 && !state.touching; i++) parking.tick(state, 1/120, 1, 0, false);
+    assert.equal(state.touching, true);
+    assert.equal(parking.collision(state, state.x, state.y, state.heading), false);
+    return state;
+  };
+  const light = contactAtSpeed(8);
+  const scrape = contactAtSpeed(110, 1.45);
+  const hard = contactAtSpeed(110);
+  assert.ok(light.damage < 5 && scrape.damage < 12);
+  assert.ok(hard.damage > 40 && hard.damage < 100);
+  const damage = hard.damage;
+  for (let i = 0; i < 180; i++) parking.tick(hard, 1/60, 1, 0, false);
+  assert.equal(hard.damage, damage);
+  assert.equal(hard.result, null);
+  for (let i = 0; i < 45; i++) parking.tick(hard, 1/60, -1, 0, false);
+  assert.equal(hard.touching, false);
+  for (let i = 0; i < 135 && !hard.result; i++) parking.tick(hard, 1/60, 1, 0, false);
+  assert.ok(hard.damage > damage);
 });

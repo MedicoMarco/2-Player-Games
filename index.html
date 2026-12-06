@@ -593,8 +593,8 @@ Deutschland</p>
 <script src="./new-games/schiffe-versenken.js?v=4"></script>
 <script src="./new-games/traffic-network.js?v=1"></script>
 <script src="./new-games/traffic-control.js?v=2"></script>
-<script src="./new-games/parking-art.js?v=4"></script>
-<script src="./new-games/precision-parking.js?v=5"></script>
+<script src="./new-games/parking-art.js?v=5"></script>
+<script src="./new-games/precision-parking.js?v=6"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
 <script src="./new-games/drift-journey.js?v=2"></script>
 <script src="./new-games/drift-physics.js?v=7"></script>
@@ -6239,7 +6239,7 @@ for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
     d:'Regle den Verkehr in acht Stadtteilen, verhindere Rückstau und lass Rettungswagen durch.',h:'Kreuzung antippen oder 1–6 · X Zeitraffer · P Pause · R Neustart · L Levelwahl'},
   {id:'precisionparking',engine:PrecisionParking,n:'Precision Parking',ic:'🅿️',cat:'Geschick',
-    d:'20 Parkkurse mit je einem eigenen Fahrzeug. Fahre Formelwagen, Linienbus, Gabelstapler und mehr durch Boxengassen, Baustellen und enge Zufahrten.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Kettenbagger: im Stand lenken · R Neustart'}
+    d:'24 Parkkurse mit je einem eigenen Fahrzeug. Fahre Formelwagen, Linienbus, Gabelstapler und mehr durch Boxengassen, Baustellen und enge Zufahrten.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Kettenbagger: im Stand lenken · R Neustart'}
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 
