@@ -87,6 +87,39 @@ test('Traffic Control holds conflicting traffic while the intersection clears', 
   assert.equal(state.nodes[0].crossing[0].edge, vertical);
 });
 
+test('A complete fleet can drag, rotate, and move by keyboard without leaking positions', () => {
+  const sent=[];
+  const game=ships.create({ctx:{},names:['A','B'],sound:noAction,score:noAction,end:noAction,
+    peer:{role:1,send:packet=>sent.push(packet)}});
+  const cell=(x,y)=>[80+x*30,120+y*30];
+  for(let row=0;row<5;row++)game.click(...cell(0,row));
+  game.click(...cell(2,0));
+  game.dragStart(...cell(2,0),0,1);
+  game.dragMove(...cell(5,6),0,1);
+  game.dragEnd(...cell(5,6),0,1);
+  game.key('KeyR');
+  game.click(...cell(5,6));
+  game.key('ArrowRight');
+  game.key('Enter');
+  game.click(...cell(0,1));
+  game.key('KeyR'); // Would overlap both of the next ships.
+  game.dragStart(...cell(0,1),0,2);
+  game.dragEnd(...cell(4,4),0,2); // Would overlap the moved carrier.
+  game.click(...cell(6,6));
+  game.dragStart(...cell(6,6),0,3);
+  game.dragEnd(...cell(6,9),0,3); // Would extend beyond the board.
+  assert.deepEqual(sent,[]);
+  game.key('KeyF'); game.receive({type:'ready'});
+  for(const [index,[target,hit]] of [[46,true],[86,true],[0,false],[66,true],[13,true],[41,true],[96,false]].entries()){
+    game.receive({type:'shot',cell:target});
+    assert.equal(sent.at(-1).type,'result');
+    assert.equal(sent.at(-1).hit,hit);
+    const reply=90+index;
+    game.click(434+(reply%10)*30,120+Math.floor(reply/10)*30);
+    game.receive({type:'result',cell:reply,hit:false,sunk:[]});
+  }
+});
+
 test('Traffic Control campaign routes all scheduled emergency vehicles and awards stars', () => {
   for (const level of traffic.LEVELS) {
     const state = traffic.makeLevel(level);
@@ -122,7 +155,7 @@ test('Precision Parking requires the vehicle to fit, face the arrow and stop', (
 
 test('Reverse-only parking bays require backing in and new cars have distinct handling', () => {
   const models = parking.LEVELS.map(level => parking.makeLevel(level).vehicle);
-  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 8);
+  assert.equal(new Set(models.map(vehicle => vehicle.body)).size, 13);
   const state = parking.makeLevel(parking.LEVELS[8]);
   [state.x, state.y, state.heading] = state.level.goal;
   for (let i = 0; i < 40; i++) parking.tick(state, 1 / 60, 0, 0, true);
@@ -131,4 +164,15 @@ test('Reverse-only parking bays require backing in and new cars have distinct ha
   for (let i = 0; i < 12; i++) parking.tick(state, 1 / 60, -0.5, 0, false);
   for (let i = 0; i < 60; i++) parking.tick(state, 1 / 60, 0, 0, true);
   assert.equal(state.result, 'win');
+});
+
+test('Expert parking starts and bays fit their vehicles, with tighter rules than the opening levels', () => {
+  assert.equal(parking.LEVELS.length,20);
+  for(const level of parking.LEVELS.slice(10)){
+    const state=parking.makeLevel(level);
+    assert.equal(parking.collision(state,...level.start),false,level.name);
+    assert.equal(parking.collision(state,...level.goal),false,level.name);
+    assert.equal(parking.aligned({...state,x:level.goal[0],y:level.goal[1],heading:level.goal[2]}),true,level.name);
+    assert.ok(level.angle<.19&&level.hits<4);
+  }
 });

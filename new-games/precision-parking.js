@@ -8,7 +8,12 @@ const PrecisionParking = (() => {
     suv: { name: 'SUV', body: 'suv', length: 57, width: 28, wheelbase: 40, steer: 0.59, speed: 98, acceleration: 119, paint: '#b7a3d8' },
     truck: { name: 'Pritschenwagen', body: 'truck', length: 72, width: 29, wheelbase: 48, steer: 0.63, speed: 85, acceleration: 97, paint: '#dca46c' },
     taxi: { name: 'Stadttaxi', body: 'taxi', length: 55, width: 23, wheelbase: 35, steer: 0.64, speed: 106, acceleration: 132, paint: '#e6c46b' },
-    roadster: { name: 'Roadster', body: 'roadster', length: 48, width: 22, wheelbase: 31, steer: 0.60, speed: 136, acceleration: 172, paint: '#d78088' }
+    roadster: { name: 'Roadster', body: 'roadster', length: 48, width: 22, wheelbase: 31, steer: 0.60, speed: 136, acceleration: 172, paint: '#d78088' },
+    micro: { name: 'Stadtflitzer', body: 'micro', length: 34, width: 18, wheelbase: 20, steer: 0.72, speed: 121, acceleration: 162, paint: '#e8b65b' },
+    gt: { name: 'GT-Sportwagen', body: 'gt', length: 52, width: 24, wheelbase: 34, steer: 0.51, speed: 164, acceleration: 215, paint: '#cf6267' },
+    minibus: { name: 'Shuttlebus', body: 'minibus', length: 85, width: 32, wheelbase: 54, steer: 0.69, speed: 83, acceleration: 81, paint: '#77b9c9' },
+    utility: { name: 'Werkstatt-Lkw', body: 'utility', length: 96, width: 34, wheelbase: 61, steer: 0.71, speed: 72, acceleration: 76, paint: '#ddaf78' },
+    crossover: { name: 'Rallye-Buggy', body: 'crossover', length: 46, width: 29, wheelbase: 29, steer: 0.73, speed: 130, acceleration: 176, paint: '#92c183' }
   };
   const rect = (x, y, w, h, kind = 'wall') => ({ x, y, w, h, kind });
   const LEVELS = [
@@ -21,8 +26,29 @@ const PrecisionParking = (() => {
     { name: 'Schmale Tiefgarage', theme: 'garage', vehicle: 'suv', time: 100, start: [113, 318, 0], goal: [689, 310, 0, 73, 41], obstacles: [rect(33, 89, 128, 157), rect(238, 248, 48, 145, 'pillar'), rect(387, 82, 49, 171, 'pillar'), rect(528, 254, 53, 139, 'pillar'), rect(643, 247, 107, 28, 'car'), rect(643, 344, 107, 29, 'car')] },
     { name: 'Baustellenzufahrt', theme: 'works', vehicle: 'truck', time: 108, start: [120, 157, 0], goal: [685, 156, 0, 91, 43], obstacles: [rect(229, 82, 28, 132, 'barrier'), rect(400, 231, 31, 162, 'barrier'), rect(559, 81, 26, 108, 'barrier'), rect(620, 201, 140, 27, 'cones'), rect(96, 296, 146, 86, 'worksite')] },
     { name: 'Altstadtgasse', theme: 'city', vehicle: 'taxi', reverse: true, time: 105, start: [114, 180, 0], goal: [654, 317, -Math.PI / 2, 75, 38], obstacles: [rect(176, 224, 96, 169, 'garden'), rect(342, 82, 122, 114, 'building'), rect(450, 318, 123, 75, 'building'), rect(576, 269, 47, 105, 'car'), rect(687, 269, 56, 105, 'car'), rect(595, 381, 159, 12, 'curb')] },
-    { name: 'Parkdeck bei Nacht', theme: 'night', vehicle: 'roadster', reverse: true, time: 115, start: [104, 308, 0], goal: [679, 300, Math.PI, 64, 34], obstacles: [rect(199, 222, 38, 171, 'barrier'), rect(333, 81, 46, 166, 'pillar'), rect(477, 249, 47, 144, 'pillar'), rect(613, 224, 121, 37, 'car'), rect(604, 338, 123, 38, 'car'), rect(747, 259, 17, 81, 'curb')] }
+    { name: 'Parkdeck bei Nacht', theme: 'night', vehicle: 'roadster', reverse: true, time: 115, start: [104, 308, 0], goal: [679, 300, Math.PI, 64, 34], obstacles: [rect(199, 222, 38, 171, 'barrier'), rect(333, 81, 46, 166, 'pillar'), rect(477, 249, 47, 144, 'pillar'), rect(613, 224, 121, 37, 'car'), rect(604, 338, 123, 38, 'car'), rect(747, 259, 17, 81, 'curb')] },
+    { name: 'Lücke im Innenhof', theme:'city', vehicle:'micro', time: 64, hits: 3, angle: .14, start:[86,305,0], goal:[706,154,0,45,24],
+      obstacles:[rect(30,81,139,125,'building'),rect(225,255,37,138,'wall'),rect(350,81,30,153,'pillar'),rect(493,250,42,143,'building'),rect(666,110,85,31,'car'),rect(665,168,85,35,'car')] },
+    { name: 'Boxengasse', theme:'works', vehicle:'gt', time: 60, hits: 3, angle: .13, start:[102,154,0], goal:[708,313,0,65,33],
+      obstacles:[rect(176,81,25,114,'cones'),rect(314,249,30,144,'barrier'),rect(455,81,34,132,'cones'),rect(582,253,31,140,'barrier'),rect(671,264,95,31,'car'),rect(671,331,95,36,'car')] },
+    { name: 'Shuttle-Haltestelle', theme:'city', vehicle:'minibus', time: 65, hits: 3, angle: .13, start:[120,315,0], goal:[698,143,0,101,41],
+      obstacles:[rect(35,81,183,157,'building'),rect(285,247,40,146,'building'),rect(432,81,44,142,'pillar'),rect(547,240,41,153,'building'),rect(638,81,130,38,'barrier'),rect(638,166,130,29,'curb')] },
+    { name: 'Rückwärts am Depot', theme:'garage', vehicle:'utility', time: 65, hits: 2, angle: .12, reverse:true, start:[696,306,0], goal:[105,139,0,114,42],
+      obstacles:[rect(28,81,159,35,'wall'),rect(38,163,131,31,'barrier'),rect(247,81,33,29,'pillar'),rect(341,265,50,128,'pillar'),rect(542,81,34,101,'pillar'),rect(616,348,147,45,'wall')] },
+    { name: 'Schotter-Slalom', theme:'works', vehicle:'crossover', time: 67, hits: 2, angle: .12, start:[96,227,0], goal:[708,280,0,59,37],
+      obstacles:[rect(179,81,31,179,'cones'),rect(304,215,34,178,'barrier'),rect(431,81,34,169,'cones'),rect(560,221,31,172,'barrier'),rect(674,220,85,40,'car'),rect(674,301,85,40,'car')] },
+    { name: 'Tiefgarage Nord', theme:'garage', vehicle:'micro', time: 64, hits: 2, angle: .12, reverse:true, start:[107,161,0], goal:[719,308,-Math.PI/2,44,25],
+      obstacles:[rect(180,81,42,169,'pillar'),rect(313,214,44,179,'pillar'),rect(466,81,47,159,'pillar'),rect(614,316,91,77,'wall'),rect(734,283,36,83,'car'),rect(705,336,29,25,'curb')] },
+    { name: 'Betonkehre', theme:'garage', vehicle:'gt', time: 72, hits: 2, angle: .12, start:[120,156,0], goal:[136,323,Math.PI,64,32],
+      obstacles:[rect(24,212,566,63,'wall'),rect(267,81,97,35,'curb'),rect(525,81,80,40,'car'),rect(417,347,118,46,'barrier'),rect(85,278,98,27,'car'),rect(85,342,98,39,'car')] },
+    { name: 'Laderampe 04', theme:'works', vehicle:'utility', time: 62, hits: 2, angle: .11, reverse:true, start:[116,161,0], goal:[665,323,0,117,43],
+      obstacles:[rect(220,248,34,145,'barrier'),rect(385,81,31,100,'pillar'),rect(487,298,23,95,'barrier'),rect(660,266,109,32,'barrier'),rect(660,348,109,35,'barrier')] },
+    { name: 'Nachtwende', theme:'night', vehicle:'minibus', time: 70, hits: 2, angle: .11, start:[108,308,0], goal:[118,155,Math.PI,100,41],
+      obstacles:[rect(24,206,541,56,'wall'),rect(292,81,139,37,'barrier'),rect(280,353,140,40,'barrier'),rect(70,103,103,29,'car'),rect(70,179,103,26,'car'),rect(745,152,33,163,'pillar')] },
+    { name: 'Millimeterfinale', theme:'night', vehicle:'crossover', time: 60, hits: 1, angle: .10, reverse:true, start:[109,157,0], goal:[704,291,Math.PI,57,35],
+      obstacles:[rect(183,81,34,164,'pillar'),rect(318,235,37,158,'barrier'),rect(456,81,38,171,'pillar'),rect(573,236,36,157,'barrier'),rect(670,244,89,28,'car'),rect(670,310,89,36,'car'),rect(747,272,18,38,'curb')] }
   ];
+  const PAGE_SIZE = 10;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -66,7 +92,7 @@ const PrecisionParking = (() => {
     const dx = state.x - gx;
     const dy = state.y - gy;
     const [co, si] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
-    return Math.abs(angle) < 0.19
+    return Math.abs(angle) < (state.level.angle ?? 0.19)
       && Math.abs(dx * forward[0] + dy * forward[1]) + (state.vehicle.length * co + state.vehicle.width * si) / 2 <= length / 2
       && Math.abs(dx * across[0] + dy * across[1]) + (state.vehicle.width * co + state.vehicle.length * si) / 2 <= width / 2;
   }
@@ -96,7 +122,7 @@ const PrecisionParking = (() => {
     }
     state.parked = aligned(state) && (!state.level.reverse || state.parkingDirection === -1) && Math.abs(state.velocity) < 7 ? state.parked + dt : 0;
     if (state.parked >= 0.55) state.result = 'win';
-    else if (state.hits >= 4) state.result = 'damage';
+    else if (state.hits >= (state.level.hits ?? 4)) state.result = 'damage';
     else if (state.clock >= state.level.time) state.result = 'time';
   }
 
@@ -109,6 +135,7 @@ const PrecisionParking = (() => {
     ];
     const cleared = () => Math.min(LEVELS.length, Math.max(0, settings.parkingCleared | 0));
     let index = 0;
+    let page = Math.min(Math.floor(cleared()/PAGE_SIZE),Math.ceil(LEVELS.length/PAGE_SIZE)-1);
     let scene = 'select';
     let state = null;
     let lot = null;
@@ -119,6 +146,7 @@ const PrecisionParking = (() => {
     function start(next) {
       if (next < 0 || next >= LEVELS.length || next > cleared()) return;
       index = next;
+      page = Math.floor(index / PAGE_SIZE);
       state = makeLevel(LEVELS[index]);
       lot = null;
       fine = false;
@@ -128,6 +156,10 @@ const PrecisionParking = (() => {
 
     function select() {
       scene = 'select'; state = null; lot = null; touches.clear();
+    }
+
+    function flip(delta) {
+      page = clamp(page + delta, 0, Math.ceil(LEVELS.length / PAGE_SIZE) - 1);
     }
 
     function pause() {
@@ -158,27 +190,35 @@ const PrecisionParking = (() => {
     function drawSelect() {
       label(ctx, 'PRECISION PARKING', 37, 44, 37, '#f3f5ef', 'left', 850);
       label(ctx, 'Erreiche die grüne Lücke. Die Markierung zeigt, wohin die Fahrzeugfront gehört.', 38, 79, 16, '#b9cddd', 'left');
-      LEVELS.forEach((level, i) => {
-        const x = 37 + i % 2 * 368;
-        const y = 106 + Math.floor(i / 2) * 64;
+      LEVELS.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).forEach((level, slot) => {
+        const i = page * PAGE_SIZE + slot;
+        const x = 37 + slot % 2 * 368;
+        const y = 106 + Math.floor(slot / 2) * 64;
         const unlocked = i <= cleared();
         panel(ctx, x, y, 358, 56, unlocked ? '#294255' : '#222f42', 11, unlocked ? '#789ba8' : '#4a5b6b');
         label(ctx, String(i + 1).padStart(2, '0'), x + 23, y + 28, 17, unlocked ? '#f0ce99' : '#a9bdcd');
         label(ctx, level.name, x + 48, y + 17, 17, '#eef5fc', 'left');
-        label(ctx, unlocked ? `${VEHICLES[level.vehicle].name}${level.reverse ? ' · Rückwärts' : ''}` : 'Gesperrt', x + 48, y + 38, 13, '#bed1df', 'left');
+        label(ctx, `${VEHICLES[level.vehicle].name}${unlocked ? level.reverse ? ' · Rückwärts' : '' : ' · Gesperrt'}`, x + 48, y + 38, 13, '#bed1df', 'left');
         if (unlocked) {
           const spec = VEHICLES[level.vehicle];
-          const icon = { ...spec, length: spec.length * 0.8, width: spec.width * 0.8 };
+          const scale = Math.min(.8, 63 / spec.length);
+          const icon = { ...spec, length: spec.length * scale, width: spec.width * scale };
           ParkingArt.vehicle(ctx, x + 316, y + 28, 0, icon);
         }
         if (i < cleared()) label(ctx, '✓', x + 345, y + 43, 13, '#a4e7b6');
       });
-      label(ctx, 'Level antippen · 1–9 · 0 für Level 10', 400, 450, 15, '#bcd0d9');
+      label(ctx, page === 0 ? 'Level 1–10 · Grundlagen' : 'Level 11–20 · Expertenkurse', 400, 448, 16, '#bcd0d9');
+      button(ctx, '← Zurück', 37, 428, 145, 40, page > 0);
+      button(ctx, 'Weiter →', 618, 428, 145, 40, (page + 1) * PAGE_SIZE < LEVELS.length);
     }
 
     return {
       key(key) {
-        if (/^Digit[0-9]$/.test(key) && scene === 'select') start((Number(key.at(-1)) || 10) - 1);
+        if (scene === 'select') {
+          if (/^Digit[0-9]$/.test(key)) start(page * PAGE_SIZE + (Number(key.at(-1)) || 10) - 1);
+          if (key === 'ArrowLeft' || key === 'PageUp') flip(-1);
+          if (key === 'ArrowRight' || key === 'PageDown') flip(1);
+        }
         if (key === 'KeyR' && scene !== 'select') start(index);
         if (key === 'KeyP' && state && !state.result) pause();
         if (key === 'KeyC' && scene === 'play') fine = !fine;
@@ -187,9 +227,14 @@ const PrecisionParking = (() => {
       },
       click(x, y, _player, id) {
         if (scene === 'select') {
+          if (y >= 428 && y <= 468) {
+            if (x >= 37 && x <= 182) flip(-1);
+            if (x >= 618 && x <= 763) flip(1);
+            return;
+          }
           const row = Math.floor((y - 106) / 64);
           const col = Math.floor((x - 37) / 368);
-          if (row >= 0 && row < 5 && col >= 0 && col < 2 && (x - 37) % 368 < 358 && (y - 106) % 64 < 56) start(row * 2 + col);
+          if (row >= 0 && row < PAGE_SIZE / 2 && col >= 0 && col < 2 && (x - 37) % 368 < 358 && (y - 106) % 64 < 56) start(page * PAGE_SIZE + row * 2 + col);
           return;
         }
         if (y >= 416 && x >= 18 && x <= 127) { select(); return; }
@@ -233,7 +278,8 @@ const PrecisionParking = (() => {
           label(ctx, level.name, 24, 27, 21, '#eff7ff', 'left');
           label(ctx, vehicle.name, 24, 56, 16, '#b9cddd', 'left');
           label(ctx, `${Math.max(0, Math.ceil(level.time - clock))} s`, 400, 28, 22);
-          label(ctx, `${hits} / 4 Kollisionen`, 774, 28, 20, hits ? '#ffc095' : '#d6e6e9', 'right');
+          const limit = level.hits ?? 4;
+          label(ctx, limit === 1 ? 'Ohne Kollision' : `${hits} / ${limit} Kollisionen`, 774, 28, 20, hits ? '#ffc095' : '#d6e6e9', 'right');
           const linedUp = aligned(state) && (!level.reverse || state.parkingDirection < 0);
           label(ctx, linedUp ? 'Bremsen und kurz stehen bleiben' : level.reverse ? 'Rückwärts einparken · Pfeil zeigt Fahrzeugfront' : 'Grüne Lücke · Pfeil zeigt Fahrzeugfront', 400, 56, 15, '#a9e3be');
           button(ctx, fine ? 'Fein: an' : 'Fein: aus', 651, 42, 126, 28, fine);

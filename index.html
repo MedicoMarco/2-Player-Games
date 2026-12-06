@@ -590,11 +590,11 @@ Deutschland</p>
 <script src="./new-games/drawing.js?v=1"></script>
 <script src="./new-games/vier-gewinnt.js?v=1"></script>
 <script src="./new-games/naval-art.js?v=1"></script>
-<script src="./new-games/schiffe-versenken.js?v=2"></script>
+<script src="./new-games/schiffe-versenken.js?v=3"></script>
 <script src="./new-games/traffic-network.js?v=1"></script>
 <script src="./new-games/traffic-control.js?v=2"></script>
-<script src="./new-games/parking-art.js?v=1"></script>
-<script src="./new-games/precision-parking.js?v=2"></script>
+<script src="./new-games/parking-art.js?v=2"></script>
+<script src="./new-games/precision-parking.js?v=3"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
 <script src="./new-games/drift-journey.js?v=2"></script>
 <script src="./new-games/drift-physics.js?v=5"></script>
@@ -6218,8 +6218,8 @@ const newDuels=[
     rules:'Wählt abwechselnd eine Spalte. Der Stein fällt nach unten. Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Brett voll, endet die Partie unentschieden.',
     h:'Spalte antippen · 1–7 · oder Pfeiltasten und Enter'},
   {id:'schiffeversenken',engine:SchiffeVersenken,n:'Schiffe versenken',ic:'⚓',d:'Verstecke deine Flotte und finde die fünf Schiffe deines Gegners.',
-    rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Sie dürfen sich berühren, aber keine Felder teilen. Ihr schießt abwechselnd je einmal. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
-    h:'Feld antippen · Pfeile und Enter · R drehen · Z zufällig · F bereit'}
+    rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Bis zur Bestätigung kannst du jedes Schiff auswählen, ziehen und drehen. Schiffe dürfen sich berühren, aber keine Felder teilen. Ihr schießt abwechselnd. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
+    h:'Schiff ziehen oder antippen und Zielfeld wählen · R drehen · X Auswahl aufheben · F bereit'}
 ];
 for(const game of newDuels){
   RULES[game.id]=game.rules;
@@ -6230,7 +6230,7 @@ for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
     d:'Regle den Verkehr in acht Stadtteilen, verhindere Rückstau und lass Rettungswagen durch.',h:'Kreuzung antippen oder 1–6 · X Zeitraffer · P Pause · R Neustart · L Levelwahl'},
   {id:'precisionparking',engine:PrecisionParking,n:'Precision Parking',ic:'🅿️',cat:'Geschick',
-    d:'Manövriere acht Fahrzeugtypen durch enge Parklücken, Parkhäuser und Hindernisparcours.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Touch: Tasten halten · R Neustart'}
+    d:'Parke 13 Fahrzeugtypen in 20 Levels. Zehn Expertenkurse fordern dich mit engen Gassen, Lkw und knappen Parklücken.',h:'WASD oder Pfeile · Leertaste bremst · C für langsames Rangieren · Touch: Tasten halten · R Neustart'}
 ]) GAMES.push({...game,solo:true,soloOnly:true,localOnly:true,campaign:true,sub:'Solo · Levelkampagne',
   mk:()=>game.engine.create({ctx:c,settings:S,save,sound:snd,keys:()=>K,pointerActive:id=>!!PT[id],preview:!!window.NOFIN})});
 
@@ -7508,10 +7508,31 @@ function olLeave(msg){
 (()=>{
   const gv=$('#gv'),gc=$('#gc'),gs=()=>OL.sess&&OL.sess.role==1&&OL.sess.live?OL.sess:null;
   const duelInput=()=>{const s=gs();return s&&!s.dead&&!OL.open&&$('#ov').style.display==='none'?s.duelGame:null};
+  const duelPointers=new Map();
   gc.addEventListener('pointerdown',e=>{
     const game=duelInput();if(!game)return;
-    e.preventDefault();game.click(...cpt(e,gc,W,H));
+    e.preventDefault();
+    const point=cpt(e,gc,W,H);
+    game.click(...point,0,e.pointerId);
+    if(game.dragStart){
+      duelPointers.set(e.pointerId,game);
+      gc.setPointerCapture?.(e.pointerId);
+      game.dragStart(...point,0,e.pointerId);
+    }
   });
+  gc.addEventListener('pointermove',e=>{
+    const game=duelPointers.get(e.pointerId);
+    if(game&&game===duelInput())game.dragMove?.(...cpt(e,gc,W,H),0,e.pointerId);
+  });
+  const endDuelPointer=(e,cancel)=>{
+    const game=duelPointers.get(e.pointerId);if(!game)return;
+    duelPointers.delete(e.pointerId);
+    if(cancel||game!==duelInput())game.dragCancel?.(0,e.pointerId);
+    else game.dragEnd?.(...cpt(e,gc,W,H),0,e.pointerId);
+  };
+  gc.addEventListener('pointerup',e=>endDuelPointer(e,false));
+  gc.addEventListener('pointercancel',e=>endDuelPointer(e,true));
+  gc.addEventListener('lostpointercapture',e=>endDuelPointer(e,true));
   const xy=e=>{const s=gs();let[x,y]=cpt(e,s?.drift?gc:gv,W,H);if(s&&(s.cur||s.gid)=='tennis'){/* Gast-Ansicht wird lokal gezeichnet, keine Spiegelung nötig */}else if(s&&(s.cur||s.gid)=='chess'&&CHS&&GCH&&GCH.rot()&&x>162&&x<638&&y>4&&y<476){x=W-x;y=H-y}return[+x.toFixed(1),+y.toFixed(1)]};
   /* Schach online: Der Gast zeichnet lokal (chessGuest); Klicks werden nur gedreht, wenn Gast- und Host-Brett unterschiedlich orientiert sind */
   {

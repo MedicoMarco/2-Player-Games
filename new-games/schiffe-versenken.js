@@ -5,6 +5,9 @@ const SchiffeVersenken = (() => {
   const validCell = cell => Number.isInteger(cell) && cell >= 0 && cell < SIDE * SIDE;
   const emptyFleet = () => ({ ships: [], shots: new Set() });
   const coord = cell => `${'ABCDEFGHIJ'[cell % SIDE]}${Math.floor(cell / SIDE) + 1}`;
+  const isVertical = ship => ship[1] - ship[0] === SIDE;
+  const fits = (fleet, cells, except = -1) => cells.length > 0 &&
+    !fleet.ships.some((ship, index) => index !== except && ship.some(cell => cells.includes(cell)));
 
   function cellsAt(cell, length, vertical) {
     if (!validCell(cell) || !length) return [];
@@ -15,9 +18,22 @@ const SchiffeVersenken = (() => {
 
   function place(fleet, anchor, vertical) {
     const cells = cellsAt(anchor, FLEET[fleet.ships.length], vertical);
-    if (!cells.length || fleet.ships.some(ship => ship.some(cell => cells.includes(cell)))) return false;
+    if (!fits(fleet, cells)) return false;
     fleet.ships.push(cells);
     return true;
+  }
+
+  function reposition(fleet, index, pivot, offset, vertical, rotating = false, commit = true) {
+    const ship = fleet.ships[index];
+    if (!ship || !validCell(pivot) || !Number.isInteger(offset) || offset < 0 || offset >= ship.length) return null;
+    const column = pivot % SIDE, row = Math.floor(pivot / SIDE);
+    const anchor = (vertical ? row : column) - offset;
+    const start = rotating ? Math.max(0, Math.min(SIDE - ship.length, anchor)) : anchor;
+    if (start < 0 || start + ship.length > SIDE) return null;
+    const cells = cellsAt(vertical ? start * SIDE + column : row * SIDE + start, ship.length, vertical);
+    const valid = fits(fleet, cells, index);
+    if (valid && commit) fleet.ships[index] = cells;
+    return { cells, valid };
   }
 
   function randomFleet(random = Math.random) {
@@ -100,6 +116,7 @@ const SchiffeVersenken = (() => {
     let wait = 0;
     let cursor = 0;
     let message = '';
+    let selected = -1, grab = 0, drag = null;
     const viewer = () => peer ? peer.role : cpu ? 0 : phase === 'setup' ? placing : turn;
 
     if (cpu) {
@@ -118,6 +135,7 @@ const SchiffeVersenken = (() => {
       const player = viewer();
       if (ready[player] || fleets[player].ships.length !== FLEET.length) return;
       ready[player] = true;
+      selected = -1; drag = null;
       if (peer) peer.send({ type: 'ready' });
       else if (!cpu && player === 0) {
         placing = 1;
@@ -183,21 +201,54 @@ const SchiffeVersenken = (() => {
         return;
       }
       if (phase !== 'setup' || ready[player]) return;
-      if (action === 'rotate') vertical = !vertical;
-      if (action === 'random') fleets[player] = randomFleet();
-      if (action === 'undo') fleets[player].ships.pop();
-      if (action === 'confirm') lockFleet();
       message = '';
+      const fleet = fleets[player];
+      if (action === 'clear') { selected = -1; drag = null; }
+      if (action === 'rotate') {
+        const ship = fleet.ships[selected];
+        if (!ship) vertical = !vertical;
+        else {
+          const rotated = reposition(fleet, selected, ship[grab], grab, !isVertical(ship), true);
+          if (rotated?.valid) cursor = rotated.cells[grab];
+          else message = 'Hier ist kein Platz zum Drehen.';
+        }
+      }
+      if (action === 'random') { fleets[player] = randomFleet(); selected = -1; drag = null; }
+      if (action === 'undo') {
+        if (selected === fleet.ships.length - 1) selected = -1;
+        fleet.ships.pop(); drag = null;
+      }
+      if (action === 'confirm') lockFleet();
+    }
+
+    function moveSelected(cell) {
+      const fleet = fleets[viewer()];
+      const ship = fleet.ships[selected];
+      if (!ship) return;
+      const move = reposition(fleet, selected, cell, grab, isVertical(ship));
+      message = move?.valid ? '' : 'Hier passt das Schiff nicht hin.';
     }
 
     function select(cell) {
       cursor = cell;
       const player = viewer();
-      if (phase === 'setup' && !ready[player] && fleets[player].ships.length < FLEET.length) {
-        message = place(fleets[player], cell, vertical) ? '' : 'Hier passt das Schiff nicht hin.';
+      if (phase === 'setup' && !ready[player]) {
+        const fleet = fleets[player];
+        const picked = fleet.ships.findIndex(ship => ship.includes(cell));
+        if (picked >= 0) {
+          selected = picked; grab = fleet.ships[picked].indexOf(cell); message = '';
+        } else if (selected >= 0) moveSelected(cell);
+        else if (fleet.ships.length < FLEET.length) {
+          message = place(fleet, cell, vertical) ? '' : 'Hier passt das Schiff nicht hin.';
+        }
       } else if (phase === 'battle') {
         target(cell);
       }
+    }
+
+    function boardCell(x, y, boardX = left) {
+      if (x < boardX || x >= boardX + SIDE * step || y < top || y >= top + SIDE * step) return -1;
+      return Math.floor((y - top) / step) * SIDE + Math.floor((x - boardX) / step);
     }
 
     if (preview) {
@@ -211,8 +262,11 @@ const SchiffeVersenken = (() => {
     function drawGrid(x, fleet, outgoing, highlight) {
       const sunk = fleet ? fleet.ships.filter(ship => ship.every(cell => fleet.shots.has(cell))) : outgoing.sunk;
       const displayed = fleet ? fleet.ships : sunk;
-      const placement = fleet && highlight ? cellsAt(cursor, FLEET[fleet.ships.length], vertical) : [];
-      const overlap = placement.some(cell => displayed.some(ship => ship.includes(cell)));
+      const active = fleet && highlight ? displayed[selected] : null;
+      const candidate = active && !active.includes(cursor) ?
+        reposition(fleet, selected, cursor, grab, isVertical(active), false, false) : null;
+      const placement = active ? candidate?.cells ?? [] : fleet && highlight ? cellsAt(cursor, FLEET[fleet.ships.length], vertical) : [];
+      const overlap = active ? !candidate?.valid : fleet && !fits(fleet, placement);
       const frame = fleet ? '#82c6c5' : '#a6a6d4';
       const side = SIDE * step;
       const tx = cell => x + (cell % SIDE + 0.5) * step;
@@ -251,6 +305,11 @@ const SchiffeVersenken = (() => {
         NavalArt.marker(ctx, tx(cell), ty(cell), hit, gone);
       }
       if (highlight) {
+        if (active) {
+          const first = active[0], last = active.at(-1);
+          ctx.strokeStyle = '#ffce79'; ctx.lineWidth = 3;
+          ctx.strokeRect(tx(first) - step / 2 + 1.4, ty(first) - step / 2 + 1.4, tx(last) - tx(first) + step - 2.8, ty(last) - ty(first) + step - 2.8);
+        }
         ctx.strokeStyle = '#fff0ba'; ctx.lineWidth = 2;
         ctx.strokeRect(tx(cursor) - step / 2 + 1.4, ty(cursor) - step / 2 + 1.4, step - 2.8, step - 2.8);
       }
@@ -262,26 +321,44 @@ const SchiffeVersenken = (() => {
       free: true,
       receive,
       click(x, y) {
+        if (drag) return;
         if (covered) {
           if (x >= 275 && x <= 525 && y >= 250 && y <= 308) control('confirm');
           return;
         }
         if (phase === 'setup' && x >= 456 && x <= 699) {
-          const actions = ['rotate', 'random', 'undo', 'confirm'];
+          const actions = ['rotate', 'random', 'undo', 'confirm', 'clear'];
           actions.forEach((action, index) => {
             const buttonY = 151 + 54 * index;
-            if (y >= buttonY && y <= buttonY + 43) control(action);
+            if (y >= buttonY && y <= buttonY + (action === 'clear' ? 35 : 43)) control(action);
           });
         }
-        const boardX = phase === 'setup' ? left : right;
-        if (x >= boardX && x < boardX + SIDE * step && y >= top && y < top + SIDE * step) {
-          select(Math.floor((y - top) / step) * SIDE + Math.floor((x - boardX) / step));
-        }
+        const cell = boardCell(x, y, phase === 'setup' ? left : right);
+        if (cell >= 0) select(cell);
       },
+      dragStart(x, y, _player, id) {
+        if (covered || phase !== 'setup' || ready[viewer()] || drag) return;
+        const ship = fleets[viewer()].ships[selected], cell = boardCell(x, y);
+        if (ship?.includes(cell)) drag = { id, origin: cell };
+      },
+      dragMove(x, y, _player, id) {
+        if (drag?.id !== id) return;
+        const cell = boardCell(x, y);
+        cursor = cell >= 0 ? cell : drag.origin;
+      },
+      dragEnd(x, y, _player, id) {
+        if (drag?.id !== id) return;
+        const { origin } = drag;
+        drag = null;
+        const cell = boardCell(x, y);
+        if (!covered && phase === 'setup' && !ready[viewer()] && cell !== origin) moveSelected(cell);
+      },
+      dragCancel(_player, id) { if (drag?.id === id) drag = null; },
       key(key) {
         if (key === 'KeyR') control('rotate');
         if (key === 'KeyZ') control('random');
         if (key === 'Backspace') control('undo');
+        if (key === 'Escape' || key === 'KeyX') control('clear');
         if (key === 'KeyF' || (covered && (key === 'Space' || key === 'Enter'))) return control('confirm');
         const dx = (key === 'ArrowRight' || key === 'KeyD') ? 1 : (key === 'ArrowLeft' || key === 'KeyA') ? -1 : 0;
         const dy = (key === 'ArrowDown' || key === 'KeyS') ? 1 : (key === 'ArrowUp' || key === 'KeyW') ? -1 : 0;
@@ -316,19 +393,21 @@ const SchiffeVersenken = (() => {
           const count = fleets[player].ships.length;
           panel(ctx, 426, 83, 303, 330, '#102438b9', 12, '#7ea7ab');
           label(ctx, `${count} / 5 Schiffe platziert`, 578, 106, 20);
-          label(ctx, count < 5 ? `${['Frachter','Forschungsschiff','Lotsenboot','Lotsenboot','Schlepper'][count]} · ${FLEET[count]} Felder` : 'Flotte vollständig', 578, 133, 16, '#c0d8dd');
-          button(ctx, vertical ? 'Senkrecht ↕' : 'Waagerecht ↔', 456, 151, 243, 43, !ready[player]);
+          const active = fleets[player].ships[selected];
+          label(ctx, active ? `Schiff ausgewählt · ${active.length} Felder` : count < 5 ? `${['Frachter','Forschungsschiff','Lotsenboot','Lotsenboot','Schlepper'][count]} · ${FLEET[count]} Felder` : 'Flotte vollständig', 578, 133, 16, '#c0d8dd');
+          button(ctx, active ? 'Schiff drehen · R' : vertical ? 'Senkrecht ↕' : 'Waagerecht ↔', 456, 151, 243, 43, !ready[player]);
           button(ctx, 'Zufällig aufstellen', 456, 205, 243, 43, !ready[player]);
           button(ctx, 'Letztes Schiff entfernen', 456, 259, 243, 43, !!count && !ready[player]);
           button(ctx, 'Flotte bereit', 456, 313, 243, 43, count === 5 && !ready[player]);
-          if (count < FLEET.length) NavalArt.vessel(ctx, 578, 385, FLEET[count], 0, 29);
+          if (active) button(ctx, 'Auswahl aufheben · X', 456, 367, 243, 35, !ready[player]);
+          else if (count < FLEET.length) NavalArt.vessel(ctx, 578, 385, FLEET[count], 0, 29);
         } else {
           label(ctx, 'Gegnerisches Gewässer', 577, 65, 19, '#d8d8ff');
           drawGrid(right, null, reports[player], phase === 'battle' && player === turn && pending === null);
           label(ctx, `${reports[player].sunk.length} von 5 Schiffen versenkt`, 577, 429, 17);
         }
         panel(ctx, 63, 444, 674, 27, '#102438c9', 8);
-        label(ctx, message || (phase === 'setup' ? 'Schiffe: 5 · 4 · 3 · 3 · 2 Felder' : '× Treffer   ○ Wasser'), 400, 458, 16, '#c8e8ed');
+        label(ctx, message || (phase === 'setup' ? 'Schiff antippen und ziehen oder ein Zielfeld wählen · R dreht' : '× Treffer   ○ Wasser'), 400, 458, 16, '#c8e8ed');
         ctx.restore();
       }
     };
