@@ -42,4 +42,7 @@ jobs:
       - run: node --check new-games/atlas-v2/sluice/room.js
       - run: node --check new-games/atlas-v2/sluice/scene.js
       - run: node new-games/atlas-v2/tests/sluice.test.mjs
+      - run: node --check new-games/atlas-v2/sluice/follow.js
+      - run: node --check new-games/atlas-v2/sluice/follow-scene.js
+      - run: node new-games/atlas-v2/tests/sluice-follow.test.mjs
       - run: node atlas-coop.test.cjs

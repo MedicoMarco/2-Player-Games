@@ -39,3 +39,6 @@ Lichtgalerie A03/A04 und Siegeldepot B03/B04 als neue getrennte Szenen mit Detai
 ## Raumrevision 1.1 (Entwicklung)
 
 Chronikkammer A05/A10 und Schattenkammer B05/B10 schließen die lokale 6+6-Expedition. Drei verteilte Bildfragmente bzw. drei Schattenmodelle, einfache Richtungswahl, manuell übermittelte Abschlussbefunde, Fundstücke aus A04/B04, West-vor-Ost und Pflichtabschluss aller zehn Voraufgaben. `sessionStorage`-Journal, keine echte Online-Synchronisierung. Diskretes Schattenmodell, keine physikalische Projektion. CI prüft 200 finale Engine-Fälle und vollständigen lokalen Ablauf mit Reload und Reset; Browser-/Koop-Prüfung bleibt offen.
+
+## Versunkene Schleuse – Entwicklung
+Pegelhalle/Kartenstube (02-A01/A02/B01/B02), Verteiler- und Pumpenhalle/Papierwerk und Kanalgitter (02-A03/A04/B03/B04) als vier erkundbare lokale Szenen. Fundstücke und explizit geteilte Befunde aus den ersten Räumen werden aus den lokalen Aktionsjournalen abgeleitet. Diskrete Ventil-/Gittermodelle; noch kein vollständiges Kapitel, keine Online- oder Browserfreigabe. 20 implementierte Katalog-IDs insgesamt.
