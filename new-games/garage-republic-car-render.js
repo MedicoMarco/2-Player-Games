@@ -21,29 +21,59 @@
   };
   // Independent body blueprints; dimensions in metres and normalised sections.
   const BODY_BLUEPRINTS={
-    'meran-t1':{"kind":"hatch","width":[0.76,0.94,1,0.97,0.94,0.98,1,0.96,0.8],"hood":[0.44,0.48,0.53,0.57,0.6,0.59,0.56,0.54,0.49],"cabin":[-0.49,-0.13,0.64,0.92],"pillars":[0.13,0.52],"peak":0.97,"window":0.83,"taper":0.1,"wheel":0.296,"rim":0.66,"axles":[-0.69,0.65],"track":0.77,"ride":0.15,"tire":[0.185,0.185],"spokes":8,"front":"hatch","rear":"upright","wing":"none","vent":"none","deckCrown":0.04,"open":false,"door":[-0.16,0.27,0.68]},
-    'talvo-s2':{"kind":"coupe","width":[0.65,0.88,0.98,1,0.88,0.93,1,0.92,0.72],"hood":[0.41,0.47,0.54,0.59,0.59,0.59,0.57,0.5,0.4],"cabin":[-0.28,0.01,0.3,0.8],"pillars":[0.24],"peak":0.97,"window":0.74,"taper":0.16,"wheel":0.321,"rim":0.74,"axles":[-0.6,0.64],"track":0.81,"ride":0.13,"tire":[0.215,0.235],"spokes":5,"front":"round","rear":"round","wing":"none","vent":"gill","deckCrown":0.062,"open":false,"door":[-0.24000000000000002,0.37]},
-    'varda-r4':{"kind":"rally-hatch","width":[0.79,0.96,1.02,1.01,0.92,0.97,1.02,1,0.83],"hood":[0.46,0.51,0.57,0.61,0.62,0.62,0.62,0.59,0.53],"cabin":[-0.58,-0.26,0.59,0.94],"pillars":[0.08,0.48],"peak":0.96,"window":0.84,"taper":0.105,"wheel":0.333,"rim":0.65,"axles":[-0.7,0.61],"track":0.8,"ride":0.2,"tire":[0.225,0.225],"spokes":6,"front":"rally","rear":"vertical","wing":"roof","vent":"hood","deckCrown":0.038,"open":false,"door":[-0.28,0.15,0.61]},
-    'orvi-k8':{"kind":"gt-racer","width":[0.75,0.98,1.02,0.97,0.86,0.92,1.03,1.01,0.81],"hood":[0.35,0.42,0.52,0.58,0.6,0.6,0.54,0.45,0.36],"cabin":[-0.06,0.16,0.38,0.77],"pillars":[0.3],"peak":0.96,"window":0.69,"taper":0.18,"wheel":0.34,"rim":0.78,"axles":[-0.66,0.6],"track":0.82,"ride":0.105,"tire":[0.255,0.295],"spokes":10,"front":"oval","rear":"slit","wing":"gt","vent":"gill","deckCrown":0.046,"open":false,"door":[-0.019999999999999997,0.45]},
-    'ivaro-p1':{"kind":"prototype","width":[0.61,0.91,1.03,0.96,0.72,0.91,1.04,1.01,0.72],"hood":[0.26,0.34,0.47,0.45,0.43,0.47,0.49,0.4,0.32],"cabin":[-0.46,-0.2,0.12,0.49],"pillars":[],"peak":0.94,"window":0.56,"taper":0.17,"wheel":0.326,"rim":0.78,"axles":[-0.66,0.62],"track":0.84,"ride":0.085,"tire":[0.255,0.315],"spokes":7,"front":"prototype","rear":"race","wing":"prototype","vent":"pod","deckCrown":0.023,"open":false,"door":[-0.42000000000000004,0.19]},
-    'novera-v6':{"kind":"sedan","width":[0.81,0.94,1,0.99,0.96,0.98,1,0.94,0.79],"hood":[0.43,0.48,0.52,0.55,0.57,0.58,0.55,0.52,0.46],"cabin":[-0.39,-0.1,0.42,0.67],"pillars":[0.15,0.42],"peak":0.97,"window":0.8,"taper":0.13,"wheel":0.337,"rim":0.77,"axles":[-0.66,0.62],"track":0.8,"ride":0.135,"tire":[0.235,0.255],"spokes":9,"front":"vertical-grille","rear":"l","wing":"none","vent":"none","deckCrown":0.052,"open":false,"door":[-0.3,0.12,0.49]},
-    'kairo-rs':{"kind":"roadster","width":[0.57,0.82,0.99,1,0.9,0.94,1,0.87,0.61],"hood":[0.32,0.42,0.53,0.56,0.59,0.58,0.51,0.43,0.34],"cabin":[-0.14,0.13,0.34,0.59],"pillars":[],"peak":0.95,"window":0.76,"taper":0.14,"wheel":0.319,"rim":0.76,"axles":[-0.63,0.68],"track":0.79,"ride":0.13,"tire":[0.205,0.235],"spokes":4,"front":"roadster","rear":"oval","wing":"none","vent":"none","deckCrown":0.062,"open":true,"door":[-0.1,0.41000000000000003]},
-    'velaris-v12':{"kind":"supercar","width":[0.77,0.99,1.03,1,0.83,0.94,1.05,1.01,0.83],"hood":[0.29,0.37,0.45,0.51,0.55,0.53,0.5,0.43,0.36],"cabin":[-0.56,-0.3,0.16,0.6],"pillars":[0.1],"peak":0.96,"window":0.67,"taper":0.17,"wheel":0.346,"rim":0.81,"axles":[-0.68,0.58],"track":0.83,"ride":0.1,"tire":[0.255,0.325],"spokes":5,"front":"blade","rear":"hex","wing":"lip","vent":"scoop","deckCrown":0.031,"open":false,"door":[-0.52,0.23]},
-    'aethon-x':{"kind":"hypercar","width":[0.83,0.99,1.01,0.96,0.76,0.93,1.06,1.02,0.8],"hood":[0.25,0.33,0.41,0.47,0.49,0.48,0.46,0.39,0.29],"cabin":[-0.51,-0.25,0.12,0.57],"pillars":[],"peak":0.96,"window":0.59,"taper":0.18,"wheel":0.351,"rim":0.83,"axles":[-0.72,0.59],"track":0.83,"ride":0.085,"tire":[0.275,0.345],"spokes":6,"front":"arrow","rear":"bar","wing":"arch","vent":"tunnel","deckCrown":0.024,"open":false,"door":[-0.47000000000000003,0.19]},
-    'bravik-r6':{"kind":"rally-coupe","width":[0.79,0.97,1.03,0.99,0.9,0.95,1.03,0.97,0.78],"hood":[0.45,0.49,0.57,0.6,0.62,0.62,0.59,0.54,0.47],"cabin":[-0.48,-0.22,0.25,0.78],"pillars":[0.16],"peak":0.95,"window":0.8,"taper":0.125,"wheel":0.352,"rim":0.68,"axles":[-0.69,0.57],"track":0.8,"ride":0.185,"tire":[0.245,0.245],"spokes":12,"front":"quad","rear":"blocks","wing":"rally","vent":"hood","deckCrown":0.048,"open":false,"door":[-0.44,0.32]},
-    'solis-gt':{"kind":"grand-tourer","width":[0.73,0.94,1,0.99,0.9,0.95,1.01,0.96,0.7],"hood":[0.39,0.45,0.51,0.56,0.59,0.58,0.53,0.45,0.36],"cabin":[0.02,0.23,0.47,0.87],"pillars":[0.4],"peak":0.97,"window":0.72,"taper":0.19,"wheel":0.348,"rim":0.8,"axles":[-0.62,0.64],"track":0.82,"ride":0.115,"tire":[0.255,0.305],"spokes":11,"front":"luxury","rear":"crescent","wing":"none","vent":"gill","deckCrown":0.065,"open":false,"door":[0.06,0.54]},
-    'obsidian-r':{"kind":"hybrid-hypercar","width":[0.67,0.95,1.04,0.98,0.71,0.9,1.06,1.02,0.84],"hood":[0.24,0.32,0.43,0.46,0.46,0.47,0.45,0.39,0.28],"cabin":[-0.4,-0.1,0.08,0.42],"pillars":[],"peak":0.95,"window":0.52,"taper":0.145,"wheel":0.354,"rim":0.83,"axles":[-0.63,0.64],"track":0.84,"ride":0.08,"tire":[0.285,0.355],"spokes":8,"front":"split","rear":"ring","wing":"fin","vent":"tunnel","deckCrown":0.02,"open":false,"door":[-0.36000000000000004,0.15000000000000002]}
+    'meran-t1':{"kind":"hatch","width":[0.78,0.96,1,0.98,0.98,0.98,1,0.96,0.83],"hood":[0.44,0.48,0.53,0.57,0.6,0.59,0.56,0.54,0.49],"cabin":[-0.5,-0.22,0.65,0.95],"pillars":[0.13,0.52],"peak":0.97,"window":0.84,"taper":0.09,"wheel":0.309,"rim":0.66,"axles":[-0.69,0.65],"track":0.77,"ride":0.15,"tire":[0.185,0.185],"spokes":8,"front":"hatch","rear":"upright","wing":"none","vent":"none","deckCrown":0.018,"open":false,"door":[-0.16,0.27,0.68],"reference":"Volkswagen Polo GTI (2022)","shoulder":[0.69,0.75,0.8,0.83,0.84,0.83,0.81,0.78,0.7],"center":[0.64,0.72,0.76,0.8,0.81,0.8,0.77,0.75,0.7],"gap":0.024},
+    'talvo-s2':{"kind":"coupe","width":[0.67,0.88,1,0.98,0.91,0.94,1,0.93,0.73],"hood":[0.41,0.47,0.54,0.59,0.59,0.59,0.57,0.5,0.4],"cabin":[-0.43,-0.13,0.22,0.79],"pillars":[0.24],"peak":0.97,"window":0.76,"taper":0.17,"wheel":0.323,"rim":0.74,"axles":[-0.59,0.6],"track":0.81,"ride":0.13,"tire":[0.215,0.235],"spokes":5,"front":"round","rear":"slit","wing":"lip","vent":"gill","deckCrown":0.02,"open":false,"door":[-0.24000000000000002,0.37],"reference":"Alpine A110 S","shoulder":[0.49,0.62,0.75,0.77,0.77,0.77,0.76,0.66,0.54],"center":[0.46,0.57,0.66,0.7,0.72,0.72,0.68,0.61,0.54],"gap":0.023},
+    'varda-r4':{"kind":"rally-hatch","width":[0.83,0.96,1,0.94,0.92,0.95,1,0.98,0.87],"hood":[0.46,0.51,0.57,0.61,0.62,0.62,0.62,0.59,0.53],"cabin":[-0.51,-0.24,0.47,0.87],"pillars":[0.08,0.48],"peak":0.96,"window":0.77,"taper":0.12,"wheel":0.333,"rim":0.65,"axles":[-0.68,0.59],"track":0.8,"ride":0.2,"tire":[0.225,0.225],"spokes":6,"front":"rally","rear":"vertical","wing":"wrc","vent":"hood","deckCrown":0.016,"open":false,"door":[-0.28,0.15,0.61],"reference":"Hyundai i20 N Rally1 (2023)","shoulder":[0.69,0.77,0.84,0.86,0.86,0.86,0.85,0.82,0.72],"center":[0.66,0.72,0.77,0.81,0.82,0.81,0.79,0.75,0.72],"gap":0.055},
+    'orvi-k8':{"kind":"gt-racer","width":[0.78,0.94,1,0.96,0.91,0.95,1,0.97,0.85],"hood":[0.35,0.42,0.52,0.58,0.6,0.6,0.54,0.45,0.36],"cabin":[-0.43,-0.12,0.24,0.89],"pillars":[0.3],"peak":0.96,"window":0.74,"taper":0.19,"wheel":0.34,"rim":0.78,"axles":[-0.56,0.54],"track":0.82,"ride":0.105,"tire":[0.255,0.295],"spokes":10,"front":"round","rear":"slit","wing":"gt","vent":"track","deckCrown":0.014,"open":false,"door":[-0.019999999999999997,0.45],"reference":"Porsche 911 GT3 RS (992)","shoulder":[0.49,0.65,0.79,0.81,0.79,0.79,0.8,0.73,0.6],"center":[0.46,0.53,0.6,0.69,0.74,0.72,0.69,0.67,0.6],"gap":0.022},
+    'ivaro-p1':{"kind":"prototype","width":[0.88,0.97,1,0.95,0.79,0.9,1,0.96,0.88],"hood":[0.26,0.34,0.47,0.45,0.43,0.47,0.49,0.4,0.32],"cabin":[-0.43,-0.2,0.06,0.62],"pillars":[],"peak":0.94,"window":0.51,"taper":0.16,"wheel":0.326,"rim":0.78,"axles":[-0.65,0.63],"track":0.84,"ride":0.085,"tire":[0.255,0.315],"spokes":7,"front":"prototype","rear":"race","wing":"prototype","vent":"pod","deckCrown":0.008,"open":false,"door":[-0.42000000000000004,0.19],"reference":"Porsche 963 LMDh","shoulder":[0.47,0.66,0.75,0.77,0.76,0.76,0.75,0.66,0.47],"center":[0.34,0.4,0.48,0.52,0.52,0.51,0.49,0.43,0.47],"gap":0.018},
+    'novera-v6':{"kind":"sedan","width":[0.82,0.95,1,0.98,0.96,0.97,1,0.95,0.82],"hood":[0.43,0.48,0.52,0.55,0.57,0.58,0.55,0.52,0.46],"cabin":[-0.41,-0.14,0.36,0.66],"pillars":[0.15,0.42],"peak":0.97,"window":0.79,"taper":0.15,"wheel":0.337,"rim":0.77,"axles":[-0.65,0.63],"track":0.8,"ride":0.135,"tire":[0.235,0.255],"spokes":9,"front":"vertical-grille","rear":"l","wing":"none","vent":"gill","deckCrown":0.022,"open":false,"door":[-0.3,0.12,0.49],"reference":"BMW M3 Competition (G80)","shoulder":[0.72,0.8,0.85,0.87,0.88,0.88,0.86,0.8,0.72],"center":[0.7,0.76,0.8,0.83,0.84,0.84,0.82,0.77,0.72],"gap":0.026},
+    'kairo-rs':{"kind":"roadster","width":[0.62,0.87,1,0.94,0.89,0.93,1,0.91,0.68],"hood":[0.32,0.42,0.53,0.56,0.59,0.58,0.51,0.43,0.34],"cabin":[-0.24,0.05,0.33,0.62],"pillars":[],"peak":0.95,"window":0.76,"taper":0.16,"wheel":0.319,"rim":0.76,"axles":[-0.65,0.66],"track":0.79,"ride":0.13,"tire":[0.205,0.235],"spokes":4,"front":"roadster","rear":"oval","wing":"none","vent":"none","deckCrown":0.016,"open":true,"door":[-0.1,0.41000000000000003],"reference":"Mazda MX-5 ND","shoulder":[0.46,0.6,0.75,0.77,0.76,0.76,0.75,0.63,0.52],"center":[0.42,0.51,0.61,0.69,0.73,0.71,0.65,0.57,0.52],"gap":0.025},
+    'velaris-v12':{"kind":"supercar","width":[0.78,0.96,1,0.97,0.86,0.92,1,0.97,0.84],"hood":[0.29,0.37,0.45,0.51,0.55,0.53,0.5,0.43,0.36],"cabin":[-0.56,-0.3,0.09,0.66],"pillars":[0.1],"peak":0.96,"window":0.67,"taper":0.18,"wheel":0.346,"rim":0.81,"axles":[-0.56,0.56],"track":0.83,"ride":0.1,"tire":[0.255,0.325],"spokes":5,"front":"blade","rear":"hex","wing":"lip","vent":"scoop","deckCrown":0.012,"open":false,"door":[-0.52,0.23],"reference":"Ferrari 296 GTB","shoulder":[0.44,0.63,0.79,0.81,0.77,0.79,0.8,0.69,0.52],"center":[0.38,0.46,0.54,0.64,0.69,0.66,0.59,0.56,0.52],"gap":0.021},
+    'aethon-x':{"kind":"hypercar","width":[0.82,0.96,1,0.95,0.79,0.9,1,0.97,0.84],"hood":[0.25,0.33,0.41,0.47,0.49,0.48,0.46,0.39,0.29],"cabin":[-0.55,-0.26,0.08,0.67],"pillars":[],"peak":0.96,"window":0.6,"taper":0.19,"wheel":0.351,"rim":0.83,"axles":[-0.59,0.57],"track":0.83,"ride":0.085,"tire":[0.275,0.345],"spokes":6,"front":"arrow","rear":"bar","wing":"arch","vent":"tunnel","deckCrown":0.012,"open":false,"door":[-0.47000000000000003,0.19],"reference":"McLaren P1","shoulder":[0.43,0.64,0.8,0.82,0.78,0.8,0.81,0.7,0.51],"center":[0.37,0.44,0.55,0.63,0.66,0.63,0.56,0.54,0.51],"gap":0.019},
+    'bravik-r6':{"kind":"rally-coupe","width":[0.8,0.96,1,0.94,0.91,0.94,1,0.97,0.84],"hood":[0.45,0.49,0.57,0.6,0.62,0.62,0.59,0.54,0.47],"cabin":[-0.54,-0.27,0.31,0.77],"pillars":[0.16],"peak":0.95,"window":0.78,"taper":0.15,"wheel":0.352,"rim":0.68,"axles":[-0.65,0.6],"track":0.8,"ride":0.185,"tire":[0.245,0.245],"spokes":12,"front":"rally","rear":"blocks","wing":"wrc","vent":"hood","deckCrown":0.014,"open":false,"door":[-0.44,0.32],"reference":"Toyota GR Yaris Rally1 (2025)","shoulder":[0.66,0.77,0.86,0.88,0.88,0.87,0.86,0.8,0.69],"center":[0.63,0.69,0.78,0.82,0.83,0.81,0.77,0.73,0.69],"gap":0.058},
+    'solis-gt':{"kind":"grand-tourer","width":[0.73,0.92,1,0.97,0.92,0.94,1,0.95,0.76],"hood":[0.39,0.45,0.51,0.56,0.59,0.58,0.53,0.45,0.36],"cabin":[-0.2,0.06,0.37,0.87],"pillars":[0.4],"peak":0.97,"window":0.73,"taper":0.18,"wheel":0.348,"rim":0.8,"axles":[-0.59,0.59],"track":0.82,"ride":0.115,"tire":[0.255,0.305],"spokes":11,"front":"luxury","rear":"crescent","wing":"none","vent":"gill","deckCrown":0.024,"open":false,"door":[0.06,0.54],"reference":"Aston Martin DB12","shoulder":[0.53,0.66,0.79,0.82,0.81,0.82,0.8,0.69,0.55],"center":[0.49,0.57,0.65,0.72,0.77,0.75,0.69,0.61,0.55],"gap":0.022},
+    'obsidian-r':{"kind":"hybrid-hypercar","width":[0.75,0.95,1,0.94,0.78,0.9,1,0.97,0.84],"hood":[0.24,0.32,0.43,0.46,0.46,0.47,0.45,0.39,0.28],"cabin":[-0.49,-0.23,0.08,0.53],"pillars":[],"peak":0.95,"window":0.54,"taper":0.15,"wheel":0.354,"rim":0.83,"axles":[-0.56,0.55],"track":0.84,"ride":0.08,"tire":[0.285,0.355],"spokes":8,"front":"split","rear":"ring","wing":"fin","vent":"tunnel","deckCrown":0.01,"open":false,"door":[-0.36000000000000004,0.15000000000000002],"reference":"Koenigsegg Jesko Attack","shoulder":[0.42,0.64,0.8,0.83,0.8,0.81,0.82,0.7,0.5],"center":[0.35,0.43,0.52,0.6,0.64,0.61,0.56,0.54,0.5],"gap":0.019}
   };
   function blueprint(model){const v=BODY_BLUEPRINTS[model.visualId];if(!v)throw Error('Missing blueprint '+model.name);return v;}
   const rings=[-1,-.87,-.68,-.46,-.09,.26,.61,.85,1];
+  // Monotone cubic interpolation, no overshoot at control points.
   function curveSample(xs,ys,x){
-    let i=xs.length-2;
-    for(let n=0;n<xs.length-1;n++)if(x<=xs[n+1]){i=n;break;}
-    const v=(x-xs[i])/(xs[i+1]-xs[i]),t=M.clamp(v,0,1);
-    const l=ys[Math.max(i-1,0)],m=ys[i],r=ys[i+1],k=ys[Math.min(i+2,ys.length-1)];
-    return .5*(2*m+(r-l)*t+(2*l-5*m+4*r-k)*t*t+(3*m-l-3*r+k)*t*t*t);
+    const count=xs.length;
+    x=M.clamp(x,xs[0],xs[count-1]);
+    let i=count-2;
+    for(let n=0;n<count-1;n++)if(x<=xs[n+1]){i=n;break;}
+    const slope=j=>(ys[j+1]-ys[j])/(xs[j+1]-xs[j]);
+    const tangent=j=>{
+      if(j===0)return slope(0);
+      if(j===count-1)return slope(count-2);
+      const a=slope(j-1),b=slope(j);
+      if(a*b<=0)return 0;
+      const h0=xs[j]-xs[j-1],h1=xs[j+1]-xs[j],w1=2*h1+h0,w2=h1+2*h0;
+      return (w1+w2)/(w1/a+w2/b);
+    };
+    const h=xs[i+1]-xs[i],t=(x-xs[i])/h,t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*tangent(i)+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*tangent(i+1);
   }
 
+  // The wheel opening only removes material below the shoulder. It never raises
+  // the hood, cabin or body silhouette.
+  function bodyProfile(model,z){
+    const v=blueprint(model),long=model.size[1]/2;
+    const d=Math.min(...v.axles.map(a=>Math.abs(a-z)*long)),r=v.wheel+v.gap,cy=v.wheel+.003;
+    const cut=d<r?cy+Math.sqrt(Math.max(0,r*r-d*d)):v.ride;
+    const bottom=d<r?mix(v.ride,cut,1-smooth(r-.012,r,d)):v.ride;
+    return {shoulder:curveSample(rings,v.shoulder,z),center:curveSample(rings,v.center,z),bottom,clearance:r};
+  }
+  function bodyStations(model,coarse){
+    const v=blueprint(model),long=model.size[1]/2,steps=coarse?26:112;
+    const stations=Array.from({length:steps+1},(_,i)=>-1+2*i/steps);
+    for(const a of v.axles){
+      const r=(v.wheel+v.gap)/long;
+      for(let i=0;i<=(coarse?10:28);i++)stations.push(a+r*Math.cos(i/(coarse?10:28)*Math.PI));
+      stations.push(a-r-.008,a+r+.008);
+    }
+    return [...new Set(stations.filter(z=>z>=-1&&z<=1).map(z=>Math.round(z*1e7)/1e7))].sort((a,b)=>a-b);
+  }
   function build(model,upgrades=[],coarse=false){
     const type=model.shape,v=blueprint(model),sport=upgrades.includes('tires'),aero=upgrades.includes('aero'),sportBrake=upgrades.includes('brakes'),[width,length,height]=model.size;
     const half=width*.5,long=length*.5,radius=v.wheel,material=new Map(),faces=[];
@@ -63,13 +93,14 @@
       if(coarse){paintMesh(key,points,n);return;}
       for(let j=1;j<points.length-1;j++)triangle(key,points[0],points[j],points[j+1],n,n,n);
     }
-    function surface(key,fn,nu,nv,flip=false){
+    function surface(key,fn,nu,nv,flip=false,stations=null){
       if(coarse){nu=Math.max(2,Math.min(24,Math.ceil(nu*.20)));nv=Math.max(1,Math.min(5,Math.ceil(nv*.22)));}
+      if(stations)nu=stations.length-1;
       const data=[];
       for(let i=0;i<=nu;i++){
         const row=[];
         for(let j=0;j<=nv;j++){
-          const u=i/nu,vp=j/nv, p=fn(u,vp);
+          const u=stations?(stations[i]+1)/2:i/nu,vp=j/nv,p=fn(u,vp);
           const du=sub(fn(u+.0008,vp),fn(u-.0008,vp)),dv=sub(fn(u,vp+.0008),fn(u,vp-.0008));
           row.push([p,mul(unit(cross(du,dv)),flip?-1:1)]);
         }
@@ -99,51 +130,67 @@
       }
     }
     const p=(x,y,z)=>[x*half,y*height,z*long];
-    const wheelZ=v.axles;
+    const wheelZ=v.axles,stations=bodyStations(model,coarse);
+    const rally=v.kind.startsWith('rally'),prototype=v.kind==='prototype',low=v.kind==='supercar'||v.kind.includes('hypercar')||prototype;
     const girth=z=>curveSample(rings,v.width,z)*half;
-    function arch(z){
-      const r=radius+.028,d=Math.min(...wheelZ.map(center=>Math.abs(center-z)*long));
-      const shoulder=.040;
-      if(d<r-shoulder)return radius+Math.sqrt(r*r-d*d);
-      return mix(radius+Math.sqrt(r*r-(r-shoulder)**2),v.ride,smooth(r-shoulder,r+.022,d));
-    }
-    const belt=z=>curveSample(rings,v.hood,z)*height;
-    const top=z=>{
-      const y=belt(z),opening=arch(z)+.049;
-      return (y+opening+Math.hypot(y-opening,.018))*.5;
-    };
-    function lower(z){return Math.min(top(z)-.037,arch(z));}
+    const profileAt=z=>bodyProfile(model,z);
+    const top=z=>profileAt(z).shoulder;
+    const lower=z=>profileAt(z).bottom;
+    const belt=z=>profileAt(z).center;
     function side(z,t,sgn){
-      const h=top(z), bot=lower(z), cent=girth(z), at=bot+(h-bot)*t;
-      const rolled=.05*(1-smooth(0,.35,t))+.028*smooth(.59,1,t);
-      const profile=(type>=3?.037:.020)*Math.sin(t*Math.PI)*(1-Math.abs(z)*.44);
-      const noseShift=.07*smooth(.81,1,Math.abs(z))*(1-smooth(.3,1,t));
-      const wheelLift=.023*smooth(.23,.66,bot);
-      return [sgn*(cent*(1-rolled)+profile+wheelLift-noseShift),at,z*long];
+      const h=top(z),bot=Math.min(lower(z),h-.022),cent=girth(z),at=mix(bot,h,t);
+      const rolled=.048*(1-smooth(0,.35,t))+.036*smooth(.65,1,t);
+      const archProximity=Math.max(...wheelZ.map(a=>Math.exp(-(((z-a)*long/.55)**4))));
+      // Width bulges are bounded and continuous, never vertical height bulges.
+      const flare=(rally?.045:low?.019:.012)*archProximity*Math.sin(Math.PI*(.18+.75*t));
+      const waist=(low?.045:.018)*Math.sin(Math.PI*t)*Math.exp(-(((z-.02)/.48)**4));
+      return [sgn*(cent*(1-rolled)+flare-waist),at,z*long];
     }
     function deck(z,q){
-      const t=Math.abs(q), edge=top(z), center=side(z,1,1)[0];
-      const hood=v.deckCrown;
-      const shoulder=type>=3?t**4:t**2.5;
-      const fender=.012*Math.sin(t*Math.PI)*smooth(.28,.65,arch(z));
-      const middle=belt(z)+hood*(1-t*t);
-      return [q*center,mix(middle,edge,shoulder)+fender,z*long];
+      const t=Math.abs(q),edge=top(z),x=side(z,1,1)[0];
+      const center=belt(z)+v.deckCrown*(1-t*t);
+      const blend=low?smooth(.32,1,t):smooth(0,1,t);
+      return [q*x,mix(center,edge,blend),z*long];
     }
     for(const sgn of [-1,1]){
-      surface('paint',(u,t)=>side(-1+u*2,t,sgn),144,12,sgn>0);
-      surface('carbon',(u,t)=>{
-        const z=mix(-.43,.43,u),a=side(z,.055,sgn);
-        return [a[0]+sgn*(.007*t),a[1]-.041*(1-t),a[2]];
+      surface('paint',(u,t)=>side(-1+u*2,t,sgn),124,12,sgn>0,stations);
+      const sillStart=wheelZ[0]+(radius+v.gap+.04)/long,sillEnd=wheelZ[1]-(radius+v.gap+.04)/long;
+      surface(low||rally?'carbon':'paint',(u,t)=>{
+        const z=mix(sillStart,sillEnd,u),a=side(z,.04,sgn);
+        return [a[0]+sgn*(rally?.022:.009)*t,a[1]-.026*(1-t),a[2]];
       },29,3,sgn>0);
+      for(const axle of wheelZ){
+        const rad=radius+v.gap,cy=radius+.003;
+        const lip=theta=>{
+          const z=axle+rad*Math.cos(theta)/long,edge=side(z,0,sgn);
+          return [edge[0]+sgn*.004,cy+rad*Math.sin(theta),z*long];
+        };
+        surface('black',(u,t)=>{const q=lip(Math.PI*u);return [q[0]-sgn*(.006+t*.10),q[1]-.004*t,q[2]];},36,4,sgn<0);
+        const line=Array.from({length:37},(_,j)=>lip(j/36*Math.PI));
+        molding(rally?'trim':'seam',line,rally?.010:.004,[sgn,0,0]);
+        if(rally){
+          const z=axle+(rad+.035)/long,x=sgn*half*v.track;
+          box('rubber',x,v.ride+.055,z*long,v.tire[axle<0?0:1]+.045,.18,.018);
+        }
+      }
     }
-    surface('paint',(u,t)=>deck(-1+u*2,2*t-1),144,26,true);
+    surface('paint',(u,t)=>deck(-1+u*2,2*t-1),124,24,true,stations);
     const fascia=(end,x,t,depth=0)=>{
-      const s=side(end,t,x<0?-1:1),q=Math.abs(x);
-      return [s[0]*q,s[1]+(1-q*q)*.032*t,s[2]+end*(.028*(1-q*q)*Math.sin(t*Math.PI)+depth)];
+      const s=side(end,t,x<0?-1:1),q=Math.abs(x),upper=deck(end,x),lowerY=v.ride;
+      return [s[0]*q,mix(lowerY,upper[1],t),s[2]+end*(.025*(1-q*q)*Math.sin(t*Math.PI)+depth)];
     };
     for(const end of [-1,1])surface('paint',(u,t)=>fascia(end,2*u-1,t),38,18,end<0);
     surface('black',(u,t)=>{const z=mix(-1,1,u);return [girth(z)*.78*(2*t-1),v.ride+.004,z*long];},36,4,true);
-    const nose=(key,end,points,depth=.014)=>plane(key,points.map(([x,y])=>fascia(end,x,y,depth)),[0,0,end]);
+    const nose=(key,end,points,depth=.010)=>{
+      const map=p=>fascia(end,M.clamp(p[0],-.995,.995),M.clamp(p[1],.015,.985),depth);
+      if(coarse){plane(key,points.map(map),[0,0,end]);return;}
+      const split=(a,b,c,level)=>{
+        if(!level){const p=map(a),q=map(b),s=map(c),n=unit(cross(sub(q,p),sub(s,p)));triangle(key,p,q,s,n,n,n);return;}
+        const ab=mul(add(a,b),.5),bc=mul(add(b,c),.5),ca=mul(add(c,a),.5);
+        split(a,ab,ca,level-1);split(ab,b,bc,level-1);split(ca,bc,c,level-1);split(ab,bc,ca,level-1);
+      };
+      for(let j=1;j<points.length-1;j++)split(points[0],points[j],points[j+1],2);
+    };
     const panel=(key,end,x,y,w,h,depth=.019)=>nose(key,end,[[x-w/2,y-h/2],[x+w/2,y-h/2],[x+w/2,y+h/2],[x-w/2,y+h/2]],depth);
     const disk=(key,end,x,y,rx,ry,depth=.019,n=18)=>nose(key,end,Array.from({length:coarse?Math.min(n,10):n},(_,i)=>[x+Math.cos(i/(coarse?Math.min(n,10):n)*TAU)*rx,y+Math.sin(i/(coarse?Math.min(n,10):n)*TAU)*ry]),depth);
     const sym=(key,end,points,depth)=>{for(const s of [-1,1])nose(key,end,points.map(([x,y])=>[s*x,y]),depth);};
@@ -190,11 +237,35 @@
     if(type>=3)for(const s of [-1,1])for(let i=0;i<3;i++)panel('carbon',1,s*(.19+i*.20),.15,.032,.24,.039);
     const exhausts=['prototype','hybrid-hypercar'].includes(v.kind)?[0]:['sedan','hatch'].includes(v.kind)?[-.65]:[-.61,.61];
     for(const x of exhausts){disk('chrome',1,x,.20,.10,.12,.037);disk('black',1,x,.20,.069,.083,.045);}
+    // Sculpted light housings follow the deck, not floating over the bumper.
+    const wrapLamp=(sgn,z0,z1,q0,q1,roundLamp=false)=>{
+      const outline=(u,t)=>{
+        const a=roundLamp?Math.max(0,Math.sin(M.clamp(u,0,1)*Math.PI))**.55:1;
+        const q=mix(q0,q1,.5+(t-.5)*a),z=mix(z0,z1,u)+.025*t;
+        return add(deck(z,sgn*q),[0,.007,0]);
+      };
+      surface('black',outline,18,8,true);
+      surface('glass',(u,t)=>add(outline(.08+.84*u,.10+.80*t),[0,.004,0]),14,6,true);
+      surface('head',(u,t)=>add(outline(.13+.64*u,.21+.16*t),[0,.009,0]),14,2,true);
+      if(roundLamp)surface('head',(u,t)=>add(outline(.32+.37*u,.54+.20*t),[0,.009,0]),8,2,true);
+    };
+    if(type>=3||v.open||v.kind==='coupe')for(const sgn of [-1,1]){
+      const oval=v.kind==='gt-racer'||v.kind==='coupe';
+      wrapLamp(sgn,-.98,oval?-.70:-.79,oval?.58:.57,oval?.90:.93,oval);
+    }
+    if(v.kind==='hatch')panel('trim',-1,0,.62,.73,.035,.038);
+    if(rally){
+      panel('black',-1,0,.30,1.30,.39,.025);
+      for(let j=0;j<7;j++)panel('trim',-1,0,.15+j*.047,1.23,.014,.038);
+      sym('carbon',-1,[[.68,.08],[.98,.12],[.93,.44],[.77,.40]],.038);
+      panel('white',-1,0,.065,1.50,.05,.031);
+    }
     const [front,frontRoof,rearRoof,back]=v.cabin;
-    const sideBase=z=>deck(z,.74)[1]+.006;
+    const sideBase=z=>deck(z,M.clamp(sideWidth(z,0)/side(z,1,1)[0],.30,.97))[1]+.004;
     const sideWidth=(z,t)=>{
       const end=(z-front)/(back-front);
-      return half*(v.window+Math.sin(Math.PI*M.clamp(end,0,1))*.027-v.taper*t);
+      const maxWidth=side(z,1,1)[0]-.012;
+      return Math.min(maxWidth,half*(v.window+Math.sin(Math.PI*M.clamp(end,0,1))*.025-v.taper*t));
     };
     function cabinHeight(z){
       if(z<=frontRoof)return mix(sideBase(front),height*v.peak,smooth(front,frontRoof,z));
@@ -272,19 +343,42 @@
     }
 
     if(v.wing!=='none'||aero){
-      const roofWing=v.wing==='roof',low=v.wing==='lip'||v.wing==='none';
-      const z=roofWing?.81:v.wing==='fin'?.68:.84;
+      const roofWing=v.wing==='roof',wrc=v.wing==='wrc',low=v.wing==='lip'||v.wing==='none';
+      const z=wrc?.88:roofWing?.81:v.wing==='fin'?.68:.84;
       const footingY=roofWing?height*.89:deck(z,.43)[1];
-      const rise=roofWing?.035:low?(aero?.19:.045):v.wing==='rally'?.17:v.wing==='gt'?.22:v.wing==='arch'?.21:.27;
-      const topY=Math.min(height*1.10,footingY+rise+(aero&&!low?.085:0));
-      const w=width*(v.wing==='prototype'?.97:v.wing==='fin'?.88:low?.76:.84);
+      const rise=wrc?.31:roofWing?.035:low?(aero?.19:.045):v.wing==='rally'?.17:v.wing==='gt'?.22:v.wing==='arch'?.21:.27;
+      const topY=Math.min(height*1.10,wrc?height*.965+(aero?.045:0):footingY+rise+(aero&&!low?.085:0));
+      const w=width*(wrc?.96:v.wing==='prototype'?.97:v.wing==='fin'?.88:low?.76:.84);
       if(!low||aero)for(const sgn of [-1,1]){
         const x=sgn*w*.32,y=roofWing?footingY:deck(z,x/half)[1];
         box('carbon',x,(y+topY)*.5,z*long,.037,Math.max(.025,topY-y),.093);
       }
-      surface('carbon',(u,t)=>[(u-.5)*w,topY+(v.wing==='arch'?.07*Math.sin(u*Math.PI):0)+.025*t,z*long-.08+t*(v.wing==='prototype'?.34:.24)],26,5,true);
-      if(!low&&!roofWing)for(const sgn of [-1,1])box('carbon',sgn*w*.49,topY,z*long+.025,.024,.094,.27);
+      surface('carbon',(u,t)=>[(u-.5)*w,topY+(v.wing==='arch'?.07*Math.sin(u*Math.PI):0)+.025*t,z*long-.12+t*(wrc?.36:v.wing==='prototype'?.34:.24)],26,5,true);
+      if(!low&&!roofWing)for(const sgn of [-1,1])box('carbon',sgn*w*.49,topY-.02,z*long+.025,.024,wrc?.22:.094,wrc?.38:.27);
       if(v.wing==='fin')box('carbon',0,(deck(.43,0)[1]+topY)*.5,.57*long,.035,Math.max(.03,topY-deck(.43,0)[1]),.46);
+    }
+    if(rally){
+      // Rally1-style gravel kit, no copied sponsor artwork.
+      const roofZ=(frontRoof+rearRoof)*.5*long;
+      box('trim',0,height*v.peak+.020,roofZ,.25,.056,.23);
+      box('black',0,height*v.peak+.021,roofZ-.119,.18,.033,.014);
+      box('carbon',0,v.ride+.037,-long-.012,width*.92,.038,.15);
+      for(const sgn of [-1,1]){
+        const decorate=(key,points,offset=.009)=>{
+          const mapped=points.map(([z,t])=>add(side(z,t,sgn),[sgn*offset,0,0]));
+          plane(key,mapped,[sgn,0,0]);
+        };
+        decorate('darkblue',[[-.44,.18],[.43,.18],[.36,.41],[-.28,.53]]);
+        decorate('white',[[-.30,.28],[.28,.28],[.14,.37],[-.36,.40]],.014);
+        decorate('white',[[-.15,.42],[.045,.42],[.045,.72],[-.15,.72]],.018);
+        decorate('black',[[.36,.28],[.49,.31],[.50,.59],[.37,.65]],.014);
+        const x=side(0,.04,sgn)[0]+sgn*.012;
+        box('carbon',x,v.ride+.025,0,.088,.048,length*.43);
+      }
+    }
+    if(prototype){
+      const y0=deck(.10,0)[1],y1=height*.93;
+      plane('carbon',[[0,y0,.14*long],[0,y1,.09*long],[0,y1,.75*long],[0,deck(.84,0)[1],.84*long]],[1,0,0]);
     }
     if(aero){box('carbon',0,v.ride+.04,-long-.045,width*.90,.038,.16);for(const side of [-1,1])box('carbon',side*half*.91,v.ride+.028,0,.078,.042,length*.48);}
     const rimRadius=radius*Math.min(.89,v.rim+(sport?.09:0));
@@ -481,5 +575,5 @@
     context.drawImage(canvas,at[0]-extent*scale,at[1]-extent*scale,2*extent*scale,2*extent*scale);
     return true;
   }
-  root.GarageRepublicCarRender={render,wheelRadius,blueprint,build,previewMesh,materialColor};
+  root.GarageRepublicCarRender={render,wheelRadius,blueprint,bodyProfile,bodyStations,build,previewMesh,materialColor};
 })(globalThis);

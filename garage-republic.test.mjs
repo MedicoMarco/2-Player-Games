@@ -271,7 +271,7 @@ const signatures=new Set();
 for(const car of M.MODELS){
   const v=CR.blueprint(car),[width,length,height]=car.size;
   assert(v.wheel>.27&&v.wheel<.39);
-  assert((v.axles[1]-v.axles[0])/2>.58&&(v.axles[1]-v.axles[0])/2<.75);
+  assert((v.axles[1]-v.axles[0])/2>.53&&(v.axles[1]-v.axles[0])/2<.75);
   assert(v.ride>.06&&v.ride<.24);
   assert(v.window-v.taper>.30);
   assert(v.cabin.every((z,i)=>i===0||z>v.cabin[i-1]));
@@ -289,7 +289,7 @@ for(const car of M.MODELS){
     assert(bounds[5]-bounds[2]<length*1.10,car.name+' excess length '+bounds);
     assert(groups.has('head')&&groups.has('tail')&&groups.has('glass'));
     const low=CR.previewMesh(M.MODELS.indexOf(car),parts);
-    assert(low.length>180&&low.length<2500,car.name+' low LOD '+low.length);
+    assert(low.length>180&&low.length<4500,car.name+' low LOD '+low.length);
     assert(low.every(face=>face.points.every(point=>point.every(Number.isFinite))));
   }
 }
@@ -328,3 +328,32 @@ assert(R.dynamics(gravelRally,R.tracks[2],false,true,true,false).grip>R.dynamics
 const hyper=solo(11).cars[0];hyper.v=10;const lowAero=R.dynamics(hyper,R.tracks[0],false,false,true,false);hyper.v=70;
 assert(R.dynamics(hyper,R.tracks[0],false,false,true,false).grip>lowAero.grip);
 console.log('Individual powertrain, mass, steering, braking, aero and upgrade regression checks passed.',JSON.stringify(perf));
+
+const CR2=globalThis.GarageRepublicCarRender;
+for(const car of M.MODELS){
+ const v=CR2.blueprint(car);
+ assert(typeof v.reference==='string'&&v.reference.length>8);
+ assert(v.shoulder.length===9&&v.center.length===9);
+ for(let i=0;i<=400;i++){
+  const z=-1+i/200,p=CR2.bodyProfile(car,z);
+  assert(p.shoulder>=p.bottom+.019,car.name+' wheel opening intersects shoulder '+z+' '+JSON.stringify(p));
+  assert(p.center<=p.shoulder+.001,car.name+' deck over shoulder');
+  if(i>0&&i<400){
+   const a=CR2.bodyProfile(car,z-.005),b=CR2.bodyProfile(car,z+.005);
+   assert(Math.abs(a.shoulder+b.shoulder-2*p.shoulder)<.003,car.name+' abrupt shoulder bulge');
+  }
+ }
+ for(const axle of v.axles){
+  const at=CR2.bodyProfile(car,axle);
+  assert(at.bottom>=v.wheel*2+v.gap,car.name+' radial clearance');
+  assert(at.shoulder-at.bottom<.23,car.name+' too much body above tyre');
+ }
+ for(const coarse of [true,false]){
+  const stations=CR2.bodyStations(car,coarse);
+  assert(stations.length>=33&&stations.every((z,j)=>j===0||z>stations[j-1]));
+  for(const axle of v.axles)assert(stations.some(z=>Math.abs(z-axle)<.00001));
+ }
+}
+assert.equal(CR2.blueprint(M.MODELS[2]).wing,'wrc');
+assert.equal(CR2.blueprint(M.MODELS[9]).wing,'wrc');
+console.log('Reference-based body silhouettes, independent shoulders, wheel clearance and rally kit passed.');
