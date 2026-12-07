@@ -594,10 +594,10 @@ Deutschland</p>
 <script src="./new-games/traffic-network.js?v=1"></script>
 <script src="./new-games/traffic-control.js?v=2"></script>
 <script src="./new-games/parking-art.js?v=5"></script>
-<script src="./new-games/precision-parking.js?v=6"></script>
+<script src="./new-games/precision-parking.js?v=7"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
 <script src="./new-games/drift-journey.js?v=2"></script>
-<script src="./new-games/drift-physics.js?v=7"></script>
+<script src="./new-games/drift-physics.js?v=8"></script>
 <script src="./new-games/drift-art.js?v=4"></script>
 <script src="./new-games/drift-duel.js?v=5"></script>
 <link rel="stylesheet" href="./new-games/drift-race.css?v=2">
@@ -616,8 +616,11 @@ Deutschland</p>
 <script src="./new-games/garage-republic-showroom.js?v=1"></script>
 <script src="./new-games/garage-republic.js?v=5"></script>
 <link rel="stylesheet" href="./new-games/puzzle-atlas.css?v=1">
+<link rel="stylesheet" href="./new-games/atlas-coop.css?v=1">
 <script src="./new-games/puzzle-atlas-world.js?v=1"></script>
 <script src="./new-games/puzzle-atlas.js?v=1"></script>
+<script src="./new-games/atlas-expedition.js?v=1"></script>
+<script src="./new-games/atlas-coop.js?v=1"></script>
 <script src="./poker.js?v=2"></script>
 <script src="./card-chip-picker.js"></script>
 <script src="./poker-table.js?v=4"></script>
@@ -764,7 +767,7 @@ const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo",
 const ONLINE_ROOM_GAMES=Object.freeze(["ludo","maumau","poker","blackjack","nereid","driftrace"]);
 const olDuelGame=id=>ONLINE_DUEL_GAMES.includes(id);
 const olRoomGame=id=>ONLINE_ROOM_GAMES.includes(id);
-const olOnlineGame=id=>olDuelGame(id)||olRoomGame(id);
+const olOnlineGame=id=>id==='puzzleatlas'||olDuelGame(id)||olRoomGame(id);
 const olSportId=ss=>ss?.cur||ss?.gid;
 function olSportKey(id,code,player){
  if(!olSport(id))return null;
@@ -6231,10 +6234,10 @@ for(const game of newDuels){
 }
 
 GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
-  d:'Entdecke 240 verbundene Rätselräume, erlerne vier Fähigkeiten und öffne Geheimwege in bereits besuchten Gebieten.',
-  cover:PuzzleAtlas.cover,sub:'Solo · 6 Gebiete · 24 Geheimräume',search:'karte rätsel licht spiegel schalter',
-  solo:true,soloOnly:true,localOnly:true,campaign:true,h:'Wähle einen Raum auf der Karte. Dein Fortschritt wird in diesem Browser gespeichert.',
-  mk:()=>PuzzleAtlas.create({stage:document.querySelector('#game .stage'),settings:S,save,sound:snd})});
+  d:'Erkundet gemeinsam 384 unterschiedliche Rätselräume pro Expedition. Findet Hinweise und versteckte Gegenstände für euren Partner.',
+  cover:PuzzleAtlas.cover,sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
+  solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
+  mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
 for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
@@ -6911,6 +6914,7 @@ function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit(
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
  if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
+ if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
  if(id==='garagerepublic'){
   if(!cur?.openShowrooms){if(cur)toMenu();start(id)}
   cur?.openShowrooms?.();return
