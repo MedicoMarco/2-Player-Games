@@ -169,7 +169,7 @@
     return mesh.map(q=>({...q,normal:unit(cross(subtract(q.points[1],q.points[0]),subtract(q.points[2],q.points[0])))}));
   }
 
-  const meshes = M.MODELS.map(buildMesh);
+  const meshes = CR?.previewMesh?null:M.MODELS.map(buildMesh);
 
   function vehicle(c,profile,at,scale,options={}) {
     const view=options.view||[-6,3,-7];
@@ -190,15 +190,15 @@
     const base={sill:'#30373a',frontglass:'#395561',sideglass:'#31464e',lamp:'#e4e6d6',tail:'#b93027',
       grille:'#182022',rubber:'#212526',tread:'#2d3334',metal:'#aaaead',chrome:'#d3d9d5',plate:'#b5b6a8',
       trim:'#202c2f',amber:'#c58a53',seam:'#4a504e',fog:'#d9c896'};
-    const bodyMesh = meshes[profile.model];
+    const bodyMesh = CR?.previewMesh?CR.previewMesh(profile.model,profile.upgrades??[]):meshes[profile.model];
     const spin=options.spin??0,steer=options.steer??0;
     const cosSpin=Math.cos(spin),sinSpin=Math.sin(spin),cosSteer=Math.cos(steer),sinSteer=Math.sin(steer);
     const faces = bodyMesh.map(face=>{
       const pivot=face.wheel;
       const vectors=pivot&&(spin||steer)?face.points.map(([x,y,z])=>{
         const dy=y-pivot.y,dz=z-pivot.z,dx=x-pivot.x;
-        const spunZ=dz*cosSpin-dy*sinSpin;
-        const wheelY=pivot.y+dy*cosSpin+dz*sinSpin;
+        const spunZ=pivot.kind>=3?dz:dz*cosSpin-dy*sinSpin;
+        const wheelY=pivot.y+(pivot.kind>=3?dy:dy*cosSpin+dz*sinSpin);
         return project(pivot.z<0?[pivot.x+dx*cosSteer-spunZ*sinSteer,wheelY,pivot.z+dx*sinSteer+spunZ*cosSteer]:
           [x,wheelY,pivot.z+spunZ]);
       }):face.points.map(project);
@@ -210,8 +210,8 @@
     for(const {face,vectors} of [...faces.filter(q=>!q.face.axis),...faces.filter(q=>q.face.axis&&visible(q.face.axis))]){
       let brightness=.48+Math.abs(dot(face.normal,light))*.59;
       if(face.material==='paint') brightness += Math.max(0,Math.abs(face.normal[1])-.35)*.24;
-      const material=face.material==='paint'?body:base[face.material];
-      const glow=face.material==='frontglass'?12:face.material==='chrome'?15:face.material==='tail'?(options.braking??0)*55:0;
+      const material=face.material==='paint'?body:base[face.material]||CR?.materialColor?.(face.material)||'#888888';
+      const glow=['frontglass','glass'].includes(face.material)?12:face.material==='chrome'?15:face.material==='head'?26:face.material==='tail'?(options.braking??0)*55:0;
       const color=tint(material,brightness,glow);
       c.beginPath();vectors.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
       c.fillStyle=color;c.fill();
@@ -223,7 +223,7 @@
       }
       if(face.material==='paint'&&!face.axis){c.strokeStyle=color;c.lineWidth=.55;c.stroke();}
     }
-    if(profile.upgrades?.includes('aero')&&M.MODELS[profile.model].shape<3){
+    if(!CR?.previewMesh&&profile.upgrades?.includes('aero')&&M.MODELS[profile.model].shape<3){
       const z=M.MODELS[profile.model].size[1]*.43;
       const flare=[[-.8,1.02,z-.10],[.8,1.02,z-.10],[.85,1.04,z+.26],[-.85,1.04,z+.26]].map(project);
       poly(c,flare,tint(body,.69));

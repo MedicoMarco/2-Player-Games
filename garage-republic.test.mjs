@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import './new-games/garage-republic-model.js';
 import './new-games/garage-republic-work.js';
 import './new-games/garage-republic-race.js';
+import './new-games/garage-republic-car-render.js';
 globalThis.GarageRepublicArt={VW:960,VH:540};
 await import('./new-games/garage-republic-road.js');
 
@@ -263,3 +264,35 @@ for(const layout of [W.jobLayout(320,568),W.jobLayout(844,390)]){
   for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)assert(Math.abs(cards[i].x-cards[j].x)>=cards[i].width||Math.abs(cards[i].y-cards[j].y)>=cards[i].height);
  }
 }
+
+const CR=globalThis.GarageRepublicCarRender;
+assert.equal(new Set(M.MODELS.map(car=>car.visualId)).size,12);
+const signatures=new Set();
+for(const car of M.MODELS){
+  const v=CR.blueprint(car),[width,length,height]=car.size;
+  assert(v.wheel>.27&&v.wheel<.39);
+  assert((v.axles[1]-v.axles[0])/2>.58&&(v.axles[1]-v.axles[0])/2<.75);
+  assert(v.ride>.06&&v.ride<.24);
+  assert(v.window-v.taper>.30);
+  assert(v.cabin.every((z,i)=>i===0||z>v.cabin[i-1]));
+  signatures.add(JSON.stringify([v.width,v.hood,v.cabin,v.open,v.axles,v.front,v.rear,v.wing,v.spokes]));
+  for(const parts of [[],['tires','brakes','aero']]){
+    const groups=CR.build(car,parts);
+    let bounds=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+    for(const [key,data] of groups){
+      assert(data.length%30===0&&data.every(Number.isFinite),car.name+' '+key);
+      for(let i=0;i<data.length;i+=10)for(let k=0;k<3;k++){bounds[k]=Math.min(bounds[k],data[i+k]);bounds[k+3]=Math.max(bounds[k+3],data[i+k]);}
+    }
+    assert(bounds[1]>=-.006,car.name+' intersects ground '+bounds);
+    assert(bounds[4]<height*1.16,car.name+' excess height '+bounds);
+    assert(bounds[3]-bounds[0]<width*1.18,car.name+' excess width '+bounds);
+    assert(bounds[5]-bounds[2]<length*1.10,car.name+' excess length '+bounds);
+    assert(groups.has('head')&&groups.has('tail')&&groups.has('glass'));
+    const low=CR.previewMesh(M.MODELS.indexOf(car),parts);
+    assert(low.length>180&&low.length<2500,car.name+' low LOD '+low.length);
+    assert(low.every(face=>face.points.every(point=>point.every(Number.isFinite))));
+  }
+}
+assert.equal(signatures.size,12);
+assert.equal(CR.blueprint(M.MODELS[6]).open,true);
+console.log('Twelve independent vehicle blueprints, full and fallback geometry, dimensions and upgrades passed.');
