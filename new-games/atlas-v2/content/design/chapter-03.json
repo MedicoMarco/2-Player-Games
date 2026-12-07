@@ -320,7 +320,26 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Westkuppel mit Prisma und drehbarem Lichtkanal",
+          "hint": "Partnerbefund der Sternzeit: Lichtkanal rechts",
+          "interaction": "Prisma einsetzen und Lichtkanal rechts ausrichten",
+          "dependencyText": "A04:I,B05:H",
+          "dependencies": [
+            {
+              "id": "03-A04",
+              "kind": "item"
+            },
+            {
+              "id": "03-B05",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     },
     {
       "id": "03-B10",
@@ -342,7 +361,30 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Ostkuppel mit Sternschablone und drehbarer Projektionsfläche",
+          "hint": "Fensterbefund kennzeichnet die Diagonale; Westlicht muss aktiv sein",
+          "interaction": "Sternschablone einsetzen und Sternbild zur Deckung drehen",
+          "dependencyText": "B04:I,A05:H,A10:H",
+          "dependencies": [
+            {
+              "id": "03-B04",
+              "kind": "item"
+            },
+            {
+              "id": "03-A05",
+              "kind": "knowledge"
+            },
+            {
+              "id": "03-A10",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     }
   ]
 }

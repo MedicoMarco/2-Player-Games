@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "ruleset": "short-v1",
+  "id": "spiegelobservatorium-kompakt-v1-dev",
+  "catalogVersion": "2026-12-07.2",
+  "generatorVersion": "0.2.0",
+  "releaseStatus": "development",
+  "rooms": [
+    "03-A01",
+    "03-A02",
+    "03-A03",
+    "03-A04",
+    "03-A05",
+    "03-A10",
+    "03-B01",
+    "03-B02",
+    "03-B03",
+    "03-B04",
+    "03-B05",
+    "03-B10"
+  ],
+  "roomVariants": {
+    "03-A10": "short-gate-v1",
+    "03-B10": "short-gate-v1"
+  },
+  "finals": {
+    "A": "03-A10",
+    "B": "03-B10"
+  },
+  "prerequisites": {
+    "03-A10": [
+      "03-A01",
+      "03-A02",
+      "03-A03",
+      "03-A04",
+      "03-A05",
+      "03-B01",
+      "03-B02",
+      "03-B03",
+      "03-B04",
+      "03-B05"
+    ]
+  }
+}
