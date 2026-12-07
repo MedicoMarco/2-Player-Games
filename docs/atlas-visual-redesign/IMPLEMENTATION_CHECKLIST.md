@@ -26,6 +26,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - Generator-Auswahlmodul für validierte 10–20-Räume-Manifeste je Rolle, Präferenz für noch unbenutzte IDs anhand Paarhistorie, seedbasierte Auswahl bei Gleichstand. Tests mit synthetischen Kandidaten in CI; kein produktiver Generator und keine Cloud-Historie. Alle 500 Rätsel bleiben verpflichtendes Inhaltsziel.
 - 6/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben.
 
+### Zwischenstand 0.4 (Entwicklung, keine Freigabe)
+- 01-A04 und 01-B04 mit Gegenstandsabhängigkeiten, geometrischer Plakettenausrichtung, Riegeln, Lampenstellung und zwei Schlössern. Eigene Fundstücke in Inventar auswählbar; neue Belohnungen bleiben nach Reset erhalten. 200 zusätzliche Mechanikinstanzen, vier Plaketten- und sechs Regal-Konfigurationen in JavaScript geprüft. Keine vollständige strukturelle Variation oder Browserprüfung.
+- 8/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine Firebase-Regeländerung; echte Koop-/Spielstandintegration fehlt.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 

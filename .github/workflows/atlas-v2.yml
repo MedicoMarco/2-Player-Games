@@ -21,4 +21,5 @@ jobs:
       - run: node --check new-games/atlas-v2/preview.js
       - run: node new-games/atlas-v2/tests/coop.test.mjs
       - run: node new-games/atlas-v2/tests/selector.test.mjs
+      - run: node new-games/atlas-v2/tests/locks.test.mjs
       - run: node atlas-coop.test.cjs
