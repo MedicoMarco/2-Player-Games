@@ -1,0 +1,68 @@
+# Umsetzung – verbindliche Qualitätsgates
+
+Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht einer bereits erfolgten Implementierung**. Nur den Dokumentationskatalog und dessen Strukturprüfung als erledigt betrachten. Weitere Kästchen erst nach tatsächlicher Implementierung und überprüfbarem Test abhaken.
+
+## Phase 0 – Bestand und Verträge
+- [x] 500 individuell beschriebene Rätselentwürfe / 25 Gebiete / 250 je Rolle katalogisieren.
+- [x] Masterplan mit visueller Ausrichtung, Spiellogik, Generator, Speicher- und Teststrategie ausarbeiten.
+- [ ] Bestehendes Atlas-v1-System, Menü, Firebase-Regeln, Freundes-/Chat-Schnittstellen, GameSaves, Service Worker und Tests prüfen; nichts aus anderen Spielen beschädigen.
+- [ ] Katalogzeilen als versionierte, maschinenlesbare Definitionsdateien überführen. Stabile IDs und Quellen erhalten. Metadaten: engine, scene, hotspot, initial state, clue payload, item lifecycle, constraints, canonical solution, variation modes, tests.
+- [ ] Datenvertrag/Engine-Interface definieren; read-only Legacy-Loader, getrennte v2-Run-Version.
+- [ ] Architektur für rollengetrennte Hinweise und gemeinsame Transaktionen entwerfen; Testemulator einrichten.
+
+## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
+Ziel: vollständige 20 Räume, keine Dummy-Rätsel und kein generisches Quiz.
+
+- [ ] Szenenrenderer, Kamera/Detailzoom, UI, Maus/Touch/Keyboard, responsive Karte und Inventar.
+- [ ] Drag/Drop, Drehung, Hotspot-Inspektion, Klappen, Objektentnahme, Werkzeugnutzung und Undo/Reset.
+- [ ] Katalog 01-A01 bis 01-B10 einzeln in konkrete Layouts mit Hotspot-Koordinaten, visuellen Zuständen, vollständigen Constraints und Solver überführen.
+- [ ] Engine-Familien aus Kapitel 01 (Symbolfolge, Kartenorientierung, Inspektion, Fragment, Falten, Licht/Schatten, Weglogik, Gegenstand, asymmetrische Gates).
+- [ ] Eigenes und fremdes Hinweisbuch, freiwillige Hinweisfreigabe, existierenden Chat integrieren.
+- [ ] Gemeinsame Spielstände, lokale Offline-Queue, Wiederaufnahme, mehrere Partner/Expeditionen, atomare Itemübergaben.
+- [ ] Vollständige Browser-/Mobiltests und zwei unabhängige Koop-Playtests; Fehler beheben.
+- [ ] Erst danach Designbasis für weitere Gebiete einfrieren. Vertikalschnitt als solcher kennzeichnen.
+
+## Phase 2 – Mechanikbibliothek und erste Welt
+- [ ] Kapitel 02–05: 80 weitere Räume. Strömung, optische Bank, mechanische Übertragung, Pflanzen-/Lichtsysteme.
+- [ ] Kapitel 06–10: 100 weitere Räume. Transparente Schichten, Orientierung, Labyrinthe, Windmodelle, gekoppelter Zustand.
+- [ ] Separate Umgebungsstile, sichtbare Zustandsänderungen, verschiedene Kartentopologien.
+- [ ] Mindestens drei sinnvolle Strukturvarianten je fertig implementierter Vorlage; Testgenerator und automatisierte Qualitätsberichte.
+- [ ] Alle bisherigen Räume spielbar, keine Ersatzaufgaben aus Schulmathe.
+
+## Phase 3 – Tiefe und langfristige Progression
+- [ ] Kapitel 11–15: 100 weitere Räume. Deduktion, Beweise, Kristall-/Schienennetze, Theaterperspektiven, Kartographie, Muster.
+- [ ] Kapitel 16–20: 100 weitere Räume. Visuelle Programme, Modelle, Echo, Magnetik, echte Kreuzabhängigkeiten.
+- [ ] Frühere Hinweise und Werkzeuge wiederverwendbar, Abkürzungen und sinnvolle Rückkehrmechanismen. Kein Verlust zwingender Gegenstände.
+- [ ] Chapter-UI zeigt nur notwendige öffentliche Teamdaten; Partner muss Wissen selbst entdecken und übermitteln.
+- [ ] Anzahl an gleichzeitigen offenen lokalen Aufgaben, Wartezeiten und Itemnutzung anhand Playtests optimieren.
+
+## Phase 4 – Ende und Wiederspielwert
+- [ ] Kapitel 21–25: letzte 100 Räume. Faltwelten, Spiegelperspektiven, Traumregeln, mehrstöckige Karten, kapitelübergreifendes Finale.
+- [ ] Finale aus 24 früheren Kapitelabzeichen; kein fehlender Pflichtbezug, keine echte Gleichzeitigkeit erforderlich.
+- [ ] Vollständige Spielwelt 500/500 erreicht. Optionale kurze Expedition erst nach stabiler Vollkampagne; Abhängigkeitsabschluss sicherstellen.
+- [ ] Seed-Variation und Wiederholungs-Audit über alle 500 IDs; unterschiedliche Start-/Zielzustände, Hinweise, Verstecke und Topologien.
+- [ ] Vollständige Tests, echte Cross-Device-Synchronisierung, Datenschutz- und Rules-Emulatorprüfung, Migration/Backup.
+- [ ] Changelog, Menü, Cover (echte Szene), Service-Worker-Version, vollständigen Firebase-Regeltext aktualisieren. Erst nach geprüfter Freigabe Hauptversion aktivieren.
+
+## Definition of Done je Rätsel
+
+1. ID stimmt mit Katalog überein; kein stiller Ersatz einer Aufgabe durch einfacheres Quiz.
+2. Eigenständiges, verständliches Szenenlayout mit tatsächlichen interaktiven Requisiten und allen sichtbaren Zuständen.
+3. Hinweisinhalt ist korrekt, auffindbar, nachvollziehbar und sprachlich sauber. Keine unsichtbare Pixeljagd, kein Raten eines Zahlencodes.
+4. Bei Coop-Anforderung fehlt wirklich notwendiges Wissen bzw. Objekt; Quelle ist erreichbar, Übergabe/Information funktioniert; keine beidseitige Sperre.
+5. Mindestens eine nachweislich erreichbare Lösung; Eindeutigkeit oder explizit zulässige äquivalente Lösungen. Anfang nicht bereits gelöst.
+6. Gegenstände und freigeschaltete Zustände bleiben nach Reload korrekt. Undo, Reset und Reconnect verlieren keinen zwingenden Fund.
+7. Maus, Touch und Tastatur erfolgreich getestet. Farben/Klang nicht alleinige Informationsquelle.
+8. Seedvarianten sind logisch valide und unterscheiden sich strukturell, nicht nur kosmetisch.
+9. Tests und echte Screenshots vorhanden; Leistung im Zielgerät gemessen.
+10. Code committed; keine ungetestete „fertig“-Behauptung.
+
+## Bericht pro Implementierungsschritt
+
+- Geänderte Dateien, Commit SHA, Branch, Tests und genaue Ergebnisse.
+- Neue Puzzle-IDs / Anzahl tatsächlich implementiert (nicht Anzahl geplant).
+- Geprüfte Seedanzahl, Solverbefunde und bekannte Lücken.
+- Welche Firebase-Regeln sich ändern, ob Emulator/Live geprüft, ob manuelle Veröffentlichung notwendig.
+- Offen verbleibende Punkte und nächste konkrete Aufgaben.
+
+Die Priorität liegt auf Qualität. Lieber Kapitel einzeln fertigstellen und verifizieren als 500 visuell gleichförmige oder unlösbare Räume in einem Commit vortäuschen.
