@@ -80,7 +80,10 @@ const entries=[
  {id:'precision-parking-eigene-kurse-v5',title:'Precision Parking – 20 neue Kurslayouts',body:'Rangiere am Fähranleger, in der Boxengasse, am Busbahnhof oder im Palettenlager. Jeder Kurs hat ein eigenes Fahrzeug. Neu sind Formelwagen, Stadtlinienbus, Gabelstapler, Tandemwalze, Abschleppwagen und Flughafen-Servicewagen.'},
  {id:'puzzle-atlas-v1',title:'Neues Spiel – Puzzle Atlas',body:'Löse Lichtgitter, Pfadnetze, Schalterfelder und Schiebebilder in 240 miteinander verbundenen Räumen. Vier Fähigkeiten führen zurück in frühere Gebiete und öffnen 24 versteckte Räume.'},
  {id:'precision-parking-axles-v6',title:'Precision Parking – Lenkung und neue Fahrzeuge',body:'Sichtbarer Radeinschlag, achsengerechte Lenkung und tempoabhängiger Schaden. Vier neue Kurse mit Rennkart, Rettungswagen, Kehrmaschine und Drehleiterwagen.'},
- {id:'account-game-saves-v1',title:'Spielstände im Konto',body:'Garage Republic, Puzzle Atlas, Drift Duell, Precision Parking, Traffic Control und Pulse Circuit (inklusive Editor) erhalten verlustfreie, kompakte Cloud-Spielstände. Konflikte werden nicht automatisch überschrieben.'}
+ {id:'account-game-saves-v1',title:'Spielstände im Konto',body:'Garage Republic, Puzzle Atlas, Drift Duell, Precision Parking, Traffic Control und Pulse Circuit (inklusive Editor) erhalten verlustfreie, kompakte Cloud-Spielstände. Konflikte werden nicht automatisch überschrieben.'},
+ {id:'parking-precision-v7',title:'Precision Parking – anspruchsvollere Kampagne',body:'Alle 24 Kurse verlangen genaueres Einparken, kürzere Zeiten und mit späteren Leveln steigende Präzision.'},
+ {id:'drift-momentum-v8',title:'Drift Duell – mehr Schwung',body:'Weniger Tempoverlust beim Driften, mehr Leistung unter Schlupf und keine automatische Bremsung während kontrollierter Drifts.'},
+ {id:'atlas-coop-v1',title:'Puzzle Atlas – Koop-Expeditionen',body:'Spielt zu zweit in zwölf Gebieten mit 384 pro Expedition neu generierten Rätseln, Partnerhinweisen, versteckten Fundstücken, Inventar und gemeinsamen Cloud-Spielständen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
