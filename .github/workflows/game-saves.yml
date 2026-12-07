@@ -4,6 +4,11 @@ on:
     paths:
       - game-saves.js
       - game-saves.test.cjs
+      - atlas-coop.test.cjs
+      - new-games/**
+      - new-games.test.cjs
+      - drift-duel.test.cjs
+      - puzzle-atlas.test.cjs
       - firebase/database.rules.json
       - index.html
       - pulse-circuit/game.js
@@ -12,6 +17,11 @@ on:
     paths:
       - game-saves.js
       - game-saves.test.cjs
+      - atlas-coop.test.cjs
+      - new-games/**
+      - new-games.test.cjs
+      - drift-duel.test.cjs
+      - puzzle-atlas.test.cjs
       - firebase/database.rules.json
       - index.html
       - pulse-circuit/game.js
@@ -29,4 +39,7 @@ jobs:
           node-version: '22'
       - run: node --check game-saves.js
       - run: node --test game-saves.test.cjs
+      - run: node --check new-games/atlas-expedition.js
+      - run: node --check new-games/atlas-coop.js
+      - run: node --test atlas-coop.test.cjs new-games.test.cjs drift-duel.test.cjs puzzle-atlas.test.cjs
       - run: node updates.test.cjs
