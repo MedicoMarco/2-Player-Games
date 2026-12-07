@@ -21,6 +21,11 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - 01-A02 und 01-B02 als eigene mehrstufige Mechaniken und interaktive Szenen umgesetzt; Fundstücke erscheinen nach gültiger Entnahme im eigenen Vorschauinventar. 200 zusätzliche Instanzen in JavaScript geprüft (eindeutiges Zielobjekt, Aktionseinschränkungen, Draft-Roundtrip, keine doppelte Entnahme, Erhalt bereits entnommener Items bei Reset). Keine vollständige strukturelle Seedvariation.
 - 4/20 Mechaniken mit Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine Browser-, Live-Koop- oder Firebase-Tests für diese Änderung; keine produktive Menüaktivierung.
 
+### Zwischenstand 0.3 (Entwicklung, keine Freigabe)
+- 01-A03 und 01-B03 als visuelle Runenscheiben- und Schnurmechanik; Quellraum-Gate, manuelle Befundfreigabe in lokaler Rollensimulation. 200 weitere Engine-Instanzen in JavaScript erfolgreich geprüft; kein echter Online-Chat, keine Browserprüfung.
+- Generator-Auswahlmodul für validierte 10–20-Räume-Manifeste je Rolle, Präferenz für noch unbenutzte IDs anhand Paarhistorie, seedbasierte Auswahl bei Gleichstand. Tests mit synthetischen Kandidaten in CI; kein produktiver Generator und keine Cloud-Historie. Alle 500 Rätsel bleiben verpflichtendes Inhaltsziel.
+- 6/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 

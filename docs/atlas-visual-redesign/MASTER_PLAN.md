@@ -228,6 +228,9 @@ Diese Beispiele sind Formatvorgaben für die nachfolgende konkrete Szenenausarbe
 
 ### 8.3 Wiederspielwert
 
+**Verbindliche Auswahl pro neuem Spiel:** Alle 500 Vorlagen implementieren und über geeignete Expeditionsmanifeste zugänglich machen. Zufällige Auswahl nur aus logisch, räumlich und erzählerisch kompatiblen, bereits validierten Kombinationen. Bevorzugt bislang ungenutzte Katalog-IDs im Verlauf des jeweiligen Freundespaares; bei Gleichstand seedbasierte Auswahl. Wiederholungen erst bei fehlenden passenden neuen Quellen oder erschöpftem Angebot, dann bevorzugt wenig verwendete Räume und geprüfte Varianten. Manifest beim Erstellen einfrieren; die Historie darf einen bestehenden Spielstand nicht verändern. Nicht freigegebene Kandidaten niemals als spielbar anbieten.
+
+
 Nicht nur andere Farben oder andere Symbolnamen. Jede Vorlage erhält je nach Engine mindestens drei sinnvolle Strukturvarianten (z.B. andere Netzform, andere Sichtachse, andere gültige Regel-/Constraintmenge, andere versteckte Objektzustände). Layout und Clue-Format dürfen variieren, sofern logisch gleichwertig und zur Umgebung passend. Ziel langfristig: mehr als drei Instanzen pro Vorlage, etwa 500 × mindestens 3 = 1500 überprüfbare Strukturinstanzen, anschließend parametrische Variation. Diese Varianten sind ein **Umsetzungsziel**, nicht Teil der bereits ausgearbeiteten 500 Grundentwürfe.
 
 Generator speichert einen anonymen, begrenzten Signaturverlauf pro Expedition/Freundespaar, um offensichtliche Wiederholungen zu reduzieren. Kein endloser Zwang zur absoluten globalen Einzigartigkeit; bei endlichem Katalog sind Wiederholungen von Mechaniken normal. Ein neuer Seed soll jedoch nicht dieselbe vollständige Folge von Aufgabeninstanzen erzeugen. Symmetrische Lösungen und äquivalente Zustände normalisieren; nicht durch willkürliche Zeichenvariationen künstlich Unterschiedlichkeit behaupten.

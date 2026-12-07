@@ -18,4 +18,7 @@ jobs:
       - run: node docs/atlas-visual-redesign/validate-catalog.cjs
       - run: node new-games/atlas-v2/tests/foundation.test.mjs
       - run: node new-games/atlas-v2/tests/discovery.test.mjs
+      - run: node --check new-games/atlas-v2/preview.js
+      - run: node new-games/atlas-v2/tests/coop.test.mjs
+      - run: node new-games/atlas-v2/tests/selector.test.mjs
       - run: node atlas-coop.test.cjs
