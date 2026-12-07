@@ -71,55 +71,106 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        id: checkout
       - uses: actions/setup-node@v4
+        id: setup_node
         with:
           node-version: '22'
-      - run: node factory-empire.test.cjs
-      - run: node save-progress.test.cjs
-      - run: node pulse-circuit.test.cjs
-      - run: node tools/pulse-rhythm-audit.test.cjs
-      - run: node tools/pulse-rhythm-optimizer.test.cjs
-      - run: node tools/pulse-beat-architecture.test.cjs
-      - run: node tools/generate-pulse-level.test.cjs
-      - run: node tools/pulse-authored-level.test.cjs
-      - run: node tools/install-pulse-campaign.test.cjs
-      - run: node tools/install-pulse-campaign.cjs verify
-      - run: node tools/pulse-review.test.cjs
-      - run: node tools/pulse-foundry-trial.test.cjs
-      - run: node tools/pulse-deep-shortcuts.test.cjs
-      - run: node tools/pulse-authored-repair.test.cjs
-      - run: node tools/pulse-structure-repair.test.cjs
-      - run: node tools/pulse-required-interactions.test.cjs
-      - run: node tools/pulse-interaction-necessity.test.cjs
-      - run: node tools/pulse-interaction-repair.test.cjs
-      - run: node tools/pulse-quality-pipeline.test.cjs
-      - run: node friend-ranks.test.cjs
-      - run: node hollenwacht.test.cjs
-      - run: node basketball.test.cjs
-      - run: node kicker.test.cjs
-      - run: node maumau.test.cjs
-      - run: node online-join.test.cjs
-      - run: node online-sports.test.cjs
-      - run: node online-entry.test.cjs
-      - run: node new-games.test.cjs
-      - run: node drift-duel.test.cjs
-      - run: node drift-race.test.cjs
-      - run: node super-bowling.test.cjs
-      - run: node tools/pulse-first-light-r12.test.cjs
-      - run: node tools/pulse-first-light-r13.test.cjs
-      - run: node tools/pulse-first-light-r14.test.cjs
-      - run: node tools/pulse-first-light-r15.test.cjs
-      - run: node tools/pulse-blue-horizon-r1.test.cjs
-      - run: node tools/pulse-signal-break-r1.test.cjs
-      - run: node tools/pulse-sunset-drive-r1.test.cjs
-      - run: node tools/pulse-emerald-run-r1.test.cjs
-      - run: node tools/pulse-afterimage-r1.test.cjs
-      - run: node tools/pulse-violet-rush-r1.test.cjs
-      - run: node tools/pulse-mechanic-integration.test.cjs
-      - run: node tools/pulse-solar-flare-r1.test.cjs
-      - run: node tools/pulse-crystal-core-r1.test.cjs
-      - run: node tools/pulse-night-shift-r1.test.cjs
-      - run: node tools/pulse-redline-r1.test.cjs
-      - run: node tools/pulse-zero-gravity-r1.test.cjs
-      - run: node tools/pulse-render-performance.test.cjs
-      - run: node updates.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node factory-empire.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node save-progress.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node pulse-circuit.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-rhythm-audit.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-rhythm-optimizer.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-beat-architecture.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/generate-pulse-level.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-authored-level.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/install-pulse-campaign.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/install-pulse-campaign.cjs verify
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-review.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-foundry-trial.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-deep-shortcuts.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-authored-repair.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-structure-repair.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-required-interactions.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-interaction-necessity.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-interaction-repair.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-quality-pipeline.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node friend-ranks.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node hollenwacht.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node basketball.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node kicker.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node maumau.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node online-join.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node online-sports.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node online-entry.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node new-games.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node drift-duel.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node drift-race.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node super-bowling.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-first-light-r12.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-first-light-r13.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-first-light-r14.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-first-light-r15.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-blue-horizon-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-signal-break-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-sunset-drive-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-emerald-run-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-afterimage-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-violet-rush-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-mechanic-integration.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-solar-flare-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-crystal-core-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-night-shift-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-redline-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-zero-gravity-r1.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node tools/pulse-render-performance.test.cjs
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.setup_node.outcome == 'success' }}
+        run: node updates.test.cjs
