@@ -27,3 +27,7 @@ Test: `node new-games/atlas-v2/tests/foundation.test.mjs`. Lokale Entwicklungsan
 ## Kompakte Runden 0.8
 
 Bestätigter Standard: 5–8 Pflicht-Rätsel je Spieler, weiterhin 500 Katalog-IDs. `content/bernsteinarchiv.short.manifest.json` enthält sechs je Rolle einschließlich eines neu entworfenen Finales. `short-v1`-Profile werden bei neuer Auswahl vorausgesetzt; das historische 10/10-Manifest bleibt separat validierbar. Die Varianten der beiden Finale-IDs liegen in chapter-01.json, die pure Engine in `engines/archive-short-gates.js`. Noch nicht an Szenen, Inventarübergaben oder Cloud angebunden. Kein Produktionsrelease. Zielniveau leicht bis mittel und vergrößerte Detailoverlays mit Inventar.
+
+## Raumrevision 0.9
+
+Schreiberkammer A01/A02 vereinfacht auf drei Siegel/Sockel, zwei unabhängige Reihenfolgehinweise und drei Pinselbereiche. Gegenstandsauswahl auch im nativen Detaildialog; vergrößerte Schubladenansicht. `room-first/depot.html` ist die neue separate B01/B02-Szene (19 Requisiten): Wandkarten mit zwei unabhängigen Richtungsinformationen, gerahmte Hinweise, Buchverzeichnis, vier Folianten mit sichtbaren Rückseiten, Schlüssel im Hohlband. A/B-Seiten lokal getrennt; Navigation zwischen ihnen, noch keine gemeinsame Sitzung, Firebase oder Browser-Playtests. Ausgaben der vier Katalog-IDs erhalten.

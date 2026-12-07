@@ -49,6 +49,11 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - Kompaktes Entwicklungsmanifest Bernsteinarchiv mit A01–A05/B01–B05 und jeweils neu spezifiziertem A10/B10-Finale; Varianten der beiden stabilen Katalog-IDs nutzen bereits vorhandene Funde und Hinweise. DAG, Quellabschluss, Freigabesperre und reine Finale-Reducer/Solver werden getestet. Kein integrierter Szenenrenderer für diese Tore; vorherige Mechaniken müssen noch auf leicht-mittel und Room-first überarbeitet werden.
 - [ ] Overlay-Detailansichten für alle relevanten Requisiten mit nutzbarem Inventar, responsive, Fokus/Schließen und Zustandserhalt im Raum testen.
 
+### Zwischenstand 0.9 – Erkundungsräume A/B
+- A01/A02 vereinfacht: drei statt sechs Siegel und zwei statt drei Reihenfolgehinweise; drei Pinselbereiche, vergrößerte Schublade und Inventar im Overlay. 100 Engine-Seeds.
+- B01/B02 neuer zusammenhängender Depotraum (19 Requisiten), Kartenorientierung und Hohlband. Zwei unabhängige Hinweise je Mechanik, Fund/Befund mit den bisherigen IDs. 100 Engine-Seeds, Eindeutigkeit und negative Aktionen getestet.
+- Vier der zwölf Pflichtmechaniken der kompakten Expedition als getrennte Room-first-Prototypen; keine zusammenhängende persistente Expedition, kein Browser-/Koop-Test, keine Freigabe.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 6 zusammenhängenden Rätseln je Rolle (12 Pflicht-Rätsel einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
