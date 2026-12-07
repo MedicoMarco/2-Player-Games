@@ -136,6 +136,18 @@
             ".validate": false
           }
         },
+        "gameSaves": {
+          "$game": {
+            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons)$/) && newData.hasChildren(['r','d'])",
+            "r": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,80}$/)"
+            },
+            "d": {
+              ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 8000000 && (newData.val().beginsWith('j') || newData.val().beginsWith('g'))"
+            },
+            "$other": { ".validate": false }
+          }
+        },
         "factory": {
           ".validate": "newData.hasChildren()"
         },
