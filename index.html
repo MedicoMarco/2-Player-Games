@@ -6878,7 +6878,7 @@ const olMsg=e=>({
 async function olAuth(mode,name,pw){
   name=(name||'').trim();
   if(!/^[A-Za-z0-9_-]{3,16}$/.test(name))return OL.err='Name: 3–16 Zeichen (Buchstaben, Zahlen, _ und -).',olRender();
-  if((pw||'').length<6)return OL.err='Das Passwort braucht mindestens 6 Zeichen.',olRender();
+  if((pw||'').length<(mode==='login'?6:12))return OL.err=mode==='login'?'Das Passwort braucht mindestens 6 Zeichen.':'Neue Passwörter brauchen mindestens 12 Zeichen.',olRender();
   OL.busy=1;OL.err='';olRender();
   try{
     if(mode=='login'){await OL.auth.signInWithEmailAndPassword(olMail(name),pw)}
@@ -7069,13 +7069,15 @@ async function olDeleteAccount(){
       }
       if(Object.keys(changes).length)rm.push(db.ref().update(changes));
     }
-    if(low)rm.push(db.ref('names/'+low).remove().catch(()=>{}));
+    /* Profil und Namensreservierung gemeinsam und erst nach erfolgreicher Bereinigung entfernen. */
     const tabs=(await db.ref('presence/'+uid+'/tabs').once('value')).val()||{};
     await Promise.all(Object.keys(tabs).map(tab=>db.ref('onlineDirectory/'+uid+'_'+tab).remove().catch(()=>{})));
     await db.ref('presence/'+uid).remove().catch(()=>{});
     await Promise.all(rm);
     await window.PulseCircuit?.removePublished(db,uid); /* Community-Level und eigene Entwürfe entfernen. */
-    await db.ref('users/'+uid).remove().catch(()=>{}); /* zuletzt: Regeln für presence/friends prüfen, ob users/<uid> existiert */
+    const ownRemoval={['users/'+uid]:null};
+    if(low)ownRemoval['names/'+low]=null;
+    await db.ref().update(ownRemoval); /* bei Fehler kein Auth-Konto löschen */
     await user.delete();
     try{localStorage.removeItem('2pg_ol')}catch(e){}
     try{await OL.auth.signOut()}catch(_){}

@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const entries=[
+ {id:'security-account-20261207',title:'Kontosicherheit',body:'Neue Konten benötigen längere Passwörter; die Kontolöschung bestätigt die Datenbankänderung vor dem Entfernen der Anmeldung.'},
  {id:'pulse-architecture',title:'Pulse Circuit',body:'Individuell gestaltete Kampagnenlevel, abwechslungsreichere Strukturen und neue Orb-Kombinationen.'},
  {id:'sudoku-pencil',title:'Sudoku',body:'Automatische Kandidaten ausgeblendet; eigene Notizen sind möglich.'},
  {id:'td-endless',title:'Höllenwacht',body:'Endlosmodus auf allen acht Karten mit Rekorden und wiederkehrenden Bossen.'},
