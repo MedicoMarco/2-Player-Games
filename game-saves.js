@@ -62,13 +62,13 @@ const alive=q=>session===q&&q.active();
 function warning(q,id,message){if(!q.warned.has(id)){q.warned.add(id);q.notify(message)}}
 const bounded=(p,ms=7000)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Save request timed out')),ms);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
 async function remember(q,id,r,raw){const m={r,h:await fingerprint(raw)};await put(key(q.uid,id)+':meta',m);q.meta.set(id,m)}
-async function snapshot(q,id,raw){await put(key(q.uid,id)+':local',await pack(raw))}
+async function snapshot(q,id,raw){const d=await pack(raw);if(alive(q))await put(key(q.uid,id)+':local',d)}
 async function recover(q,id){
  const v=await get(key(q.uid,id)+':local');
  if(typeof v!=='string')return;
  const old=await unpack(v),raw=capture(q.s,id,q.uid);
  // A browser snapshot may be newer than the asynchronous backup. Never replace it silently.
- if(raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:localStorage.getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
+ if(alive(q)&&raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:localStorage.getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
 }
 async function conflict(q,id,local,remote,r){
  q.blocked.add(id);
@@ -141,6 +141,14 @@ async function flush(){
 }
 function schedule(){clearTimeout(timer);if(session)timer=setTimeout(flush,650)}
 function detach(){clearTimeout(timer);session=null;loading=false}
+async function leaveAccount(){
+ const q=session;if(!q||!q.ownerReady)return;
+ const archived=Object.keys(fields).map(id=>[id,capture(q.s,id,q.uid)]);
+ const guest=await Promise.all(Object.keys(fields).map(async id=>{const d=await get(key('guest',id)+':local');return [id,d?await unpack(d):'{}']}));
+ for(const [id,raw] of archived)await put(key(q.uid,id)+':local',await pack(raw));
+ if(!alive(q))return;
+ detach();for(const [id,raw] of guest)apply(q.s,id,'guest',raw);q.s.gameSaveOwner='guest';persistHub(q.s);
+}
 async function attach({s,uid,db,active,notify,canApply=()=>true}){
  detach();loading=true;
  const q={s,uid,active,notify,canApply,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
@@ -155,12 +163,14 @@ async function attach({s,uid,db,active,notify,canApply=()=>true}){
    if(!alive(q))return;
    for(const [id,raw] of restored)apply(s,id,uid,raw);
   }
+  // Initial guest drafts are copied, not moved; existing account slots take precedence.
+  if(!owner)for(const id of Object.keys(pulse)){const guest=localStorage.getItem(pulse[id]+'guest');if(guest!==null&&localStorage.getItem(pulse[id]+uid)===null)localStorage.setItem(pulse[id]+uid,guest)}
   s.gameSaveOwner=uid;persistHub(s);q.ownerReady=true;
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}}));
  }catch(e){if(alive(q)){q.blocked=new Set(ids);notify('Kontowechsel konnte nicht sicher gespeichert werden. Spielstände bleiben unverändert.');throw e}}
- finally{if(alive(q)){loading=false;schedule()}}
+ finally{if(alive(q)){persistHub(s);loading=false;schedule()}}
 }
-root.GameSaves={pack,unpack,fields,pulse,attach,detach,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,attach,detach,leaveAccount,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 if(root.addEventListener){
  root.addEventListener('online',schedule);
