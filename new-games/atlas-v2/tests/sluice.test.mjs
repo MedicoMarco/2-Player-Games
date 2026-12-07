@@ -1,0 +1,3 @@
+import {Sluice as E} from "../sluice/engine.js";
+function verify(E){let count=0;for(const role of ["A","B"])for(let i=0;i<100;i++){const d=E.generate(role,"sluice-"+i),start=E.initial(d),end=E.solve(d).reduce((s,a)=>E.reduce(d,s,a),start);if(E.reward(d,end).solved.length!==2||!E.reward(d,end).item||!E.reward(d,end).clue)throw Error("Unsolvable");if(E.reward(d,start).solved.length!==0)throw Error("Initial");if(role==="A"){if(E.reduce(d,start,{type:"sift",item:"sieve"})!==start)throw Error("Missing tool");}else{if([0,1,2,3].filter(i=>E.bottleMark(d,i)==="doublefish").join()!==String(d.bottle))throw Error("Bottle ambiguity");if(E.reduce(d,start,{type:"uncork"})!==start)throw Error("Early bottle")}count++}return count}
+console.log("Passed",verify(E),"sluice room cases");
