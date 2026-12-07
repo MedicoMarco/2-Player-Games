@@ -443,7 +443,7 @@
       const scale=Math.min(148,p.s*(local?.98:.89));
       layers.push({depth:p.z,paint(){
         A.vehicle(c,driver.profile,[p.x,p.y],scale,{view:relative,exposure:track.scene===4?.93:1.19,
-          livery:driver.profile.model>=3,detail:local||scale>=36,...motion[driver.id],steer:driver.steering});
+          livery:driver.profile.model>=3,detail:local||scale>=36,...motion[driver.id],steer:driver.steering,roll:driver.roll,pitch:driver.pitch});
         if(!local&&!options.poster&&p.s>14)lettering(c,race.online?'Gegner':String(driver.id+1),p.x,p.y-p.s*1.52,
           M.clamp(p.s*.49,9,15),'#f4eddd',750,'center');
       }});

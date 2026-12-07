@@ -272,7 +272,7 @@ for(const car of M.MODELS){
   const v=CR.blueprint(car),[width,length,height]=car.size;
   assert(v.wheel>.27&&v.wheel<.39);
   assert((v.axles[1]-v.axles[0])/2>.53&&(v.axles[1]-v.axles[0])/2<.75);
-  assert(v.ride>.06&&v.ride<.24);
+  assert(v.ride>.06&&v.ride<(v.kind.startsWith('rally')?.28:.24));
   assert(v.window-v.taper>.30);
   assert(v.cabin.every((z,i)=>i===0||z>v.cabin[i-1]));
   signatures.add(JSON.stringify([v.width,v.hood,v.cabin,v.open,v.axles,v.front,v.rear,v.wing,v.spokes]));
@@ -366,3 +366,17 @@ for(const car of M.MODELS){
 }
 assert.notEqual(CR2.blueprint(M.MODELS[2]).lampStyle,CR2.blueprint(M.MODELS[9]).lampStyle);
 console.log('Rounded body corners, curved cockpit lofts and differentiated rally front profiles passed.');
+
+for(const i of [2,9]){
+ const car=M.MODELS[i],v=CR2.blueprint(car),p=car.physics;
+ assert(v.ride>=.23&&v.gap>=.085&&v.rim<=.59);
+ assert(v.track>=.89&&v.flare>=.08&&p.travel>=.16&&p.ride===v.ride);
+ assert(Math.abs(car.size[0]*v.track-p.track)<.00001);
+ for(const z of v.axles){const profile=CR2.bodyProfile(car,z);assert(profile.shoulder-profile.bottom>.04);}
+ const angles=CR2.bodyLean({model:i},{roll:.15,pitch:.10});
+ assert(angles[0]===.048&&angles[1]<0);
+ const left=CR2.leanPoint([-1,.5,0],angles),right=CR2.leanPoint([1,.5,0],angles);
+ assert(right[1]-left[1]>.08);
+}
+assert.notEqual(CR2.blueprint(M.MODELS[2]).kit,CR2.blueprint(M.MODELS[9]).kit);
+console.log('Rally widebody, gravel clearance, tyre sidewalls, suspension and lean passed.');

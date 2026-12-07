@@ -11,7 +11,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=6;
+  const VERSION=7;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   function barrier(track,d,side){
@@ -182,8 +182,9 @@
     const slideCap=(dirt?.16:.085)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
     const targetSlip=clamp((slide-maxG)*.005+over*saturation*.045,0,slideCap)*Math.sign(car.steering)*gripBias;
     car.slip+=(targetSlip-car.slip)*(1-Math.exp(-dt*(dirt?5.5:9)*p.damper));
-    const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25),-.095,.095);
-    const pitchTarget=clamp(car.load*.20/(p.spring+.25),-.065,.065);
+    const roughness=dirt&&p.travel?Math.sin(car.d*1.1)*Math.sin(car.d*.37)*.009*clamp(car.v/24,0,1):0;
+    const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25)+roughness,-.095,.095);
+    const pitchTarget=clamp(car.load*.20/(p.spring+.25)+roughness*.65,-.065,.065);
     const damping=1-Math.exp(-dt*(4+6*p.damper));
     car.roll+=(rollTarget-car.roll)*damping;car.pitch+=(pitchTarget-car.pitch)*damping;
     const direction=car.yaw-car.slip;

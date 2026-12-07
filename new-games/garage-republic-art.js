@@ -193,6 +193,7 @@
     const bodyMesh = CR?.previewMesh?CR.previewMesh(profile.model,profile.upgrades??[]):meshes[profile.model];
     const spin=options.spin??0,steer=options.steer??0;
     const cosSpin=Math.cos(spin),sinSpin=Math.sin(spin),cosSteer=Math.cos(steer),sinSteer=Math.sin(steer);
+    const lean=CR?.bodyLean?.(profile,options)||[0,0];
     const faces = bodyMesh.map(face=>{
       const pivot=face.wheel;
       const vectors=pivot&&(spin||steer)?face.points.map(([x,y,z])=>{
@@ -201,7 +202,7 @@
         const wheelY=pivot.y+(pivot.kind>=3?dy:dy*cosSpin+dz*sinSpin);
         return project(pivot.z<0?[pivot.x+dx*cosSteer-spunZ*sinSteer,wheelY,pivot.z+dx*sinSteer+spunZ*cosSteer]:
           [x,wheelY,pivot.z+spunZ]);
-      }):face.points.map(project);
+      }):face.points.map(p=>project(!pivot&&CR?.leanPoint&&(lean[0]||lean[1])?CR.leanPoint(p,lean):p));
       return {face,vectors,depth:vectors.reduce((acc,p)=>acc+p[2],0)/vectors.length};
     }).sort((a,b)=>b.depth-a.depth);
     const visible=(axis)=>axis==='front'?view[2]<-.2:axis==='back'?view[2]>.2:axis==='left'?view[0]<-.35:view[0]>.35;
