@@ -1,0 +1,24 @@
+import {ArchiveVisual as V} from "../engines/archive-visual.js";
+const names={tower:"Turm",vase:"Vase",arch:"Bogen",branch:"Ast"};
+const shapes={tower:'<path d="M37 78V31H30V16H42V23H49V16H61V23H68V16H80V31H73V78Z"/><path d="M73 40L93 29V51L73 46Z"/>',vase:'<path d="M39 18H69L64 32Q91 62 68 78H40Q17 62 44 32Z"/>',arch:'<path fill-rule="evenodd" d="M19 80V43A35 35 0 0 1 89 43V80H70V43A16 16 0 0 0 38 43V80Z"/>',branch:'<path d="M48 80L55 35L33 13L38 8L61 29L76 9L82 14L67 40L64 80Z"/>'};
+// One continuous image rendered in four clipped quadrants; neighboring tear lines are complementary.
+function fragment(piece,variant,uid){
+ const x=piece%2*100,y=Math.floor(piece/2)*100;
+ const paths=["M2 2H100L93 27 106 48 96 73 100 100 70 94 48 107 24 96 2 100Z","M100 2H198V100L173 94 148 105 122 95 100 100 96 73 106 48 93 27Z","M2 100L24 96 48 107 70 94 100 100 94 128 107 149 96 174 100 198H2Z","M100 100L122 95 148 105 173 94 198 100V198H100L96 174 107 149 94 128Z"];
+ const palettes=[["#e2c38a","#82522d"],["#d7bd92","#4e6663"],["#e7cc9d","#794d3d"]];
+ const [paper,ink]=palettes[variant];
+ return '<svg viewBox="'+(x-8)+' '+(y-8)+' 116 116" aria-hidden="true"><defs><clipPath id="'+uid+'"><path d="'+paths[piece]+'"/></clipPath></defs><g clip-path="url(#'+uid+')"><rect width="200" height="200" fill="'+paper+'"/><rect x="12" y="12" width="176" height="176" fill="none" stroke="'+ink+'" stroke-width="3"/><path d="M14 150Q50 127 92 152T186 151 M16 164Q59 142 101 166T184 166" stroke="'+ink+'" fill="none" stroke-width="3"/><path d="M35 105Q55 98 72 72L59 48Q94 50 112 72L155 58L144 84Q128 112 99 118L72 136 77 115Z" fill="'+ink+'"/><path d="M76 103Q106 72 126 80Q106 107 85 115Z" fill="'+paper+'"/><circle cx="127" cy="76" r="3" fill="'+paper+'"/><path d="M28 34H171M28 178H171" stroke="'+ink+'" stroke-dasharray="6 4" opacity=".8"/></g><path d="'+paths[piece]+'" fill="none" stroke="#674a2d" stroke-width="1.5"/></svg>';
+}
+function shadow(p){
+ if(p.shape==="none")return "";
+ // Direction is represented by quarter-turns, offset by the physical lamp position.
+ return '<g transform="translate('+(p.offset*10)+' 0)"><g transform="rotate('+((p.direction-1)*90)+' 55 48)" fill="#332b23">'+shapes[p.shape]+'</g></g>';
+}
+function silhouette(object){return '<svg viewBox="0 0 110 90" aria-hidden="true" fill="#e1be80">'+shapes[object]+'</svg>'}
+export function visualScene(d,s,picked){
+ if(d.id==="01-A05"){
+  return '<div class="discovery-caption">Chroniktisch · vier gerissene Pergamentstücke</div><div class="chronicle-table">'+(s.turned?'<div class="chronicle-back"><span>♔</span><span>≈</span><p>Auf der Rückseite erscheint ein neues Zeichen.</p></div>':'<div class="fragment-grid">'+s.slots.map((v,i)=>'<button class="fragment-slot" data-act="fragment-slot" data-index="'+i+'" aria-label="Bildfeld '+(i+1)+(v===null?", leer":", Fragment eingesetzt")+'">'+(v===null?'◇':fragment(v,d.variant,"slot-"+i))+'</button>').join("")+'</div>')+'<button data-act="turn" '+(!V.match(d,s)?"disabled":"")+'>'+ (s.turned?"Vorderseite ansehen":"Zusammengesetzte Chronik wenden")+'</button></div><div class="fragment-tray">'+d.pieces.map(v=>'<button class="fragment-piece" data-act="fragment" data-piece="'+v+'" aria-pressed="'+(picked===v)+'" '+(s.turned?"disabled":"")+' aria-label="Pergamentstück auswählen">'+fragment(v,d.variant,"tray-"+v)+'</button>').join("")+'</div>';
+ }
+ const current=V.projection(s),target=V.projection(d.target);
+ return '<div class="discovery-caption">Schattenbuch · Lichtbank und Vergleichsraster</div><div class="shadow-board"><div class="shadow-panels">'+[["Vorlage",target],["Projektion",current]].map(([label,p])=>'<div><span class="prop-label">'+label+'</span><svg viewBox="0 0 110 96" role="img" aria-label="'+label+'"><rect width="110" height="96" fill="#dbc79f"/><path d="M0 24H110M0 48H110M0 72H110M27 0V96M55 0V96M82 0V96" stroke="#b09a77" fill="none"/>'+shadow(p)+'</svg></div>').join("")+'</div><div class="shadow-controls"><div class="lamp-compass"><svg viewBox="0 0 120 90" aria-hidden="true"><ellipse cx="60" cy="45" rx="43" ry="33" fill="#735431" stroke="#d2a872"/><circle cx="60" cy="45" r="8" fill="#d2a872"/><g transform="rotate('+s.lamp*90+' 60 45)"><path d="M50 8H70L75 20H45Z" fill="#f3c779"/><path d="M49 20L40 52H80L71 20Z" fill="#f7cf80" opacity=".45"/></g></svg><button data-act="lamp">Lampe weiterdrehen</button></div><div class="lamp-compass">'+(s.object?'<svg viewBox="0 0 110 90" aria-hidden="true"><g transform="rotate('+s.angle*90+' 55 45)" fill="#dcb477">'+shapes[s.object]+'</g></svg>':'<p>Leerer Sockel</p>')+'<button data-act="spin" '+(!s.object?"disabled":"")+'>Objekt drehen</button></div></div></div><div class="shadow-objects">'+d.objects.map(o=>'<button data-act="object" data-object="'+o+'" aria-pressed="'+(s.object===o)+'">'+silhouette(o)+'<span>'+names[o]+'</span></button>').join("")+'</div>';
+}

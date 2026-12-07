@@ -2,7 +2,8 @@ import {ArchiveIntro} from "./archive-intro.js";
 import {ArchiveDiscovery} from "./archive-discovery.js";
 import {ArchiveCoop} from "./archive-coop.js";
 import {ArchiveLocks} from "./archive-locks.js";
-const engines=new Map([["01-A01",ArchiveIntro],["01-B01",ArchiveIntro],["01-A02",ArchiveDiscovery],["01-B02",ArchiveDiscovery],["01-A03",ArchiveCoop],["01-B03",ArchiveCoop],["01-A04",ArchiveLocks],["01-B04",ArchiveLocks]]);
+import {ArchiveVisual} from "./archive-visual.js";
+const engines=new Map([["01-A01",ArchiveIntro],["01-B01",ArchiveIntro],["01-A02",ArchiveDiscovery],["01-B02",ArchiveDiscovery],["01-A03",ArchiveCoop],["01-B03",ArchiveCoop],["01-A04",ArchiveLocks],["01-B04",ArchiveLocks],["01-A05",ArchiveVisual],["01-B05",ArchiveVisual]]);
 const get=id=>{const engine=engines.get(id);if(!engine)throw Error("Room not implemented: "+id);return engine};
 export const Archive={
  ids:Object.freeze([...engines.keys()]),

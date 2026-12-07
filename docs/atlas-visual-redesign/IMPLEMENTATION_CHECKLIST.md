@@ -30,6 +30,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - 01-A04 und 01-B04 mit Gegenstandsabhängigkeiten, geometrischer Plakettenausrichtung, Riegeln, Lampenstellung und zwei Schlössern. Eigene Fundstücke in Inventar auswählbar; neue Belohnungen bleiben nach Reset erhalten. 200 zusätzliche Mechanikinstanzen, vier Plaketten- und sechs Regal-Konfigurationen in JavaScript geprüft. Keine vollständige strukturelle Variation oder Browserprüfung.
 - 8/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine Firebase-Regeländerung; echte Koop-/Spielstandintegration fehlt.
 
+### Zwischenstand 0.5 (Entwicklung, keine Freigabe)
+- 01-A05 und 01-B05 mit visueller Bildfragmentmontage, Rückseitenhinweis, diskretem Schattenmodell, Licht-/Objektrotation und Vergleichsraster. 200 zusätzliche Mechanikinstanzen in JavaScript geprüft, inkl. eindeutiger Zielzustände, ungültiger Aktionen, Draft-Roundtrip und Befundfreigabe.
+- 10/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine vollständige Strukturvariation, Browser-, Cloud- oder Koop-Playtests.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
