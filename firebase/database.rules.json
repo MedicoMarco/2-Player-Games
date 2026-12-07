@@ -145,7 +145,9 @@
             "d": {
               ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 8000000 && (newData.val().beginsWith('j') || newData.val().beginsWith('g'))"
             },
-            "$other": { ".validate": false }
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "factory": {
@@ -1036,6 +1038,55 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "atlasPairs": {
+      "$a": {
+        "$b": {
+          ".read": "auth != null && $a !== $b && (auth.uid === $a || auth.uid === $b) && root.child('users').child($a).exists() && root.child('users').child($b).exists() && root.child('friends').child($a).child($b).val() === true && root.child('friends').child($b).child($a).val() === true && !root.child('blocked').child($a).child($b).exists() && !root.child('blocked').child($b).child($a).exists() && !root.child('deletionLocks').child($a).exists() && !root.child('deletionLocks').child($b).exists()",
+          "$exp": {
+            ".write": "auth != null && $a !== $b && (auth.uid === $a || auth.uid === $b) && root.child('users').child($a).exists() && root.child('users').child($b).exists() && root.child('friends').child($a).child($b).val() === true && root.child('friends').child($b).child($a).val() === true && !root.child('blocked').child($a).child($b).exists() && !root.child('blocked').child($b).child($a).exists() && !root.child('deletionLocks').child($a).exists() && !root.child('deletionLocks').child($b).exists() && !data.exists() && newData.exists() && !newData.child('players').exists()",
+            ".validate": "$exp.matches(/^[-0-9A-Za-z_]{20}$/) && newData.hasChildren(['v','seed','created'])",
+            "v": {
+              ".validate": "newData.val() === 1 && (!data.exists() || newData.val() === data.val())"
+            },
+            "seed": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{12,80}$/) && (!data.exists() || newData.val() === data.val())"
+            },
+            "created": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 300000 && (!data.exists() || newData.val() === data.val())"
+            },
+            "players": {
+              "$role": {
+                ".validate": "$role === 'p0' || $role === 'p1'",
+                "solved": {
+                  "$room": {
+                    ".write": "auth != null && $a !== $b && (auth.uid === $a || auth.uid === $b) && root.child('users').child($a).exists() && root.child('users').child($b).exists() && root.child('friends').child($a).child($b).val() === true && root.child('friends').child($b).child($a).val() === true && !root.child('blocked').child($a).child($b).exists() && !root.child('blocked').child($b).child($a).exists() && !root.child('deletionLocks').child($a).exists() && !root.child('deletionLocks').child($b).exists() && (($role === 'p0' && auth.uid === $a) || ($role === 'p1' && auth.uid === $b)) && $room.matches(/^r([0-9]|[1-9][0-9]|1[0-8][0-9]|19[01])$/) && root.child('atlasPairs').child($a).child($b).child($exp).child('v').val() === 1 && newData.val() === true",
+                    ".validate": "newData.val() === true"
+                  }
+                },
+                "items": {
+                  "$room": {
+                    ".write": "auth != null && $a !== $b && (auth.uid === $a || auth.uid === $b) && root.child('users').child($a).exists() && root.child('users').child($b).exists() && root.child('friends').child($a).child($b).val() === true && root.child('friends').child($b).child($a).val() === true && !root.child('blocked').child($a).child($b).exists() && !root.child('blocked').child($b).child($a).exists() && !root.child('deletionLocks').child($a).exists() && !root.child('deletionLocks').child($b).exists() && (($role === 'p0' && auth.uid === $a) || ($role === 'p1' && auth.uid === $b)) && $room.matches(/^r([0-9]|[1-9][0-9]|1[0-8][0-9]|19[01])$/) && root.child('atlasPairs').child($a).child($b).child($exp).child('v').val() === 1 && newData.val() === true",
+                    ".validate": "newData.val() === true"
+                  }
+                },
+                "drafts": {
+                  "$room": {
+                    ".write": "auth != null && $a !== $b && (auth.uid === $a || auth.uid === $b) && root.child('users').child($a).exists() && root.child('users').child($b).exists() && root.child('friends').child($a).child($b).val() === true && root.child('friends').child($b).child($a).val() === true && !root.child('blocked').child($a).child($b).exists() && !root.child('blocked').child($b).child($a).exists() && !root.child('deletionLocks').child($a).exists() && !root.child('deletionLocks').child($b).exists() && (($role === 'p0' && auth.uid === $a) || ($role === 'p1' && auth.uid === $b)) && $room.matches(/^r([0-9]|[1-9][0-9]|1[0-8][0-9]|19[01])$/) && root.child('atlasPairs').child($a).child($b).child($exp).child('v').val() === 1",
+                    ".validate": "newData.isString() && newData.val().matches(/^[01]{25,49}$/)"
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     }
