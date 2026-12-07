@@ -169,8 +169,10 @@
     const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
     const drag=.65+car.v*.018+car.v*car.v*(.00014+downforce*.000025);
     const driveLoss=clamp(1-saturation*(p.drive==='FWD'?.12:p.drive==='RWD'?.07:.025)*(1-.55*p.diff),.78,1);
-    const engine=gas?stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)):0;
-    const brakeForce=brake?stats.brake*massFactor*(1+downforce*.10)*(dirt?.90:1):0;
+    const longitudinal=9.81*grip*(1+downforce*.12),axle=p.drive==='AWD'?.96:p.drive==='FWD'?clamp(phys.front+.12,.54,.79):clamp(1-phys.front+.19,.57,.88);
+    const reserve=Math.sqrt(1-Math.min(.80,(slide/maxG)**2*.36));
+    const engine=gas?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve*1):0;
+    const brakeForce=brake?Math.min(stats.brake*massFactor,9.81*grip*(.80+stats.brake*.012)*reserve*1):0;
     const previous=car.v;
     car.v=clamp(car.v+(engine-drag-scrub-brakeForce-(off?4.7:0))*dt,0,speedLimit+10);
     const a=(car.v-previous)/dt;

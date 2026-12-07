@@ -310,10 +310,10 @@ for(let i=0;i<M.MODELS.length;i++){
   assert(p.gears.length>=5&&p.gears.length<=7&&p.gears.every((v,j)=>j===0||v>p.gears[j-1]));
   const sim=solo(i),car=sim.cars[0];let time100=0;
   while(sim.elapsed<12&&car.v<100/3.6){R.step(sim,.02,[R.FLAG.gas,0]);if(car.v>=100/3.6)time100=sim.elapsed;}
-  assert(time100>0&&time100<12,M.MODELS[i].name+' acceleration');
+  assert(time100>2&&time100<12,M.MODELS[i].name+' acceleration');
   const braking=solo(i),b=braking.cars[0];Object.assign(b,{d:20,x:0,v:100/3.6});
   while(b.v>.1&&braking.elapsed<12)R.step(braking,.02,[R.FLAG.brake,0]);
-  assert(b.v<.1&&b.d>20&&b.d<100);
+  assert(b.v<.1&&b.d-20>23&&b.d-20<65,M.MODELS[i].name+' plausible stopping distance');
   const turn=solo(i),c=turn.cars[0];Object.assign(c,{d:20,x:0,v:19});
   R.step(turn,.14,[R.FLAG.gas|R.FLAG.right,0]);assert(c.steering>0&&c.roll<0&&Number.isFinite(c.slip));
   const stock=M.tune(driver(i),R.tracks[0]),tuned=M.tune({...driver(i),upgrades:['tires','chassis','weight','aero','diff','gearbox']},R.tracks[0]);
