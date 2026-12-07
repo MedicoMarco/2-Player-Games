@@ -119,6 +119,20 @@ const PrecisionParking = (() => {
       obstacles:[rect(22,211,306,182,'hangar'),rect(315,81,152,41,'building'),rect(583,177,195,54,'platform'),
         rect(546,351,232,42,'platform'),rect(731,81,47,63,'building')] }
   ];
+  // Scale tolerances relative to each vehicle, rather than arbitrarily shrinking bays.
+  // Existing obstacle layouts and approach directions remain intact.
+  LEVELS.forEach((level,index)=>{
+    const progress=index/(LEVELS.length-1),vehicle=VEHICLES[level.vehicle];
+    const factor=.82-.29*progress;
+    level.time=Math.max(24,Math.round(level.time*(.88-.23*progress)));
+    level.hits=3.1-2.2*progress;
+    level.angle=Math.min(level.angle??.19,.145-.068*progress);
+    level.goal=[...level.goal.slice(0,3),
+      Math.max(vehicle.length+5,Math.round(vehicle.length+(level.goal[3]-vehicle.length)*factor)),
+      Math.max(vehicle.width+4,Math.round(vehicle.width+(level.goal[4]-vehicle.width)*factor))];
+    level.hold=.66+.54*progress;
+    level.stopSpeed=6-3*progress;
+  });
   const PAGE_SIZE = 10;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -260,9 +274,9 @@ const PrecisionParking = (() => {
       drive(state, step, throttle, steer, brake);
       const turningInPlace = state.vehicle.pivotRate && steer && !brake && !throttle;
       state.parked = !turningInPlace && aligned(state) && (!state.level.reverse || state.parkingDirection === -1) &&
-        Math.abs(state.velocity) < 7 ? state.parked + step : 0;
+        Math.abs(state.velocity) < (state.level.stopSpeed??7) ? state.parked + step : 0;
       if (state.damage >= 100) state.result = 'damage';
-      else if (state.parked >= 0.55) state.result = 'win';
+      else if (state.parked >= (state.level.hold??0.55)) state.result = 'win';
       else if (state.clock >= state.level.time) state.result = 'time';
     }
   }
