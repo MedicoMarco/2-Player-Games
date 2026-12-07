@@ -29,12 +29,12 @@ async function fingerprint(raw){
  try{return encode64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))))}
  catch(_){return raw}
 }
-const revision=()=>crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const revision=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 let session=null,loading=false,timer=0,storagePromise;
 const disk=()=>storagePromise||=(typeof FactoryRuntime!=='undefined'?Promise.resolve(FactoryRuntime.openSaveStorage()).catch(()=>null):Promise.resolve(null));
 async function get(key){
  const db=await disk();
- if(db){const found=await db.read([key]);if(found.has(key))return found.get(key)}
+ if(db){try{const found=await db.read([key]);if(found.has(key))return found.get(key)}catch(_){}}
  try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}
 }
 async function put(key,value){
@@ -57,7 +57,7 @@ function apply(s,id,uid,raw){
   else localStorage.removeItem(pulse[id]+uid);
  }
 }
-function persistHub(s){localStorage.setItem('2pg',JSON.stringify(s))}
+function persistHub(s){try{localStorage.setItem('2pg',JSON.stringify(s))}catch(_){/* IndexedDB retains the per-game snapshot. */}}
 const alive=q=>session===q&&q.active();
 function warning(q,id,message){if(!q.warned.has(id)){q.warned.add(id);q.notify(message)}}
 const bounded=(p,ms=7000)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Save request timed out')),ms);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
@@ -68,7 +68,7 @@ async function recover(q,id){
  if(typeof v!=='string')return;
  const old=await unpack(v),raw=capture(q.s,id,q.uid);
  // A browser snapshot may be newer than the asynchronous backup. Never replace it silently.
- if(raw==='{}'&&old!=='{}')apply(q.s,id,q.uid,old);
+ if(raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:localStorage.getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
 }
 async function conflict(q,id,local,remote,r){
  q.blocked.add(id);
@@ -88,7 +88,8 @@ async function conflict(q,id,local,remote,r){
  q.blocked.delete(id);q.warned.delete(id);
 }
 async function load(q,id){
- await recover(q,id);
+ if(loading)await recover(q,id);
+ if(!alive(q))return;
  const ref=q.ref.child(id),wire=(await bounded(ref.once('value'))).val();
  if(!alive(q))return;
  const local=capture(q.s,id,q.uid),m=await get(key(q.uid,id)+':meta');
@@ -100,7 +101,8 @@ async function load(q,id){
  }
  if(typeof wire.r!=='string')throw Error('Invalid save revision');
  const remote=await unpack(wire.d),h=await fingerprint(local);
- if(!alive(q))return;
+ if(!alive(q)||capture(q.s,id,q.uid)!==local)return;
+ if(local!==remote&&m?.r!==wire.r&&!loading&&!q.canApply())return;
  if(local===remote){await remember(q,id,wire.r,remote)}
  else if(m?.r===wire.r){/* Cloud unchanged: local edits may be uploaded. */}
  else if((m&&m.h===h)||(!m&&local==='{}')){
@@ -130,42 +132,35 @@ async function push(q,id){
  await remember(q,id,r,raw);q.last.set(id,raw);q.retry.delete(id);q.warned.delete(id);
 }
 async function flush(){
- const q=session;if(!q||loading||!alive(q))return;
+ const q=session;if(!q||loading||!q.ownerReady||!alive(q))return;
  if(q.busy){q.again=true;return q.busy}
  q.busy=(async()=>{
-  for(const id of ids){
-   if(!alive(q))break;
-   try{await push(q,id)}catch(e){q.retry.add(id);warning(q,id,'Spielstand nicht in Cloud gesichert ('+id+'); lokaler Stand bleibt erhalten.')}
-  }
+  await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await push(q,id)}catch(e){q.retry.add(id);warning(q,id,'Spielstand nicht in Cloud gesichert ('+id+'); lokaler Stand bleibt erhalten.')}}));
  })();
  try{await q.busy}finally{q.busy=null;if(alive(q)&&q.again){q.again=false;schedule()}}
 }
 function schedule(){clearTimeout(timer);if(session)timer=setTimeout(flush,650)}
 function detach(){clearTimeout(timer);session=null;loading=false}
-async function attach({s,uid,db,active,notify}){
+async function attach({s,uid,db,active,notify,canApply=()=>true}){
  detach();loading=true;
- const q={s,uid,active,notify,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
-  const owner=s.puid;
+  const owner=s.gameSaveOwner||s.puid;
   if(owner&&owner!==uid){
    // Archive the previous account before touching any of its settings.
    for(const id of Object.keys(fields))await put(key(owner,id)+':local',await pack(capture(s,id,owner)));
    if(!alive(q))return;
-   for(const id of Object.keys(fields)){
-    const saved=await get(key(uid,id)+':local');
-    apply(s,id,uid,saved?await unpack(saved):'{}');
-   }
-   persistHub(s);
-  }
-  for(const id of ids){
+   const restored=await Promise.all(Object.keys(fields).map(async id=>{const saved=await get(key(uid,id)+':local');return [id,saved?await unpack(saved):'{}']}));
    if(!alive(q))return;
-   try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}
+   for(const [id,raw] of restored)apply(s,id,uid,raw);
   }
+  s.gameSaveOwner=uid;persistHub(s);q.ownerReady=true;
+  await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}}));
  }catch(e){if(alive(q)){q.blocked=new Set(ids);notify('Kontowechsel konnte nicht sicher gespeichert werden. Spielstände bleiben unverändert.');throw e}}
  finally{if(alive(q)){loading=false;schedule()}}
 }
-root.GameSaves={pack,unpack,fields,pulse,attach,detach,schedule,flush,get loading(){return loading}};
+root.GameSaves={pack,unpack,fields,pulse,attach,detach,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 if(root.addEventListener){
  root.addEventListener('online',schedule);
