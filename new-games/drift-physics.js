@@ -111,12 +111,12 @@ const DriftPhysics = (() => {
     car.yaw += (desiredYaw - car.yaw) * Math.min(1, dt * (sliding ? 8.2 : 12));
     car.heading = angle(car.heading + car.yaw * dt);
 
-    const assist = 1 - Math.abs(car.steer) * 0.26 * clamp((speed - 112) / 78, 0, 1);
+    const assist = 1 - Math.abs(car.steer) * (sliding ? .035 : .16) * clamp((speed - 112) / 78, 0, 1);
     const boost = road && !input.brake && car.turbo > 0 ? 72 : 0;
-    const drive = gas * assist * (road ? 193 : 79) + boost;
+    const drive = gas * assist * (road ? (sliding ? 236 : 193) : 79) + boost;
     const drag = speed * (road ? 0.32 : 1.2) + speed * speed * 0.00155;
     const brake = input.brake ? Math.min(330, speed * 19) : 0;
-    const L = drive - drag - brake - (sliding ? 15 : 0);
+    const L = drive - drag - brake;
     const accel = forward < 1 ? Math.max(0, L) : L;
     car.vx += (x * accel + y * sideways * grip) * dt;
     car.vy += (y * accel - x * sideways * grip) * dt;
@@ -173,8 +173,11 @@ const DriftPhysics = (() => {
   function assist(track, car, input) {
     if (!input.started) return { throttle: 0, brake: false, steer: 0 };
     const guide = pace(track, car, 1.25, 27 + car.speed * .19);
-    const braking = input.brake || guide.brake;
-    return { throttle: braking ? 0 : guide.throttle, steer: input.steer, brake: braking };
+    const drifting = car.ground && (car.drifting || Math.abs(input.steer) > .35 && car.speed > 65);
+    // Auto-throttle maintains momentum in a drift; only the player's brake cuts power there.
+    const braking = input.brake || (!drifting && guide.brake);
+    const throttle = drifting ? Math.max(guide.throttle, clamp((185-car.speed)/45,.3,1)) : guide.throttle;
+    return { throttle: braking ? 0 : throttle, steer: input.steer, brake: braking };
   }
 
   return { STEP, TAU, GOLD_HOLD, angle, makeCar, step, follow, assist, clamp };
