@@ -107,7 +107,7 @@ Notation siehe 01–05. Komplexere Kreuzabhängigkeiten und systemische Interakt
 | 19-B08 | Glaskuppel | Fünf kreisförmige Paneele und drei veränderbare Lichtpunkte | A07 meldet Innenreflex aktiv; Ziel verlangt nur mittlere Blüte beleuchtet | Paneele drehen und Licht auf Blüte bündeln | I08B Gewächshaussiegel | A07:H |
 | 19-A09 | Erkerkarte | Drei unterschiedliche Projektionen desselben Raumes, eine enthält Spiegelung | Fensterpositionen und asymmetrische Ranke dienen als eindeutige Landmarken | Projektionen den richtigen Blickrichtungen zuordnen | H09A: Ostansicht gespiegelt | — |
 | 19-B09 | Kuppelrückseite | Drehbares Kuppelmodell mit Ostfenster und zwei Blattzeichen | A09 nennt gespiegelte Ostansicht; eigenes Bild zeigt Zeichen an gegenüberliegenden Rändern | Kuppel drehen und Zeichen spiegelrichtig einstellen | H09B: beide Blattränder stimmen | A09:H |
-| 19-A10 | Glasportal | Zwei Glasbögen, Siegelmulde, Lichtspur | B09 bestätigt Blattränder; eigener Pfad führt zu Innenreflex | I08A einsetzen und ersten Bogen transparent schalten | Kapitelabzeichen | A08:I,B09:H |
+| 19-A10 | Durchsichtiger Doppelbogen | Zwei Glasbögen, Siegelmulde, Lichtspur | B09 bestätigt Blattränder; eigener Pfad führt zu Innenreflex | I08A einsetzen und ersten Bogen transparent schalten | Kapitelabzeichen | A08:I,B09:H |
 | 19-B10 | Rankenportal | Partnerbogen mit verschiebbaren Rankenstegen und Siegelmulde | A10 meldet Glasbogen frei; Rankensteg muss durch diese Öffnung verlaufen | I08B einsetzen, Steg bis zur Öffnung ausfahren | Kapitelabzeichen | B08:I,A10:H |
 
 ## Kapitel 20 – Magnetisches Museum
