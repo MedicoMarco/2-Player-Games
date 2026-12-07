@@ -1,17 +1,18 @@
+import {LastRoom as L} from "./last-engine.js";
 import {RoomFirst as A} from "./engine.js";
 import {DepotRoom as B} from "./depot-engine.js";
 import {FollowRoom as F} from "./follow-engine.js";
 const seed="chamber-test-01",key="atlas-room-first-session-v1";
-const engines={A,B,A2:F,B2:F};
-const defs={A:A.generate(seed),B:B.generate(seed),A2:F.generate("A",seed),B2:F.generate("B",seed)};
+const engines={A,B,A2:F,B2:F,A3:L,B3:L};
+const defs={A:A.generate(seed),B:B.generate(seed),A2:F.generate("A",seed),B2:F.generate("B",seed),A3:L.generate("A",seed),B3:L.generate("B",seed)};
 export function replay(log){
  const states=Object.fromEntries(Object.keys(engines).map(id=>[id,engines[id].initial(defs[id])])),sent={};
- const reward=id=>id.length===1?engines[id].reward(states[id]):F.reward(defs[id],states[id]);
- const context=id=>{const role=id[0],partner=role==="A"?"B":"A",item=reward(role).item;return {clue:sent[partner]||null,items:item?[item.id]:[]}};
+ const reward=id=>id.length===1?engines[id].reward(states[id]):engines[id].reward(defs[id],states[id]);
+ const context=id=>{const role=id[0],partner=role==="A"?"B":"A",items=[reward(role).item,reward(role+"2").item].filter(Boolean).map(i=>i.id);return {clue:sent[partner]||null,items,clues:sent[partner+"3"]?{["01-"+partner+"05"]:sent[partner+"3"]}:{},prerequisitesSolved:["A","B","A2","B2"].every(r=>reward(r).solved.length===2)&&states.A3.solved&&states.B3.solved,westConfirmed:states.A3.gate.confirmed}};
  for(const entry of log){
-  if(!entry||!Object.hasOwn(engines,entry.room)||!entry.action)continue;
+  if(!entry||!Object.hasOwn(engines,entry.room)||!entry.action||typeof entry.action.type!=="string")continue;
   const {room,action}=entry;
-  if(action.type==="share"){if(room.length===1&&reward(room).clue)sent[room]=reward(room).clue.text;continue}
+  if(action.type==="share"){if((room.length===1||room.endsWith("3"))&&reward(room).clue)sent[room]=reward(room).clue.text;continue}
   states[room]=engines[room].reduce(defs[room],states[room],action,context(room));
  }
  return {states,sent,context,reward};

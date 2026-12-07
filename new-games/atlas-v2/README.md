@@ -35,3 +35,7 @@ Schreiberkammer A01/A02 vereinfacht auf drei Siegel/Sockel, zwei unabhängige Re
 ## Raumrevision 1.0 (Entwicklung)
 
 Lichtgalerie A03/A04 und Siegeldepot B03/B04 als neue getrennte Szenen mit Detaildialogen, vereinfachter Symbol-/Schnurmechanik, geometrischer Messingplakette und zwei beleuchtbaren Schlössern. `session.js` rekonstruiert den lokalen Teststand aus einem Aktionsjournal in sessionStorage; Raumwechsel/Reload im selben Tab, manuelles Teilen der Befunde, aus Quellen abgeleitete Gegenstände. Kein echter Online-Chat, kein Cloud-Save, keine Sicherheitsgrenze. 200 zusätzliche Engine-Fälle plus integrierter Node-Journaltest; Browser-/Koop-Prüfung offen. Acht der zwölf kompakten Pflichtmechaniken als Room-first-Entwicklungsvorschau.
+
+## Raumrevision 1.1 (Entwicklung)
+
+Chronikkammer A05/A10 und Schattenkammer B05/B10 schließen die lokale 6+6-Expedition. Drei verteilte Bildfragmente bzw. drei Schattenmodelle, einfache Richtungswahl, manuell übermittelte Abschlussbefunde, Fundstücke aus A04/B04, West-vor-Ost und Pflichtabschluss aller zehn Voraufgaben. `sessionStorage`-Journal, keine echte Online-Synchronisierung. Diskretes Schattenmodell, keine physikalische Projektion. CI prüft 200 finale Engine-Fälle und vollständigen lokalen Ablauf mit Reload und Reset; Browser-/Koop-Prüfung bleibt offen.

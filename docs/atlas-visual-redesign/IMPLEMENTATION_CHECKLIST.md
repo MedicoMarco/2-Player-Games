@@ -58,6 +58,9 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - A03/A04 und B03/B04 als zwei weitere zusammenhängende Erkundungsräume mit Detaildialogen, Partnerbefund, Gegenstandsabhängigkeiten und vereinfachter Mechanik. 200 reine Engine-Fälle inklusive fehlender Quelle, fehlendem Item und eindeutiger Plakettenlage.
 - Lokale Aktionsjournal-Sitzung für vier Räume; manuelle Befundfreigabe, abgeleitete Fundstücke, Wiederaufnahme im selben Tab. Integrationstest für acht Pflichtmechaniken in CI. Noch keine Online-Synchronisation, Browserprüfung oder Produktionsfreigabe.
 
+### Zwischenstand 1.1 – lokaler Abschluss
+- A05/B05 und A10/B10 als zwei weitere Räume mit verteilten Bildfragmenten, Schattenmodellen und gemeinsamen Toren. Alle zwölf Pflichtmechaniken sind lokal über das Aktionsjournal verbunden. 200 zusätzliche Engine-Fälle und vollständiger Journaltest in CI vorgesehen. Keine Browser-/Onlinefreigabe.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 6 zusammenhängenden Rätseln je Rolle (12 Pflicht-Rätsel einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
