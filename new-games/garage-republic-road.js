@@ -66,7 +66,7 @@
       yaw:heading+(chase?M.clamp(lead*.48,-.32,.32):M.clamp(lead*.075,-.09,.09)),
       horizon:(chase?224:view==='hood'?232:238)+pitch*83-(chase?Math.abs(ls)*1.3:0),
       focal:(chase?555:536)-speedMix*(reducedMotion?31:chase?102:88),
-      roll:reducedMotion?0:M.clamp((car.steering*.085+lead*.018)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
+      roll:reducedMotion?0:M.clamp((car.steering*.070+lead*.018+(car.roll||0)*.21)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
     };
     if(!rig)return {...desired};
     if(rig.view!==view||Math.hypot((rig.x??desired.x)-desired.x,(rig.z??desired.z)-desired.z)>32){

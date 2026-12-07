@@ -10,8 +10,8 @@
   const inputMask=value=>Number.isInteger(value)&&value>=0&&value<=63?value:0;
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
-  const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor'];
-  const VERSION=5;
+  const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
+  const VERSION=6;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   function barrier(track,d,side){
@@ -93,31 +93,47 @@
       const profile=bot?{model,color:paint[i-1],wear:0,setup:'balance',upgrades:[]}:profiles[i];
       return {id:i,bot,profile,stats:M.tune(profile,track),d:online?0:-Math.floor(i/2)*10,
         x:online?(i?1.8:-1.8):(i===0?-1.9:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
-        steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false,impactX:0};
+        steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false,impactX:0,slip:0,roll:0,pitch:0,load:0};
     });
     return {index,track,cars,online,mode,countdown:3,elapsed:0,done:false,acc:0,seq:0,last:-1};
   }
 
   function transmission(car,gas,shift,track,dt){
-    const limit=car.stats.speed;
-    const gears=[.32,.52,.70,.87,1.05];
+    const limit=car.stats.speed,p=car.stats.physics,gears=p.gears;
     car.shiftLag=Math.max(0,car.shiftLag-dt);
     const cap=limit*gears[car.gear-1];
     car.rpm=clamp(.17+car.v/Math.max(1,cap)*.83+(gas&&car.v<3?.13:0),.16,1.10);
-    if(track.drag?shift&&!car.shiftHeld:car.rpm>.95){
-      if(car.gear<5){
+    if(track.drag?shift&&!car.shiftHeld:car.rpm>.95&&car.shiftLag===0){
+      if(car.gear<gears.length){
         const perfect=car.rpm>=.83&&car.rpm<=1.035;
-        car.shiftLag=track.drag?(perfect?.16:.53):.16;
+        car.shiftLag=track.drag?(perfect?p.shift:p.shift+.37):p.shift;
         car.gear++;
       }
-    }else if(!track.drag&&car.gear>1&&car.v<limit*gears[car.gear-2]*.74)car.gear--;
+    }else if(!track.drag&&car.gear>1&&car.shiftLag===0&&car.v<limit*gears[car.gear-2]*.74)car.gear--;
     car.shiftHeld=shift;
-    return {cap:track.drag?cap:limit,torque:car.shiftLag>0?.30:track.drag&&car.rpm>1.035?.065:1};
+    // Broad torque curves preserve the accessible handling while distinguishing engines.
+    const curve=.93+.13*Math.exp(-(((car.rpm-p.peak)/.40)**2));
+    const ratio=clamp((.36/gears[car.gear-1])**.10,.91,1.08);
+    return {cap:track.drag?cap:limit,torque:(car.shiftLag>0?.30:track.drag&&car.rpm>1.035?.065:1)*curve*ratio*p.torque};
+  }
+
+  function dynamics(car,track,off,dirt,gas,brake){
+    const s=car.stats,p=s.physics,v=car.v;
+    const surface=off?.53:dirt?.80*p.gravel:1;
+    const downforce=p.aero*clamp((v/65)**2,0,1.65);
+    const load=clamp(car.load||0,-.32,.32);
+    const front=clamp(p.front-load,.30,.72);
+    const driveGrip=p.drive==='AWD'?1.09:p.drive==='FWD'?.94+front*.10:.94+(1-front)*.13;
+    const grip=s.turn*surface*(1+downforce*.30);
+    const massFactor=clamp((1450/p.mass)**.10,.93,1.08);
+    const lowAgility=clamp(1+(p.steer-1)*.27+(1-p.inertia)*.11,.87,1.17);
+    const gripBias=p.drive==='FWD'?1+.035*(gas?1:0):p.drive==='RWD'?1-.035*(gas?1:0):1;
+    return {grip,front,driveGrip,massFactor,lowAgility,gripBias,downforce};
   }
 
   function recoverCar(car,track){
     car.x=track.drag?(car.id?1.8:-1.8):0;
-    car.yaw=0;car.steering=0;car.slip=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
+    car.yaw=0;car.steering=0;car.slip=0;car.roll=0;car.pitch=0;car.load=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
   }
 
   function drive(car,track,mask,dt){
@@ -130,33 +146,51 @@
     const road=track.at(car.d),edge=track.width-.77;
     const off=Math.abs(car.x)>edge, dirt=track.scene===2&&!track.drag;
     const transmissionState=transmission(car,gas,Boolean(mask&FLAG.shift),track,dt);
-    const grip=stats.turn*(off?.53:dirt?.80:1);
-    const wheelbase=M.MODELS[car.profile.model].size[1]*.638;
-    const maxG=9.4*grip*(brake?.90:1);
+    const p=stats.physics,phys=dynamics(car,track,off,dirt,gas,brake);
+    const {grip,driveGrip,massFactor,lowAgility,gripBias,downforce}=phys;
+    const wheelbase=p.wheelbase;
+    // An acceleration-rated game model, with load-sensitive tyres and speed-dependent aero.
+    const maxG=9.4*grip*(brake?.90:1)*(1+(lowAgility-1)*clamp(1-car.v/45,0,1));
     const physical=Math.atan(wheelbase*maxG/Math.max(18,car.v*car.v));
-    const lock=clamp(physical*1.72,.016,.43);
+    const lock=clamp(physical*1.72,.016,.43*lowAgility);
     const preferred=input*lock;
     const reversing=input&&Math.sign(car.steering)!==input;
-    const response=input?(reversing?13:8.4-clamp(car.v/28,0,1)*2):12;
+    const response=(input?(reversing?13:8.4-clamp(car.v/28,0,1)*2):12)*p.steer/Math.sqrt(p.inertia);
     car.steering+=(preferred-car.steering)*(1-Math.exp(-dt*response));
     const requested=car.v*Math.tan(car.steering)/wheelbase;
-    const yawLimit=maxG/Math.max(5,car.v);
-    const yawRate=clamp(requested,-yawLimit,yawLimit);
     const slide=car.v*Math.abs(requested);
-    const scrub=Math.max(0,slide-maxG)*.15;
+    const saturation=clamp((slide/maxG-.63)/.85,0,1);
+    // FWD loses front-axle response under power; RWD rotates more under power.
+    const under=p.drive==='FWD'?(gas?.105:.055):p.drive==='AWD'?.035:.016;
+    const over=p.drive==='RWD'&&gas?.075*(1-.55*p.diff)*(1-.32*p.gripSetup):0;
+    const yawLimit=maxG/Math.max(5,car.v);
+    const yawRate=clamp(requested,-yawLimit,yawLimit)*(1-under*saturation+over*saturation);
+    const scrub=Math.max(0,slide-maxG)*(.14+.035*p.inertia);
     const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
-    const drag=.65+car.v*.018+car.v*car.v*.00015;
-    const engine=gas?stats.power*stats.traction*transmissionState.torque*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)):0;
-    car.v=clamp(car.v+(engine-drag-scrub-(brake?stats.brake:0)-(off?4.7:0))*dt,0,speedLimit+10);
-    const targetSlip=clamp((slide-maxG)*.005,0,dirt?.16:.085)*Math.sign(car.steering);
-    car.slip=(car.slip||0)+(targetSlip-(car.slip||0))*(1-Math.exp(-dt*(dirt?5.5:9)));
+    const drag=.65+car.v*.018+car.v*car.v*(.00014+downforce*.000025);
+    const driveLoss=clamp(1-saturation*(p.drive==='FWD'?.12:p.drive==='RWD'?.07:.025)*(1-.55*p.diff),.78,1);
+    const engine=gas?stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)):0;
+    const brakeForce=brake?stats.brake*massFactor*(1+downforce*.10)*(dirt?.90:1):0;
+    const previous=car.v;
+    car.v=clamp(car.v+(engine-drag-scrub-brakeForce-(off?4.7:0))*dt,0,speedLimit+10);
+    const a=(car.v-previous)/dt;
+    const desiredLoad=clamp(a*p.cg/(9.81*wheelbase),-.30,.30);
+    car.load+=(desiredLoad-car.load)*(1-Math.exp(-dt*(4+5*p.damper)));
+    const tendency=p.drive==='RWD'?1.18:p.drive==='FWD'?.78:.67;
+    const slideCap=(dirt?.16:.085)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
+    const targetSlip=clamp((slide-maxG)*.005+over*saturation*.045,0,slideCap)*Math.sign(car.steering)*gripBias;
+    car.slip+=(targetSlip-car.slip)*(1-Math.exp(-dt*(dirt?5.5:9)*p.damper));
+    const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25),-.095,.095);
+    const pitchTarget=clamp(car.load*.20/(p.spring+.25),-.065,.065);
+    const damping=1-Math.exp(-dt*(4+6*p.damper));
+    car.roll+=(rollTarget-car.roll)*damping;car.pitch+=(pitchTarget-car.pitch)*damping;
     const direction=car.yaw-car.slip;
     const forward=car.v*Math.cos(direction);
     const lateral=car.v*Math.sin(direction)+car.impactX;
     const stepD=forward*dt/clamp(1-road.k*car.x,.56,1.54);
     car.d=Math.max(-36,car.d+stepD);
     car.yaw=roundAngle(car.yaw+yawRate*dt-roundAngle(track.at(car.d).heading-road.heading));
-    if(!input&&Math.abs(car.yaw)<.20)car.yaw*=Math.exp(-dt*.28);
+    if(!input&&Math.abs(car.yaw)<.20)car.yaw*=Math.exp(-dt*(.24+.12*p.damper+.10*p.gripSetup));
     car.vx=lateral;
     car.x+=lateral*dt;
     car.impactX*=Math.exp(-dt*5.2);
@@ -167,7 +201,8 @@
     const {track,elapsed:clock,cars}=race;
     const curve=Math.max(...[10,30,55].map(d=>Math.abs(track.at(car.d+d).k)));
     const disadvantage=[0,-1.7,-.4,1.2,2.5][car.id];
-    let desired=Math.min(track.pace+disadvantage+Math.sin(car.d/135+car.id)*1.8,Math.sqrt((7.2+car.id*.21)/Math.max(.0005,curve)));
+    const p=car.stats.physics,gripAdjustment=clamp((car.stats.turn-1.10)*.60+(track.scene===2?(p.gravel-.9)*.40:0),-.18,.18);
+    let desired=Math.min(car.stats.speed*.96,track.pace+disadvantage+Math.sin(car.d/135+car.id)*1.8,Math.sqrt((7.2+car.id*.21)*(1+gripAdjustment)/Math.max(.0005,curve)));
     let target=lanes[car.id-1]+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
     const lead=cars.find(other=>other!==car&&!other.finish&&other.d>car.d&&other.d<car.d+5+car.v*.27&&
       Math.abs(other.x-target)<1.9&&other.v+1<car.v);
@@ -176,11 +211,11 @@
       if(!cars.some(other=>other!==car&&Math.abs(other.d-car.d)<6&&Math.abs(other.x-pass)<1.9))target=pass;
       if(Math.abs(car.x-lead.x)<1.85)desired=Math.min(desired,lead.v+Math.max(0,lead.d-car.d-4.9)*.95);
     }
-    car.v+=clamp(desired-car.v,-15*dt,(7.3+car.id*.4)*dt);
+    car.v+=clamp(desired-car.v,-Math.min(15,car.stats.brake*.80)*dt,(7.3+car.id*.4)*clamp(car.stats.power/13,.82,1.14)*dt);
     car.vx=clamp((target-car.x)*1.25,-2.7,2.7)*clamp(car.v/6,0,1)+car.impactX;
     car.x+=car.vx*dt;
     const heading=Math.atan2(car.vx,Math.max(2,car.v));
-    const steering=Math.atan(track.at(car.d+car.v*.14).k*M.MODELS[car.profile.model].size[1]*.638)+(heading-car.yaw)*1.6;
+    const steering=Math.atan(track.at(car.d+car.v*.14).k*p.wheelbase)+(heading-car.yaw)*1.6;
     car.steering+=(clamp(steering,-.30,.30)-car.steering)*Math.min(1,dt*7);
     car.yaw+=roundAngle(heading-car.yaw)*Math.min(1,dt*6.8);
     car.d+=car.v*Math.cos(car.yaw)*dt;
@@ -218,18 +253,18 @@
       if(overlap<=0)return;
       if(overlap<depth){depth=overlap;nx=px*(Math.sign(gap)||1);nd=pd*(Math.sign(gap)||1);}
     }
-    const correction=(depth+.012)*.5;
-    a.x-=nx*correction;b.x+=nx*correction;
-    a.d=Math.max(-36,a.d-nd*correction);b.d=Math.max(-36,b.d+nd*correction);
+    const ma=a.stats.physics.mass,mb=b.stats.physics.mass,wa=mb/(ma+mb),wb=ma/(ma+mb),correction=depth+.012;
+    a.x-=nx*correction*wa;b.x+=nx*correction*wb;
+    a.d=Math.max(-36,a.d-nd*correction*wa);b.d=Math.max(-36,b.d+nd*correction*wb);
     const closing=(a.vx-b.vx)*nx+(a.v*u.c-b.v*v.c)*nd;
     if(closing<=.2)return;
-    const impulse=Math.min(closing*.54,20);
-    a.v=clamp(a.v-impulse*nd*u.c,0,a.stats.speed+10);
-    b.v=clamp(b.v+impulse*nd*v.c,0,b.stats.speed+10);
-    a.impactX=clamp(a.impactX-nx*impulse,-9,9);
-    b.impactX=clamp(b.impactX+nx*impulse,-9,9);
+    const impulse=Math.min(closing*1.08,40);
+    a.v=clamp(a.v-impulse*wa*nd*u.c,0,a.stats.speed+10);
+    b.v=clamp(b.v+impulse*wb*nd*v.c,0,b.stats.speed+10);
+    a.impactX=clamp(a.impactX-nx*impulse*wa,-9,9);
+    b.impactX=clamp(b.impactX+nx*impulse*wb,-9,9);
     for(const [car,side] of [[a,-1],[b,1]]){
-      car.yaw=roundAngle(car.yaw+nx*side*Math.min(.10,impulse*.014));
+      car.yaw=roundAngle(car.yaw+nx*side*Math.min(.10,impulse*.007/car.stats.physics.inertia));
       car.v*=1-Math.min(.095,closing*.009);
       if(closing>1.25)car.hit=Math.max(car.hit,clamp(.18+closing*.014,.20,.50));
     }
@@ -280,8 +315,8 @@
       ||!Number.isInteger(data.elapsed)||data.elapsed<0||data.elapsed>32002
       ||!Array.isArray(data.cars)||data.cars.length!==2
       ||data.cars.some(row=>!Array.isArray(row)||row.length!==values.length||row.some(n=>!Number.isFinite(n)||Math.abs(n)>race.track.length+10)))return false;
-    if(data.cars.some(row=>row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>120||row[4]<0||row[4]>320||row[5]<0||row[5]>1
-      ||Math.abs(row[7])>3.16||row[9]<1||row[9]>5||row[10]<0||row[10]>1.1))return false;
+    if(data.cars.some((row,i)=>row[9]>race.cars[i].stats.physics.gears.length||row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>120||row[4]<0||row[4]>320||row[5]<0||row[5]>1
+      ||Math.abs(row[7])>3.16||row[9]<1||row[9]>7||row[10]<0||row[10]>1.1||Math.abs(row[13])>.30||Math.abs(row[14])>.11||Math.abs(row[15])>.08||Math.abs(row[16])>.33))return false;
     race.last=data.seq;race.countdown=data.countdown/100;race.elapsed=data.elapsed/100;race.done=data.done;
     race.cars.forEach((car,i)=>values.forEach((key,j)=>{car[key]=data.cars[i][j];}));
     return true;
@@ -297,5 +332,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics};
 })(globalThis);

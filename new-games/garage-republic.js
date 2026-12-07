@@ -94,7 +94,7 @@
     function market() {
       return `<div class="gr-items">${M.MODELS.map((model,i)=>{
         const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.unlocked(state), full=state.cars.length>=M.capacity(state);
-        return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h',owned?'Im Fuhrpark':locked?M.COURSES[model.tier].series:full?'Garage voll':credits(model.cost),
+        return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h · '+model.physics.mass+' kg · '+model.physics.gears.length+' Gänge',owned?'Im Fuhrpark':locked?M.COURSES[model.tier].series:full?'Garage voll':credits(model.cost),
           owned||locked||full||model.cost>state.cash||!!state.job)+'</div>';
       }).join('')}
       ${state.garage<2?cardButton('buy','garage',names[state.garage+1],'Mehr Stellplätze für deinen Fuhrpark.',credits(M.garagePrice(state)),
@@ -118,7 +118,7 @@
     function metrics(car) {
       const course=M.COURSES[activeTrack], t=M.tune(M.spec(car),course);
       return `<dl class="gr-metrics"><div><dt>Höchsttempo</dt><dd>${Math.round(t.speed*3.6)} <small>km/h</small></dd></div>
-        <div><dt>Motorzustand</dt><dd>${100-car.wear}<small> %</small></dd></div>
+        <div><dt>Motorzustand</dt><dd>${100-car.wear}<small> %</small></dd></div><div><dt>Gewicht</dt><dd>${Math.round(t.physics.mass)} <small>kg</small></dd></div><div><dt>Antrieb</dt><dd>${({FWD:'Front',RWD:'Heck',AWD:'Allrad'})[t.physics.drive]}</dd></div>
         <div><dt>Kilometer</dt><dd>${nf.format(car.km)} <small>km</small></dd></div>
         <div><dt>Umbauten</dt><dd>${Object.keys(car.parts).length}<small> / ${Object.keys(M.UPGRADES).length}</small></dd></div></dl>`;
     }
@@ -439,7 +439,7 @@
       if(race.mode==='drag'){
         panel.querySelector('[data-drag-gear]').textContent=car.gear+'. Gang';
         panel.querySelector('[data-drag-rpm]').value=car.rpm;
-        panel.querySelector('[data-drag-cue]').textContent=car.gear<5&&car.rpm>=.83?'Jetzt schalten':'';
+        panel.querySelector('[data-drag-cue]').textContent=car.gear<car.stats.physics.gears.length&&car.rpm>=.83?'Jetzt schalten':'';
       }
     }
 

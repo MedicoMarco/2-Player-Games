@@ -296,3 +296,35 @@ for(const car of M.MODELS){
 assert.equal(signatures.size,12);
 assert.equal(CR.blueprint(M.MODELS[6]).open,true);
 console.log('Twelve independent vehicle blueprints, full and fallback geometry, dimensions and upgrades passed.');
+
+const handlingSignatures=new Set(),perf=[];
+function solo(index,track=0,upgrades=[]){
+  const profile={...driver(index),color:index%M.COLORS.length,upgrades},sim=R.create(track,[profile,profile],true,'time');
+  sim.countdown=0;return sim;
+}
+for(let i=0;i<M.MODELS.length;i++){
+  const p=M.MODELS[i].physics;
+  handlingSignatures.add(JSON.stringify(p));
+  assert(p.mass>=900&&p.mass<=2100&&p.cg>=.25&&p.cg<=.65);
+  assert(p.wheelbase>2.3&&p.wheelbase<3.4);
+  assert(p.gears.length>=5&&p.gears.length<=7&&p.gears.every((v,j)=>j===0||v>p.gears[j-1]));
+  const sim=solo(i),car=sim.cars[0];let time100=0;
+  while(sim.elapsed<12&&car.v<100/3.6){R.step(sim,.02,[R.FLAG.gas,0]);if(car.v>=100/3.6)time100=sim.elapsed;}
+  assert(time100>0&&time100<12,M.MODELS[i].name+' acceleration');
+  const braking=solo(i),b=braking.cars[0];Object.assign(b,{d:20,x:0,v:100/3.6});
+  while(b.v>.1&&braking.elapsed<12)R.step(braking,.02,[R.FLAG.brake,0]);
+  assert(b.v<.1&&b.d>20&&b.d<100);
+  const turn=solo(i),c=turn.cars[0];Object.assign(c,{d:20,x:0,v:19});
+  R.step(turn,.14,[R.FLAG.gas|R.FLAG.right,0]);assert(c.steering>0&&c.roll<0&&Number.isFinite(c.slip));
+  const stock=M.tune(driver(i),R.tracks[0]),tuned=M.tune({...driver(i),upgrades:['tires','chassis','weight','aero','diff','gearbox']},R.tracks[0]);
+  assert(tuned.physics.mass<stock.physics.mass&&tuned.physics.cg<stock.physics.cg&&tuned.physics.aero>stock.physics.aero&&tuned.physics.shift<stock.physics.shift);
+  perf.push({name:M.MODELS[i].name,time100,brakeDistance:b.d-20,steering:c.steering,yaw:c.yaw});
+}
+assert.equal(handlingSignatures.size,12);
+assert(perf[11].time100<perf[0].time100);
+assert(perf[6].steering>perf[11].steering,'Light roadster reacts faster than heavy hybrid at low speed');
+const gravelRally=solo(9,2).cars[0],gravelHyper=solo(11,2).cars[0];
+assert(R.dynamics(gravelRally,R.tracks[2],false,true,true,false).grip>R.dynamics(gravelHyper,R.tracks[2],false,true,true,false).grip);
+const hyper=solo(11).cars[0];hyper.v=10;const lowAero=R.dynamics(hyper,R.tracks[0],false,false,true,false);hyper.v=70;
+assert(R.dynamics(hyper,R.tracks[0],false,false,true,false).grip>lowAero.grip);
+console.log('Individual powertrain, mass, steering, braking, aero and upgrade regression checks passed.',JSON.stringify(perf));
