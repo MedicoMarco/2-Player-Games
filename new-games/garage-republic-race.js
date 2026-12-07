@@ -11,7 +11,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor'];
-  const VERSION=4;
+  const VERSION=5;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   function barrier(track,d,side){
@@ -82,14 +82,14 @@
 
   const tracks=M.COURSES.map(roadTrack);
   const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,name:course.name+' · Drag Strip',
-    series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,drag:true}));
+    series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,theme:'drag',drag:true}));
 
   function create(index,profiles,online=false,mode='sprint'){
     mode=online?findMode(mode).id:'sprint';
     const track=mode==='drag'?dragTracks[index]:tracks[index];
     const slots=online?2:5;
     const cars=Array.from({length:slots},(_,i)=>{
-      const bot=!online&&i>0,model=bot?Math.max(0,index-(i%3===0?1:0)):profiles[i].model;
+      const bot=!online&&i>0,model=bot?Math.min(M.MODELS.length-1,Math.max(0,index-(i%3===0?1:0))):profiles[i].model;
       const profile=bot?{model,color:paint[i-1],wear:0,setup:'balance',upgrades:[]}:profiles[i];
       return {id:i,bot,profile,stats:M.tune(profile,track),d:online?0:-Math.floor(i/2)*10,
         x:online?(i?1.8:-1.8):(i===0?-1.9:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
@@ -117,7 +117,7 @@
 
   function recoverCar(car,track){
     car.x=track.drag?(car.id?1.8:-1.8):0;
-    car.yaw=0;car.steering=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
+    car.yaw=0;car.steering=0;car.slip=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
   }
 
   function drive(car,track,mask,dt){
@@ -130,26 +130,33 @@
     const road=track.at(car.d),edge=track.width-.77;
     const off=Math.abs(car.x)>edge, dirt=track.scene===2&&!track.drag;
     const transmissionState=transmission(car,gas,Boolean(mask&FLAG.shift),track,dt);
-    const highSpeedSteer=car.v>24?.095+.065*(24/Math.max(24,car.v)):.16+.27*(1-car.v/24);
-    const grip=stats.turn*(off?.56:dirt?.78:1);
+    const grip=stats.turn*(off?.53:dirt?.80:1);
     const wheelbase=M.MODELS[car.profile.model].size[1]*.638;
-    const preferred=input*highSpeedSteer;
-    car.steering+=(preferred-car.steering)*Math.min(1,dt*(input?5.3:8.2));
-    const yawLimit=(8.9*grip)/Math.max(5,car.v);
-    const yawRate=clamp(car.v*Math.tan(car.steering)/wheelbase,-yawLimit,yawLimit);
-    const slide=car.v*car.v*Math.abs(Math.tan(car.steering)/wheelbase);
-    const scrub=Math.max(0,slide-9.2*grip)*.24;
+    const maxG=9.4*grip*(brake?.90:1);
+    const physical=Math.atan(wheelbase*maxG/Math.max(18,car.v*car.v));
+    const lock=clamp(physical*1.72,.016,.43);
+    const preferred=input*lock;
+    const reversing=input&&Math.sign(car.steering)!==input;
+    const response=input?(reversing?13:8.4-clamp(car.v/28,0,1)*2):12;
+    car.steering+=(preferred-car.steering)*(1-Math.exp(-dt*response));
+    const requested=car.v*Math.tan(car.steering)/wheelbase;
+    const yawLimit=maxG/Math.max(5,car.v);
+    const yawRate=clamp(requested,-yawLimit,yawLimit);
+    const slide=car.v*Math.abs(requested);
+    const scrub=Math.max(0,slide-maxG)*.15;
     const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
     const drag=.65+car.v*.018+car.v*car.v*.00015;
     const engine=gas?stats.power*stats.traction*transmissionState.torque*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)):0;
     car.v=clamp(car.v+(engine-drag-scrub-(brake?stats.brake:0)-(off?4.7:0))*dt,0,speedLimit+10);
-    const drift=slide>10*grip?clamp((slide-10*grip)*.0019,0,.14)*Math.sign(car.steering):0;
-    const direction=car.yaw-drift;
+    const targetSlip=clamp((slide-maxG)*.005,0,dirt?.16:.085)*Math.sign(car.steering);
+    car.slip=(car.slip||0)+(targetSlip-(car.slip||0))*(1-Math.exp(-dt*(dirt?5.5:9)));
+    const direction=car.yaw-car.slip;
     const forward=car.v*Math.cos(direction);
     const lateral=car.v*Math.sin(direction)+car.impactX;
     const stepD=forward*dt/clamp(1-road.k*car.x,.56,1.54);
     car.d=Math.max(-36,car.d+stepD);
     car.yaw=roundAngle(car.yaw+yawRate*dt-roundAngle(track.at(car.d).heading-road.heading));
+    if(!input&&Math.abs(car.yaw)<.20)car.yaw*=Math.exp(-dt*.28);
     car.vx=lateral;
     car.x+=lateral*dt;
     car.impactX*=Math.exp(-dt*5.2);

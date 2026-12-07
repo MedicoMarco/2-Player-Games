@@ -51,18 +51,24 @@
   };
   const defaultAvatar={s:1,h:0,o:0,a:0};
   const COURSES = [
-    {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen', surface:'Asphalt', width:6.5, length:1740, target:2, limit:54, required:1, purse:1100, pace:30.3,
+    {name:'Hafenstraße', series:'Straßenrennen', setting:'Industriehafen',theme:'port', surface:'Asphalt', width:6.5, length:1740, target:2, limit:54, required:1, purse:1100, pace:30.3,
       turns:[[150,200,.0068],[548,194,-.0081],[942,255,.0055],[1400,210,-.0067]], hills:[[470,360,3],[1300,360,2]], scene:0},
-    {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße', surface:'Asphalt', width:5.7, length:2340, target:2, limit:64, required:2, purse:1600, pace:34.2,
+    {name:'Kesselberg', series:'Club-Sprint', setting:'Bergstraße',theme:'alpine', surface:'Asphalt', width:5.7, length:2340, target:2, limit:64, required:2, purse:1600, pace:34.2,
       turns:[[210,215,-.0092],[465,234,.0105],[780,185,-.0119],[1095,285,.0066],[1570,245,.0103],[1940,252,-.0098]], hills:[[200,1050,43],[1270,860,29]], scene:1},
-    {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch', surface:'Schotter', width:5.2, length:2710, target:2, limit:76, required:2, purse:2200, pace:37.2,
+    {name:'Schieferwald', series:'Rallye', setting:'Wald und Steinbruch',theme:'forest', surface:'Schotter', width:5.2, length:2710, target:2, limit:76, required:2, purse:2200, pace:37.2,
       turns:[[185,225,.0089],[505,230,-.0103],[824,200,.0106],[1140,219,-.0087],[1490,195,.010],[1805,266,-.0067],[2310,230,.0107]], hills:[[300,680,16],[1230,580,22],[1880,650,12]], scene:2},
-    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Permanenter Rundkurs', surface:'Asphalt', width:8.1, length:3490, target:1, limit:79, required:2, purse:3100, pace:42.5,
+    {name:'Bernstein-Ring', series:'GT-Meisterschaft', setting:'Permanenter Rundkurs',theme:'circuit', surface:'Asphalt', width:8.1, length:3490, target:1, limit:79, required:2, purse:3100, pace:42.5,
       circuit:[[0,0],[0,310],[27,550],[172,665],[329,691],[461,602],[479,461],[378,365],[488,253],[516,72],[432,-132],[229,-243],[62,-213],[0,-108]],
       hills:[[1150,660,11],[2430,680,8]], scene:3},
-    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs', surface:'Asphalt', width:9.3, length:4250, target:1, limit:92, required:1, purse:4400, pace:48.2,
+    {name:'Nachtbogen', series:'Prototypen-Finale', setting:'Internationaler Rundkurs',theme:'night', surface:'Asphalt', width:9.3, length:4250, target:1, limit:92, required:1, purse:4400, pace:48.2,
       circuit:[[0,0],[0,455],[34,685],[171,792],[354,793],[474,713],[415,594],[495,495],[645,502],[807,389],[828,201],[691,104],[634,-106],[485,-256],[284,-282],[94,-174],[0,-98]],
-      hills:[[860,740,14],[2380,850,17]], scene:4}
+      hills:[[860,740,14],[2380,850,17]], scene:4},
+    {name:'Costa Aurelia',series:'Küsten-Sprint',setting:'Mediterrane Küstenstraße',surface:'Asphalt',width:6.4,length:3180,target:2,limit:110,required:2,purse:5100,pace:37.5,scene:1,theme:'coast',
+      turns:[[180,270,.0055],[520,220,-.009],[850,280,.006],[1190,260,-.0095],[1550,300,.0048],[1930,230,-.0079],[2360,260,.009],[2780,200,-.006]],hills:[[350,850,21],[1500,1000,31]]},
+    {name:'Redstone Canyon',series:'Wüsten-Rallye',setting:'Sandstein-Canyon und trockene Flussbetten',surface:'Schotter',width:5.8,length:3650,target:2,limit:125,required:2,purse:6200,pace:37.5,scene:2,theme:'desert',
+      turns:[[190,230,.008],[510,280,-.009],[890,230,.0085],[1280,270,-.006],[1700,220,.009],[2040,270,-.0095],[2430,280,.007],[2850,260,-.007],[3280,230,.006]],hills:[[240,900,23],[1500,850,38],[2700,620,19]]},
+    {name:'Metropolis GP',series:'Hypercar-Meisterschaft',setting:'Nächtlicher Stadtkurs',surface:'Asphalt',width:9.1,length:4650,target:1,limit:150,required:2,purse:8500,pace:45.5,scene:4,theme:'city',
+      circuit:[[0,0],[0,430],[40,680],[310,740],[510,650],[515,420],[430,265],[620,230],[760,100],[790,-130],[650,-310],[360,-330],[130,-240],[0,-110]],hills:[[1050,680,8],[2900,750,14]]}
   ];
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
   const number = (v, min, max, fallback = min) => Number.isFinite(v) ? clamp(v, min, max) : fallback;

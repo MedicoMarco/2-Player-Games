@@ -54,7 +54,7 @@
     const speed=Math.max(0,car.v), curve=track.at(car.d+Math.min(65,13+speed*.79));
     const px=at.x+Math.cos(at.heading)*car.x,pz=at.z-Math.sin(at.heading)*car.x;
     const lead=R.roundAngle(curve.heading-heading);
-    const ls=M.clamp(car.steering*12+Math.sin(lead)*2.1,-2.35,2.35);
+    const ls=M.clamp(car.steering*7+Math.sin(lead)*1.3,-1.55,1.55);
     const speedMix=M.clamp(speed/64,0,1);
     const behind=chase?7.1+3.1*speedMix: view==='hood'?-.75:.49;
     const ahead=track.at(car.d+18);
@@ -63,10 +63,10 @@
       x:px-Math.sin(heading)*behind+Math.cos(heading)*(chase?ls:0),
       y:at.y+(chase?2.75+Math.min(1.09,speed*.024):view==='hood'?1.09:1.55),
       z:pz-Math.cos(heading)*behind-Math.sin(heading)*(chase?ls:0),
-      yaw:heading+(chase?M.clamp(lead*.39,-.27,.27):M.clamp(lead*.075,-.09,.09)),
+      yaw:heading+(chase?M.clamp(lead*.48,-.32,.32):M.clamp(lead*.075,-.09,.09)),
       horizon:(chase?224:view==='hood'?232:238)+pitch*83-(chase?Math.abs(ls)*1.3:0),
       focal:(chase?555:536)-speedMix*(reducedMotion?31:chase?102:88),
-      roll:reducedMotion?0:M.clamp((car.steering*.14+lead*.031)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
+      roll:reducedMotion?0:M.clamp((car.steering*.085+lead*.018)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
     };
     if(!rig)return {...desired};
     if(rig.view!==view||Math.hypot((rig.x??desired.x)-desired.x,(rig.z??desired.z)-desired.z)>32){
@@ -74,7 +74,7 @@
     }else{
       const follow=1-Math.exp(-dt*(chase?6.6:18));
       for(const field of ['x','y','z','horizon','focal','roll'])rig[field]+=(desired[field]-rig[field])*follow;
-      rig.yaw+=R.roundAngle(desired.yaw-rig.yaw)*(1-Math.exp(-dt*(chase?5.4:16)));
+      rig.yaw+=R.roundAngle(desired.yaw-rig.yaw)*(1-Math.exp(-dt*(chase?7.2:16)));
     }
     return {...rig};
   }
@@ -286,6 +286,7 @@
     const motion=race.cars.map(driver=>motionOf(driver,options.motion,dt));
     const chase=view==='chase';
     const ground=S.ground(race), roadPath=new Path2D(), layers=[];
+    const theme=track.theme||'drag';
     c.save();
     const hit=options.poster||reducedMotion?0:car.hit;
     const bump=options.poster||reducedMotion?0:Math.min(1,car.v/62);
@@ -296,6 +297,7 @@
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
     S.skyOverlay(c,track.scene,horizon,yaw);
     S.ridge(c,track.scene,horizon,yaw);
+    S.horizonTheme(c,theme,horizon,yaw);
 
     const start=Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=[];
@@ -315,12 +317,15 @@
         verge(c,near,far,w+.67,-1,vergeColor);
         verge(c,near,far,w+.67,1,vergeColor);
         quad(c,near,far,-w-.68,w+.68,ground[2]);
-        const points=quad(c,near,far,-w,w,skin.road[alternating]);
+        if(theme==='coast'){quad(c,near,far,w+3,w+44,alternating?'#4689a0':'#5096ad');quad(c,near,far,w+2.6,w+3.1,'#e1caa4');}
+        if(theme==='desert'){quad(c,near,far,-w-11,-w-.69,alternating?'#b98a5b':'#b38a62');quad(c,near,far,w+.69,w+11,alternating?'#bb9067':'#aa8055');}
+        if(theme==='city'||theme==='port')for(const side of [-1,1]){const a=side*(w+1.25),b=side*(w+6.6);quad(c,near,far,Math.min(a,b),Math.max(a,b),strip?'#747f83':'#707b80');}
+        const points=quad(c,near,far,-w,w,theme==='desert'?(alternating?'#a5805d':'#a17a57'):skin.road[alternating]);
         if(points.length>=3){
           roadPath.moveTo(...points[0]);points.slice(1).forEach(point=>roadPath.lineTo(...point));roadPath.closePath();
         }
         if(track.scene>=3){
-          const curbColor=strip?'#a8453d':'#e2ddcb';
+          const curbColor=strip?'#c7473b':'#f2eee0';
           quad(c,near,far,-w-.56,-w+.08,curbColor);quad(c,near,far,w-.08,w+.56,curbColor);
           const runoff=track.scene===4?'#466579':'#426d69';
           quad(c,near,far,-w-2.31,-w-.59,runoff);
@@ -345,6 +350,11 @@
           if(flash>.04)quad(c,near,far,-w+1.15,w-.92,'#98c6d6'+Math.round(flash*35).toString(16).padStart(2,'0'));
         }
         if(near.z<178){
+          for(const side of [-1,1]){
+            const shoulder=side*(w+.46),outer=side*(w+.62);
+            quad(c,near,far,Math.min(shoulder,outer),Math.max(shoulder,outer),theme==='desert'?'#d7ad77':'#a9aca5');
+            if(track.scene!==2&&Math.floor(dist/5)%3===0){const edge=side*(w-.47);quad(c,near,far,edge-.025,edge+.025,'#131d2350');}
+          }
           for(let j=0;j<12;j++){
             const rand=seeded(Math.floor(dist)*17+j), lane=(rand-.5)*w*(j<7?1.87:4.85);
             const p=project(dist+Math.max(0,next-dist)*D.hash(j,Math.floor(dist),5),lane);
@@ -397,17 +407,23 @@
         if(p.z<PIX_NEAR)continue;
         layers.push({depth:p.z,paint(){
           const n=group+(side===1?109:0);
-          if(!S.landscape(c,p,track.scene,n,side)){
+          if(!S.landmark(c,p,theme,n,side)&&!S.landscape(c,p,track.scene,n,side)){
             if(track.scene>=3&&(n&3)===1)S.grandstand(c,p,track.scene,n,side);
             else pole(c,p.x,p.y,p.s,track.scene,n,side);
           }
           if(group%8===2)post(c,project(group*28,(track.width+1.6)*side),track.scene,group);
           if(track.scene===0&&(group+(side===1?2:0))%4===0)warehouse(c,project,group*28,side,track,group);
-          if(track.scene===2&&group%3!==1){
+          if(track.scene===2&&theme!=='desert'&&group%3!==1){
             const tree=project(group*28+6,(place+4.7)*side,-vergeDrop(place+4.03-track.width));
             S.landscape(c,tree,track.scene,n+52,side);
           }
         }});
+      }
+      const foliage=Math.floor(next/12);
+      if(Math.floor(dist/12)!==foliage&&near.z<210)for(const side of [-1,1]){
+        const place=track.width+2.0+seeded(foliage*3+side)*2.6;
+        const p=project(foliage*12,side*place,-vergeDrop(place-track.width-.67));
+        if(p.z>PIX_NEAR)layers.push({depth:p.z,paint:()=>S.vergeDetail(c,p,theme,foliage,side)});
       }
       far=near;
     }
@@ -452,7 +468,7 @@
   function posterRace(index){
     const profile={model:index<2?3:4,color:2,upgrades:[],wear:0,setup:'balance'};
     const race=R.create(index,[profile]);
-    const at=[139,477,598,615,716][index];
+    const at=[139,477,598,615,716,410,590,810][index]??race.track.length*.22;
     race.countdown=0;race.elapsed=16;race.cars[0].d=at;race.cars[0].x=-1.85;race.cars[0].v=38;
     for(let i=1;i<race.cars.length;i++){
       const other=race.cars[i];

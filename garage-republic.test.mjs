@@ -94,7 +94,7 @@ for(let i=0;i<5;i++){
     assert(Math.hypot(first.x-last.x,first.z-last.z)<.01,'Circuit has to close');
   }else assert(race.track.turns.length>=4);
 }
-assert.equal(M.unlocked(initial),4);
+assert.equal(M.unlocked(initial),5);
 
 const camera=globalThis.GarageRepublicRoad.camera;
 const cameraRace=R.create(0,[driver(0)]);
@@ -210,3 +210,22 @@ assert.equal(M.MODELS.length,9);
 assert.equal(M.capacity({...warehouse,garage:2}),9);
 for(let model=0;model<M.MODELS.length;model++)assert(M.validSpec({model,color:model%M.COLORS.length,wear:0,setup:'balance',upgrades:[]}));
 console.log('Garage inventory: stock, reserved kits, cancellation, resume, salvage and new vehicles passed.');
+
+assert.equal(M.COURSES.length,8);
+assert.equal(M.load({version:4,results:M.COURSES.slice(0,5).map(c=>({qualified:c.required,place:1,time:40}))}).results[5].qualified,0);
+for(let i=5;i<M.COURSES.length;i++){
+  const track=R.tracks[i],profile={...driver(8),upgrades:Object.keys(M.UPGRADES)};
+  const race=R.create(i,[profile]);
+  for(let d=0;d<=track.length;d+=4){const p=track.at(d);assert([p.x,p.y,p.z,p.heading,p.k].every(Number.isFinite));}
+  while(!race.done)R.step(race,.02,[pursue(race,race.cars[0],-.9)]);
+  const result=R.verdict(race,0);
+  assert(M.qualifies(track,result),track.name+': '+JSON.stringify(result));
+}
+for(const speed of [8,25,55]){
+  const sim=R.create(0,[driver(0),driver(0)],true,'time');
+  sim.countdown=0;const car=sim.cars[0];Object.assign(car,{d:20,v:speed,x:0});
+  R.step(sim,.12,[R.FLAG.right,0]);assert(car.steering>0);
+  R.step(sim,.18,[R.FLAG.left,0]);assert(car.steering<0);
+  R.step(sim,.20,[0,0]);assert(Math.abs(car.steering)<.04);
+}
+console.log('Eight tracks, career migration and responsive steering checks passed.');
