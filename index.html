@@ -7331,7 +7331,7 @@ function olWatchSignal(ss,from,description,apply){
 }
 
 function olNew(role,mid,gid,names,t){
-  const ss=OL.sess={role,mid,gid,names,t,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
+  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
   ss.ref=OL.db.ref('matches/'+mid);
   ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
   ss.pc.onicecandidate=e=>{if(e.candidate&&OL.sess===ss&&!ss.dead)Promise.resolve(ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())).catch(error=>olSignalError(ss,'ICE',error))};
@@ -7383,7 +7383,7 @@ function olLive(){
   window.gameChat?.peer(ss);
 }
 function olRound(){
-  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
   if(ss.garage){startOnlineGarage(ss);return}
   if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
@@ -7434,8 +7434,8 @@ function olAgain(p,g){
   ON.send({o:ov.innerHTML});
 }
 function olFin(w){
-  const ss=OL.sess;if(!ss)return;
-  ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
+  const ss=OL.sess;if(!ss||ss.dead||ss.role||ss.hostResultRecorded||ss.accountUid!==OL.me||![0,1,2].includes(w))return;
+  ss.hostResultRecorded=true;ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
 }
 function olRecord(k){
   OL.stats[k]=(OL.stats[k]||0)+1;ach('online','Erstes Online-Match');
@@ -7505,8 +7505,22 @@ function olRemoteOverlay(raw){
   for(const child of template.content.childNodes)copy(child,out,0);
   const ov=$('#ov');ov.replaceChildren(out);ov.style.display='flex';return true;
 }
-function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
-  const ss=OL.sess;if(!ss||!ss.role)return;
+// A remote result is accepted once per round; a fresh round needs local consent.
+function olGuestResult(ss,w){
+  if(!ss||!ss.live||ss.dead||ss.role!==1||!ss.accountUid||ss.accountUid!==OL.me||!ss.guestResultArmed||![0,1,2].includes(w))return false;
+  ss.guestResultArmed=false;ss.guestResultRecorded=true;ss.guestRematchRequested=false;
+  olRecord(w===0?'d':w===2?'w':'l');return true;
+}
+function olGuestRematch(ss){
+  if(ss?.guestResultRecorded&&!ss.guestResultArmed&&!ss.dead&&ss.accountUid===OL.me)ss.guestRematchRequested=true;
+}
+function olGuestRoundStarted(ss){
+  if(ss.guestRematchRequested&&ss.guestResultRecorded){
+    ss.guestRematchRequested=false;ss.guestResultArmed=true;ss.guestResultRecorded=false;
+  }
+}
+function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
+  const ss=OL.sess;if(!ss||!ss.role||ss.dead||ss.accountUid!==OL.me)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(ss.drift&&Object.hasOwn(m,'driftStart')){
@@ -7520,7 +7534,7 @@ function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   if(ss.drift&&Object.hasOwn(m,'driftFrame')){if(!ss.dead)ss.driftGame?.receive(m.driftFrame);return}
   if(ss.boardDuel&&Object.hasOwn(m,'duelStart')){
     if(ss.dead||m.duelStart!==ss.round+1)return;
-    ss.round=m.duelStart;
+    ss.round=m.duelStart;olGuestRoundStarted(ss);
     const game=GAMES.find(g=>g.id===ss.gid);
     ss.duelGame=makeNewDuel(game.engine,$('#gc').getContext('2d'),ss,()=>{});
     $('#ov').style.display='none';$('#hint').textContent=game.h;
@@ -7530,9 +7544,9 @@ function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   if(m.tw!==undefined)pageTurn(m.tw);
   else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
-  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null)$('#ov').style.display='none';else olRemoteOverlay(m.o)}
+  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){olGuestRoundStarted(ss);$('#ov').style.display='none'}else olRemoteOverlay(m.o)}
   else if(m.s)snd(...m.s);
-  else if(m.res!==undefined)olRecord(m.res==0?'d':m.res==2?'w':'l');
+  else if(m.res!==undefined)olGuestResult(ss,m.res);
   else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
 }
 
@@ -7654,8 +7668,8 @@ function olLeave(msg){
 $('#ov').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]'),s=OL.sess;if(!b||!s)return;
   if(b.dataset.a=='leave')olLeave();
-  else if(b.dataset.a=='again'){if(s.role==0)olAgain(0);else{olSend(s.ctl,{a:'again'});b.textContent='Warte auf Gegner…'}}
-  else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
+  else if(b.dataset.a=='again'){if(s.role==0)olAgain(0);else{olGuestRematch(s);olSend(s.ctl,{a:'again'});b.textContent='Warte auf Gegner…'}}
+  else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olGuestRematch(s);olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
 });
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(ac&&ac.state=='suspended')ac.resume()}catch(e){}},true));
 addEventListener('pagehide',()=>{if(gdef?.endless&&gdef.id!=='garagerepublic')cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});

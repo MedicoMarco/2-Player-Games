@@ -18,3 +18,5 @@
 
 ## Additional browser boundary
 Direct WebRTC host overlay markup is reconstructed using an allowlist of inert HTML elements, presentation styles and game actions. Remote scripts, URLs, embedded content and arbitrary attributes are rejected. Cloudflare Pages static responses have baseline security headers via `_headers`; verify effective headers on the deployed host (GitHub Pages does not consume this configuration). A full script CSP and comprehensive XSS review remain separate tasks.
+
+Direct-peer result packets now require a live session tied to the active account and an allowed result value. Repeated results are ignored until the guest explicitly requests another round and the next round starts. This prevents unsolicited repeated writes, not a dishonest host from reporting a false single result. Server-authoritative results remain necessary for competitive trust.

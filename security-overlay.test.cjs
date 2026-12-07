@@ -26,3 +26,20 @@ test('remote overlays retain safe text and buttons, not executable markup',()=>{
  dom.window.close();
 });
 test('guest overlay route uses safe renderer',()=>{assert.match(source,/else olRemoteOverlay\(m\.o\)/);assert.doesNotMatch(source,/showOv\(m\.o\)/)});
+
+test('host cannot replay results or increment another account; new round needs local consent',()=>{
+ const begin=source.indexOf('function olGuestResult(ss,w){'),end=source.indexOf('function olGuestMsg(m){',begin);
+ assert.ok(begin>=0&&end>begin);
+ const results=[],OL={me:'guest'};
+ const ctx=vm.createContext({OL,olRecord:k=>results.push(k)});
+ vm.runInContext(source.slice(begin,end),ctx);
+ const ss={live:true,role:1,accountUid:'guest',guestResultArmed:true};
+ for(const value of [null,'2',-1,3,{}])assert.equal(ctx.olGuestResult(ss,value),false);
+ assert.equal(ctx.olGuestResult(ss,2),true);
+ assert.equal(ctx.olGuestResult(ss,1),false);
+ ctx.olGuestRoundStarted(ss);assert.equal(ctx.olGuestResult(ss,1),false);
+ ctx.olGuestRematch(ss);assert.equal(ctx.olGuestResult(ss,1),false);
+ ctx.olGuestRoundStarted(ss);OL.me='other';assert.equal(ctx.olGuestResult(ss,1),false);
+ OL.me='guest';assert.equal(ctx.olGuestResult(ss,0),true);
+ assert.deepEqual(results,['w','d']);
+});
