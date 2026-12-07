@@ -34,6 +34,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - 01-A05 und 01-B05 mit visueller Bildfragmentmontage, Rückseitenhinweis, diskretem Schattenmodell, Licht-/Objektrotation und Vergleichsraster. 200 zusätzliche Mechanikinstanzen in JavaScript geprüft, inkl. eindeutiger Zielzustände, ungültiger Aktionen, Draft-Roundtrip und Befundfreigabe.
 - 10/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine vollständige Strukturvariation, Browser-, Cloud- oder Koop-Playtests.
 
+### Zwischenstand 0.6 (Entwicklung, keine Freigabe)
+- 01-A06 und 01-B06 als Faltgeometrie mit vier Achsen, Reihenfolge, Rückfaltung sowie visuelles Symbolverzeichnis mit sechs Schubladen und Partnerquelle A05. Faltkarte und Siegelwachs im eigenen Vorschauinventar. 200 zusätzliche Mechanikinstanzen in JavaScript geprüft; 4 Faltziele, variable Schubladenanordnung.
+- 12/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine vollständige Strukturvariation, Browser-, Cloud- oder Koop-Playtests.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
