@@ -1,7 +1,8 @@
+import {setupRoomUI} from "./room-ui.js";
 import {FollowRoom as F} from "./follow-engine.js";
 import {createSession} from "./session.js";
 import {followScene} from "./follow-scene.js";
-const role=document.body.dataset.role,room=role+"2",A=role==="A",$=id=>document.getElementById(id),session=createSession(sessionStorage),d=F.generate(role,"chamber-test-01");let s=session.state(room),opened=null,selected=null,message="";
+const role=document.body.dataset.role,room=role+"2",A=role==="A",$=id=>document.getElementById(id),session=createSession(),d=F.generate(role,"chamber-test-01");let s=session.state(room),opened=null,selected=null,message="";
 const labels={window:"Runenfenster",rack:"Banderolenhalter",relief:"Steinrelief",lock:A?"Bronzenische":"Regalrückwand",shelf:"Regal",plant:"Pflanze",vase:"Keramikvase",rug:"Teppich",bench:"Polsterbank",lamp:"Messingleuchte",portrait:"Gemälde",table:"Arbeitstisch",books:"Bücherstapel",door:"Korridortür",banner:"Wandbehang"};
 const btn=(a,t,attrs="")=>'<button data-a="'+a+'" '+attrs+'>'+t+'</button>';
 const glyph={sun:"☀",tower:"♜",wave:"≈",moon:"☾"},cords={gold:["Gold","#d8b15c","◆"],red:["Rot","#c76b70","●"],blue:["Blau","#6799c0","▲"]};
@@ -22,3 +23,5 @@ $("detail-content").innerHTML=h+(message?'<p class="depot-message" role="status"
 function open(id){opened=id;message="";s=session.dispatch(room,{type:"inspect",id});renderWorld();detail();if(!$("detail").open)$("detail").showModal()}
 function act(b){const type=b.dataset.a,id=b.dataset.id,index=Number(b.dataset.index);message="";if(type==="pick"||type==="cord"){selected=selected===id?null:id}else{const before=s;s=session.dispatch(room,{type,id,index,item:selected,color:selected});if(type==="confirm-coop"&&!s.coop)message=session.context(room).clue?"Der Mechanismus blockiert.":"Es fehlt ein Befund des Partners.";else if(type==="insert"&&!s.inserted||type==="key"&&!s.opened||type==="open"&&!s.opened)message="Die Vorrichtung reagiert nicht. Prüfe Fundstück und Ausrichtung.";else if(type==="collect"&&s.collected&&!before.collected)message="Fundstück im Inventar."}renderWorld();detail();const same=[...$("detail-content").querySelectorAll("[data-a]")].find(x=>x.dataset.a===type&&x.dataset.id===id&&x.dataset.index===b.dataset.index&&!x.disabled);same?.focus()}
 $("world").addEventListener("click",e=>{const p=e.target.closest("[data-prop]");if(p)open(p.dataset.prop)});$("world").addEventListener("keydown",e=>{const p=e.target.closest("[data-prop]");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(p.dataset.prop)}});for(const id of ["detail-content","inventory","detail-inventory"])$(id).addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled)act(b)});$("close").onclick=()=>$("detail").close();$("detail").addEventListener("close",()=>{const id=opened;opened=null;if(id)$("world").querySelector('[data-prop="'+id+'"]')?.focus()});$("restart").onclick=()=>{if(confirm("Die gesamte lokale Testexpedition neu beginnen?")){session.reset();s=session.state(room);selected=null;renderWorld()}};renderWorld();
+
+setupRoomUI(session);

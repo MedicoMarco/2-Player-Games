@@ -18,13 +18,15 @@ export function replay(log){
  return {states,sent,context,reward};
 }
 export function createSession(storage){
+ if(storage===undefined){try{storage=globalThis.sessionStorage}catch{storage=null}}
  let log=[],warning="";
  try{const raw=JSON.parse(storage.getItem(key)||"[]");if(!Array.isArray(raw)||raw.length>5000)throw Error("Invalid journal");log=raw}catch{warning="Lokaler Spielstand konnte nicht geladen werden."}
  let view=replay(log);
  function save(){try{storage.setItem(key,JSON.stringify(log))}catch{warning="Lokale Speicherung nicht verfügbar; Fortschritt gilt nur auf dieser Seite."}}
  function dispatch(room,action){
   if(log.length>=5000){warning="Lokales Testlimit erreicht. Bitte neu starten.";return view.states[room]}
-  const next=log.concat({room,action});const updated=replay(next);if(JSON.stringify(updated.states)!==JSON.stringify(view.states)||JSON.stringify(updated.sent)!==JSON.stringify(view.sent)){log=next;view=updated;save()}return view.states[room];
+  if(!Object.hasOwn(engines,room)||!action||typeof action.type!=="string")return view.states[room];
+ const clean=JSON.parse(JSON.stringify(action));const next=log.concat({room,action:clean});const updated=replay(next);if(JSON.stringify(updated.states)!==JSON.stringify(view.states)||JSON.stringify(updated.sent)!==JSON.stringify(view.sent)){log=next;view=updated;save()}return view.states[room];
  }
- return {state:id=>view.states[id],context:id=>view.context(id),reward:id=>view.reward(id),sent:id=>view.sent[id]||null,dispatch,warning:()=>warning,reset(){log=[];view=replay(log);save()}};
+ return {progress:()=>{const A=["A","A2","A3"].reduce((n,id)=>n+view.reward(id).solved.length,0),B=["B","B2","B3"].reduce((n,id)=>n+view.reward(id).solved.length,0);return {A,B,total:A+B,complete:A===6&&B===6}},state:id=>view.states[id],context:id=>view.context(id),reward:id=>view.reward(id),sent:id=>view.sent[id]||null,dispatch,warning:()=>warning,reset(){log=[];view=replay(log);save()}};
 }

@@ -1,7 +1,8 @@
+import {setupRoomUI} from "./room-ui.js";
 import {createSession} from "./session.js";
 import {DepotRoom as D} from "./depot-engine.js";
 import {depotScene} from "./depot-scene.js";
-const $=id=>document.getElementById(id);const d=D.generate("chamber-test-01");const session=createSession(sessionStorage);let s=session.state("B"),opened=null,message="";
+const $=id=>document.getElementById(id);const d=D.generate("chamber-test-01");const session=createSession();let s=session.state("B"),opened=null,message="";
 const labels={maps:"Wandkarten",compass:"Messingkompass",frame:"Beschädigter Rahmen",shelf:"Foliantenregal",ledger:"Verzeichnis",table:"Kartentisch",lamp:"Tischleuchte",crate:"Transportkiste",vase:"Keramikvase",rug:"Teppich",banner:"Wandbehang",globe:"Globus",bench:"Polsterbank",window:"Bogenfenster",curtain:"Vorhänge",bottles:"Tintenflaschen",door:"Seitentür",plant:"Pflanze",clock:"Wanduhr"};
 const btn=(a,t,attrs="")=>'<button data-a="'+a+'" '+attrs+'>'+t+'</button>';
 const note=id=>id==="compass"?"Die Nordmarke des alten Plans zeigt zum Turm.":id==="frame"&&s.frameTurned?"Auf der Rückseite: Der Fluss liegt östlich der Stadt.":id==="ledger"?"Das Geheimfach gehört zu einem Band mit Krone. Nur ein ungefülltes Zeichen kennzeichnet hohle Einbände.":"";
@@ -23,3 +24,5 @@ function act(b){const type=b.dataset.a,prev=s;s=session.dispatch("B",{type,id:b.
 $("world").addEventListener("click",e=>{const p=e.target.closest("[data-prop]");if(p)open(p.dataset.prop)});$("world").addEventListener("keydown",e=>{const p=e.target.closest("[data-prop]");if(p&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(p.dataset.prop)}});$("detail-content").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled)act(b)});$("close").onclick=()=>$("detail").close();$("detail").addEventListener("close",()=>{const id=opened;opened=null;if(id)$("world").querySelector('[data-prop="'+id+'"]')?.focus()});$("detail").addEventListener("click",e=>{if(e.target===$("detail")){const r=$("detail").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$("detail").close()}});$("restart").onclick=()=>{if(confirm("Die gesamte lokale Testexpedition neu beginnen?")){session.reset();s=session.state("B");renderWorld()}};renderWorld();
 
 $("share").onclick=()=>{session.dispatch("B",{type:"share"});renderWorld()};
+
+setupRoomUI(session);
