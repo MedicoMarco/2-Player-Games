@@ -1,4 +1,4 @@
-# Atlas v2 – Entwicklungsstand 0.1
+# Atlas v2 – Entwicklungsstand 0.2
 
 Nicht im produktiven Menü registriert. Atlas v1 bleibt unverändert. 
 
@@ -7,4 +7,6 @@ Nicht im produktiven Menü registriert. Atlas v1 bleibt unverändert.
 - `manifest.js`: prüft Umfang, eindeutige IDs, vorhandene Wissens-/Itemquellen, Itemtyp, Zyklen und Pflichtabschluss. Die Graphprüfung ersetzt keine tatsächliche Wissen-/Item-Synchronisation oder Solver der übrigen Räume.
 - `engines/archive-intro.js`: pure Reducer, Startzustand, Zustandsvalidierung, Draft-Codec und exhaustiver Solver für 01-A01 und 01-B01; Befunde erst nach gelöster Mechanik. Seed variiert Anordnung, noch keine drei Strukturvarianten.
 
-Test: `node new-games/atlas-v2/tests/foundation.test.mjs`. Lokale Entwicklungsansicht: `preview.html` über einen HTTP-Server öffnen. Enthält zwei unterschiedliche SVG-/DOM-Räume, rollenbezogene Umschaltung, anklickbare Hinweise, Kartenwenden, Tierplättchen mit Auswahl und Drag/Drop sowie responsive CSS. Kein produktiver Menüeintrag, kein echter Koop- oder Speichertest. Noch offen: vollständiger Szenenrenderer, restliche 18 Mechaniken, echte Koop-Zustände/Firebase, Undo, UI- und Playtests. Kein Raum ist nach vollständiger Definition of Done freigegeben.
+Test: `node new-games/atlas-v2/tests/foundation.test.mjs`. Lokale Entwicklungsansicht: `preview.html` über einen HTTP-Server öffnen. Enthält vier unterschiedliche SVG-/DOM-Räume, rollenbezogene Umschaltung, anklickbare Hinweise, Kartenwenden, Tierplättchen mit Auswahl und Drag/Drop sowie responsive CSS. Kein produktiver Menüeintrag, kein echter Koop- oder Speichertest. Noch offen: vollständiger Szenenrenderer, restliche 16 Mechaniken, echte Koop-Zustände/Firebase, Undo, UI- und Playtests. Kein Raum ist nach vollständiger Definition of Done freigegeben.
+
+- `engines/archive-discovery.js`: 01-A02 (Pinsel, Staubfelder, Schublade, Doppelboden, Messingplakette) und 01-B02 (Widmung, Folianten, Wenden, Geheimfach, Archivschlüssel). Reine Zustandslogik, Draft-Roundtrip und idempotente Fundentnahme; abgeschlossene Funde bleiben bei Reset erhalten. `node new-games/atlas-v2/tests/discovery.test.mjs` prüft 200 Instanzen. Vorschauinventar ist nur im Arbeitsspeicher; noch kein Cloud-Save. Seed ändert Buchreihenfolge, nicht die Struktur aller Rätsel.

@@ -17,6 +17,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - Bernsteinarchiv-Manifest (10/10) mit DAG, Quell- und Finalprüfung; alle 20 Knoten im abstrakten Graph erreichbar. 200 Engine-Instanzen (100 Seeds je 01-A01 / 01-B01) in der JavaScript-Testausführung geprüft, inkl. eindeutiger Lösung, Reset, ungültiger Aktion und Draft-Roundtrip. Node-CI separat abzuwarten.
 - Zwei reine Mechaniken mit separater visueller Entwicklungsansicht (SVG-/DOM-Räume, Klick/Drag, Karte, Hinweisbuch). Noch keine Browserprüfung und keine vollständige Szenenarchitektur; 0/20 Räume nach Definition of Done freigegeben. Keine Firebase-Regeländerung; keine Browser-/Koop-Tests.
 
+### Zwischenstand 0.2 (Entwicklung, keine Freigabe)
+- 01-A02 und 01-B02 als eigene mehrstufige Mechaniken und interaktive Szenen umgesetzt; Fundstücke erscheinen nach gültiger Entnahme im eigenen Vorschauinventar. 200 zusätzliche Instanzen in JavaScript geprüft (eindeutiges Zielobjekt, Aktionseinschränkungen, Draft-Roundtrip, keine doppelte Entnahme, Erhalt bereits entnommener Items bei Reset). Keine vollständige strukturelle Seedvariation.
+- 4/20 Mechaniken mit Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine Browser-, Live-Koop- oder Firebase-Tests für diese Änderung; keine produktive Menüaktivierung.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 

@@ -17,4 +17,5 @@ jobs:
           node-version: '22'
       - run: node docs/atlas-visual-redesign/validate-catalog.cjs
       - run: node new-games/atlas-v2/tests/foundation.test.mjs
+      - run: node new-games/atlas-v2/tests/discovery.test.mjs
       - run: node atlas-coop.test.cjs
