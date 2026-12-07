@@ -310,7 +310,7 @@ body.onl #rs,body.onl-guest #rs{display:none}
 .online-entry-highlight{outline:2px solid #74b7ed;outline-offset:4px;border-radius:10px}
 
 /* Responsive game catalogue: use available space, keep filtered cards at a sensible size. */
-#menu{width:100%;max-width:2240px;padding-inline:max(clamp(10px,1.5vw,28px),env(safe-area-inset-left,0px)) max(clamp(10px,1.5vw,28px),env(safe-area-inset-right,0px))}
+#menu{width:100%;max-width:1920px;padding-inline:max(clamp(10px,1.5vw,28px),env(safe-area-inset-left,0px)) max(clamp(10px,1.5vw,28px),env(safe-area-inset-right,0px))}
 #menu>.top{flex-wrap:wrap}
 #menu>.top>div:not(.seg){flex:1 1 180px;min-width:0}
 #menu>.top>.seg{max-width:100%}
@@ -319,14 +319,14 @@ body.onl #rs,body.onl-guest #rs{display:none}
 #menu #sc{flex:0 1 auto;max-width:100%;flex-wrap:wrap}
 #menu #rec{overflow-wrap:anywhere}
 #menu #rec .chip{margin:2px}
-#menu #grid{--card-min:230px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--card-min)),1fr));gap:clamp(12px,1.3vw,24px);align-items:stretch}
+#menu #grid{--card-min:360px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--card-min)),1fr));gap:clamp(12px,1.3vw,24px);align-items:stretch}
 #menu #grid>.card{min-width:0;padding:0;text-align:left;overflow-wrap:anywhere}
-#menu #grid>.card h3{font-size:clamp(18px,1.65vw,24px);padding:10px 12px 3px;line-height:1.2}
+#menu #grid>.card h3{font-size:clamp(20px,1.8vw,28px);padding:10px 12px 3px;line-height:1.2}
 #menu #grid>.card small{padding:0 12px 12px;line-height:1.4}
 #menu #grid>.card .fr-card-btn{white-space:normal;overflow-wrap:anywhere;min-height:36px}
 #menu #grid>.card .pic .tg{max-width:calc(100% - 20px)}
 @media(max-width:600px){
-  #menu #grid{--card-min:160px;gap:12px}
+  #menu #grid{--card-min:180px;gap:12px}
   #menu>.top{gap:8px}
   #menu>.top>div:not(.seg){flex-basis:160px}
   #menu>.top>.seg{margin-left:0!important}
