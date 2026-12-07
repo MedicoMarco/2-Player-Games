@@ -38,6 +38,12 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - 01-A06 und 01-B06 als Faltgeometrie mit vier Achsen, Reihenfolge, Rückfaltung sowie visuelles Symbolverzeichnis mit sechs Schubladen und Partnerquelle A05. Faltkarte und Siegelwachs im eigenen Vorschauinventar. 200 zusätzliche Mechanikinstanzen in JavaScript geprüft; 4 Faltziele, variable Schubladenanordnung.
 - 12/20 Mechaniken in Vorschau, 0/20 nach vollständiger Definition of Done freigegeben. Keine vollständige Strukturvariation, Browser-, Cloud- oder Koop-Playtests.
 
+### Zwischenstand 0.7 – Room-first-Revision (Entwicklung, keine Freigabe)
+- Spielerfeedback: bisher zu offen, zu leicht, visuell zu monoton; 12 alte Mechanikprototypen sind keine freigegebenen Rätsel.
+- A01/A02 teilen eine neu gezeichnete, farbige SVG-Schreiberkammer mit 23 inspizierbaren Objekten, sechs verteilten Tierplättchen und sechs Sockeln, drei unabhängigen logischen Hinweisquellen, Pinsel, zwei kombinierten Schubladenhinweisen und Fundstück. Keine sichtbaren Hotspot-Markierungen im Raum. Alte Ausgaben A01:H/A02:I bleiben unverändert.
+- 100 Engine-Seeds, 720 Siegelpermutationen, Eindeutigkeit und Unentbehrlichkeit aller drei Quellen, Schubladen-Eindeutigkeit und zwei notwendige Quellen getestet. Kein Browser- oder Playtest; Renderer und Integration noch nicht freigegeben.
+- [ ] Room-first-Qualitätsprüfung für alle 500 IDs: räumliche Entdeckung, Dekoration, faire logische Deduktion, sinnvolle Gegenstände, mehrere Mechanismen pro Szene, echte Playtests.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 

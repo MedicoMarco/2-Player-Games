@@ -21,6 +21,8 @@ Das aktuelle Spiel besitzt eine textlastige, seedbasierte Koop-Kampagne mit 384 
 
 ## 2. Kernidee und Spielschleife
 
+**Room-first-Revision (07.12.2026):** Räume sind zusammenhängende, farbige, reich dekorierte Erkundungsflächen, nicht je eine offen präsentierte Rätselkarte. Mehrere Rätsel-IDs dürfen dieselbe Umgebung nutzen; ihre Mechanismen und Hinweise werden räumlich verteilt. Hotspots haben keine permanenten Lösungsmarkierungen, keine anfänglichen Aufgabenlisten mit Lösungshinweisen. Alltagsobjekte dürfen plausible, irrelevante Befunde haben; Dekoration darf nie die einzige unfair winzige Zielstelle verdecken. Jeder logische Schluss muss aus auffindbaren, unabhängigen Informationen folgen. Mechanismen benötigen passende Objekte (z.B. sechs Siegel und sechs Aufnahmen); keine willkürlichen überzähligen Elemente ohne erzählerische Funktion. Referenz zuerst mit A01/A02 gemeinsam entwickeln, bisherige zwölf Mechaniken gelten als Prototypen und müssen gegen diesen Standard überarbeitet werden. Die 500 stabilen IDs und Koop-Ausgaben bleiben verpflichtend.
+
 Zwei Forscher erkunden getrennte Seiten einer Welt, die sich gegenseitig ergänzen. Ein Spieler sieht nicht automatisch den Raum, die versteckten Hinweise oder die Lösung des anderen. Beide können sich in ihrem Pfad frei zwischen erreichbaren Räumen bewegen. Ein Gebiet fühlt sich wie ein echtes Escape-Room-Areal an, nicht wie eine Sammlung von Fragen.
 
 1. Karte/Umgebung lesen: Landmarken, Licht, Architektur, Geräusche und Gegenstandsformen beobachten.

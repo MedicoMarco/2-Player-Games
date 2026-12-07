@@ -19,3 +19,7 @@ Test: `node new-games/atlas-v2/tests/foundation.test.mjs`. Lokale Entwicklungsan
 - `archive-visual.js`, `scene/archive-visual-scene.js`: 01-A05 mit vier gerissenen Bildquadranten, drei Bildpaletten und Rückseitenbefund; 01-B05 mit vier Objektformen, vier Licht- und vier Objektstellungen, diskretem Schattenmodell und sichtbarer Vergleichsprojektion. 200 zusätzliche Mechaniktests, keine Browser-/Playtests; Bildpaletten und Startstellungen sind keine vollständigen Strukturvarianten.
 
 - `archive-fold.js`, `scene/archive-fold-scene.js`: 01-A06 (geometrische Punktspiegelung an zwei von vier Faltachsen, Reihenfolge, Rückfaltung und Faltkarten-Fund); 01-B06 (vier Symbolkarten, sechs beschriftete Schubladen, Partnerbefund A05, Siegelwachs). 200 weitere Engine-Testfälle, vier Zielkoordinaten und variable Schubladenanordnung. Faltmodell diskret, kein physikalischer Papiermesh; Browser-/Cloud-Tests offen.
+
+## Room-first-Revision 0.7
+
+`room-first/index.html` ist die neue separate Referenz für A01 und A02 im selben Erkundungsraum. 23 inspizierbare Objekte, farbige SVG-Szene, keine permanenten Hotspotmarkierungen, verteilte Siegel und unabhängige Hinweise. Die vorherige 12-Raum-Vorschau bleibt als Mechanik-Labor erhalten und erfüllt nicht den neuen Qualitätsstandard. Noch keine Browser- oder Onlineprüfung, kein produktiver Menüeintrag.
