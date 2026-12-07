@@ -234,3 +234,23 @@ for(const track of [...R.tracks,...R.dragTracks]){const map=R.courseMap(track);a
 
 assert.deepEqual(W.NEW_SLOT,[1020,120]);assert.deepEqual(W.OLD_SLOT,[1020,367]);
 for(const id of Object.keys(M.UPGRADES))for(const p of W.plan(id).filter(p=>p.transfer))assert(p.transfer==='new'?p.at[0]>960:p.to[0]>960,'Inventory hit targets are in the dedicated HUD panel');
+
+for(const [width,height,expected] of [[320,568,'narrow'],[360,800,'narrow'],[390,844,'narrow'],[600,960,'narrow'],[768,1024,'narrow'],[844,390,'wide'],[568,320,'wide'],[1024,768,'wide'],[1920,1080,'wide'],[2560,1440,'wide']]){
+  const layout=W.jobLayout(width,height);assert.equal(layout.id,expected);
+  const displayWidth=Math.min(width,layout.width),rect={left:11,top:21,width:displayWidth,height:displayWidth*layout.height/layout.width};
+  for(const id of [...Object.keys(M.UPGRADES),'service','paint']){
+    const original=W.plan(id),adapted=W.adaptPlan(original,layout);assert.equal(adapted.length,original.length);
+    adapted.forEach((p,i)=>{
+      for(const point of [p.at,p.to].filter(Boolean)){
+        assert(point[0]>=0&&point[0]<=layout.width&&point[1]>=0&&point[1]<=layout.height);
+        const mapped=W.jobPoint(layout,rect,rect.left+point[0]*rect.width/layout.width,rect.top+point[1]*rect.height/layout.height);
+        assert(Math.hypot(mapped[0]-point[0],mapped[1]-point[1])<1e-8);
+      }
+      assert.equal(p.title,original[i].title);
+      if(p.transfer==='new')assert.deepEqual(p.at,layout.newSlot);
+      if(p.transfer==='old')assert.deepEqual(p.to,layout.oldSlot);
+    });
+  }
+  assert(W.hitSlop(layout,displayWidth,'touch')>=0);assert.equal(W.hitSlop(layout,displayWidth,'mouse'),0);
+}
+console.log('Responsive workshop: ten viewport classes, target mapping and touch tolerance passed.');

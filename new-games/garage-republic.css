@@ -699,3 +699,68 @@ body.playing.gr-playing #back {
 
 .gr .gr-job-world>canvas:focus-visible{outline-offset:-2px}
 .gr .gr-job-world .gr-toolbar button:focus-visible{outline-offset:-2px}
+
+/* Intrinsic, container-sized workshop layout. HUD bands remain part of the game surface,
+   but never cover a fastener, vehicle, or inventory hit target. */
+body.playing.gr-playing #game > .stage.gr-workshop-active{scrollbar-gutter:auto}
+body.playing.gr-playing #game:has(>.stage.gr-workshop-active) #back{display:none!important}
+.gr[data-scene="job"]{width:100%;max-width:1450px;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.gr .gr-job-overlay{width:100%;max-width:1200px;display:block;margin:auto;min-width:0}
+.gr .gr-job-world{display:grid;grid-template-rows:auto auto auto;container-type:inline-size;overflow:visible}
+.gr-job-hud{position:relative;inset:auto;height:auto;min-height:64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(108px,19%) auto;gap:8px;padding:7px 9px;pointer-events:auto}
+.gr-job-meta{font-size:11px;gap:6px;line-height:1.2}
+.gr .gr-job-heading h2{font-size:clamp(15px,2.1cqw,22px);line-height:1.15;overflow-wrap:anywhere}
+.gr .gr-job-heading p{display:block;font-size:12px;line-height:1.25;color:#c1cfd4}
+.gr .gr-job-world progress{height:4px;margin-top:3px}
+.gr-required-tool{height:auto;min-height:48px;gap:5px;padding:3px 5px}
+.gr-required-tool img{width:46px;height:40px;flex-shrink:0;object-fit:contain}
+.gr-required-tool small{font-size:9px}
+.gr-required-tool strong{font-size:12px;line-height:1.15}
+.gr-job-actions{grid-template-columns:1fr;gap:4px}
+.gr .gr-job-actions button{height:auto;min-height:32px;max-height:none;padding:4px 8px;font-size:12px;white-space:nowrap}
+.gr-job-surface{width:100%;min-width:0;display:flex;justify-content:center;align-items:center;background:#111d26;overflow:hidden}
+.gr .gr-job-surface>canvas{display:block;max-width:100%;width:100%;height:auto;aspect-ratio:20/9;touch-action:none;cursor:crosshair;outline-offset:-2px}
+.gr-job-dock{position:relative;inset:auto;height:auto;min-height:72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.8fr);gap:8px;padding:6px 8px;pointer-events:auto}
+.gr-job-status p{font-size:11px;line-height:1.2}
+.gr .gr-job-status .gr-wheel-flow li{font-size:9px;line-height:1.1;padding:3px 1px}
+.gr .gr-job-dock .gr-toolbar{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.gr .gr-job-dock .gr-toolbar button{flex:1 1 74px;max-width:112px;min-width:64px;min-height:52px;height:auto;grid-template-rows:32px auto;padding:3px 5px}
+.gr .gr-job-dock .gr-toolbar img{height:32px}
+.gr .gr-job-dock .gr-toolbar span{font-size:11px;line-height:1.12}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-hud{grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:6px}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-heading{grid-column:1/-1}
+.gr .gr-job-world[data-job-layout=narrow] .gr-required-tool{min-height:44px}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-actions{grid-template-columns:1fr 1fr}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-actions button{min-height:44px}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-dock{grid-template-columns:minmax(0,1fr);gap:6px}
+.gr .gr-job-world[data-job-layout=narrow] .gr-job-status{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:5px}
+.gr .gr-job-world[data-job-layout=narrow] .gr-toolbar button{min-height:54px;flex:1 1 66px;max-width:none;min-width:56px}
+@media (max-width:380px){
+ .gr .gr-job-world[data-job-layout=narrow] .gr-required-tool img{width:34px}
+ .gr .gr-job-world[data-job-layout=narrow] .gr-required-tool strong{font-size:11px}
+ .gr .gr-job-world[data-job-layout=narrow] .gr-job-actions button{padding:4px 6px}
+ .gr .gr-job-world[data-job-layout=narrow] .gr-job-status{grid-template-columns:1fr}
+}
+@media (max-height:450px) and (orientation:landscape){
+ .gr .gr-job-hud{min-height:54px;padding:4px 6px;gap:5px}
+ .gr .gr-job-heading h2{font-size:15px}
+ .gr .gr-job-heading p{font-size:11px}
+ .gr .gr-job-meta{font-size:10px}
+ .gr .gr-job-actions{grid-template-columns:1fr 1fr}
+ .gr .gr-job-actions button{min-height:40px}
+ .gr .gr-job-dock{min-height:55px;padding:3px 5px}
+ .gr .gr-job-dock .gr-toolbar button{grid-template-rows:24px auto;min-height:44px;min-width:54px;flex-basis:62px;padding:2px 3px}
+ .gr .gr-job-dock .gr-toolbar img{height:24px}
+ .gr .gr-job-dock .gr-toolbar span{font-size:10px}
+}
+.gr .gr-part-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+.gr .gr-market-entry,.gr .gr-upgrade-visual,.gr .gr-event,.gr .gr-item{min-width:0}
+.gr .gr-item span,.gr .gr-item strong,.gr .gr-item small,.gr .gr-event span,.gr .gr-event strong{min-width:0;overflow-wrap:anywhere}
+.gr .gr-event>img{min-width:0}
+.gr .gr-race-card,.gr .gr-job-card{max-width:100%}
+@media(max-width:520px){
+ .gr .gr-event{grid-template-columns:65px minmax(0,1fr);gap:4px}
+ .gr .gr-event>b{grid-column:2;font-size:10px;margin:0 4px 4px 0}
+ .gr .gr-race-controls:has([data-drive="shift"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .gr .gr-race-controls [data-drive]{min-height:48px}
+}

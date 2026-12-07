@@ -193,6 +193,23 @@
   const isRemoved = stage => /(?:aus(?:bauen| dem| der| seiner)|abziehen|abnehmen|alte[nr]? |gerade von|Serienlader)/i.test(stage.title);
 
   const NEW_SLOT=[1020,120], OLD_SLOT=[1020,367];
+  // Layout decisions use the actual game container, not the physical screen.
+  const layouts={
+    wide:{id:'wide',width:1200,height:540,newSlot:NEW_SLOT,oldSlot:OLD_SLOT},
+    narrow:{id:'narrow',width:960,height:744,newSlot:[118,646],oldSlot:[598,646]}
+  };
+  function jobLayout(width,height){
+    return width<560||width<900&&height>width*.94?layouts.narrow:layouts.wide;
+  }
+  function adaptPlan(rows,layout){
+    return rows.map(p=>p.transfer==='new'?{...p,at:layout.newSlot}:p.transfer==='old'?{...p,to:layout.oldSlot}:p);
+  }
+  function jobPoint(layout,rect,x,y){
+    return [(x-rect.left)*layout.width/Math.max(1,rect.width),(y-rect.top)*layout.height/Math.max(1,rect.height)];
+  }
+  function hitSlop(layout,displayWidth,pointerType){
+    return pointerType==='touch'||pointerType==='pen'?Math.max(0,Math.min(43,22*layout.width/Math.max(1,displayWidth)-31)):0;
+  }
   const transfers={
     tires:[['Rad gerade von','old','wheel'],['Neues Rad auf','new','wheel']],
     brakes:[['Beide alten Bremsbeläge','old','pads'],['die alte Bremsscheibe','old','rotor'],['die neue Bremsscheibe','new','rotor'],['Neue Beläge','new','pads']],
@@ -249,12 +266,12 @@
   const title = job => job.id === 'paint' ? 'Lackierung' : job.id === 'service' ? 'Motorservice' : root.GarageRepublicModel.UPGRADES[job.id].name;
   const length = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
   const near = (a,b,r=34) => length(a,b) <= r;
-  function accepts(step, point) {return near(step.at,point,step.move==='hold'?31:43);}
-  function transfer(step, point, seconds, path) {
-    if (!near(step.to,point,step.move==='drag'?45:34)) return false;
+  function accepts(step, point,slop=0) {return near(step.at,point,(step.move==='hold'?31:43)+slop);}
+  function transfer(step, point, seconds, path,slop=0) {
+    if (!near(step.to,point,(step.move==='drag'?45:34)+slop)) return false;
     if (step.move==='drag') return seconds >= .32 && path >= length(step.at,step.to)*.65;
     return seconds >= step.seconds && path >= length(step.at,step.to)*.86;
   }
 
-  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,bolts,star,rotorCenter};
+  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,jobLayout,adaptPlan,jobPoint,hitSlop,bolts,star,rotorCenter};
 })(globalThis);

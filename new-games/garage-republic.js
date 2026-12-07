@@ -31,7 +31,9 @@
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
     let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
     let lastFrame=performance.now();
-    let steps,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
+    let steps,baseSteps,jobLayout,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
+    let resizeFrame=0;
+    const chooseLayout=()=>W.jobLayout(stage.clientWidth||window.innerWidth,stage.clientHeight||window.innerHeight);
     const pressed=new Set(), held=new Map();
     const cache=new Map();
     const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,7 +50,7 @@
     function setScene(name,html,focus=true) {
       const leavingGallery=scene==='showrooms'||scene==='avatar'&&avatarFrom==='showrooms';
       if(scene==='showrooms'){showroom?.leave();showroom=null;}
-      scene=name;lastFrame=performance.now();panel.dataset.scene=name;panel.innerHTML=html;canvas=panel.querySelector('canvas');
+      scene=name;lastFrame=performance.now();panel.dataset.scene=name;stage.classList.toggle('gr-workshop-active',name==='job');panel.innerHTML=html;canvas=panel.querySelector('canvas');
       if(canvas){ctx=canvas.getContext('2d',{alpha:false});ctx.scale(stageSize,stageSize);}
       if(focus){stage.scrollTop=0;focusPanel();}
       if(leavingGallery&&name!=='showrooms')network?.refresh();
@@ -244,7 +246,8 @@
     function showJob(focus=true) {
       if(!state.job)return garage();
       const key=state.job.id+':'+state.job.revision;
-      steps=cache.get(key)||W.plan(state.job.id,state.job.revision);cache.set(key,steps);
+      baseSteps=cache.get(key)||W.plan(state.job.id,state.job.revision);cache.set(key,baseSteps);
+      jobLayout=chooseLayout();steps=W.adaptPlan(baseSteps,jobLayout);
       if(state.job.step>=steps.length){finishJob();return;}
       const {job,step}=stageState();
       const inventory=W.inventory(job,steps);
@@ -257,8 +260,7 @@
       const wheels=Number.isInteger(step.corner)?`<ol class="gr-wheel-flow" aria-label="Rundgang um das Fahrzeug">
         ${['Vorne links','Vorne rechts','Hinten links','Hinten rechts'].map((name,i)=>`<li data-wheel-stop="${i}" ${step.corner===i?'aria-current="step"':''}>${i<step.corner?'✓ ':''}${name}</li>`).join('')}</ol>`:'';
       setScene('job',`<section class="gr-job-card gr-job-overlay" aria-label="Interaktive Werkstatt">
-        <div class="gr-job-visual gr-job-world">
-          <canvas width="${A.JOB_WIDTH*stageSize}" height="${A.JOB_HEIGHT*stageSize}" aria-label="Bearbeitungsfläche. Mit Leertaste greifen und mit den Pfeiltasten bewegen."></canvas>
+        <div class="gr-job-visual gr-job-world" data-job-layout="${jobLayout.id}">
           <div class="gr-job-hud">
             <div class="gr-job-heading"><div class="gr-job-meta"><span>${W.title(job)} · ${jobScenes[step.view]} · ${step.area}</span><b>${job.step+1}/${steps.length}</b></div>
               <h2>${step.title}</h2><p>${instructions}</p>
@@ -266,21 +268,43 @@
             <div class="gr-required-tool"><img src="${A.toolIcon(step.tool)}" alt=""><div><small>Benötigt</small><strong>${W.tools[step.tool]}</strong></div></div>
             <div class="gr-job-actions"><button type="button" data-action="pause-job">Pause</button><button type="button" data-action="cancel-job">Stornieren</button></div>
           </div>
+          <div class="gr-job-surface"><canvas width="${jobLayout.width*stageSize}" height="${jobLayout.height*stageSize}" aria-label="Bearbeitungsfläche. Mit Leertaste greifen und mit den Pfeiltasten bewegen."></canvas></div>
           <div class="gr-job-dock"><div class="gr-job-status"><p data-job-note role="status">Fortschritt wird gespeichert.</p>${wheels}</div>
             <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div></div>
           <div class="gr-sr-only" aria-label="Teileinventar" role="status">${Object.entries(inventory.stock).map(([id,n])=>n+'× '+M.PART_LABELS[id][1]).join(', ')}; Altteile: ${Object.entries(inventory.old).map(([id,n])=>n+'× '+M.PART_LABELS[id][0]).join(', ')}</div>
         </div></section>`,focus);
       canvas.tabIndex=0;
-      canvas.focus({preventScroll:true});
+      sizeJob();canvas.focus({preventScroll:true});
       drawJob();
     }
 
+    function sizeJob(){
+      if(scene!=='job'||!canvas)return;
+      const world=panel.querySelector('.gr-job-world'),surface=panel.querySelector('.gr-job-surface');
+      if(!world||!surface)return;
+      const next=chooseLayout();
+      if(!jobLayout||next.id!==jobLayout.id){
+        if(pointer){try{if(canvas.hasPointerCapture(pointer.id))canvas.releasePointerCapture(pointer.id);}catch{}pointer=null;progress=0;keyboardJob=false;}
+        jobLayout=next;steps=W.adaptPlan(baseSteps,jobLayout);world.dataset.jobLayout=next.id;
+        canvas.width=next.width*stageSize;canvas.height=next.height*stageSize;ctx=canvas.getContext('2d',{alpha:false});ctx.scale(stageSize,stageSize);
+      }
+      const width=surface.clientWidth||world.clientWidth;
+      const height=stage.clientHeight||window.innerHeight;
+      const header=world.querySelector('.gr-job-hud').offsetHeight,dock=world.querySelector('.gr-job-dock').offsetHeight;
+      const room=Math.max(150,height-header-dock-20);
+      const fitted=jobLayout.id==='wide'?Math.min(width,room*jobLayout.width/jobLayout.height):width;
+      canvas.style.width=Math.max(1,Math.floor(fitted))+'px';canvas.style.height='auto';canvas.style.aspectRatio=jobLayout.width+'/'+jobLayout.height;
+      drawJob();
+    }
+    function queueResize(){if(scene!=='job'||resizeFrame)return;resizeFrame=root.requestAnimationFrame(()=>{resizeFrame=0;sizeJob();});}
+    const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(queueResize):null;
+    resizeObserver?.observe(stage);root.addEventListener('resize',queueResize);root.visualViewport?.addEventListener('resize',queueResize);
     function drawJob(){
       if(scene!=='job')return;
       const s=stageState();
-      ctx.save();ctx.fillStyle='#111d26';ctx.fillRect(0,0,A.JOB_WIDTH,A.JOB_HEIGHT);ctx.translate(0,A.JOB_TOP);
+      ctx.save();ctx.fillStyle='#111d26';ctx.fillRect(0,0,jobLayout.width,jobLayout.height);
       A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
-        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),pointer:pointer?.point,progress});ctx.restore();
+        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),layout:jobLayout,pointer:pointer?.point,progress});ctx.restore();
       panel.querySelector('progress').value=progress;
     }
 
@@ -305,12 +329,13 @@
     }
     function note(value){const el=panel.querySelector('[data-job-note]');if(el)el.textContent=value;}
     function getJobStep(){return steps[state.job.step];}
-    function beginJobAction(point,id) {
+    function beginJobAction(point,id,pointerType='keyboard') {
       const step=getJobStep();
       if(tool!==step.tool){note('Werkzeug wählen: '+W.tools[step.tool]+'.');return false;}
-      if(!W.accepts(step,point)){note('Setze am gelb markierten Punkt an.');return false;}
+      const slop=W.hitSlop(jobLayout,canvas.getBoundingClientRect().width,pointerType);
+      if(!W.accepts(step,point,slop)){note('Setze am gelb markierten Punkt an.');return false;}
       const now=performance.now();
-      pointer={id,point,elapsed:0,path:0,started:now,validSince:now,soundAt:now,sweep:0,sweepAt:now};
+      pointer={id,point,slop,elapsed:0,path:0,started:now,validSince:now,soundAt:now,sweep:0,sweepAt:now};
       lastFrame=pointer.started;
       progress=0;
       note(step.move==='hold'?'Werkzeug angesetzt.':'Teil aufgenommen.');
@@ -319,11 +344,11 @@
     function moveJob(point) {
       if(!pointer)return;
       const jump=Math.hypot(point[0]-pointer.point[0],point[1]-pointer.point[1]);
-      pointer.path+=jump<160?jump:0;
+      pointer.path+=jump;
       pointer.point=point;
       const step=getJobStep();
       if(step.move==='hold'){
-        if(!W.accepts(step,point))pointer.validSince=null;
+        if(!W.accepts(step,point,pointer.slop))pointer.validSince=null;
         else pointer.validSince??=performance.now();
       }else if(step.move==='sweep'){
         const [dx,dy]=step.to.map((n,i)=>n-step.at[i]);
@@ -341,7 +366,7 @@
       const step=getJobStep(), p=pointer;
       p.elapsed=Math.max(p.elapsed,(performance.now()-p.started)/1000);
       if(step.move==='hold'&&p.validSince!==null&&performance.now()-p.validSince>=step.seconds*1000){completeStep();return;}
-      if(step.move!=='hold'&&W.transfer(step,p.point,p.elapsed,p.path)&&(step.move!=='sweep'||p.sweep===10)){
+      if(step.move!=='hold'&&W.transfer(step,p.point,p.elapsed,p.path,p.slop)&&(step.move!=='sweep'||p.sweep===10)){
         completeStep();return;
       }
       pointer=null;keyboardJob=false;progress=0;
@@ -355,7 +380,7 @@
         const speed=step.move==='sweep'?106:365;
         const dx=Number(pressed.has('ArrowRight'))-Number(pressed.has('ArrowLeft'));
         const dy=Number(pressed.has('ArrowDown'))-Number(pressed.has('ArrowUp'));
-        accessiblePoint=[M.clamp(accessiblePoint[0]+dx*speed*dt,0,A.JOB_WIDTH),M.clamp(accessiblePoint[1]+dy*speed*dt,0,A.VH)];
+        accessiblePoint=[M.clamp(accessiblePoint[0]+dx*speed*dt,0,jobLayout.width),M.clamp(accessiblePoint[1]+dy*speed*dt,0,jobLayout.height)];
         moveJob(accessiblePoint);
       }
       pointer.elapsed+=dt;
@@ -573,7 +598,7 @@
 
     const canvasPoint=event=>{
       const r=canvas.getBoundingClientRect();
-      return scene==='job'?[(event.clientX-r.left)*A.JOB_WIDTH/r.width,(event.clientY-r.top)*A.JOB_HEIGHT/r.height-A.JOB_TOP]:[(event.clientX-r.left)*A.VW/r.width,(event.clientY-r.top)*A.VH/r.height];
+      return scene==='job'?W.jobPoint(jobLayout,r,event.clientX,event.clientY):[(event.clientX-r.left)*A.VW/r.width,(event.clientY-r.top)*A.VH/r.height];
     };
     function releaseInputs() {
       pressed.clear();held.clear();pointer=null;progress=0;keyboardJob=false;
@@ -586,7 +611,7 @@
     panel.addEventListener('pointerdown',event=>{
       if(scene==='job'&&event.target===canvas&&!pointer){
         event.preventDefault();canvas.focus({preventScroll:true});
-        if(beginJobAction(canvasPoint(event),event.pointerId)){
+        if(beginJobAction(canvasPoint(event),event.pointerId,event.pointerType)){
           canvas.setPointerCapture(event.pointerId);drawJob();
         }
       }
@@ -762,7 +787,8 @@
         showroom?.leave();
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);
         root.removeEventListener('blur',releaseInputs);document.removeEventListener('visibilitychange',releaseInputs);
-        panel.remove();stage.classList.remove('gr-active');document.body.classList.remove('gr-playing');
+        resizeObserver?.disconnect();root.removeEventListener('resize',queueResize);root.visualViewport?.removeEventListener('resize',queueResize);if(resizeFrame)root.cancelAnimationFrame(resizeFrame);
+        panel.remove();stage.classList.remove('gr-active','gr-workshop-active');document.body.classList.remove('gr-playing');
       }
     };
   }
