@@ -357,3 +357,12 @@ for(const car of M.MODELS){
 assert.equal(CR2.blueprint(M.MODELS[2]).wing,'wrc');
 assert.equal(CR2.blueprint(M.MODELS[9]).wing,'wrc');
 console.log('Reference-based body silhouettes, independent shoulders, wheel clearance and rally kit passed.');
+
+for(const car of M.MODELS){
+ const v=CR2.blueprint(car);
+ assert(v.noseRound>=.10&&v.noseRound<=.28&&v.tailRound>=.09&&v.tailRound<=.26);
+ assert(v.roofCrown>=.03&&v.roofCrown<=.09&&v.cabinBack>=.40&&v.cabinBack<=1);
+ assert(v.windSweep>=.04&&v.windSweep<=.12);
+}
+assert.notEqual(CR2.blueprint(M.MODELS[2]).lampStyle,CR2.blueprint(M.MODELS[9]).lampStyle);
+console.log('Rounded body corners, curved cockpit lofts and differentiated rally front profiles passed.');
