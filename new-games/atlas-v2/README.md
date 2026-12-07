@@ -44,3 +44,6 @@ Chronikkammer A05/A10 und Schattenkammer B05/B10 schließen die lokale 6+6-Exped
 Pegelhalle/Kartenstube (02-A01/A02/B01/B02), Verteiler- und Pumpenhalle/Papierwerk und Kanalgitter (02-A03/A04/B03/B04) als vier erkundbare lokale Szenen. Fundstücke und explizit geteilte Befunde aus den ersten Räumen werden aus den lokalen Aktionsjournalen abgeleitet. Diskrete Ventil-/Gittermodelle; noch kein vollständiges Kapitel, keine Online- oder Browserfreigabe. 20 implementierte Katalog-IDs insgesamt.
 
 Versunkene Schleuse: Bojenhalle und Pontonkammer mit Kreiselbojen/Brückenstützen und kompakten Schlussvarianten A10/B10. Vollständiges lokales 6+6-Entwicklungsmanifest, Fundstücke und manuell gesendete Partnerbefunde, West-vor-Ost. 24 implementierte IDs über zwei Gebiete. Keine Produktionsfreigabe; Browser/Online offen.
+
+## Spiegelobservatorium – Entwicklung
+Optische Werkstatt (03-A01/A02) und Sternkartengalerie (03-B01/B02), farbige Kuppelszenen mit Detaildialogen, Spiegelrunen, Linsen, Sternkarten und verschachtelten Rahmen. Lokale Befundfreigabe und Fundstücke vorbereitet; Folgeräume, Browserprüfung und Onlineintegration fehlen. 28 implementierte Katalog-IDs insgesamt.

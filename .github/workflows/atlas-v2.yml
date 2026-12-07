@@ -49,4 +49,7 @@ jobs:
       - run: node --check new-games/atlas-v2/sluice/last-scene.js
       - run: node new-games/atlas-v2/tests/sluice-last.test.mjs
       - run: node new-games/atlas-v2/tests/sluice-session.test.mjs
+      - run: node --check new-games/atlas-v2/observatory/room.js
+      - run: node --check new-games/atlas-v2/observatory/scene.js
+      - run: node new-games/atlas-v2/tests/observatory.test.mjs
       - run: node atlas-coop.test.cjs
