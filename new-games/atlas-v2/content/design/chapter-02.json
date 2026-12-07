@@ -320,7 +320,23 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Schleusentor mit Kupplungsring und Richtungsauswahl",
+          "dependencies": [
+            {
+              "id": "02-A04",
+              "kind": "item"
+            },
+            {
+              "id": "02-B05",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     },
     {
       "id": "02-B10",
@@ -342,7 +358,27 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Östlicher Auslauf mit Gittergriff und Richtungsauswahl",
+          "dependencies": [
+            {
+              "id": "02-B04",
+              "kind": "item"
+            },
+            {
+              "id": "02-A05",
+              "kind": "knowledge"
+            },
+            {
+              "id": "02-A10",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     }
   ]
 }

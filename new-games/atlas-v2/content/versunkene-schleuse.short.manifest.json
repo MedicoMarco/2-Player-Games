@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "ruleset": "short-v1",
+  "id": "versunkene-schleuse-kompakt-v1-dev",
+  "catalogVersion": "2026-12-07.2",
+  "generatorVersion": "0.2.0",
+  "releaseStatus": "development",
+  "rooms": [
+    "02-A01",
+    "02-A02",
+    "02-A03",
+    "02-A04",
+    "02-A05",
+    "02-A10",
+    "02-B01",
+    "02-B02",
+    "02-B03",
+    "02-B04",
+    "02-B05",
+    "02-B10"
+  ],
+  "roomVariants": {
+    "02-A10": "short-gate-v1",
+    "02-B10": "short-gate-v1"
+  },
+  "finals": {
+    "A": "02-A10",
+    "B": "02-B10"
+  },
+  "prerequisites": {
+    "02-A10": [
+      "02-A01",
+      "02-A02",
+      "02-A03",
+      "02-A04",
+      "02-A05",
+      "02-B01",
+      "02-B02",
+      "02-B03",
+      "02-B04",
+      "02-B05"
+    ]
+  }
+}
