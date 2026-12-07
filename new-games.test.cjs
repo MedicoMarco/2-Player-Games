@@ -161,10 +161,13 @@ test('Precision Parking requires the vehicle to fit, face the arrow and stop', (
   state.heading = Math.PI;
   assert.equal(parking.aligned(state), false);
   state.heading = 0;
+  // Brake into the tighter bay, rather than overshooting its center from full speed.
+  state.x -= 9;
   state.velocity = 75;
   parking.tick(state, 1 / 60, 1, 0, false);
   assert.equal(state.parked, 0);
-  for (let i = 0; i < 60; i++) parking.tick(state, 1 / 60, 0, 0, true);
+  for (let i = 0; i < 90; i++) parking.tick(state, 1 / 60, 0, 0, true);
+  assert.equal(parking.aligned(state), true);
   assert.equal(state.result, 'win');
 });
 
