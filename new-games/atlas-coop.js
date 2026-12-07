@@ -5,7 +5,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const button=(action,label,disabled=false,extra='')=>'<button type="button" class="ae-btn" data-a="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+esc(label)+'</button>';
 const seq=n=>Array.from({length:n},(_,i)=>i);
 const path=(a,b)=>['atlasPairs',...[a,b].sort()].join('/');
-function create({stage,sound,account,openChat}){
+function create({stage,sound,account,openChat,login}){
  const panel=document.createElement('main');panel.className='ae-shell';panel.tabIndex=-1;
  stage.append(panel);stage.classList.add('ae-stage');document.body.classList.add('ae-playing');
  let closed=false,partner=null,listRef=null,listHandler=null,runRef=null,runHandler=null,run=null,role=0,room=0,notice='',busy=false,view='friends',list={},epoch=0,visited=new Set(),clueOpen=false,grids=new Map();
@@ -125,7 +125,7 @@ function create({stage,sound,account,openChat}){
   else if(view==='friends'){
    const a=account(),friends=a?.friends||[];
    panel.innerHTML='<header class="ae-header"><div><small>PUZZLE ATLAS</small><h2>Koop-Expeditionen</h2><p>Zwei Spieler. Unterschiedliche Rätsel. Ein gemeinsamer Spielstand.</p></div></header><section class="ae-lobby">'+
-   (!a?'<p>Melde dich in deinem Play2Gether-Konto an, um eine Expedition zu starten.</p>':friends.length?'<h3>Wähle deinen Rätselpartner</h3><div class="ae-friends">'+friends.map(f=>button('friend',f.name,false,'data-id="'+esc(f.uid)+'"')).join('')+'</div>':'<p>Füge zuerst einen Freund hinzu. Beide müssen eigene Konten verwenden.</p>')+
+   (!a?'<p>Melde dich in deinem Play2Gether-Konto an, um eine Expedition zu starten.</p>'+button('login','Anmelden'):friends.length?'<h3>Wähle deinen Rätselpartner</h3><div class="ae-friends">'+friends.map(f=>button('friend',f.name,false,'data-id="'+esc(f.uid)+'"')).join('')+'</div>':'<p>Füge zuerst einen Freund hinzu. Beide müssen eigene Konten verwenden.</p>')+
    button('refresh','Freundesliste aktualisieren')+'<p class="ae-status">'+esc(notice)+'</p></section>';
   }else{
    panel.innerHTML='<header class="ae-header"><div><small>PUZZLE ATLAS · KOOP</small><h2>'+esc(partnerName())+'</h2><p>Jede Expedition hat einen eigenen Rätsel-Seed und einen gemeinsamen Fortschritt.</p></div>'+button('friends','Partner wechseln')+'</header><section class="ae-lobby">'+button('new','Neue Expedition',busy)+'<h3>Gemeinsame Spielstände</h3>'+
@@ -138,7 +138,7 @@ function create({stage,sound,account,openChat}){
  panel.addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const i=Number(b.dataset.i);
   switch(b.dataset.a){
-   case 'refresh':render();break;case 'friend':selectFriend(b.dataset.id);break;case 'friends':friendList();break;case 'list':listRuns();break;
+   case 'login':login?.();break;case 'refresh':render();break;case 'friend':selectFriend(b.dataset.id);break;case 'friends':friendList();break;case 'list':listRuns();break;
    case 'new':newRun();break;case 'open':openRun(b.dataset.id);break;
    case 'room':if(A.unlocked(run,role,i)){room=i;notice='';visited=new Set();render()}break;
    case 'next':if(A.unlocked(run,role,room+1)){room++;notice='';visited=new Set();render()}break;
