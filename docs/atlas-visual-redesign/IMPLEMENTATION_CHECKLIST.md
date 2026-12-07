@@ -10,8 +10,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - [ ] Datenvertrag/Engine-Interface definieren; read-only Legacy-Loader, getrennte v2-Run-Version.
 - [ ] Architektur für rollengetrennte Hinweise und gemeinsame Transaktionen entwerfen; Testemulator einrichten.
 
+- [ ] Expeditionsmanifest validieren: 10–20 Pflicht-Rätsel je Rolle, 20–40 insgesamt; eindeutige IDs, alle Hint-/Itemquellen innerhalb derselben Expedition, azyklischer Abhängigkeitsgraph, erreichbare Einstiegspunkte und gemeinsames Finale. Keine Abhängigkeit von fremden Spielständen.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
-Ziel: vollständige 20 Räume, keine Dummy-Rätsel und kein generisches Quiz.
+Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
 - [ ] Szenenrenderer, Kamera/Detailzoom, UI, Maus/Touch/Keyboard, responsive Karte und Inventar.
 - [ ] Drag/Drop, Drehung, Hotspot-Inspektion, Klappen, Objektentnahme, Werkzeugnutzung und Undo/Reset.
@@ -38,8 +40,8 @@ Ziel: vollständige 20 Räume, keine Dummy-Rätsel und kein generisches Quiz.
 
 ## Phase 4 – Ende und Wiederspielwert
 - [ ] Kapitel 21–25: letzte 100 Räume. Faltwelten, Spiegelperspektiven, Traumregeln, mehrstöckige Karten, kapitelübergreifendes Finale.
-- [ ] Finale aus 24 früheren Kapitelabzeichen; kein fehlender Pflichtbezug, keine echte Gleichzeitigkeit erforderlich.
-- [ ] Vollständige Spielwelt 500/500 erreicht. Optionale kurze Expedition erst nach stabiler Vollkampagne; Abhängigkeitsabschluss sicherstellen.
+- [ ] Für kapitelübergreifende Vorlagen, insbesondere Kern des Atlas, authored eigenständige Varianten mit gleichwertigen Hinweisen und Abzeichenquellen innerhalb der Expedition entwickeln und testen; keine künstlich erfüllten Voraussetzungen, keine echte Gleichzeitigkeit erforderlich. Historischen Katalogentwurf erhalten.
+- [ ] Vollständige Inhaltsbibliothek 500/500 erreicht; alle freigegebenen Expeditionen enthalten 10–20 zusammenhängende Rätsel je Rolle, sind unabhängig abschließbar und erfüllen den Abhängigkeitsabschluss.
 - [ ] Seed-Variation und Wiederholungs-Audit über alle 500 IDs; unterschiedliche Start-/Zielzustände, Hinweise, Verstecke und Topologien.
 - [ ] Vollständige Tests, echte Cross-Device-Synchronisierung, Datenschutz- und Rules-Emulatorprüfung, Migration/Backup.
 - [ ] Changelog, Menü, Cover (echte Szene), Service-Worker-Version, vollständigen Firebase-Regeltext aktualisieren. Erst nach geprüfter Freigabe Hauptversion aktivieren.
