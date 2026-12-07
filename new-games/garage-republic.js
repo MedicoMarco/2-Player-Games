@@ -271,7 +271,7 @@
           <div class="gr-sr-only" aria-label="Teileinventar" role="status">${Object.entries(inventory.stock).map(([id,n])=>n+'× '+M.PART_LABELS[id][1]).join(', ')}; Altteile: ${Object.entries(inventory.old).map(([id,n])=>n+'× '+M.PART_LABELS[id][0]).join(', ')}</div>
         </div></section>`,focus);
       canvas.tabIndex=0;
-      if(!focus)canvas.focus({preventScroll:true});
+      canvas.focus({preventScroll:true});
       drawJob();
     }
 
@@ -355,7 +355,7 @@
         const speed=step.move==='sweep'?106:365;
         const dx=Number(pressed.has('ArrowRight'))-Number(pressed.has('ArrowLeft'));
         const dy=Number(pressed.has('ArrowDown'))-Number(pressed.has('ArrowUp'));
-        accessiblePoint=[M.clamp(accessiblePoint[0]+dx*speed*dt,0,A.VW),M.clamp(accessiblePoint[1]+dy*speed*dt,0,A.VH)];
+        accessiblePoint=[M.clamp(accessiblePoint[0]+dx*speed*dt,0,A.JOB_WIDTH),M.clamp(accessiblePoint[1]+dy*speed*dt,0,A.VH)];
         moveJob(accessiblePoint);
       }
       pointer.elapsed+=dt;
@@ -689,7 +689,7 @@
       if('tool' in d){
         tool=d.tool;pointer=null;progress=0;
         for(const candidate of panel.querySelectorAll('[data-tool]'))candidate.setAttribute('aria-pressed',String(candidate===button));
-        note(W.tools[tool]+' gewählt.');drawJob();return;
+        note(W.tools[tool]+' gewählt.');canvas.focus({preventScroll:true});drawJob();return;
       }
       if('tab' in d||'group' in d) {
         scope=d.tab??scope;group=d.group??group;notice='';garage(true);return;
@@ -720,7 +720,7 @@
         case 'resume':showJob();break;
         case 'pause-job':garage();break;
         case 'cancel-job':{
-          button.textContent='Bestätigen und Teil zurückgeben';
+          button.textContent=scene==='job'?'Bestätigen':'Bestätigen und Teil zurückgeben';
           button.dataset.action='cancel-confirm';note('Beim Stornieren wird der ursprüngliche Zustand wiederhergestellt und der Teilepreis oder Lagersatz zurückgegeben.');break;
         }
         case 'cancel-confirm':M.closeJob(state,false);saveState();notice='Auftrag storniert.';garage();break;

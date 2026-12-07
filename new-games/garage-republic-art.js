@@ -580,8 +580,10 @@
       round(c,-28,-39,58,77,16,stage.newPart?'#202934':'#615a4d','#a7b3a5');round(c,-20,-31,42,38,10,stage.newPart?'#ad4436':'#776e5a');if(stage.newPart){round(c,-15,-24,8,12,3,'#141c22');round(c,7,-24,8,12,3,'#141c22');}
       for(let y=13;y<31;y+=6)line(c,-15,y,15,y,'#8f9b90',1);
     }else if(stage.visual==='wing'||stage.visual==='splitter'){
-      poly(c,[[-68,-12],[71,-16],[65,11],[-66,14]],'#293938');
-      line(c,-61,-6,65,-10,'#7c9490',2);
+      const wing=stage.visual==='wing';poly(c,[[-68,-12],[71,-16],[65,11],[-66,14]],stage.newPart?'#26323c':'#555956');
+      line(c,-61,-6,65,-10,stage.newPart?'#a1bcc3':'#7c9490',2);
+      if(wing){for(const x of [-39,39]){poly(c,[[x-5,10],[x+5,10],[x+12,32],[x-11,32]],alloy);round(c,x-13,30,26,6,2,'#616e73');}for(const x of [-65,65])round(c,x-4,-23,8,35,3,'#222c35');}
+      else for(let x=-54;x<60;x+=18)line(c,x,4,x+7,-7,'#667d87',1);
     }else if(['open','closed'].includes(stage.visual)){
       round(c,-80,-33,160,63,12,M.COLORS[profile.color],'#dad9c999');
       line(c,-63,12,63,10,'#e7e5cd77',2);
@@ -658,7 +660,7 @@
           c.setLineDash([5,4]);round(c,x-23,y-31,46,38,5,'#4e392e',color);c.setLineDash([]);
           lettering(c,'+',x,y-4,25,color,750,'center');
         }else if(!count)lettering(c,'–',x,y-6,23,'#809097',700,'center');
-        if(count){round(c,x+22,y-49,27,19,5,'#101d23','#697a7a');lettering(c,count+'×',x+35,y-35,12,color,800,'center');}
+        if(part){round(c,x+22,y-49,27,19,5,'#101d23','#697a7a');lettering(c,count+'×',x+35,y-35,12,color,800,'center');}
         wrapPartLabel(c,part?(M.PART_LABELS[part]?.[fresh?1:0]||part):(fresh?'Leer':'Leer'),x,y+9,98,'#e1e6e5');
         if(selected&&!fresh&&!count)lettering(c,'ABLEGEN',x,y+43,10,color,800,'center');
       });
@@ -717,7 +719,7 @@
       lettering(c,'ABLAGE',ax+60,ay+103,14,'#d7e3db',750,'center');
     }
     c.setLineDash([7,6]);
-    if(stage.to)line(c,...stage.at,...stage.to,'#f1e2b9bc',2.4);
+    if(stage.to){const start=stage.at[0]>=960?[stage.at[0]-53,stage.at[1]]:stage.at,end=stage.to[0]>=960?[stage.to[0]-53,stage.to[1]]:stage.to;line(c,...start,...end,'#f1e2b9bc',2.4);}
     c.setLineDash([]);
     for(const [where,color] of [[stage.at,'#f5d992'],[stage.to,stage.transfer==='old'?'#f5bd8a':'#a8e3cc']]){
       if(!where||stage.transfer&&where[0]>=960)continue;

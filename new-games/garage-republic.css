@@ -696,3 +696,6 @@ body.playing.gr-playing #back {
  .gr-job-status p{font-size:6px}
  .gr .gr-job-actions button{height:12px}
 }
+
+.gr .gr-job-world>canvas:focus-visible{outline-offset:-2px}
+.gr .gr-job-world .gr-toolbar button:focus-visible{outline-offset:-2px}
