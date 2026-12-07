@@ -13,7 +13,10 @@
     {name:'Novera V6',style:'Sportlimousine · Allrad',cost:6500,tier:1,speed:56,power:12,turn:1.04,brake:20,size:[1.88,4.65,1.42],shape:0,design:5},
     {name:'Kairo RS',style:'Roadster · Heckantrieb',cost:9600,tier:2,speed:62,power:13.6,turn:1.19,brake:22,size:[1.87,4.02,1.18],shape:1,design:6},
     {name:'Velaris V12',style:'Supersport · Mittelmotor',cost:20900,tier:3,speed:75,power:16,turn:1.20,brake:25,size:[2.02,4.72,1.13],shape:3,design:7},
-    {name:'Aethon X',style:'Hypercar · Carbon-Monocoque',cost:31000,tier:4,speed:85,power:19.1,turn:1.28,brake:28,size:[2.06,4.91,1.06],shape:4,design:8}
+    {name:'Aethon X',style:'Hypercar · Carbon-Monocoque',cost:31000,tier:4,speed:85,power:19.1,turn:1.28,brake:28,size:[2.06,4.91,1.06],shape:4,design:8},
+    {name:'Bravik R6',style:'Rallye-Coupé · Allrad',cost:14200,tier:5,speed:64,power:15.2,turn:1.19,brake:24,size:[1.92,4.23,1.39],shape:2,design:9,gravel:true},
+    {name:'Solis GT',style:'Langstrecken-GT · V8',cost:27500,tier:5,speed:80,power:17.5,turn:1.26,brake:27,size:[2.04,4.76,1.21],shape:3,design:10},
+    {name:'Obsidian R',style:'Hypercar · Hybrid-Allrad',cost:48000,tier:7,speed:88,power:21.1,turn:1.32,brake:29,size:[2.08,4.88,1.04],shape:4,design:11}
   ];
   const UPGRADES = {
     tires:{name:'Sportreifen', group:'Räder', cost:1600, description:'Mehr Grip am Kurvenausgang und auf nasser Fahrbahn.'},
@@ -114,7 +117,7 @@
   }
 
   const carOf = (state, id = state.selected) => state.cars.find(car => car.id === id);
-  const capacity = state => [2,5,9][state.garage];
+  const capacity = state => [2,6,12][state.garage];
   const garagePrice = state => [4300,8100,0][state.garage];
   const repairPrice = (state, car) => Math.max(50, Math.ceil(car.wear * (state.tools ? 5 : 8)));
 

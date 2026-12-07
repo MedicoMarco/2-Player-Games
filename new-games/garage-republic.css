@@ -629,3 +629,9 @@ body.playing.gr-playing #back {
 .gr-bin-item{font-size:12px;line-height:1.25;color:#e9e9df}
 .gr-bin-item b{color:#f3c985}.gr-bin-new .gr-bin-item b{color:#a7e5b6}.gr-bin-empty{color:#a5adb0;font-size:12px}
 @media(max-width:500px){.gr-market-entry{grid-template-columns:78px minmax(0,1fr)}.gr-market-entry canvas{width:78px}.gr-bin-item{font-size:10px}}
+
+.gr-race-controls [data-drive]{touch-action:none;user-select:none;min-height:50px}
+.gr-race-controls [data-drive="left"],.gr-race-controls [data-drive="right"]{background:#293c4c;border-color:#58758b}
+.gr-race-controls [data-drive="gas"]{background:#254b40;border-color:#609b81}
+.gr-race-controls [data-drive="brake"]{background:#4b3036;border-color:#9c6266}
+.gr-race-controls [data-drive].held{box-shadow:inset 0 0 0 2px #e6d4a0;filter:brightness(1.25)}

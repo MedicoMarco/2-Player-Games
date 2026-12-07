@@ -244,7 +244,7 @@
     if(theme==='port'){kind=i%4===0?'crane':i%3===1?'containers':null;size=kind==='crane'?15:6;}
     if(theme==='alpine'&&i%5===1){kind='chalet';size=6.5;}
     if(theme==='forest'&&i%7===1){kind='cliff';size=8;}
-    if(theme==='coast'){kind=side===1?(i%2?'palm':null):(i%4===0?'chalet':'palm');size=kind==='palm'?8:6;}
+    if(theme==='coast'){kind=side===1?null:(i%4===0?'chalet':'palm');size=kind==='palm'?8:6;}
     if(theme==='desert'){kind=i%3===0?'cliff':i%4===0?'sign':null;size=kind==='cliff'?11:3.5;}
     if(theme==='city'){kind=i%3===1?'sign':'tower';size=kind==='tower'?16+form*4:4;}
     if(theme==='night'||theme==='circuit'){kind=i%7===2?'pit':i%8===0?'sign':null;size=kind==='pit'?7:4;}
@@ -260,6 +260,7 @@
       return;
     }
     if(theme==='desert'){const size=v*(.55+random(i,side)*.55);c.drawImage(boulders(i%3,0),p.x-size*.5,p.y-size*.64,size,size*.64);return;}
+    if(theme==='coast'&&side===1)return;
     const tone=theme==='coast'?'#c5bc83':'#9eac72';
     for(let j=0;j<6;j++){const x=p.x+(random(i*7+j,side)-.5)*v*.78,h=v*(.10+random(i,j)*.40);line(c,x,p.y,x+(j-2.5)*v*.045,p.y-h,tone,Math.max(.7,v*.025));}
     if(i%3===0){const size=v*.55;c.drawImage(boulders(i%3,1),p.x-size*.5,p.y-size*.64,size,size*.64);}

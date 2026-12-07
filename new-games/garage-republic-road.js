@@ -457,6 +457,23 @@
       [.77,'#d36a5200'],[1,`rgba(211,106,82,${hit*.67})`]]));
     const sweep=gradient(c,0,0,W,0,[[0,'#06141930'],[.16,'#10232200'],[.84,'#10232200'],[1,'#06141930']]);
     rect(c,0,0,W,H,sweep);
+    if(!options.poster&&race.mode!=='drag'){
+      const map=R.courseMap(track),x=19,y=19,scale=.99;
+      c.save();c.translate(x,y);c.scale(scale,scale);
+      round(c,0,0,92,92,10,'#101d27cc','#83949c88');
+      c.beginPath();map.points.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.strokeStyle='#10181f';c.lineWidth=6;c.lineCap='round';c.lineJoin='round';c.stroke();c.strokeStyle='#a5b7ba';c.lineWidth=2.8;c.stroke();
+      const [fx,fy]=map.at(track.length);rect(c,fx-2.6,fy-2.6,5.2,5.2,'#f1e7d2');
+      for(const driver of race.cars){if(driver.id===seat)continue;const [px,py]=map.at(driver.d);ellipse(c,px,py,2.4,2.4,'#e2966b');}
+      const [px,py]=map.at(car.d);ellipse(c,px,py,4.2,4.2,'#102029');ellipse(c,px,py,3.2,3.2,'#8ef0c8');
+      c.restore();
+      const ahead=Math.max(18,Math.min(85,car.v*1.35)),turn=R.roundAngle(track.at(car.d+ahead).heading-track.at(car.d).heading);
+      if(Math.abs(turn)>.115){
+        const label=Math.abs(turn)>.43?'ENGE KURVE':'KURVE';
+        round(c,116,22,121,34,8,'#172632d9','#899c9e6d');
+        lettering(c,turn>0?'↱':'↰',131,47,24,'#f8d59a',850,'center');
+        lettering(c,label,148,44,12,'#efede1',750);
+      }
+    }
     if(race.countdown>0&&!options.poster){
       const text=String(Math.ceil(race.countdown));
       round(c,W/2-51,H*.44-45,102,90,17,'#152625d9','#c8ae77');

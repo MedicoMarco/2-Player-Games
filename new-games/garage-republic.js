@@ -434,7 +434,7 @@
       </div>`;
       setScene('result',`${mast(title,(peer?R.findMode(mode).name:race.track.series)+' · '+race.track.name)}
         <section class="gr-finish">
-          <h2>${champ?'Prototypen-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
+          <h2>${champ?'Hypercar-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
           <dl class="gr-metrics"><div><dt>Zeit</dt><dd>${time(score?.time)}</dd></div>
           ${peer?'':`<div><dt>Bestzeit</dt><dd>${time(fastest)}</dd></div><div><dt>Preisgeld</dt><dd>${credits(amount)}</dd></div>`}</dl>
           ${qualification}
@@ -599,6 +599,16 @@
     });
     panel.addEventListener('pointermove',event=>{
       if(scene==='job'&&pointer?.id===event.pointerId)moveJob(canvasPoint(event));
+      if(scene==='race'&&held.has(event.pointerId)){
+        const previous=held.get(event.pointerId);
+        if(previous==='left'||previous==='right'){
+          const next=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-drive]');
+          if(next&&['left','right'].includes(next.dataset.drive)&&next.dataset.drive!==previous){
+            panel.querySelector('[data-drive="'+previous+'"]')?.classList.remove('held');
+            held.set(event.pointerId,next.dataset.drive);next.classList.add('held');
+          }
+        }
+      }
     });
     for(const type of ['pointerup','pointercancel','lostpointercapture'])panel.addEventListener(type,event=>{
       if(scene==='job'&&pointer?.id===event.pointerId){
@@ -606,7 +616,7 @@
         else{pointer=null;progress=0;drawJob();}
       }
       if(held.has(event.pointerId)){
-        held.delete(event.pointerId);event.target.classList.remove('held');
+        const previous=held.get(event.pointerId);held.delete(event.pointerId);if(![...held.values()].includes(previous))panel.querySelector('[data-drive="'+previous+'"]')?.classList.remove('held');event.target.classList.remove('held');
       }
     });
 

@@ -280,11 +280,22 @@
       ||!Number.isInteger(data.elapsed)||data.elapsed<0||data.elapsed>32002
       ||!Array.isArray(data.cars)||data.cars.length!==2
       ||data.cars.some(row=>!Array.isArray(row)||row.length!==values.length||row.some(n=>!Number.isFinite(n)||Math.abs(n)>race.track.length+10)))return false;
-    if(data.cars.some(row=>row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>100||row[4]<0||row[4]>320||row[5]<0||row[5]>1
+    if(data.cars.some(row=>row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>120||row[4]<0||row[4]>320||row[5]<0||row[5]>1
       ||Math.abs(row[7])>3.16||row[9]<1||row[9]>5||row[10]<0||row[10]>1.1))return false;
     race.last=data.seq;race.countdown=data.countdown/100;race.elapsed=data.elapsed/100;race.done=data.done;
     race.cars.forEach((car,i)=>values.forEach((key,j)=>{car[key]=data.cars[i][j];}));
     return true;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive};
+  const mapCache=new WeakMap();
+  function courseMap(track){
+    if(mapCache.has(track))return mapCache.get(track);
+    const points=Array.from({length:161},(_,i)=>track.at(track.length*i/160));
+    const xs=points.map(p=>p.x),zs=points.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+    const scale=76/Math.max(1,maxX-minX,maxZ-minZ);
+    const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+    const project=p=>[46+(p.x-cx)*scale,46-(p.z-cz)*scale];
+    const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
+    mapCache.set(track,result);return result;
+  }
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap};
 })(globalThis);

@@ -51,7 +51,7 @@ assert.equal(tires.filter(s=>s.tool==='impact').length,20);
 assert.equal(tires.filter(s=>s.tool==='torque').length,20);
 assert.equal(tires.filter(s=>s.visual==='bolt-kit').length,4);
 assert.deepEqual(M.validCard(M.cardOf(initial,true)),M.cardOf(initial,true));
-assert.equal(M.validCard({...M.cardOf(initial,true),m:9}),null);
+assert.equal(M.validCard({...M.cardOf(initial,true),m:M.MODELS.length}),null);
 assert.equal(M.validCard({...M.cardOf(initial,true),open:'on'}),null);
 
 function pursue(race,car,lane){
@@ -206,8 +206,8 @@ for(const [id,count] of [['tires',4],['brakes',8],['chassis',4],['engine',2],['t
   assert.equal(Object.keys(inv.stock).length,0,id);
   for(const step of plan.filter(p=>p.transfer))assert.deepEqual(step.transfer==='old'?step.to:step.at,step.transfer==='old'?W.OLD_SLOT:W.NEW_SLOT);
 }
-assert.equal(M.MODELS.length,9);
-assert.equal(M.capacity({...warehouse,garage:2}),9);
+assert.equal(M.MODELS.length,12);
+assert.equal(M.capacity({...warehouse,garage:2}),12);
 for(let model=0;model<M.MODELS.length;model++)assert(M.validSpec({model,color:model%M.COLORS.length,wear:0,setup:'balance',upgrades:[]}));
 console.log('Garage inventory: stock, reserved kits, cancellation, resume, salvage and new vehicles passed.');
 
@@ -229,3 +229,5 @@ for(const speed of [8,25,55]){
   R.step(sim,.20,[0,0]);assert(Math.abs(car.steering)<.04);
 }
 console.log('Eight tracks, career migration and responsive steering checks passed.');
+
+for(const track of [...R.tracks,...R.dragTracks]){const map=R.courseMap(track);assert.equal(map.points.length,161);assert(map.points.every(p=>p.every(n=>Number.isFinite(n)&&n>=7.99&&n<=84.01)));assert.deepEqual(map.at(0),map.points[0]);assert.deepEqual(map.at(track.length),map.points.at(-1));}

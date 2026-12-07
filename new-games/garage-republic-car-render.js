@@ -28,7 +28,10 @@
     {width:[.77,.96,1,.97,.94,.96,1,.94,.78],hood:[.47,.52,.56,.58,.60,.61,.58,.54,.46],cabin:[-.54,-.27,.39,.69],pillars:[.08,.39],peak:1.00,window:.69,wheel:.345,rim:.74,light:.49},
     {width:[.72,.98,1.03,1,.94,.96,1.02,.98,.69],hood:[.39,.46,.49,.53,.58,.57,.53,.49,.39],cabin:[-.39,-.15,.18,.43],pillars:[],peak:.94,window:.64,wheel:.331,rim:.75,light:.44},
     {width:[.79,.99,1.06,1.01,.90,.96,1.09,1.06,.83],hood:[.32,.40,.48,.54,.57,.54,.50,.44,.34],cabin:[-.56,-.27,.14,.62],pillars:[.20],peak:1.0,window:.59,wheel:.351,rim:.81,light:.38},
-    {width:[.85,1.02,1.08,1.0,.85,.97,1.10,1.06,.85],hood:[.30,.37,.45,.48,.52,.49,.45,.37,.29],cabin:[-.53,-.25,.13,.54],pillars:[.16],peak:1.01,window:.53,wheel:.362,rim:.82,light:.34}
+    {width:[.85,1.02,1.08,1.0,.85,.97,1.10,1.06,.85],hood:[.30,.37,.45,.48,.52,.49,.45,.37,.29],cabin:[-.53,-.25,.13,.54],pillars:[.16],peak:1.01,window:.53,wheel:.362,rim:.82,light:.34},
+    {width:[.80,.99,1.07,1.01,.92,.97,1.08,1.03,.82],hood:[.46,.52,.57,.60,.63,.61,.58,.54,.43],cabin:[-.50,-.29,.31,.78],pillars:[.13],peak:.99,window:.68,wheel:.367,rim:.69,light:.49},
+    {width:[.74,.94,1.03,1.01,.92,.98,1.08,1.0,.73],hood:[.39,.45,.48,.54,.56,.58,.52,.49,.39],cabin:[-.30,-.04,.38,.77],pillars:[.29],peak:1.00,window:.65,wheel:.354,rim:.80,light:.41},
+    {width:[.79,1.01,1.06,1.04,.85,.94,1.12,1.07,.79],hood:[.29,.36,.43,.48,.49,.48,.45,.39,.29],cabin:[-.62,-.31,.13,.61],pillars:[.11],peak:.99,window:.52,wheel:.366,rim:.85,light:.33}
   ];
   const rings=[-1,-.87,-.68,-.46,-.09,.26,.61,.85,1];
   function curveSample(xs,ys,x){
@@ -155,7 +158,7 @@
       const lamp=[[xIn,.353],[xOut,.338],[xOut-.021,yTop-.010],[xIn+.025,yTop+.004]];
       nose('trim',-1,lamp.map(([x,y])=>[sgn*x,y]),.055);
       nose('head',-1,lamp.map(([x,y],j)=>[sgn*(x+(j===0||j===3?.020:-.022)),y+(j<2?.012:-.012)]),.059);
-      const bars=type>=3?2:1;
+      const bars=design===11?3:type>=3?2:1;
       for(let j=0;j<bars;j++){
         const y=.36+j*.019;
         nose('chrome',-1,[[xIn+.025,y],[xOut-.03,y-.005],[xOut-.028,y+.0005],[xIn+.025,y+.005]].map(([x,y])=>[sgn*x,y]),.063);
@@ -263,7 +266,7 @@
     }
 
     if(type>=3||aero){
-      const wingHeight=aero?1.12:type===4?.99:.83;
+      const wingHeight=aero?1.12:design===11?1.09:type===4?.99:.83;
       for(const sgn of [-1,1]){
         const footing=deck(.824,sgn*.45);
         const tip=height*wingHeight+.038;
