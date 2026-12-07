@@ -16,3 +16,7 @@ Zum Testen einen Poker-Raum erstellen, einen Freund einladen und gegebenenfalls 
 ## Update-Hinweise
 
 Bei jeder sichtbaren Änderung einen neuen Eintrag mit dauerhaft eindeutiger ID an `entries` in `updates.js` anhängen. Alte Einträge nicht löschen oder umbenennen: auch Nutzer, die mehrere Versionen übersprungen haben, sehen alle ungelesenen Änderungen. Gelesen-IDs werden im Browser gespeichert. Bei Änderungen an App-Dateien die Service-Worker-Cache-Version erhöhen. `node updates.test.cjs` prüft die Historie.
+
+## Spielstände im Konto
+
+Dauerhafter Spielfortschritt wird getrennt pro Spiel unter `users/<uid>/gameSaves` synchronisiert. Die Speicherung wählt zwischen kompaktem JSON und GZIP/Base64 nach tatsächlicher Größe. Factory Empire behält sein bestehendes segmentiertes Speicherformat; öffentliche Ranglisten bleiben im bisherigen Fortschrittsformat. Vor der Nutzung der neuen Spielstände müssen die aktuellen Firebase-Realtime-Database-Regeln veröffentlicht werden (`firebase deploy --only database --project play2gether-c4e05` im Ordner `firebase`). Bei einem Konflikt bleiben beide Versionen erhalten, bis der Spieler ausdrücklich eine auswählt; der verdrängte Stand bleibt als lokales Backup erhalten. Einzelne gewöhnliche laufende Matches werden nicht als dauerhafte Kampagnenspeicher behandelt.
