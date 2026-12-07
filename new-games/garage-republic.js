@@ -77,8 +77,11 @@
         `<button type="button" data-group="${item}" aria-pressed="${item===group}">${item}</button>`).join('')}</div>
         <div class="gr-items">${Object.entries(M.UPGRADES).filter(([,p])=>group==='Alle'||p.group===group).map(([id,p])=>{
           const price=M.jobPrice(state,car,id);
-          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:credits(p.cost);
-          return cardButton('upgrade',id,p.name,p.description,title,!price||price>state.cash);
+          const stock=state.inventory.new[id]||0;
+          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'×':credits(p.cost);
+          const before=M.tune(M.spec(car),M.COURSES[activeTrack]),after=M.tune({...M.spec(car),upgrades:[...new Set([...M.spec(car).upgrades,id])]},M.COURSES[activeTrack]);
+          const delta=[['Tempo',(after.speed-before.speed)*3.6,' km/h'],['Antritt',after.power-before.power,''],['Kurvengrip',(after.turn-before.turn)*100,' Punkte'],['Bremskraft',after.brake-before.brake,''],['Traktion',(after.traction-before.traction)*100,' Punkte'],['Kühlung',after.fluids-before.fluids,'']].filter(([,v])=>v>.001).map(([label,v,unit])=>'+'+nf.format(v)+unit+' '+label).join(' · ');
+          return '<div class="gr-upgrade-entry">'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'<button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
         }).join('')}
         ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
           M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
@@ -87,12 +90,16 @@
     function market() {
       return `<div class="gr-items">${M.MODELS.map((model,i)=>{
         const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.unlocked(state), full=state.cars.length>=M.capacity(state);
-        return cardButton('buy',i,model.name,model.style,owned?'Im Fuhrpark':locked?M.COURSES[i].series:full?'Garage voll':credits(model.cost),
-          owned||locked||full||model.cost>state.cash||!!state.job);
+        return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h',owned?'Im Fuhrpark':locked?M.COURSES[model.tier].series:full?'Garage voll':credits(model.cost),
+          owned||locked||full||model.cost>state.cash||!!state.job)+'</div>';
       }).join('')}
       ${state.garage<2?cardButton('buy','garage',names[state.garage+1],'Mehr Stellplätze für deinen Fuhrpark.',credits(M.garagePrice(state)),
         state.cash<M.garagePrice(state)||!!state.job):''}
       ${!state.tools?cardButton('buy','tools','Werkstattdiagnose','Motorservice wird günstiger.',credits(1450),state.cash<1450||!!state.job):''}</div>`;
+    }
+    function warehouse(car){
+      const stock=Object.entries(state.inventory.new).filter(([,n])=>n>0),old=Object.entries(state.inventory.old).filter(([,n])=>n>0);
+      return '<h3 class="gr-subheading">Neuteile · Upgrade-Sätze</h3><div class="gr-items">'+(stock.map(([id,n])=>cardButton('upgrade',id,M.UPGRADES[id].name,n+' Satz/Sätze auf Lager','Einbauen',!M.jobPrice(state,car,id))).join('')||'<p class="gr-notice">Noch keine Neuteile. Kaufe sie im Teilekatalog.</p>')+'</div><h3 class="gr-subheading">Altteile · ausgebaut</h3><div class="gr-warehouse">'+(old.map(([id,n])=>'<div><strong>'+n+'×</strong><span>'+M.PART_LABELS[id][0]+'</span></div>').join('')||'<p class="gr-notice">Ausgebaute Teile erscheinen nach Abschluss eines Auftrags hier.</p>')+'</div>';
     }
     function setup(car) {
       return `<div class="gr-items">${M.SETUPS.map(row=>cardButton('setup',row.id,row.name,row.description,row.id===car.setup?'Aktiv':'Wählen',
@@ -134,11 +141,11 @@
               <button type="button" class="gr-primary" data-action="resume">Arbeit fortsetzen</button></section>`:''}
           </section>
           ${workbench?`<aside class="gr-inventory" aria-label="Werkstatt und Teile">
-            <div class="gr-tabs" role="group" aria-label="Werkstattbereich">${navButton('parts','Teile')}${navButton('setup','Setup')}${navButton('market','Handel')}</div>
+            <div class="gr-tabs" role="group" aria-label="Werkstattbereich">${navButton('parts','Teile')}${navButton('inventory','Inventar')}${navButton('setup','Setup')}${navButton('market','Handel')}</div>
             <div class="gr-inventory-body">
               ${notice?`<p class="gr-notice" role="status">${notice}</p>`:''}
               ${rented?'<p class="gr-notice">Dieser Wagen steht für den laufenden Auftrag auf der Bühne.</p>':''}
-              ${scope==='parts'?catalog(car):scope==='setup'?setup(car):market()}
+              ${scope==='parts'?catalog(car):scope==='inventory'?warehouse(car):scope==='setup'?setup(car):market()}
             </div>
           </aside>`:`<aside class="gr-depot-rail" aria-label="Rennen und Werkstatt">
             <section class="gr-depot-event">
@@ -154,6 +161,11 @@
         </div>`;
       setScene('garage',layout,!keep);
       A.studio(ctx,state,M.spec(car),false,vehicleView);
+      for(const preview of panel.querySelectorAll('[data-model-preview]')){
+        const model=Number(preview.dataset.modelPreview), c=preview.getContext('2d');
+        c.fillStyle='#19232e';c.fillRect(0,0,360,160);
+        A.vehicle(c,{model,color:model%M.COLORS.length,upgrades:[]},[180,105],51,{view:[-6,2.4,-7]});
+      }
       if(keep){
         stage.scrollTop=scroll;
         const keys=Object.keys(focus||{});
@@ -212,14 +224,14 @@
         return Boolean(action?.title.includes(removal));
       };
       const assembly = {
-        refitted:last('Neues Rad auf','Rad gerade von')||previous.some(p=>p.visual==='bolt-kit'),
+        refitted:car.parts.tires||last('Neues Rad auf','Rad gerade von'),
         hose:last('Ansaugschlauch aus','Neuen Schlauch zwischen'),
         filter:last('Filterkasten aus','Sportluftfilter in'),
-        filterFresh:last('Sportluftfilter in','Filterkasten aus'),
+        filterFresh:car.parts.engine||last('Sportluftfilter in','Filterkasten aus'),
         turbo:last('Serienlader vom','Turbolader auf den Flansch'),
         cooler:last('Alten Kühler aus','Aluminiumkühler in'),
         caliper:last('Bremssattel an den Halter','Bremssattel über die Scheibe'),
-        rotor:last('alte Bremsscheibe abnehmen','neue Bremsscheibe auf'),
+        rotor:last('alte Bremsscheibe abnehmen','neue Bremsscheibe auf'),rotorFresh:car.parts.brakes||last('neue Bremsscheibe auf','alte Bremsscheibe abnehmen'),strutFresh:car.parts.chassis||last('Neues Federbein in','Altes Federbein aus'),turboFresh:car.parts.turbo||last('Turbolader auf den Flansch','Serienlader vom'),coolerFresh:car.parts.cooling||last('Aluminiumkühler in','Alten Kühler aus'),
         strut:last('Altes Federbein aus','Neues Federbein in'),
         drive:last('mit der Getriebestütze absenken','auf den Träger heben'),
         seat:last('Seriensitz ausbauen','Leichten Sitz auf die Schienen')
@@ -233,13 +245,14 @@
       steps=cache.get(key)||W.plan(state.job.id,state.job.revision);cache.set(key,steps);
       if(state.job.step>=steps.length){finishJob();return;}
       const {job,step}=stageState();
-      const inventory=W.supply(job,step);
+      const inventory=W.inventory(job,steps);
+      const inventoryRows=(items,fresh)=>Object.entries(items).map(([id,n])=>'<span class="gr-bin-item"><b>'+n+'×</b> '+M.PART_LABELS[id][fresh?1:0]+'</span>').join('')||'<span class="gr-bin-empty">Leer</span>';
       if(focus)tool='hand';
       pointer=null;progress=0;keyboardJob=false;
       const toolButtons=Object.entries(W.tools).filter(([id])=>steps.some(p=>p.tool===id)).map(([id,label])=>
         `<button type="button" data-tool="${id}" aria-pressed="${id===tool}">${label}</button>`).join('');
       const instructions=step.move==='hold'?'Werkzeug wählen. Den markierten Punkt halten, bis der Ring geschlossen ist.':
-        step.move==='drag'?'Das Teil an der gelben Markierung greifen und zum grünen Ziel ziehen.':'Am Start ansetzen und der Linie langsam mit der Lackierpistole folgen.';
+        step.move==='drag'?(step.transfer==='old'?'Greife das Altteil und ziehe es in das orangefarbene Lagerfach.':step.transfer==='new'?'Entnimm das Neuteil aus dem grünen Lagerfach und setze es am Fahrzeug ein.':'Das Teil an der gelben Markierung greifen und zum grünen Ziel ziehen.'):'Am Start ansetzen und der Linie langsam mit der Lackierpistole folgen.';
       const wheels=Number.isInteger(step.corner)?`<ol class="gr-wheel-flow" aria-label="Rundgang um das Fahrzeug">
         ${['Vorne links','Vorne rechts','Hinten links','Hinten rechts'].map((name,i)=>`<li data-wheel-stop="${i}" ${step.corner===i?'aria-current="step"':''}>${i<step.corner?'✓ ':''}${name}</li>`).join('')}</ol>`:'';
       setScene('job',`${mast(W.title(job),jobScenes[step.view]+' · '+step.area,
@@ -251,9 +264,9 @@
           <div class="gr-job-visual">${artCanvas('Bearbeitungsfläche. Mit Leertaste greifen und bei Bedarf mit den Pfeiltasten bewegen.')}
             <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
           <aside class="gr-parts-tray" aria-label="Teileinventar">
-            <div><small>Ausbau und Ablage</small><strong>${inventory.old}</strong></div>
-            <div><small>Neuteil</small><strong>${inventory.fresh}</strong></div>
-            <div><small>Bereitgelegt</small><strong>${inventory.refill}</strong></div>
+            <div class="gr-bin gr-bin-old" ${step.transfer==='old'?'data-active="true"':''}><small>Altteile · zurück ins Lager</small>${inventoryRows(inventory.old,false)}</div>
+            <div class="gr-bin gr-bin-new" ${step.transfer==='new'?'data-active="true"':''}><small>Neuteile · noch einzubauen</small>${inventoryRows(inventory.stock,true)}</div>
+            <div class="gr-bin"><small>Montiert · Neuteile</small>${inventoryRows(inventory.installed,true)}</div>
           </aside>
           <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div>
           <div class="gr-job-footer"><p data-job-note role="status">Die Arbeit wird nach jedem Schritt gespeichert.</p><button type="button" data-action="cancel-job">Auftrag stornieren</button></div>
@@ -267,7 +280,7 @@
       if(scene!=='job')return;
       const s=stageState();
       A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
-        assembly:s.assembly,inventory:W.supply(s.job,s.step),pointer:pointer?.point,progress});
+        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),pointer:pointer?.point,progress});
       panel.querySelector('progress').value=progress;
     }
 
@@ -676,8 +689,11 @@
         if(index<=M.unlocked(state)){activeTrack=index;events();}
         return;
       }
+      if('stockBuy' in d){
+        if(M.buyKit(state,d.stockBuy)){notice='Upgrade-Satz im Inventar.';saveState();garage(true);}return;
+      }
       if('upgrade' in d||'paint' in d){
-        if(M.orderJob(state,stateCore(),d.upgrade??'paint','paint' in d?Number(d.paint):undefined)){
+        if(M.orderJob(state,stateCore(),d.upgrade??'paint','paint' in d?Number(d.paint):undefined,Boolean(d.upgrade&&state.inventory.new[d.upgrade]))){
           saveState();showJob();
         }
         return;
@@ -695,7 +711,7 @@
         case 'pause-job':garage();break;
         case 'cancel-job':{
           button.textContent='Bestätigen und Teil zurückgeben';
-          button.dataset.action='cancel-confirm';note('Beim Stornieren wird der Teilepreis zurückgebucht.');break;
+          button.dataset.action='cancel-confirm';note('Beim Stornieren wird der ursprüngliche Zustand wiederhergestellt und der Teilepreis oder Lagersatz zurückgegeben.');break;
         }
         case 'cancel-confirm':M.closeJob(state,false);saveState();notice='Auftrag storniert.';garage();break;
         case 'garage':workbench=false;garage();break;

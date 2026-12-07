@@ -9,7 +9,11 @@
     {name:'Talvo S2', style:'Coupé · Leichtbau', cost:4200, tier:1, speed:53, power:11.5, turn:1.10, brake:19, size:[1.82,4.14,1.29], shape:1},
     {name:'Varda R4', style:'Rallye · Allrad', cost:7300, tier:2, speed:55, power:12.3, turn:1.04, brake:20, size:[1.86,4.12,1.45], shape:2, gravel:true},
     {name:'Orvi K8', style:'GT · Heckantrieb', cost:11000, tier:3, speed:67, power:14.8, turn:1.16, brake:23, size:[1.96,4.56,1.24], shape:3},
-    {name:'Ivaro P1', style:'Prototyp · Mittelmotor', cost:16700, tier:4, speed:78, power:17.2, turn:1.25, brake:26, size:[2.01,4.70,1.07], shape:4}
+    {name:'Ivaro P1', style:'Prototyp · Mittelmotor', cost:16700, tier:4, speed:78, power:17.2, turn:1.25, brake:26, size:[2.01,4.70,1.07], shape:4},
+    {name:'Novera V6',style:'Sportlimousine · Allrad',cost:6500,tier:1,speed:56,power:12,turn:1.04,brake:20,size:[1.88,4.65,1.42],shape:0,design:5},
+    {name:'Kairo RS',style:'Roadster · Heckantrieb',cost:9600,tier:2,speed:62,power:13.6,turn:1.19,brake:22,size:[1.87,4.02,1.18],shape:1,design:6},
+    {name:'Velaris V12',style:'Supersport · Mittelmotor',cost:20900,tier:3,speed:75,power:16,turn:1.20,brake:25,size:[2.02,4.72,1.13],shape:3,design:7},
+    {name:'Aethon X',style:'Hypercar · Carbon-Monocoque',cost:31000,tier:4,speed:85,power:19.1,turn:1.28,brake:28,size:[2.06,4.91,1.06],shape:4,design:8}
   ];
   const UPGRADES = {
     tires:{name:'Sportreifen', group:'Räder', cost:1600, description:'Mehr Grip am Kurvenausgang und auf nasser Fahrbahn.'},
@@ -23,6 +27,17 @@
     weight:{name:'Leichtbaupaket', group:'Innenraum', cost:2400, description:'Weniger Gewicht für schnellere Richtungswechsel.', tier:1},
     aero:{name:'Aero-Paket', group:'Karosserie', cost:3600, description:'Mehr Anpressdruck in schnellen Kurven.', tier:2}
   };
+  const PART_LABELS={
+    wheel:['Serienrad','Sportfelge mit Niederquerschnittsreifen'],rotor:['Serienbremsscheibe','Gelochte Sportscheibe'],
+    pads:['Serienbeläge','Sportbremsbeläge'],strut:['Serienfederbein','Gewindefederbein'],
+    intake:['Serienfilterkasten','Offener Sportluftfilter'],hose:['Serienansaugschlauch','Verstärkter Silikonschlauch'],
+    turbo:['Serienlader','Hochleistungslader'],seal:['Alte Dichtung','Neue Flanschdichtung'],
+    cooling:['Serienkühler','Aluminium-Rennkühler'],diff:['Seriendifferenzial','Sperrdifferenzial'],
+    gearbox:['Seriengetriebe','Renngetriebe'],seat:['Seriensitz','Carbon-Schalensitz'],
+    wing:['Serienflügel','Carbon-Heckflügel'],mount:['Serienhalter','Flügelhalterung'],
+    splitter:['Seriensplitter','Carbon-Frontsplitter'],motor:['Gebrauchter Ölfilter','Neuer Ölfilter']
+  };
+  const cleanCounts=(raw,keys)=>Object.fromEntries(keys.map(id=>[id,integer(raw?.[id],0,999,0)]).filter(([,n])=>n>0));
   const SETUPS = [
     {id:'balance', name:'Ausgewogen', description:'Serienabstimmung für jede Strecke.'},
     {id:'short', name:'Kurze Übersetzung', description:'Kräftigerer Antritt bei etwas weniger Endgeschwindigkeit.'},
@@ -52,7 +67,7 @@
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
   const number = (v, min, max, fallback = min) => Number.isFinite(v) ? clamp(v, min, max) : fallback;
   const integer = (...args) => Math.floor(number(...args));
-  const makeCar = (model, color = model) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
+  const makeCar = (model, color = model % COLORS.length) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
 
   function load(raw) {
     const source = [1,2,3,4].includes(raw?.version) ? raw : {};
@@ -60,7 +75,7 @@
     const cars = MODELS.map((_, model) => {
       const row = Array.isArray(source.cars) && source.cars.find(entry => entry?.model === model);
       if (!row) return model === 0 ? makeCar(0) : null;
-      return {...makeCar(model), color:integer(row.color,0,COLORS.length-1,model),
+      return {...makeCar(model), color:integer(row.color,0,COLORS.length-1,model % COLORS.length),
         wear:integer(row.wear,0,85), km:number(row.km,0,10000000),
         setup:SETUPS.find(setup => setup.id === row.setup)?.id ?? 'balance',
         parts:Object.fromEntries(Object.keys(UPGRADES).filter(id => row.parts?.[id] === true).map(id => [id,true]))};
@@ -79,12 +94,12 @@
     const row = source.job;
     if (cars.some(car => car.id === row?.car) && (Object.hasOwn(UPGRADES,row.id) || ['service','paint'].includes(row.id))) {
       job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000),
-        step:integer(row.step,0,150), revision:row.revision===2?2:1};
+        step:integer(row.step,0,150), revision:row.revision===2?2:1,fromStock:row.fromStock===true&&Object.hasOwn(UPGRADES,row.id)};
     }
     return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
       selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
-      avatar:avatarOf(source.avatar),results, cars, job};
+      avatar:avatarOf(source.avatar),results, cars, job,inventory:{new:cleanCounts(source.inventory?.new,Object.keys(UPGRADES)),old:cleanCounts(source.inventory?.old,Object.keys(PART_LABELS))}};
   }
 
   function unlocked(state) {
@@ -93,7 +108,7 @@
   }
 
   const carOf = (state, id = state.selected) => state.cars.find(car => car.id === id);
-  const capacity = state => [2,4,5][state.garage];
+  const capacity = state => [2,5,9][state.garage];
   const garagePrice = state => [4300,8100,0][state.garage];
   const repairPrice = (state, car) => Math.max(50, Math.ceil(car.wear * (state.tools ? 5 : 8)));
 
@@ -105,11 +120,20 @@
     return part && !car.parts[id] && (!part.tier || part.tier <= unlocked(state)) ? part.cost : 0;
   }
 
-  function orderJob(state, car, id, paint) {
-    const price = jobPrice(state,car,id,paint);
-    if (!price || price > state.cash) return false;
-    state.cash -= price;
-    state.job = {id, car:car.id, paint:paint ?? 0, price, step:0, revision:2};
+  function buyKit(state,id){
+    if(!Object.hasOwn(UPGRADES,id)||state.job)return false;
+    const part=UPGRADES[id];
+    if(part.cost>state.cash||(part.tier||0)>unlocked(state)||(state.inventory.new[id]||0)>=99)return false;
+    state.cash-=part.cost;state.inventory.new[id]=(state.inventory.new[id]||0)+1;return true;
+  }
+  function orderJob(state, car, id, paint, fromStock=false) {
+    const listed=jobPrice(state,car,id,paint);
+    if(!listed||fromStock&&(!Object.hasOwn(UPGRADES,id)||!state.inventory.new[id]))return false;
+    const price=fromStock?0:listed;
+    if(price>state.cash)return false;
+    if(fromStock)state.inventory.new[id]--;
+    state.cash-=price;
+    state.job={id,car:car.id,paint:paint??0,price,step:0,revision:2,fromStock};
     return true;
   }
 
@@ -121,7 +145,12 @@
       if (job.id === 'paint') car.color = job.paint;
       else if (job.id === 'service') car.wear = 0;
       else car.parts[job.id] = true;
-    } else state.cash += job.price;
+      const W=root.GarageRepublicWork;
+      if(W){const plan=W.plan(job.id,job.revision);
+        for(const [part,count] of Object.entries(W.inventory({...job,step:plan.length},plan).old))
+          state.inventory.old[part]=Math.min(999,(state.inventory.old[part]||0)+count);}
+    } else if(job.fromStock)state.inventory.new[job.id]=(state.inventory.new[job.id]||0)+1;
+    else state.cash += job.price;
     state.job = null;
     return true;
   }
@@ -212,5 +241,5 @@
   }
 
   root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,clamp,load,unlocked,carOf,
-    capacity,garagePrice,jobPrice,orderJob,closeJob,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
+    capacity,garagePrice,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
 })(globalThis);

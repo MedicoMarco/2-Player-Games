@@ -180,3 +180,33 @@ for(const mode of ['sprint','drag','time']){
   if(mode==='drag'){assert.equal(host.track.length,402.336);assert(host.cars.every(car=>car.gear>1));}
 }
 console.log('Garage Republic: migration, qualification, chase camera, steering, collisions and online modes passed.');
+
+const warehouse=M.load();
+assert(M.buyKit(warehouse,'tires'));
+assert.equal(warehouse.cash,2400);
+assert.equal(warehouse.inventory.new.tires,1);
+assert(M.orderJob(warehouse,warehouse.cars[0],'tires',undefined,true));
+assert.equal(warehouse.cash,2400);
+const tirePlan=W.plan('tires');
+assert.equal(W.inventory(warehouse.job,tirePlan).stock.wheel,4);
+warehouse.job.step=tirePlan.findIndex(x=>x.transfer==='old')+1;
+const resumed=M.load(JSON.parse(JSON.stringify(warehouse)));
+assert.equal(W.inventory(resumed.job,tirePlan).old.wheel,1);
+assert(M.closeJob(resumed,false));
+assert.equal(resumed.inventory.new.tires,1);
+assert.equal(resumed.inventory.old.wheel,undefined);
+assert(M.orderJob(resumed,resumed.cars[0],'tires',undefined,true));
+assert(M.closeJob(resumed,true));
+assert.equal(resumed.inventory.old.wheel,4);
+assert.equal(resumed.cash,2400);
+assert.equal(M.load(JSON.parse(JSON.stringify(resumed))).inventory.old.wheel,4);
+for(const [id,count] of [['tires',4],['brakes',8],['chassis',4],['engine',2],['turbo',1],['cooling',1],['diff',1],['gearbox',1],['weight',1],['service',1]]){
+  const plan=W.plan(id), inv=W.inventory({id,step:plan.length},plan);
+  assert.equal(Object.values(inv.old).reduce((a,b)=>a+b,0),count,id);
+  assert.equal(Object.keys(inv.stock).length,0,id);
+  for(const step of plan.filter(p=>p.transfer))assert.deepEqual(step.transfer==='old'?step.to:step.at,step.transfer==='old'?W.OLD_SLOT:W.NEW_SLOT);
+}
+assert.equal(M.MODELS.length,9);
+assert.equal(M.capacity({...warehouse,garage:2}),9);
+for(let model=0;model<M.MODELS.length;model++)assert(M.validSpec({model,color:model%M.COLORS.length,wear:0,setup:'balance',upgrades:[]}));
+console.log('Garage inventory: stock, reserved kits, cancellation, resume, salvage and new vehicles passed.');

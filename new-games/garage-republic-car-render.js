@@ -2,7 +2,7 @@
   'use strict';
   const M=root.GarageRepublicModel;
   const TAU=Math.PI*2;
-  const wheelRadius=index=>variations[index].wheel;
+  const wheelRadius=index=>variations[M.MODELS[index].design??M.MODELS[index].shape].wheel;
   const smooth=(a,b,t)=>{const s=M.clamp((t-a)/(b-a),0,1);return s*s*(3-2*s);};
   const mix=(a,b,t)=>a+(b-a)*t;
   const add=(a,b)=>a.map((n,i)=>n+b[i]);
@@ -24,7 +24,11 @@
     {width:[.68,.93,1,.99,.97,.94,1,.95,.71],hood:[.41,.48,.53,.55,.61,.61,.56,.51,.42],cabin:[-.57,-.19,.25,.79],pillars:[.20],peak:.995,window:.71,wheel:.332,rim:.73,light:.46},
     {width:[.75,.94,1.01,1.04,.98,1,1.06,1.02,.77],hood:[.48,.55,.57,.60,.62,.62,.60,.57,.47],cabin:[-.52,-.30,.51,.87],pillars:[.07,.47],peak:1.04,window:.76,wheel:.357,rim:.67,light:.51},
     {width:[.73,.97,1.01,1,.91,.97,1.035,1,.77],hood:[.39,.45,.52,.56,.60,.58,.53,.48,.39],cabin:[-.49,-.13,.31,.76],pillars:[.21],peak:.995,window:.68,wheel:.350,rim:.77,light:.44},
-    {width:[.76,.99,1.05,1.02,.89,.97,1.07,1.02,.81],hood:[.34,.42,.49,.50,.54,.50,.46,.41,.33],cabin:[-.50,-.15,.22,.59],pillars:[.26],peak:1.02,window:.58,wheel:.344,rim:.80,light:.41}
+    {width:[.76,.99,1.05,1.02,.89,.97,1.07,1.02,.81],hood:[.34,.42,.49,.50,.54,.50,.46,.41,.33],cabin:[-.50,-.15,.22,.59],pillars:[.26],peak:1.02,window:.58,wheel:.344,rim:.80,light:.41},
+    {width:[.77,.96,1,.97,.94,.96,1,.94,.78],hood:[.47,.52,.56,.58,.60,.61,.58,.54,.46],cabin:[-.54,-.27,.39,.69],pillars:[.08,.39],peak:1.00,window:.69,wheel:.345,rim:.74,light:.49},
+    {width:[.72,.98,1.03,1,.94,.96,1.02,.98,.69],hood:[.39,.46,.49,.53,.58,.57,.53,.49,.39],cabin:[-.39,-.15,.18,.43],pillars:[],peak:.94,window:.64,wheel:.331,rim:.75,light:.44},
+    {width:[.79,.99,1.06,1.01,.90,.96,1.09,1.06,.83],hood:[.32,.40,.48,.54,.57,.54,.50,.44,.34],cabin:[-.56,-.27,.14,.62],pillars:[.20],peak:1.0,window:.59,wheel:.351,rim:.81,light:.38},
+    {width:[.85,1.02,1.08,1.0,.85,.97,1.10,1.06,.85],hood:[.30,.37,.45,.48,.52,.49,.45,.37,.29],cabin:[-.53,-.25,.13,.54],pillars:[.16],peak:1.01,window:.53,wheel:.362,rim:.82,light:.34}
   ];
   const rings=[-1,-.87,-.68,-.46,-.09,.26,.61,.85,1];
   function curveSample(xs,ys,x){
@@ -35,8 +39,8 @@
     return .5*(2*m+(r-l)*t+(2*l-5*m+4*r-k)*t*t+(3*m-l-3*r+k)*t*t*t);
   }
 
-  function build(model){
-    const type=model.shape,v=variations[type], [width,length,height]=model.size;
+  function build(model,upgrades=[]){
+    const type=model.shape,design=model.design??type,v=variations[design],sport=upgrades.includes('tires'),aero=upgrades.includes('aero'),sportBrake=upgrades.includes('brakes'), [width,length,height]=model.size;
     const half=width*.5, long=length*.5, radius=v.wheel;
     const material=new Map();
     let wheel=[0,0,0,0];
@@ -130,7 +134,8 @@
     function nose(key,end,points,depth=.038){
       plane(key,points.map(([x,y])=>[x*half,y*height,end*(long+depth)]),[0,0,end]);
     }
-    const frontCenter=[[-.42,.235],[.42,.235],[.52,.34],[-.52,.34]];
+    const grille=design===5?.60:design>=7?.32:.42;
+    const frontCenter=[[-grille,.235],[grille,.235],[grille+.10,.34],[-grille-.10,.34]];
     nose('trim',-1,frontCenter,.044);
     nose('black',-1,[[-.38,.254],[.38,.254],[.46,.322],[-.46,.322]],.047);
     for(let j=0;j<20;j++){
@@ -257,8 +262,8 @@
       molding('seam',Array.from({length:26},(_,i)=>add(deck(mix(...z,i/25),x),[0,.004,0])),.003,[0,1,0]);
     }
 
-    if(type>=3){
-      const wingHeight=type===4?.99:.83;
+    if(type>=3||aero){
+      const wingHeight=aero?1.12:type===4?.99:.83;
       for(const sgn of [-1,1]){
         const footing=deck(.824,sgn*.45);
         const tip=height*wingHeight+.038;
@@ -276,7 +281,8 @@
       box('chrome',sgn*half*.43,height*(v.peak+.062),.28,.022,.021,1.18);
     }
 
-    const rimRadius=radius*v.rim;
+    if(aero){box('carbon',0,height*.19,-long-.075,width*.93,.045,.22);for(const side of [-1,1])box('carbon',side*half*.91,height*.20,0,.115,.065,length*.64);}
+    const rimRadius=radius*Math.min(.89,v.rim+(sport?.09:0));
     for(const sgn of [-1,1])for(const z of wheelZ){
       const zc=z*long, wheelWidth=.204+.034*(type>=3), xc=sgn*(half-.099), cy=radius;
       const axial=Array.from({length:10},(_,i)=>i/9);
@@ -307,10 +313,11 @@
         const a=j/16*TAU, y=cy+Math.sin(a)*rimRadius*.68,d=zc+Math.cos(a)*rimRadius*.68;
         plane('trim',Array.from({length:5},(_,i)=>[faceX, y+Math.sin(i/5*TAU)*.009,d+Math.cos(i/5*TAU)*.009]),[sgn,0,0]);
       }
-      for(let j=0;j<(type>=3?12:10);j++){
-        const n=type>=3?12:10,a=j/n*TAU;
+      for(let j=0;j<(sport?5:type>=3?12:10);j++){
+        const n=sport?5:type>=3?12:10,a=j/n*TAU;
         const q=(ang,r)=>[faceX+sgn*.008,cy+Math.sin(ang)*rimRadius*r,zc+Math.cos(ang)*rimRadius*r];
-        plane('alloy',[q(a-.16,.24),q(a+.23,.27),q(a+.075,.95),q(a-.018,.96)],[sgn,0,0]);
+        if(sport){for(const side of [-1,1])plane('alloy',[q(a-.12,.24),q(a+.12,.27),q(a+side*.22+.035,.95),q(a+side*.22-.035,.95)],[sgn,0,0]);}
+        else plane('alloy',[q(a-.16,.24),q(a+.23,.27),q(a+.075,.95),q(a-.018,.96)],[sgn,0,0]);
         plane('chrome',[q(a+.016,.31),q(a+.060,.37),q(a+.078,.93),q(a+.048,.94)],[sgn,0,0]);
       }
       for(let j=0;j<5;j++){
@@ -319,7 +326,7 @@
           zc+Math.cos(a)*rimRadius*.20+Math.cos(i/6*TAU)*.009]),[sgn,0,0]);
       }
       wheel=[xc,cy,zc,z<0?4:3];
-      box('caliper',faceX-sgn*.005,cy+.019,zc+.155,.014,.096,.043);
+      box(sportBrake?'amber':'caliper',faceX-sgn*.005,cy+.019,zc+.155,.014,sportBrake?.155:.096,sportBrake?.063:.043);
     }
     return material;
   }
@@ -399,7 +406,7 @@
     if(failed)return false;
     if(gl&&!gl.isContextLost())return true;
     try{
-      canvas=document.createElement('canvas');canvas.width=768;canvas.height=768;
+      canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;
       gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
       if(!gl){failed=true;return false;}
       program=gl.createProgram();
@@ -418,19 +425,21 @@
       return false;
     }
   }
-  function modelOf(index){
-    if(models[index])return models[index];
+  function modelOf(index,upgrades=[]){
+    const variant=['tires','brakes','aero'].filter(id=>upgrades.includes(id));
+    const cacheKey=index+M.MODELS.length*(['tires','brakes','aero'].reduce((mask,id,i)=>mask+(variant.includes(id)?2**i:0),0));
+    if(models[cacheKey])return models[cacheKey];
     const groups=[];
-    for(const [key,data] of build(M.MODELS[index])){
+    for(const [key,data] of build(M.MODELS[index],variant)){
       const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
       groups.push({key,buffer,count:data.length/10});
     }
-    return models[index]=groups;
+    return models[cacheKey]=groups;
   }
   function render(context,profile,at,scale,options={}){
     if(scale<32||!init())return false;
-    const model=modelOf(profile.model);
+    const model=modelOf(profile.model,profile.upgrades??[]);
     let visual=options.view||[-6,3,-7];
     if(Math.hypot(visual[0],visual[2])<.001)visual=[0,visual[1],.004];
     const axis=unit(visual), camera=mul(axis,7.14);

@@ -612,3 +612,20 @@ body.playing.gr-playing #back {
   .gr-live-objective { grid-column:1/-1; }
   .gr .gr-mast { padding-top:4px;padding-bottom:3px; }
 }
+
+.gr-upgrade-entry{display:grid;gap:4px;padding-bottom:7px;border-bottom:1px solid #49515d}
+.gr-stock-buy{justify-self:end;padding:6px 10px!important;font-size:12px!important;color:#b9e3d4!important;border:1px solid #567d73!important;border-radius:6px;background:#223a38!important}
+.gr-stock-buy:disabled{opacity:.42}
+.gr-market-entry{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:stretch;gap:5px}
+.gr-market-entry canvas{width:104px;height:auto;min-height:64px;object-fit:contain;background:#19232e;border:1px solid #465563;border-radius:7px}
+.gr-market-entry .gr-item{min-width:0}
+.gr-warehouse{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}
+.gr-warehouse>div{display:grid;gap:3px;padding:12px;background:#3a302f;border:1px solid #936f56;border-radius:8px;color:#e3c2a8}
+.gr-warehouse strong{font-size:20px}
+.gr-parts-tray .gr-bin{display:grid;align-content:start;gap:4px;min-height:58px}
+.gr-parts-tray .gr-bin-new{border-color:#5b987f;background:#243c37}
+.gr-parts-tray .gr-bin[data-active=true]{outline:2px solid #a4dfbd;outline-offset:1px}
+.gr-parts-tray .gr-bin-old[data-active=true]{outline-color:#f6b176}
+.gr-bin-item{font-size:12px;line-height:1.25;color:#e9e9df}
+.gr-bin-item b{color:#f3c985}.gr-bin-new .gr-bin-item b{color:#a7e5b6}.gr-bin-empty{color:#a5adb0;font-size:12px}
+@media(max-width:500px){.gr-market-entry{grid-template-columns:78px minmax(0,1fr)}.gr-market-entry canvas{width:78px}.gr-bin-item{font-size:10px}}

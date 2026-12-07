@@ -192,6 +192,29 @@
   const isNew = stage => /(?:^Neu|\bneue[nrms]?\b|\bSportluftfilter\b|\bAluminiumkühler\b|\bSchraubensatz\b|\bLeichten Sitz\b)/i.test(stage.title);
   const isRemoved = stage => /(?:aus(?:bauen| dem| der| seiner)|abziehen|abnehmen|alte[nr]? |gerade von|Serienlader)/i.test(stage.title);
 
+  const NEW_SLOT=[865,145], OLD_SLOT=[865,403];
+  const transfers={
+    tires:[['Rad gerade von','old','wheel'],['Neues Rad auf','new','wheel']],
+    brakes:[['Beide alten Bremsbeläge','old','pads'],['die alte Bremsscheibe','old','rotor'],['die neue Bremsscheibe','new','rotor'],['Neue Beläge','new','pads']],
+    chassis:[['Altes Federbein','old','strut'],['Neues Federbein','new','strut']],
+    engine:[['Ansaugschlauch aus','old','hose'],['Filterkasten aus','old','intake'],['Sportluftfilter in','new','intake'],['Neuen Schlauch zwischen','new','hose']],
+    turbo:[['Serienlader vom','old','turbo'],['Neue Flanschdichtung','new','seal'],['Turbolader auf den Flansch','new','turbo']],
+    cooling:[['Alten Kühler aus','old','cooling'],['Aluminiumkühler in','new','cooling']],
+    diff:[['mit der Getriebestütze absenken','old','diff'],['auf den Träger heben','new','diff']],
+    gearbox:[['mit der Getriebestütze absenken','old','gearbox'],['auf den Träger heben','new','gearbox']],
+    weight:[['Seriensitz ausbauen','old','seat'],['Leichten Sitz','new','seat']],
+    aero:[['Linke Halterung aufsetzen','new','mount'],['Rechte Halterung aufsetzen','new','mount'],['Flügel waagerecht','new','wing'],['Frontsplitter mittig','new','splitter']],
+    service:[['Ölfilter aus der Aufnahme','old','motor'],['Neuen Ölfilter in','new','motor']]
+  };
+  function inventory(job,rows=plan(job.id,job.revision)){
+    const stock={},old={},installed={};
+    for(let i=0;i<rows.length;i++){
+      const {transfer,kitPart}=rows[i];
+      if(transfer==='new'){const bucket=i<job.step?installed:stock;bucket[kitPart]=(bucket[kitPart]||0)+1;}
+      else if(transfer==='old'&&i<job.step)old[kitPart]=(old[kitPart]||0)+1;
+    }
+    return {stock,old,installed};
+  }
   function plan(id,revision=2) {
     let rows;
     if (['tires','chassis','brakes'].includes(id)) rows=wheel(id,revision);
@@ -203,8 +226,12 @@
       const {tool,move,visual,title}=step;
       const seconds=move==='hold'?Math.min(step.seconds,short[tool]??step.seconds):step.seconds;
       const part=carried(step);
-      return {...step,seconds,part,label:component[part]??({hose:'Schlauch',plug:'Sensorstecker',seal:'Dichtung'}[part]||component[visual]),
-        newPart:isNew(step),oldPart:isRemoved(step)};
+      const rule=move==='drag'&&transfers[id]?.find(([match])=>title.toLowerCase().includes(match.toLowerCase()));
+      const result={...step,seconds,part,kit:id,label:component[part]??({hose:'Schlauch',plug:'Sensorstecker',seal:'Dichtung'}[part]||component[visual]),newPart:isNew(step),oldPart:isRemoved(step)};
+      if(rule){const [,transfer,kitPart]=rule;
+        Object.assign(result,{transfer,kitPart,newPart:transfer==='new',oldPart:transfer==='old',label:root.GarageRepublicModel.PART_LABELS[kitPart][transfer==='new'?1:0]});
+        if(transfer==='new')result.at=NEW_SLOT;else result.to=OLD_SLOT;
+      }return result;
     });
   }
 
@@ -229,5 +256,5 @@
     return seconds >= step.seconds && path >= length(step.at,step.to)*.86;
   }
 
-  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,bolts,star,rotorCenter};
+  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,bolts,star,rotorCenter};
 })(globalThis);

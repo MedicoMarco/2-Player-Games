@@ -341,7 +341,7 @@
     ellipse(c,x,y,r*.127,r*.127,'#343c3e');
     for(let i=0;i<6;i++)D.fastener(c,x+Math.sin(i/6*TAU)*r*.39,y+Math.cos(i/6*TAU)*r*.39,Math.max(1.7,r*.041),fresh,i);
   }
-  function wheel(c,x,y,r,hue,phase=0) {
+  function wheel(c,x,y,r,hue,phase=0,sport=false) {
     ellipse(c,x+8,y+13,r+4,r+4,'#03070965');
     ellipse(c,x,y,r,r,gradient(c,x-r,y-r,x+r,y+r,[[0,'#383d3d'],[.35,'#171c1e'],[.68,'#282d30'],[1,'#0c1012']]));
     for(let i=0;i<74;i++){
@@ -351,14 +351,15 @@
       line(c,x1,y1,x2,y2,i%3?'#65686439':'#030810db',2.4);
     }
     arc(c,x,y,r*.82,0,TAU,'#4e585a',2);
-    ellipse(c,x,y,r*.73,r*.73,steel(c,x,y,r));
-    ellipse(c,x,y,r*.683,r*.683,'#141c20');
+    ellipse(c,x,y,r*(sport?.82:.70),r*(sport?.82:.70),steel(c,x,y,r));
+    ellipse(c,x,y,r*(sport?.77:.64),r*(sport?.77:.64),'#141c20');
     rotor(c,x,y,r*.601);
     const at=(d,a)=>[x+Math.sin(a)*d,y+Math.cos(a)*d];
-    for(let i=0;i<10;i++){
-      const a=i/10*TAU+phase;
-      poly(c,[at(r*.22,a-.32),at(r*.67,a-.06),at(r*.68,a+.025),at(r*.28,a+.25)],hue||steel(c,x,y,r));
-    }
+    const spokes=sport?5:10;
+    for(let i=0;i<spokes;i++){const a=i/spokes*TAU+phase;
+      if(sport){for(const side of [-1,1])poly(c,[at(r*.20,a-.10),at(r*.75,a+side*.22-.045),at(r*.75,a+side*.22+.045),at(r*.32,a+.08)],hue||'#c6d9dc');}
+      else poly(c,[at(r*.22,a-.32),at(r*.64,a-.10),at(r*.65,a+.10),at(r*.28,a+.25)],hue||steel(c,x,y,r));
+    }if(sport)arc(c,x,y,r*.805,0,TAU,'#b49a67',2.2);
     ellipse(c,x,y,r*.32,r*.32,'#808a88');
     ellipse(c,x,y,r*.166,r*.166,'#252d30');
   }
@@ -383,19 +384,19 @@
     ellipse(c,477,291,190,181,'#0e191b');
     ellipse(c,477,296,173,165,gradient(c,300,125,630,437,[[0,'#26383c'],[.4,'#151e23'],[1,'#080e10']]));
     if(drawWheel){
-      wheel(c,477,285,156,assembly.refitted?'#c2e0d0':null);
+      wheel(c,477,285,156,assembly.refitted?'#c2e0d0':null,0,assembly.refitted);
       boltsNow.forEach((v,i)=>{if(v)D.fastener(c,...W.bolts[i],10,assembly.refitted,i*.7);else{
         ellipse(c,...W.bolts[i],9,9,'#131d23');arc(c,...W.bolts[i],9,0,TAU,'#b4baa776',1.8);
       }});
     } else {
       if(stage.visual.startsWith('strut')&&!assembly.strut){
         line(c,489,135,509,329,'#657678',32);
-        for(let i=0;i<8;i++)arc(c,492+i*1.5,169+i*17,23,0,Math.PI,i%2?'#be8375':'#8c4d48',5);
+        for(let i=0;i<8;i++)arc(c,492+i*1.5,169+i*17,23,0,Math.PI,i%2?(assembly.strutFresh?'#f7ca55':'#be8375'):(assembly.strutFresh?'#b27619':'#8c4d48'),5);
         round(c,459,119,53,21,5,'#5c6870','#979a8d');
       }
       if(stage.visual==='hub'||assembly.rotor) {
         ellipse(c,477,285,52,52,'#626b69');ellipse(c,477,285,26,26,'#2c3437');
-      }else rotor(c,477,285,111);
+      }else rotor(c,477,285,assembly.rotorFresh?123:104,!!assembly.rotorFresh);
       if(assembly.caliper){
         tube(c,[[556,232],[600,198],[665,167],[695,149]],7,'#3f504f');
         round(c,681,114,49,53,12,'#9b5244','#cf8570');
@@ -403,8 +404,8 @@
         round(c,551,229,64,112,19,'#9b5244','#cf8570');
         [247,276,305].forEach(y=>line(c,563,y,600,y,'#c7816d',5));
       }
-      wheel(c,772,389,60,'#a2b3ad');
-      if(stage.visual==='hub'||stage.visual==='rotor') rotor(c,771,371,56);
+      if(stage.kit!=='tires')wheel(c,772,389,60,'#a2b3ad',0,profile.upgrades?.includes('tires'));
+      if((stage.visual==='hub'||stage.visual==='rotor')&&!stage.transfer)rotor(c,771,371,56,!!assembly.rotorFresh);
     }
   }
 
@@ -457,19 +458,19 @@
       }
     }
     if(!assembly.hose){
-      tube(c,[[311,248],[361,248],[395,268],[424,267]],31,'#4c5758');
+      tube(c,[[311,248],[361,248],[395,268],[424,267]],31,assembly.filterFresh?'#367aa1':'#4c5758');
       for(let i=0;i<9;i++)line(c,320+i*9,237+(i>4?9:0),320+i*9,261+(i>4?9:0),'#222b2c',2);
       for(const x of [298,417])line(c,x,230+(x>300?24:0),x,264+(x>300?24:0),'#c7cdbc',4);
     }
     ellipse(c,505,193,17,17,'#92846a');
     ellipse(c,505,193,11,11,'#252b2a');
     if(stage.visual==='turbo'&&!assembly.turbo){
-      rotor(c,597,270,57);
-      arc(c,597,270,37,-.7,5.3,'#ccd4cb',13);
+      rotor(c,597,270,assembly.turboFresh?64:49,!!assembly.turboFresh);
+      arc(c,597,270,37,-.7,5.3,assembly.turboFresh?'#dce4e7':'#9a8d7a',13);
       tube(c,[[633,278],[670,284],[697,260]],23,'#829187');
     }
     if(stage.visual==='cooling'&&!assembly.cooler){
-      round(c,351,219,251,127,11,steel(c,480,280,130),'#b6c8c0');
+      round(c,351,219,251,127,11,assembly.coolerFresh?steel(c,480,280,130):'#555b58',assembly.coolerFresh?'#d4e5e3':'#858279');
       for(let i=0;i<35;i++)rect(c,363+i*6.4,230,2,104,i%2?'#424f50':'#aeb4ac');
     }
     round(c,731,293,76,45,6,'#152328','#7d8f85');
@@ -544,14 +545,26 @@
   function partInHand(c,stage,profile,pointer) {
     c.save();c.translate(...pointer);c.rotate(-.08);
     const alloy=stage.newPart?steel(c,0,0,43):gradient(c,-42,-37,43,33,[[0,'#a8977f'],[.41,'#706c59'],[1,'#42443f']]);
-    if(['rotor','hub'].includes(stage.part)){
+    if(stage.kitPart==='pads'){
+      for(const sign of [-1,1]){round(c,sign*26-17,-27,34,54,7,stage.newPart?'#c58839':'#65574a','#aeb6ac');round(c,sign*26-12,-20,24,40,4,'#3b454b');line(c,sign*26,-17,sign*26,17,'#171e20',3);}
+    }else if(stage.kitPart==='intake'){
+      if(stage.newPart){poly(c,[[-45,-25],[23,-34],[43,-17],[43,19],[23,34],[-45,25]],'#367781');for(let x=-37;x<27;x+=6)line(c,x,-25,x,25,'#b4d2d3',2);ellipse(c,43,0,12,22,alloy);}else{round(c,-40,-35,80,70,10,'#454744','#777b72');for(let x=-29;x<32;x+=9)line(c,x,-27,x,27,'#818274',2);}
+    }else if(stage.kitPart==='cooling'){
+      round(c,-49,-31,98,62,7,stage.newPart?alloy:'#5a625b','#a5b1ad');for(let x=-38;x<40;x+=5)line(c,x,-23,x,23,stage.newPart?'#455b62':'#292e2e',2);round(c,-49,-27,12,54,3,alloy);round(c,37,-27,12,54,3,alloy);
+    }else if(stage.kitPart==='diff'||stage.kitPart==='gearbox'){
+      const long=stage.kitPart==='gearbox';round(c,-43,-(long?23:34),86,long?46:68,16,alloy,'#9bafa9');ellipse(c,-30,0,17,22,'#202b30');ellipse(c,-30,0,10,14,alloy);for(let x=-10;x<35;x+=9)line(c,x,-20,x,20,stage.newPart?'#7199ab':'#57594e',3);round(c,33,-11,19,22,3,alloy);
+    }else if(stage.kitPart==='seal'){
+      ellipse(c,0,0,36,29,'#c7a86f');ellipse(c,0,0,23,18,'#243037');for(const x of [-27,27])for(const y of [-18,18])ellipse(c,x,y,4,4,'#243037');
+    }else if(stage.kitPart==='mount'){
+      poly(c,[[-35,30],[-35,19],[-14,19],[-14,-35],[5,-35],[5,11],[32,19],[32,30]],alloy);D.fastener(c,-25,24,5,true);D.fastener(c,22,24,5,true);
+    }else if(['rotor','hub'].includes(stage.part)){
       rotor(c,0,0,42,stage.newPart);
     }else if(stage.visual==='caliper'){
       round(c,-29,-33,55,67,13,'#9b5244','#dd927c');
       round(c,-14,-19,25,40,5,'#4a3530');
     }else if(stage.visual==='strut'||stage.visual==='strut-out'){
       line(c,0,-41,0,48,alloy,15);
-      for(let y=-29;y<24;y+=10)arc(c,0,y,16,0,Math.PI,'#b56e5b',5);
+      for(let y=-29;y<24;y+=10)arc(c,0,y,16,0,Math.PI,stage.newPart?'#e4b634':'#8b7770',5);if(stage.newPart){round(c,-12,25,24,10,3,'#358bba');}
     }else if(stage.part==='hose'){
       tube(c,[[-37,18],[-18,13],[-5,-12],[24,-25],[43,-24]],22,stage.newPart?'#6c9e8e':'#656b5e');
       for(const x of [-33,39])line(c,x,x<0?6:-36,x,x<0?25:-14,'#acb8ae',4);
@@ -562,9 +575,9 @@
       for(let j=0;j<6;j++)line(c,-19,-22+j*6,21,-22+j*6,'#c7cdbc4f',1.5);
       ellipse(c,2,-31,17,5,alloy);
     }else if(stage.visual==='turbo'){
-      rotor(c,1,1,31);arc(c,1,1,25,0,5.6,'#a5b5b0',9);tube(c,[[22,15],[38,27]],13,'#6c7776');
+      rotor(c,1,1,stage.newPart?38:29,stage.newPart);arc(c,1,1,25,0,5.6,stage.newPart?'#d7e8ef':'#8b8273',9);tube(c,[[22,15],[38,27]],13,'#6c7776');
     }else if(stage.visual==='seat'||stage.visual==='seat-out'){
-      round(c,-28,-39,58,77,16,'#3b4544','#a7b3a5');round(c,-20,-31,42,38,10,'#53605a');
+      round(c,-28,-39,58,77,16,stage.newPart?'#202934':'#615a4d','#a7b3a5');round(c,-20,-31,42,38,10,stage.newPart?'#ad4436':'#776e5a');if(stage.newPart){round(c,-15,-24,8,12,3,'#141c22');round(c,7,-24,8,12,3,'#141c22');}
       for(let y=13;y<31;y+=6)line(c,-15,y,15,y,'#8f9b90',1);
     }else if(stage.visual==='wing'||stage.visual==='splitter'){
       poly(c,[[-68,-12],[71,-16],[65,11],[-66,14]],'#293938');
@@ -581,7 +594,7 @@
 
   function inventoryObject(c,stage,profile,at,fresh,part){
     if(part.startsWith('wheel')){
-      wheel(c,...at,43,fresh?'#d1e5d7':'#6c6a5a',fresh?.02:.14);
+      wheel(c,...at,43,fresh?'#d1e5d7':'#6c6a5a',fresh?.02:.14,fresh);
       if(fresh)arc(c,...at,39,2.1,3.8,'#96cbb1',3);
     }else partInHand(c,{...stage,visual:part,part,newPart:fresh},profile,at);
   }
@@ -613,7 +626,7 @@
   }
 
   function work(c,data) {
-    const {profile,stage,drawWheel,boltsNow,assembly,pointer,progress,job,inventory}=data;
+    const {profile,stage,drawWheel,boltsNow,assembly,pointer,progress,job,inventory,bins}=data;
     rect(c,0,0,VW,VH,gradient(c,0,30,900,520,[[0,'#243c40'],[.53,'#172b2c'],[1,'#101c22']]));
     for(let i=0;i<23;i++){
       const x=i*46;
@@ -628,7 +641,18 @@
     if (stage.view==='paint' && ['coat','finish'].includes(stage.visual)) {
       c.save();c.globalAlpha=.18+progress*.27;round(c,238,238,486,103,34,M.COLORS[job.paint]);c.restore();
     }
-    if(stage.to&&(stage.newPart||stage.oldPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit')){
+    if(stage.transfer){
+      for(const [type,spot] of [['new',W.NEW_SLOT],['old',W.OLD_SLOT]]){
+        const fresh=type==='new',active=stage.transfer===type, counts=fresh?bins?.stock:bins?.old;
+        const count=Object.values(counts||{}).reduce((a,b)=>a+b,0),[x,y]=spot,color=fresh?'#a6dec0':'#f1b07a';
+        round(c,x-71,y-61,142,127,10,fresh?'#183d36f5':'#392c25f5',active?color:'#6c7776');
+        lettering(c,fresh?'NEUTEILE':'ALTTEILE',x,y-41,15,color,850,'center');
+        const part=active?stage.kitPart:Object.keys(counts||{})[0];
+        if(part&&counts?.[part]&&!(fresh&&pointer&&active))inventoryObject(c,{...stage,kitPart:part},profile,[x,y+2],fresh,part);
+        else lettering(c,active&&!fresh?'HIER ABLEGEN':'LEER',x,y+4,12,'#bec9c5',700,'center');
+        lettering(c,count+' Teil(e)',x,y+55,13,color,750,'center');
+      }
+    }else if(stage.to&&(stage.newPart||stage.oldPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit')){
       const fresh=stage.newPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit';
       const spot=fresh?stage.at:stage.to;
       const ax=M.clamp(spot[0]-60,8,832),ay=M.clamp(spot[1]-59,60,388);
@@ -655,20 +679,20 @@
     if(!pointer){
       const label=stage.label||inventory.fresh;
       const bx=M.clamp(stage.at[0]-165,12,616),by=M.clamp(stage.at[1]-108,54,478);
-      const w=M.clamp(label.length*13+62,135,290);
+      const w=M.clamp(label.length*10+26,135,340);
       line(c,bx+w*.64,by+37,stage.at[0],stage.at[1]-26,'#f6d797',2);
       round(c,bx,by,w,38,7,'#102022f5','#ceb482');
-      lettering(c,label,bx+10,by+26,22,'#f5e5bb',820);
+      lettering(c,label,bx+10,by+26,label.length>24?16:21,'#f5e5bb',820);
       if(stage.to){
         const [tx,ty]=stage.to;
-        const text=stage.oldPart?'ABLAGE':'ZIEL';
+        const text=stage.transfer==='old'?'ALTTEILE':stage.oldPart?'ABLAGE':'ZIEL';
         round(c,M.clamp(tx-47,5,864),M.clamp(ty-50,10,494),92,23,5,'#132b29f2','#a3ccae');
         lettering(c,text,M.clamp(tx,52,909),M.clamp(ty-33,27,511),14,'#cbe6ce',790,'center');
       }
     }
     if(pointer) {
       if(stage.move==='drag'&&stage.view==='wheel'&&stage.visual.startsWith('wheel')){
-        c.save();c.globalAlpha=.93;wheel(c,...pointer,stage.visual==='wheel-out'?65:60,stage.visual==='wheel-in'?'#d7e9dd':'#807a66');c.restore();
+        c.save();c.globalAlpha=.93;wheel(c,...pointer,stage.visual==='wheel-out'?65:60,stage.visual==='wheel-in'?'#d7e9dd':'#807a66',0,stage.transfer==='new'||stage.kit!=='tires'&&profile.upgrades?.includes('tires'));c.restore();
       }else if(stage.move==='drag')partInHand(c,stage,profile,pointer);
       else drawTool(c,stage.tool,...pointer,true,progress);
     }
