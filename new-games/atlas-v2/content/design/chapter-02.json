@@ -1,0 +1,348 @@
+{
+  "id": "02",
+  "name": "Versunkene Schleuse",
+  "world": "Türkisfarbenes Wasser, Messingventile, Kalk, bewegliche Wasseroberflächen; keine Echtzeit-Tauchgefahr, frei rücksetzbar.",
+  "puzzles": [
+    {
+      "id": "02-A01",
+      "role": "A",
+      "title": "Pegelglas",
+      "scene": "Drei transparente Röhren, Schwimmer in verschiedenen Formen, drehbarer Verteiler",
+      "hint": "Gravur: „Dreieck oben, Kreis mittig, Quadrat unten.“",
+      "interaction": "Ventile öffnen/schließen, bis Schwimmer an den drei Markierungen stehen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B01",
+      "role": "B",
+      "title": "Schleusenplan",
+      "scene": "Karte aus drei durchscheinenden Folien, Wasserrichtungspfeile",
+      "hint": "Legende: „Quelle ist der Fisch; Abfluss ist die Muschel.“",
+      "interaction": "Folien an Quell- und Abflussmarken ausrichten",
+      "reward": "H01B: Quelle Nordwest, Abfluss Südost",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A02",
+      "role": "A",
+      "title": "Schlammfund",
+      "scene": "Sechs Steine im leeren Becken, Eimer, Sieb, lose Bodenfliese",
+      "hint": "Luftblasen erscheinen beim Stein mit eingraviertem Anker",
+      "interaction": "Stein heben und Sand sieben",
+      "reward": "I02A Ventilrad",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B02",
+      "role": "B",
+      "title": "Flaschenpost",
+      "scene": "Vier Flaschen in schwimmendem Netz, Korken und zerknitterte Zettel",
+      "hint": "Nur eine Flasche trägt die im Rahmen abgebildete Doppelfischmarke",
+      "interaction": "Markierte Flasche öffnen und Papier entfalten",
+      "reward": "I02B wasserfeste Karte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A03",
+      "role": "A",
+      "title": "Verteiler",
+      "scene": "Rohrnetz mit Einbahnventilen und drei möglichen Quellen",
+      "hint": "B01 liefert echte Quelle/Abfluss; rote Rohrmarke zeigt gesperrten Kanal",
+      "interaction": "Rohre drehen, um Nordwest mit Südost ohne Rückfluss zu verbinden",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "02-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B03",
+      "role": "B",
+      "title": "Wasserzeichen",
+      "scene": "Trockene Tafel, Wasserwanne, drei austauschbare Papiere",
+      "hint": "A01-Schwimmeranordnung benennt die richtige Blattmarke",
+      "interaction": "Papier in Wasser legen; Fisch–Kreis–Muschel erscheint",
+      "reward": "H03B: Fisch, Kreis, Muschel",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "02-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A04",
+      "role": "A",
+      "title": "Pumpenkammer",
+      "scene": "Pumpengehäuse mit fehlendem Rad, zwei Rückschlagklappen",
+      "hint": "Pfeile auf Klappen zeigen zulässige Durchflussrichtung",
+      "interaction": "I02A montieren, Klappen so stellen, dass Becken links gefüllt wird",
+      "reward": "I04A Kupplungsring",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "02-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B04",
+      "role": "B",
+      "title": "Kanalgitter",
+      "scene": "Drei Schieber mit unterschiedlich langen Aussparungen, feuchte Wand",
+      "hint": "I02B zeigt umrandete vier freie Durchlässe",
+      "interaction": "Schieber verschieben, bis genau die vier Durchlässe offen sind",
+      "reward": "I04B Gittergriff",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "02-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A05",
+      "role": "A",
+      "title": "Kreiselbojen",
+      "scene": "Drei Bojen mit Richtungsfahnen im Modellbecken",
+      "hint": "Wandbild: „Fisch schwimmt mit Strom, Muschel dagegen, Kreis quer.“",
+      "interaction": "Bojen entsprechend den sichtbaren Strömungspfeilen drehen",
+      "reward": "H05A: Südtor gekennzeichnet",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B05",
+      "role": "B",
+      "title": "Brückenpendel",
+      "scene": "Steg mit zwei Lastplatten, drei schwimmende Pontons",
+      "hint": "Pontons tragen Symbole für Einzel- und Doppelbelastung; gespiegeltes Brückenbild",
+      "interaction": "Pontons so anordnen, dass Mittelplatte beidseitig gestützt wird",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A06",
+      "role": "A",
+      "title": "Druckkammer",
+      "scene": "Vier Wasserbehälter mit Überlaufhöhen und zwei Verbindungen",
+      "hint": "Reliefmarken: alle Behälter bis zum selben Muschelsymbol, kein Überlauf",
+      "interaction": "Verbindungen nacheinander öffnen; Wasserstand ausgleichen",
+      "reward": "I06A Schwimmer",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B06",
+      "role": "B",
+      "title": "Fließbild",
+      "scene": "Animierter Wasserlauf mit drei veränderbaren Wehren",
+      "hint": "A05 nennt Südtor; Karte zeigt Nordabfluss zu sperren",
+      "interaction": "Wehre so richten, dass alle Tropfen ins Südtor gelangen",
+      "reward": "I06B Kanalmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "02-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A07",
+      "role": "A",
+      "title": "Tauchspiegel",
+      "scene": "Periskop mit zwei drehbaren Spiegeln und trübem Glas",
+      "hint": "B03-Folge benennt die drei sichtbaren Zieltafeln in Reihenfolge",
+      "interaction": "Spiegel so ausrichten, dass Tafeln nacheinander im Okular sichtbar sind",
+      "reward": "H07A: West–Süd–Ost",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "02-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B07",
+      "role": "B",
+      "title": "Kupplungswerk",
+      "scene": "Zwei Rohrenden, lose Dichtung, fehlende Verbindung",
+      "hint": "Querschnitt an der Wand: Ring um innere Nut",
+      "interaction": "I04A über Partnerübergabe einsetzen, Dichtung korrekt drehen",
+      "reward": "I07B Dichtscheibe",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "02-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A08",
+      "role": "A",
+      "title": "Rückstau",
+      "scene": "Becken mit drei Schleusen und beweglichen Korken",
+      "hint": "I06A zeigt sichere Höhengrenze; Zielboje muss trocken bleiben",
+      "interaction": "Wasserstand unter Grenze halten und Korken zum Auffangkorb lenken",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "02-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B08",
+      "role": "B",
+      "title": "Muschelcode",
+      "scene": "Fünf Muscheln mit Rillen und ein mechanisches Abtastgerät",
+      "hint": "I06B markiert Anfang; A07 liefert Abfolge der Blickrichtungen",
+      "interaction": "Muscheln in passenden drei Richtungen anordnen und abtasten",
+      "reward": "I08B Schleusenstift",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "02-B06",
+          "kind": "item"
+        },
+        {
+          "id": "02-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A09",
+      "role": "A",
+      "title": "Überlaufbypass",
+      "scene": "Geteiltes Rohrnetz, leere Dichtungsnut, drei Umleitungshebel",
+      "hint": "Rückseite der Pumpe zeigt „Umleitung vor Hauptventil“",
+      "interaction": "I07B einsetzen; zuerst Bypass, dann Hauptventil öffnen",
+      "reward": "I09A Schleusenfreigabe",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "02-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B09",
+      "role": "B",
+      "title": "Feststellschieber",
+      "scene": "Doppelgitter mit zwei passenden Rastpunkten, rotierende Sperre",
+      "hint": "I08B passt nur in die unter Wasser sichtbare Nut",
+      "interaction": "Gittergriff I04B verwenden, Schieber ausrichten, Stift setzen",
+      "reward": "I09B Schleusenfreigabe",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "02-B04",
+          "kind": "item"
+        },
+        {
+          "id": "02-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-A10",
+      "role": "A",
+      "title": "Westliches Schleusentor",
+      "scene": "Großes Tor, drei Pegelmarker, eigene Steuerplatte",
+      "hint": "B09 meldet Verriegelung bereit; eigener Text „West auf, Ost bleibt zu“",
+      "interaction": "Freigabe I09A einsetzen und Westtor anheben",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "02-A09",
+          "kind": "item"
+        },
+        {
+          "id": "02-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "02-B10",
+      "role": "B",
+      "title": "Östlicher Auslauf",
+      "scene": "Zweites Tor mit Sichtfenster auf Westtor",
+      "hint": "A10 meldet geöffnet; eigenes Sichtfenster zeigt grünen Pegel",
+      "interaction": "I09B einsetzen, Osttor öffnen, Pegelmarken bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "02-B09",
+          "kind": "item"
+        },
+        {
+          "id": "02-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

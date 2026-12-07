@@ -1,0 +1,348 @@
+{
+  "id": "09",
+  "name": "Schwebende Zitadelle",
+  "world": "Helle Steinplattformen, Windfahnen, gefaltete Segel, Wolkenhintergrund. Alle Aktionen sind abstrakte virtuelle Mechanik.",
+  "puzzles": [
+    {
+      "id": "09-A01",
+      "role": "A",
+      "title": "Windfahnen",
+      "scene": "Vier Fahnen mit unterschiedlichen Schwanzformen, drehbare Plattform",
+      "hint": "Wandkarte zeigt Nordwind, langer Schwanz muss vom Wind weg zeigen",
+      "interaction": "Fahnen in entsprechende Richtung drehen",
+      "reward": "H01A: Nordwind",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B01",
+      "role": "B",
+      "title": "Segelcode",
+      "scene": "Drei gefaltete Segel mit Farbstreifen und Formabzeichen",
+      "hint": "Legende: „Bogen vor Stern; gestreiftes Segel zuletzt.“",
+      "interaction": "Segel entfalten und passende Reihenfolge am Mast befestigen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A02",
+      "role": "A",
+      "title": "Wolkenschublade",
+      "scene": "Aussichtstisch mit drei Schubladen, beweglichem Wolkenbild",
+      "hint": "Beim Verschieben des Bildes erscheint ein Griff hinter dem kleinen Turm",
+      "interaction": "Griff freilegen und Lade öffnen",
+      "reward": "I02A Mastklemme",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B02",
+      "role": "B",
+      "title": "Flaggentasche",
+      "scene": "Vier Flaggen an Scharnieren, eine mit eingenähtem Symbol",
+      "hint": "Gegenlicht zeigt eine zweite, kleinere Form in der Sternflagge",
+      "interaction": "Flagge umklappen und Tasche öffnen",
+      "reward": "I02B Segelöse",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A03",
+      "role": "A",
+      "title": "Flaggenalphabet",
+      "scene": "Mast mit drei Haken und Bildlegende",
+      "hint": "B01 nennt Reihenfolge Bogen–Stern–gestreift; Legende ordnet jedem eine andere Fahnenform zu",
+      "interaction": "Korrekte Fahnen an drei Haken setzen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "09-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B03",
+      "role": "B",
+      "title": "Gleitmodell",
+      "scene": "Kleines Flugmodell auf einem verschiebbaren Luftstromdiagramm",
+      "hint": "A01 liefert Nordwind; eigene Karte zeigt Windumkehr hinter Turm",
+      "interaction": "Pfeile ausrichten und Modell durch Windkanal ohne Gegenwind führen",
+      "reward": "H03B: Westausgang",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "09-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A04",
+      "role": "A",
+      "title": "Mastlager",
+      "scene": "Drei Mastsockel mit asymmetrischen Kerben und fehlender Klemme",
+      "hint": "I02A passt in schrägen Sockel, Relief zeigt Mast nach außen",
+      "interaction": "Klemme einsetzen und Mast entsprechend neigen",
+      "reward": "I04A Mastmarke",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "09-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B04",
+      "role": "B",
+      "title": "Segelspannung",
+      "scene": "Zwei Seile, drei Segelösen, lose Segelbahn",
+      "hint": "I02B schließt fehlende Öse; Zielbild zeigt glattes Dreieck",
+      "interaction": "Öse einsetzen, Seilenden an passende Ecken hängen",
+      "reward": "I04B Segelplakette",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "09-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A05",
+      "role": "A",
+      "title": "Wolkenfenster",
+      "scene": "Schiebewände mit runden Öffnungen, animierte Wolkensilhouette",
+      "hint": "Nur drei Öffnungen sollen gleichzeitig freie Sicht auf Türme bieten",
+      "interaction": "Schieber in Stellung bringen, ohne zwei unerwünschte Türme freizulegen",
+      "reward": "H05A: drei Türme diagonal",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B05",
+      "role": "B",
+      "title": "Pendelsteg",
+      "scene": "Drei kippbare Brücken mit Gegengewichten und Rastungen",
+      "hint": "Zielbild fordert durchgängigen Weg auf gleicher Höhe",
+      "interaction": "Gegengewichte verschieben, Brücken in passenden Rastungen halten",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A06",
+      "role": "A",
+      "title": "Windmühlenflügel",
+      "scene": "Vier asymmetrische Flügel auf abnehmbarer Nabe",
+      "hint": "Jeder Flügel muss mit gebogener Kante in dieselbe Drehrichtung zeigen",
+      "interaction": "Flügel spiegelrichtig montieren",
+      "reward": "I06A Flügelclip",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B06",
+      "role": "B",
+      "title": "Turmfenster",
+      "scene": "Drei transparente Turmfolien auf Raster",
+      "hint": "A05 meldet Diagonale; eigene Karte markiert unteren Startturm",
+      "interaction": "Folien zu diagonalem Turmverlauf ausrichten",
+      "reward": "I06B Turmkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "09-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A07",
+      "role": "A",
+      "title": "Windkanal",
+      "scene": "Sechs bewegliche Leitklappen, Partikel zeigen Strömung",
+      "hint": "B03 nennt Westausgang; eigene Tafel fordert Strömung ohne Abzweigung in Sackgassen",
+      "interaction": "Klappen drehen, bis Luftpartikel nur den Westausgang erreichen",
+      "reward": "H07A: mittlere Klappe senkrecht",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "09-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B07",
+      "role": "B",
+      "title": "Mastbrücke",
+      "scene": "Modellsteg, zwei Masten und fehlendes Mastgelenk",
+      "hint": "I04A von A trägt Richtungskerbe; Zielbild zeigt beide Masten parallel",
+      "interaction": "Marke einsetzen, Masten korrekt ausrichten",
+      "reward": "I07B Brückenclip",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "09-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A08",
+      "role": "A",
+      "title": "Flügelpuzzle",
+      "scene": "Windrad mit vier Anschlussöffnungen und drehbarem Außenring",
+      "hint": "I06A legt gebogene Kante fest; Wand zeigt Zielumriss ohne Überstand",
+      "interaction": "Clip montieren und Außenring so drehen, dass alle Flügel hineinpassen",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "09-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B08",
+      "role": "B",
+      "title": "Klappenkarte",
+      "scene": "Drei Lüftungsfenster, überlagerbare Karte",
+      "hint": "A07 nennt mittlere Klappe senkrecht; I06B gibt Reihenfolge der Turmfenster",
+      "interaction": "Karte einsetzen und alle Klappen entsprechend einstellen",
+      "reward": "I08B Luftstrommarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "09-B06",
+          "kind": "item"
+        },
+        {
+          "id": "09-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A09",
+      "role": "A",
+      "title": "Himmelstor",
+      "scene": "Zwei bewegliche Stegplatten und ein fehlender Clip",
+      "hint": "B07-Clip fixiert Übergang; Relief zeigt gekrümmte Kante nach innen",
+      "interaction": "Clip einsetzen, Stegplatten aufeinander ausrichten",
+      "reward": "I09A Zitadellensiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "09-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B09",
+      "role": "B",
+      "title": "Segelportal",
+      "scene": "Drehbarer Segelrahmen, Windpfeile und zwei Aussparungen",
+      "hint": "I04B bestimmt Segelform, I08B Strömungsrichtung",
+      "interaction": "Beide einsetzen, Segel so drehen, dass Windmarken deckungsgleich sind",
+      "reward": "I09B Zitadellensiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "09-B04",
+          "kind": "item"
+        },
+        {
+          "id": "09-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-A10",
+      "role": "A",
+      "title": "Untere Wolkenbrücke",
+      "scene": "Plattform mit zwei getrennten Stegschienen",
+      "hint": "B09 bereit; eigene Markierung zeigt untere Schiene zuerst",
+      "interaction": "I09A einsetzen, untere Brücke ausfahren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "09-A09",
+          "kind": "item"
+        },
+        {
+          "id": "09-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "09-B10",
+      "role": "B",
+      "title": "Obere Wolkenbrücke",
+      "scene": "Partnerplattform mit Blick auf die untere Brücke",
+      "hint": "A10 meldet untere Brücke ausgefahren; oberer Steg muss seitlich anschließen",
+      "interaction": "I09B einsetzen und oberen Steg passgenau ausfahren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "09-B09",
+          "kind": "item"
+        },
+        {
+          "id": "09-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

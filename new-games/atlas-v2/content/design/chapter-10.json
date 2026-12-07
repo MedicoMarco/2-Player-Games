@@ -1,0 +1,348 @@
+{
+  "id": "10",
+  "name": "Ewiges Uhrwerk",
+  "world": "Dunkles Messing, große mechanische Scheiben, blau leuchtende Markierungen; komplexere mehrstufige Abläufe.",
+  "puzzles": [
+    {
+      "id": "10-A01",
+      "role": "A",
+      "title": "Zustandsautomat",
+      "scene": "Modell mit vier Zustandslampen und drei Symboltasten; sichtbare Übergangspfeile",
+      "hint": "Zielmarke zeigt Zustand Krone; Start ist Welle, manche Tasten wirken nur in bestimmten Zuständen",
+      "interaction": "Kürzeste zulässige Symbolfolge anhand Übergangsdiagramm ausführen",
+      "reward": "H01A: Welle–Auge–Krone",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B01",
+      "role": "B",
+      "title": "Wellenform",
+      "scene": "Drei drehbare Wellenscheiben und gezeichnete Zielkurve",
+      "hint": "Ziel hat flachen Abschnitt zwischen zwei hohen Bögen",
+      "interaction": "Scheiben so kombinieren, dass Wellenprofil exakt passt",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A02",
+      "role": "A",
+      "title": "Falsche Niete",
+      "scene": "Fünf Messingplatten, eine Niete ist als Scharnier gezeichnet",
+      "hint": "Auf Wartungsbild ist Scharnierniete doppelt umrandet",
+      "interaction": "Richtige Platte anheben und Fach finden",
+      "reward": "I02A Achsmuffe",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B02",
+      "role": "B",
+      "title": "Klangkasten",
+      "scene": "Virtueller Kasten mit verschiebbarem Resonanzdeckel und drei Klangmarken",
+      "hint": "Visuelles Pulsband markiert lang–lang–kurz; Deckel trägt entsprechende Kerben",
+      "interaction": "Deckel ausrichten und Fach öffnen",
+      "reward": "I02B Resonanzfeder",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A03",
+      "role": "A",
+      "title": "Kurvenschreiber",
+      "scene": "Stift auf beweglichem Papier, drei mechanische Schieber",
+      "hint": "B01 liefert Kurvenprofil; eigenes Papier zeigt Start- und Endpunkt",
+      "interaction": "Schieber auf passende Höhen stellen, Kurve nachzeichnen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "10-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B03",
+      "role": "B",
+      "title": "Symbolprogramm",
+      "scene": "Mechanische Steckleiste mit drei Symbolsteckern und einem leeren Schritt",
+      "hint": "A01 liefert Welle–Auge–Krone; eigene Legende zeigt, dass Auge einen Schritt überspringt",
+      "interaction": "Programm so stecken, dass Krone am Ende aktiviert wird",
+      "reward": "H03B: Sprung über mittleren Platz",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "10-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A04",
+      "role": "A",
+      "title": "Achsenkreuz",
+      "scene": "Zwei rechtwinklige Achsen, austauschbare Kupplungen, leere Muffe",
+      "hint": "I02A ist asymmetrisch; Relief verlangt Drehung der vertikalen Achse nach links",
+      "interaction": "Muffe montieren, Kupplung so setzen, dass richtige Richtung übertragen wird",
+      "reward": "I04A Achskreuz",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "10-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B04",
+      "role": "B",
+      "title": "Resonanzwalze",
+      "scene": "Drei Walzen mit verschieden angeordneten Noppen, Federaufnahme",
+      "hint": "I02B hält eine Walze in Rastposition; Zielpuls zeigt lang–kurz–kurz",
+      "interaction": "Feder einsetzen und Noppenwalzen zum Zielpuls ausrichten",
+      "reward": "I04B Walzenschlüssel",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "10-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A05",
+      "role": "A",
+      "title": "Taktverzahnung",
+      "scene": "Zwei Zahnräder mit farbigen Markierungen und einem Sperrzahn",
+      "hint": "Zielbild zeigt beide Sternmarken oben bei eingerastetem Sperrzahn",
+      "interaction": "Räder phasengerecht drehen; Sperre erst nach Ausrichtung schließen",
+      "reward": "H05A: Stern oben, Sperre rechts",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B05",
+      "role": "B",
+      "title": "Kugelregister",
+      "scene": "Fünf Kugeln, drei übereinanderliegende Weichen und symbolische Sammelbehälter",
+      "hint": "Piktogramm verlangt alternierende Formen in Zielbehältern",
+      "interaction": "Weichenprogramm so einstellen, dass Kugeln ohne Überlauf sortiert werden",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A06",
+      "role": "A",
+      "title": "Teleskoparm",
+      "scene": "Drei ausziehbare Gelenksegmente mit festem Fuß und markiertem Zielpunkt",
+      "hint": "Arm darf weder rote Sperrfläche noch Glasrand berühren",
+      "interaction": "Gelenke so einstellen, dass Spitze Ziel erreicht und alle Segmente frei bleiben",
+      "reward": "I06A Gelenkclip",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B06",
+      "role": "B",
+      "title": "Taktregister",
+      "scene": "Doppelwalze mit Sternkerben und Sperrmarkierungen",
+      "hint": "A05 nennt Stern oben/Sperre rechts; eigene Walze zeigt Gegenrichtung",
+      "interaction": "Walzen spiegelrichtig ausrichten und Sperre setzen",
+      "reward": "I06B Taktmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "10-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A07",
+      "role": "A",
+      "title": "Sprungwerk",
+      "scene": "Vier Schaltpositionen mit Sprunghebel, sichtbar verkettet",
+      "hint": "B03 meldet Sprung über mittleren Platz; eigene Tafel zeigt nur Endposition aktiv",
+      "interaction": "Hebel und Startpunkt so einstellen, dass Schrittfolge korrekt endet",
+      "reward": "H07A: Endzustand Dreieck",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "10-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B07",
+      "role": "B",
+      "title": "Winkelgetriebe",
+      "scene": "Zwei Achsen auf unterschiedlicher Höhe, leerer Kreuzkupplungsplatz",
+      "hint": "I04A von A verbindet Achsen; Zielpfeile zeigen gleichzeitige Gegenrotation",
+      "interaction": "Kreuz einsetzen, Räder phasengerecht koppeln",
+      "reward": "I07B Getriebestift",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "10-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A08",
+      "role": "A",
+      "title": "Gelenkspiegel",
+      "scene": "Mechanischer Arm hält Spiegel, zwei Lichtpunkte auf Wand",
+      "hint": "I06A fixiert Gelenk; Zielbild verlangt beide reflektierten Punkte nebeneinander",
+      "interaction": "Clip einsetzen, Arm und Spiegel so einstellen, dass Punkte passen",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "10-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B08",
+      "role": "B",
+      "title": "Taktschloss",
+      "scene": "Drei Positionswalzen, eine mit Dreiecksmarke und Taktaufnahme",
+      "hint": "A07 nennt Endzustand Dreieck; I06B bestimmt Startphase",
+      "interaction": "Marke einsetzen und Walzen durch Zustände bis Dreieck führen",
+      "reward": "I08B Schaltmarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "10-B06",
+          "kind": "item"
+        },
+        {
+          "id": "10-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A09",
+      "role": "A",
+      "title": "Kerngetriebe",
+      "scene": "Drei gekoppelte Zahnräder, fehlender Stift und zwei Zeiger",
+      "hint": "B07-Stift verbindet Ausgang; Zielbild zeigt Zeiger genau gegenüber",
+      "interaction": "Stift einsetzen und Räder drehen, bis Zeiger gegenüberliegen",
+      "reward": "I09A Uhrwerksiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "10-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B09",
+      "role": "B",
+      "title": "Taktkern",
+      "scene": "Zwei übereinanderliegende Walzen, Nuten und Lesefenster",
+      "hint": "I04B bestimmt Walzenlage, I08B Endzustand; Lesefenster zeigt Übergangsfolge",
+      "interaction": "Schlüssel und Marke einsetzen, korrekte Zustandsfolge auslösen",
+      "reward": "I09B Uhrwerksiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "10-B04",
+          "kind": "item"
+        },
+        {
+          "id": "10-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-A10",
+      "role": "A",
+      "title": "Ewiger Takt West",
+      "scene": "Großer Taktgeber mit Phasenring und Halbkreis",
+      "hint": "B09 bereit; eigene Markierung zeigt Startphase am linken Halbkreis",
+      "interaction": "I09A einsetzen und Taktgeber auf Startphase stellen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "10-A09",
+          "kind": "item"
+        },
+        {
+          "id": "10-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "10-B10",
+      "role": "B",
+      "title": "Ewiger Takt Ost",
+      "scene": "Zweiter Taktgeber, sichtbare Partnerphase, Halbkreis",
+      "hint": "A10 meldet Startphase; eigene Gravur verlangt Gegenphase",
+      "interaction": "I09B einsetzen und Gegenphase bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "10-B09",
+          "kind": "item"
+        },
+        {
+          "id": "10-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

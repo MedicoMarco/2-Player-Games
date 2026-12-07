@@ -1,0 +1,352 @@
+{
+  "id": "18",
+  "name": "Echogalerie",
+  "world": "Akustische Ausstellung mit visualisierten Wellen, mechanischen Klangkörpern und Wandprojektionen; jedes Geräusch hat eine textuelle und grafische Entsprechung.",
+  "puzzles": [
+    {
+      "id": "18-A01",
+      "role": "A",
+      "title": "Pulswand",
+      "scene": "Vier Klangplatten mit Formsymbolen und visuellen Impulsstreifen",
+      "hint": "Wand zeigt kurz–lang–Pause–kurz, je Symbol eine eindeutige Pulsdauer",
+      "interaction": "Platten in passende Rhythmusfolge legen und abspielen",
+      "reward": "H01A: kurz–lang–Pause–kurz",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B01",
+      "role": "B",
+      "title": "Echowinkel",
+      "scene": "Diorama mit zwei drehbaren Reflexionsflächen und Impulspunkt",
+      "hint": "Zielgrafik zeigt ein Echo vom linken Empfänger, kein Echo rechts",
+      "interaction": "Flächen so drehen, dass sichtbare Impulslinie links endet",
+      "reward": "H01B: Echo links",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A02",
+      "role": "A",
+      "title": "Resonanzfach",
+      "scene": "Drei Klangschalen mit klappbaren Sockeln und Schwingungsanzeige",
+      "hint": "Eine Schale zeigt doppelte Resonanzlinie und sichtbare lose Sockelkante",
+      "interaction": "Schale drehen, Sockel öffnen",
+      "reward": "I02A Resonanzplättchen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B02",
+      "role": "B",
+      "title": "Verdeckte Partitur",
+      "scene": "Vier Notenrollen als grafische Pulsbänder; eine Rolle hat geknickten Anfang",
+      "hint": "Knick trägt verdecktes Glockensymbol",
+      "interaction": "Rolle entfalten und Einlage entnehmen",
+      "reward": "I02B Echozunge",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A03",
+      "role": "A",
+      "title": "Echoverteiler",
+      "scene": "Zwei Empfänger, vier drehbare reflektierende Platten",
+      "hint": "B01 nennt links; eigenes Diagramm fordert genau zwei Reflexionen",
+      "interaction": "Platten so ausrichten, dass Impuls nach zwei Reflexionen links ankommt",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "18-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B03",
+      "role": "B",
+      "title": "Pulsübersetzung",
+      "scene": "Vier Figuren mit unterschiedlicher Impulsdauer und Tastenreihe",
+      "hint": "A01 liefert Pulsfolge; eigene Legende ordnet Impulsen Figuren zu",
+      "interaction": "Figuren entsprechend der Pulsfolge einsetzen",
+      "reward": "H03B: Eule–Turm–Lücke–Eule",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "18-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A04",
+      "role": "A",
+      "title": "Schwingungsrahmen",
+      "scene": "Vier Saitenmodelle, Spannschieber und Plättchenaufnahme",
+      "hint": "I02A ist asymmetrisch; Ziel zeigt zwei gleichphasige, zwei gegenphasige sichtbare Wellen",
+      "interaction": "Plättchen einsetzen und Schieber passend justieren",
+      "reward": "I04A Phasenmarke",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "18-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B04",
+      "role": "B",
+      "title": "Echozunge",
+      "scene": "Zwei mechanische Klangzungen, Halterung und Impulssensor",
+      "hint": "I02B besitzt lange und kurze Seite; Zielpuls zeigt lang vor kurz",
+      "interaction": "Zunge einsetzen, Halter ausrichten",
+      "reward": "I04B Pulsstift",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "18-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A05",
+      "role": "A",
+      "title": "Tonbild",
+      "scene": "Raster aus vier Spalten und drei Zeilen, animierte Pulsanzeige",
+      "hint": "Jede Spalte entspricht einem Zeitpunkt; Symbole markieren aktive Klangplatten",
+      "interaction": "Zieltonbild per Rasterzellen nachbauen und simulieren",
+      "reward": "H05A: zweite Spalte leer",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B05",
+      "role": "B",
+      "title": "Überlagerte Wellen",
+      "scene": "Drei sichtbare Wellen und verschiebbare Phasenregler",
+      "hint": "Zielkurve hat flaches Zentrum; zwei Wellen müssen sich dort gegenseitig aufheben",
+      "interaction": "Phasen verschieben, bis Zielkurve entsteht",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A06",
+      "role": "A",
+      "title": "Taktlücken",
+      "scene": "Drei grafische Rhythmusstreifen mit Aussparungen, Steckkarten",
+      "hint": "B03 liefert Eule–Turm–Lücke–Eule; eigenes Register zeigt Eule als kurzer Puls",
+      "interaction": "Steckkarten so legen, dass Lücke unverändert bleibt",
+      "reward": "I06A Pulsstreifen",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "18-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B06",
+      "role": "B",
+      "title": "Abtastrolle",
+      "scene": "Mechanische Rolle mit Lochband und beweglicher Abtastnadel",
+      "hint": "A05 liefert leere zweite Spalte; eigener Plan zeigt Nadel soll nur aktive Stellen treffen",
+      "interaction": "Lochband passend verschieben, Nadel auf Spur einstellen",
+      "reward": "I06B Abtastmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "18-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A07",
+      "role": "A",
+      "title": "Phasenspiegel",
+      "scene": "Zwei gegensinnige Wellenquellen und Phasenhalter",
+      "hint": "B05 liefert flaches Zentrum; I04A markiert Gegenphase",
+      "interaction": "Marke einsetzen und Wellen auf Auslöschung in Mitte stellen",
+      "reward": "H07A: Gegenphase aktiv",
+      "dependencyText": "B05:H,A04:I",
+      "dependencies": [
+        {
+          "id": "18-B05",
+          "kind": "knowledge"
+        },
+        {
+          "id": "18-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B07",
+      "role": "B",
+      "title": "Tonleiter ohne Ton",
+      "scene": "Vier Balken mit unterschiedlichen Längen, Schieber und visuelle Frequenzsymbole",
+      "hint": "I04B verbindet Balken mit Abtaster; Zielmuster verlangt tief–hoch–mittel",
+      "interaction": "Stift einsetzen und Balken nach sichtbaren Wellenlängen ordnen",
+      "reward": "I07B Frequenzsiegel",
+      "dependencyText": "B04:I",
+      "dependencies": [
+        {
+          "id": "18-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A08",
+      "role": "A",
+      "title": "Signalfilter",
+      "scene": "Drei auswählbare Filter mit grafischen Durchlassmustern und eingehendem Pulsstreifen",
+      "hint": "I06A zeigt Zielrhythmus, B07-Siegel kennzeichnet zu sperrenden Impulstyp",
+      "interaction": "Filter so kombinieren, dass ausschließlich Zielrhythmus durchgeht",
+      "reward": "I08A Echosiegel",
+      "dependencyText": "A06:I,B07:I",
+      "dependencies": [
+        {
+          "id": "18-A06",
+          "kind": "item"
+        },
+        {
+          "id": "18-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B08",
+      "role": "B",
+      "title": "Echokette",
+      "scene": "Fünf hintereinandergeschaltete Impulsrelais und Abtastmarke",
+      "hint": "A07 meldet Gegenphase aktiv; I06B kennzeichnet Startspur",
+      "interaction": "Relais so einstellen, dass Impuls in richtiger Phase am Ende ankommt",
+      "reward": "I08B Echosiegel",
+      "dependencyText": "A07:H,B06:I",
+      "dependencies": [
+        {
+          "id": "18-A07",
+          "kind": "knowledge"
+        },
+        {
+          "id": "18-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A09",
+      "role": "A",
+      "title": "Morse der Formen",
+      "scene": "Drei Symbolkarten, Pulsstreifen und vollständige Legende",
+      "hint": "Kreis bedeutet kurz, Dreieck lang; Lücke trennt Zeichen, nicht Buchstaben",
+      "interaction": "Symbolstreifen mit Legende entschlüsseln und korrespondierende Figuren wählen",
+      "reward": "H09A: Vogel–Mond",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B09",
+      "role": "B",
+      "title": "Akustischer Raumplan",
+      "scene": "Wandkarte mit vier möglichen Echoquellen, drei reflektierenden Flächen",
+      "hint": "A09 liefert Vogel–Mond; eigene Karte zeigt Quellen mit diesen Symbolen",
+      "interaction": "Flächen so drehen, dass beide Quellen denselben Empfänger erreichen",
+      "reward": "H09B: gemeinsamer Empfänger aktiv",
+      "dependencyText": "A09:H",
+      "dependencies": [
+        {
+          "id": "18-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-A10",
+      "role": "A",
+      "title": "Erster Resonanzbogen",
+      "scene": "Bogen mit zwei Impulssensoren und Siegelmulde",
+      "hint": "B09 meldet gemeinsamen Empfänger aktiv; eigener Sensor verlangt Startimpuls",
+      "interaction": "I08A einsetzen, Startimpuls aktivieren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "18-A08",
+          "kind": "item"
+        },
+        {
+          "id": "18-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "18-B10",
+      "role": "B",
+      "title": "Antwortbogen",
+      "scene": "Partnerbogen mit sichtbarem Startimpuls und eigenem Siegel",
+      "hint": "A10 sendet Startimpuls; Antwort muss in Pause beginnen, nicht gleichzeitig",
+      "interaction": "I08B einsetzen und Antwort an markierter Pulsphase auslösen; keine Echtzeitpflicht",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "18-B08",
+          "kind": "item"
+        },
+        {
+          "id": "18-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

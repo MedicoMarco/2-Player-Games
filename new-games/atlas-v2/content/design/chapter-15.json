@@ -1,0 +1,348 @@
+{
+  "id": "15",
+  "name": "Farbenlabor",
+  "world": "Künstleratelier mit Glas, pigmentähnlichen Spielplättchen, Musterkarten und Formen. Alle Farben besitzen zusätzliche nichtfarbliche Kennzeichen.",
+  "puzzles": [
+    {
+      "id": "15-A01",
+      "role": "A",
+      "title": "Farbschichten",
+      "scene": "Vier transparente Farb-/Formfolien, Zielraster aus kombinierten Mustern",
+      "hint": "Legende zeigt Überlagerung von Punkten und Streifen ergibt Kreuzmuster",
+      "interaction": "Zwei Folien auswählen und richtig übereinanderlegen",
+      "reward": "H01A: Punkt über Streifen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B01",
+      "role": "B",
+      "title": "Musterpalette",
+      "scene": "Sechs Musterkacheln, drei Vertiefungen mit unterschiedlichen Rändern",
+      "hint": "Zielbild zeigt diagonal gestreift, gepunktet, gewellt; Randkerben müssen passen",
+      "interaction": "Kacheln entsprechend Muster und Randform einsetzen",
+      "reward": "H01B: Welle zuletzt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A02",
+      "role": "A",
+      "title": "Pinselschublade",
+      "scene": "Drei Pinselhalter und ein schmaler Zwischenraum",
+      "hint": "Wandzeichnung zeigt fehlenden Stern am Griff eines Pinsels",
+      "interaction": "Pinsel abnehmen, hinter Halter verborgene Lade öffnen",
+      "reward": "I02A Sternmaske",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B02",
+      "role": "B",
+      "title": "Doppelrahmen",
+      "scene": "Leinwand in zwei Rahmen, Rückseite mit Magnetkante",
+      "hint": "Nur Rahmen mit Wellenmuster hat verschobene Eckkerbe",
+      "interaction": "Rahmen öffnen, Magnetkante lösen",
+      "reward": "I02B Musterfolie",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A03",
+      "role": "A",
+      "title": "Musterfolge",
+      "scene": "Drei drehbare Symbolscheiben und Streifenwand",
+      "hint": "B01 nennt Welle zuletzt; eigenes Bild verlangt Punkt vor Diagonale",
+      "interaction": "Scheiben auf Punkt–Diagonale–Welle einstellen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "15-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B03",
+      "role": "B",
+      "title": "Negativschablone",
+      "scene": "Zwei Schablonen mit ausgesparten Mustern und transparenter Unterlage",
+      "hint": "A01 liefert Punkt über Streifen; eigenes Bild zeigt Ziel als negative Fläche",
+      "interaction": "Schablonen entsprechend überlagern und freie Fläche auswählen",
+      "reward": "H03B: freie Raute",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "15-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A04",
+      "role": "A",
+      "title": "Maskendruck",
+      "scene": "Schablonenplatte, vier Druckfelder, leere Sternaufnahme",
+      "hint": "I02A deckt Sternform ab; Zielbild zeigt Stern negativ auf Streifenfeld",
+      "interaction": "Maske einsetzen und richtige Druckfelder freigeben",
+      "reward": "I04A Druckplatte",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "15-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B04",
+      "role": "B",
+      "title": "Folienrahmen",
+      "scene": "Zwei Folienrollen mit Musteranschlüssen, leerer Rahmen",
+      "hint": "I02B setzt Muster an Rand fort; Querstreifen dürfen nicht unterbrochen werden",
+      "interaction": "Folie einsetzen und Rollen passend verschieben",
+      "reward": "I04B Musterrahmen",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "15-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A05",
+      "role": "A",
+      "title": "Bild im Bild",
+      "scene": "Sechs Bildausschnitte auf Schiene und drei Rahmen",
+      "hint": "In jedem Rahmen ist nur ein Ausschnitt vollständig symmetrisch",
+      "interaction": "Ausschnitte den korrekten Rahmen zuordnen",
+      "reward": "H05A: rechteckiger Rahmen mit Kreis",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B05",
+      "role": "B",
+      "title": "Musterwechsel",
+      "scene": "Raster aus drei Formmustern, jede Auswahl wechselt auch Nachbarzelle",
+      "hint": "Ziel zeigt Schachbrett aus Punkten und Wellen, Ecken fest",
+      "interaction": "Zellen gezielt umschalten, bis alle Muster stimmen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A06",
+      "role": "A",
+      "title": "Formenstapel",
+      "scene": "Fünf unterschiedlich große Formen mit Löchern und Zielsilhouette",
+      "hint": "Nur größere Formen dürfen kleinere tragen; zentrale Löcher müssen frei bleiben",
+      "interaction": "Formen in erlaubter Stapelfolge zu Silhouette aufbauen",
+      "reward": "I06A Formklammer",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B06",
+      "role": "B",
+      "title": "Rahmenvergleich",
+      "scene": "Drei Bildrahmen mit verschiebbaren Ausschnitten",
+      "hint": "A05 nennt Rechteck mit Kreis; eigenes Bild zeigt Kreis im unteren rechten Viertel",
+      "interaction": "Ausschnitt zum Kreis schieben und markiertes Fach öffnen",
+      "reward": "I06B Kreisfenster",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "15-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A07",
+      "role": "A",
+      "title": "Komplementbild",
+      "scene": "Vier Negativformen, bewegliches Licht und Zielbild",
+      "hint": "B03 meldet freie Raute; eigene Zielzeichnung verlangt zusätzlich freie Ecke",
+      "interaction": "Formen überlagern, bis Raute und Ecke offen sind",
+      "reward": "H07A: Ecke oben links",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "15-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B07",
+      "role": "B",
+      "title": "Druckspur",
+      "scene": "Drei überlagerbare Druckplatten und seitlicher Papierhalter",
+      "hint": "I04A von A enthält Negativstern; Ziel zeigt Stern neben Welle",
+      "interaction": "Platte einsetzen, zweite Druckplatte auf richtige Position schieben",
+      "reward": "I07B Drucksiegel",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "15-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A08",
+      "role": "A",
+      "title": "Transparenzfenster",
+      "scene": "Drei Platten mit Aussparungen, Formklammer, Schwenkhalter",
+      "hint": "I06A fixiert Stapel, Ziel zeigt nur mittleren Kreis sichtbar",
+      "interaction": "Platten so überlagern, dass unerwünschte Öffnungen verdeckt sind",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "15-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B08",
+      "role": "B",
+      "title": "Schablonenkarte",
+      "scene": "Vier Eckausschnitte und Kreisfenster",
+      "hint": "A07 nennt Ecke oben links; I06B zeigt Kreisfenster unten rechts",
+      "interaction": "Beide Ausschnitte deckungsgleich zu Zielbild platzieren",
+      "reward": "I08B Eckmarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "15-B06",
+          "kind": "item"
+        },
+        {
+          "id": "15-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A09",
+      "role": "A",
+      "title": "Atelierportal",
+      "scene": "Rundes Musterportal mit drei Drucksegmenten",
+      "hint": "B07-Siegel trägt asymmetrischen Stern; eigenes Ziel zeigt Stern auf oberer Achse",
+      "interaction": "Siegel einsetzen, Drucksegmente zu geschlossenem Muster drehen",
+      "reward": "I09A Farbensiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "15-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B09",
+      "role": "B",
+      "title": "Glasportal",
+      "scene": "Drei Glasschichten mit verschiedenen Randformen und Aufnahme",
+      "hint": "I04B markiert äußere Schicht, I08B innere Ecke",
+      "interaction": "Rahmen und Marke einsetzen, Glasschichten zu zusammenhängendem Muster ordnen",
+      "reward": "I09B Farbensiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "15-B04",
+          "kind": "item"
+        },
+        {
+          "id": "15-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-A10",
+      "role": "A",
+      "title": "Musterhälfte A",
+      "scene": "Großes zweiteiliges Wandbild mit leerem linken Segment",
+      "hint": "B09 bereit; eigener Rand zeigt Wellenlinie zur Mitte",
+      "interaction": "I09A einsetzen und linke Hälfte ausrichten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "15-A09",
+          "kind": "item"
+        },
+        {
+          "id": "15-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "15-B10",
+      "role": "B",
+      "title": "Musterhälfte B",
+      "scene": "Zweites Wandbild mit Punkt- und Wellenverlauf",
+      "hint": "A10 meldet linke Hälfte; rechte Hälfte muss an Wellenlinie anschließen",
+      "interaction": "I09B einsetzen, rechte Hälfte bündig drehen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "15-B09",
+          "kind": "item"
+        },
+        {
+          "id": "15-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

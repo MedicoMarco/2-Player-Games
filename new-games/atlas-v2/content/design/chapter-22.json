@@ -1,0 +1,357 @@
+{
+  "id": "22",
+  "name": "Spiegelsee",
+  "world": "Ruhiger See mit schwimmenden Modellplattformen, veränderbaren Spiegelbildern, Schilf und beweglicher Uferkulisse. Fokus auf Perspektive und Asymmetrie.",
+  "puzzles": [
+    {
+      "id": "22-A01",
+      "role": "A",
+      "title": "Ufer und Spiegelbild",
+      "scene": "See-Diorama mit vier Bäumen und beweglicher Spiegelwasserlinie",
+      "hint": "Spiegelbild muss an Wasserlinie anschließen, nicht seitlich versetzt sein",
+      "interaction": "Bäume und Wasserlinie positionieren, vollständige Spiegelung herstellen",
+      "reward": "H01A: Doppelbaum links",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B01",
+      "role": "B",
+      "title": "Inselrotation",
+      "scene": "Drei Inselmodelle auf drehbarer Plattform, vier Kartenansichten",
+      "hint": "Nur eine Ansicht zeigt Steg links vom Felsen und Schilf hinter Turm",
+      "interaction": "Passende Ansicht und Drehung wählen",
+      "reward": "H01B: Steg links vom Felsen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A02",
+      "role": "A",
+      "title": "Schilffach",
+      "scene": "Vier Schilfbüsche mit beweglichen Halmen; schwimmender Holzring",
+      "hint": "Einer wirft einen Ring statt einer Halmspitze als Schatten",
+      "interaction": "Halm zur Seite schieben und Ring aus Wasser ziehen",
+      "reward": "I02A Schwimmring",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B02",
+      "role": "B",
+      "title": "Unterwasserkachel",
+      "scene": "Glasbecken mit drei Bodenplatten und verschiebbarer Spiegeloberfläche",
+      "hint": "Nur eine Platte hat in Spiegelansicht fehlende Ecke",
+      "interaction": "Spiegel kippen, Platte markieren und anheben",
+      "reward": "I02B Spiegelkachel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A03",
+      "role": "A",
+      "title": "Stegperspektive",
+      "scene": "Drehbares Ufermodell mit Steg und Felsen, eigener Beobachtungspunkt am Südufer",
+      "hint": "B01 nennt Steg links vom Felsen; Südansicht kehrt die Anordnung der Nordansicht um",
+      "interaction": "Beobachtungspunkt und Steg so ausrichten, dass beide Ansichten stimmen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "22-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B03",
+      "role": "B",
+      "title": "Baumspiegel",
+      "scene": "Vier Baumsilhouetten auf Glasplatten, Uferprofil",
+      "hint": "A01 liefert Doppelbaum links; eigene Ansicht ist das Spiegelbild im Wasser",
+      "interaction": "Doppelbaum spiegeln und passende Glasplatte einsetzen",
+      "reward": "H03B: Spitze unten",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "22-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A04",
+      "role": "A",
+      "title": "Schwimmendes Gitter",
+      "scene": "Vier Pontons auf See mit Führungsseilen, freie Verbindung",
+      "hint": "I02A verbindet zwei Pontons; Zielbild verlangt durchgehenden diagonalen Steg",
+      "interaction": "Ring montieren und Pontons an richtige Führungsseile schieben",
+      "reward": "I04A Steganker",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "22-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B04",
+      "role": "B",
+      "title": "Reflexkachel",
+      "scene": "Zwei bewegliche Spiegelplatten und beleuchtetes Raster",
+      "hint": "I02B schließt fehlende Fläche, Ziel verlangt nur zwei diagonal liegende Punkte sichtbar",
+      "interaction": "Kachel einsetzen und Spiegelplatten drehen",
+      "reward": "I04B Seeglas",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "22-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A05",
+      "role": "A",
+      "title": "Wellenbild",
+      "scene": "Drei verschiebbare Wellensegmente, sichtbare Spiegelung von Turm und Mond",
+      "hint": "Nur bei gleicher Wellenphase laufen reflektierte Linien durchgehend",
+      "interaction": "Segmente phasengerecht zusammenschieben",
+      "reward": "H05A: mittlere Welle steigt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B05",
+      "role": "B",
+      "title": "Uferabgleich",
+      "scene": "Zwei teilweise überdeckte Karten des Sees und Kompasspfeil",
+      "hint": "Landmarken Turm und Felsen müssen gleichzeitig deckungsgleich sein",
+      "interaction": "Karten übereinanderlegen, verdeckten Uferbogen markieren",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A06",
+      "role": "A",
+      "title": "Spiegelpfeile",
+      "scene": "Drei Pfeilreliefs und drehbare Wasserlinie",
+      "hint": "B03 nennt Spitze unten; eigene Wand sagt jede zweite Markierung wird gespiegelt",
+      "interaction": "Pfeile in korrekter Kombination aus Original und Spiegel einstellen",
+      "reward": "I06A Pfeilmarke",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "22-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B06",
+      "role": "B",
+      "title": "Wellenregister",
+      "scene": "Drei Wellenscheiben und ein bewegliches Sichtfenster",
+      "hint": "A05 meldet mittlere Welle steigt; eigenes Raster zeigt Wellenanfang links",
+      "interaction": "Scheiben so einstellen, dass sichtbare Kurve durchgehend ansteigt",
+      "reward": "I06B Wellenregister",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "22-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A07",
+      "role": "A",
+      "title": "Ankerpfad",
+      "scene": "See mit drei verschiebbaren Stegstücken, Ankeraufnahme und Inseln",
+      "hint": "I04A hält ein Stegstück; B04-Seeglas zeigt den richtigen Inselanschluss",
+      "interaction": "Glas übernehmen, Anker und Stege so platzieren, dass Insel verbunden ist",
+      "reward": "H07A: Insel erreichbar",
+      "dependencyText": "A04:I,B04:I",
+      "dependencies": [
+        {
+          "id": "22-A04",
+          "kind": "item"
+        },
+        {
+          "id": "22-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B07",
+      "role": "B",
+      "title": "Flaschenkarte",
+      "scene": "Sechs schwimmende Flaschen auf animiertem See, jede mit Randsymbol",
+      "hint": "I06B markiert passende Welle; nur Flasche mit demselben Randsymbol folgt ihr",
+      "interaction": "Flasche anhand ihrer Laufspur verfolgen und öffnen",
+      "reward": "I07B Inselbrief",
+      "dependencyText": "B06:I",
+      "dependencies": [
+        {
+          "id": "22-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A08",
+      "role": "A",
+      "title": "Doppelbildtür",
+      "scene": "Tor mit vier drehbaren Bildplatten und Spiegelwasserlinie",
+      "hint": "I06A setzt Leserichtung; B07-Inselbrief nennt „Bild und Spiegel berühren sich nur am Rand.“",
+      "interaction": "Brief übernehmen, Platten zu korrektem Doppelbild drehen",
+      "reward": "I08A Seesiegel",
+      "dependencyText": "A06:I,B07:I",
+      "dependencies": [
+        {
+          "id": "22-A06",
+          "kind": "item"
+        },
+        {
+          "id": "22-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B08",
+      "role": "B",
+      "title": "Inselpost",
+      "scene": "Zwei Inselbriefkästen, schwenkbarer Pfeil und Stegmodell",
+      "hint": "A07 meldet Insel erreichbar; eigener Briefkasten trägt passende Stegform",
+      "interaction": "Pfeil auf erreichbare Insel drehen, Brief in passenden Kasten einwerfen",
+      "reward": "I08B Seesiegel",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "22-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A09",
+      "role": "A",
+      "title": "Spiegelwegwechsel",
+      "scene": "Zwei identische Miniaturkarten mit unterschiedlich eingezeichneten Hindernissen",
+      "hint": "A03 zeigt Südansicht; B05 identifiziert korrekte Uferüberlagerung",
+      "interaction": "Beide Karten abgleichen und Pfad finden, der in beiden frei ist",
+      "reward": "H09A: gemeinsamer Pfad am Westufer",
+      "dependencyText": "A03:H,B05:H",
+      "dependencies": [
+        {
+          "id": "22-A03",
+          "kind": "knowledge"
+        },
+        {
+          "id": "22-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B09",
+      "role": "B",
+      "title": "Seespiegelchronik",
+      "scene": "Vier Reflexbilder zeigen unterschiedliche Wasserstände und freigelegte Ufer",
+      "hint": "A09 nennt Westufer; eigene Bildreihe zeigt Reihenfolge der Freilegung",
+      "interaction": "Bilder ordnen, Zeitpunkt mit freiem Westpfad auswählen",
+      "reward": "H09B: freier Westpfad bei mittlerem Stand",
+      "dependencyText": "A09:H",
+      "dependencies": [
+        {
+          "id": "22-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-A10",
+      "role": "A",
+      "title": "Spiegelsteg West",
+      "scene": "Seeausgang mit beweglichem Spiegelsteg und Siegelmulde",
+      "hint": "B09 liefert mittleren Wasserstand; eigener Steg trägt Westzeichen",
+      "interaction": "I08A einsetzen, Wasserstand und Stegposition korrekt einstellen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "22-A08",
+          "kind": "item"
+        },
+        {
+          "id": "22-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "22-B10",
+      "role": "B",
+      "title": "Spiegelsteg Ost",
+      "scene": "Gegensteg und Sicht auf A's Spiegelsteg",
+      "hint": "A10 meldet Weststeg bereit; Spiegelbild muss nahtlos anschließen",
+      "interaction": "I08B einsetzen, Oststeg spiegelrichtig ausrichten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "22-B08",
+          "kind": "item"
+        },
+        {
+          "id": "22-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

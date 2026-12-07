@@ -1,0 +1,348 @@
+{
+  "id": "14",
+  "name": "Kartographeninsel",
+  "world": "Küstenkarten, Holzmodelle, transparente Kartenebenen, Gezeitenanzeige. Schwerpunkt räumliche Deduktion.",
+  "puzzles": [
+    {
+      "id": "14-A01",
+      "role": "A",
+      "title": "Küste im Profil",
+      "scene": "Drei Inselmodelle und vier Silhouettenkarten",
+      "hint": "Legende markiert Blick vom Leuchtturm nach Norden",
+      "interaction": "Modell drehen und dazugehörige Nord-Silhouette auswählen",
+      "reward": "H01A: Nordprofil mit Doppelfelsen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B01",
+      "role": "B",
+      "title": "Hafenkarte",
+      "scene": "Vier Kartenstücke, abgerissene Küstenlinien und Hafenzeichen",
+      "hint": "Flussmündung muss unter der Brücke liegen; Küstenlinien müssen zusammenpassen",
+      "interaction": "Stücke zu korrekter Karte verbinden",
+      "reward": "H01B: Hafen östlich der Brücke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A02",
+      "role": "A",
+      "title": "Kartenzylinder",
+      "scene": "Drei Rollkarten mit Endkappen, eine Kappe mit versteckter Kerbe",
+      "hint": "Kerbe an der Karte mit Wellenrand entspricht Sockelrelief",
+      "interaction": "Karte abrollen, Kappe drehen, Innenfach öffnen",
+      "reward": "I02A Kartenstift",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B02",
+      "role": "B",
+      "title": "Leuchtturmlade",
+      "scene": "Modellleuchtturm mit vier Fensterklappen und Fußplatte",
+      "hint": "Eine Klappe wirft ein zweites Fensterschattenbild auf Fußplatte",
+      "interaction": "Klappe öffnen und Fußplatte lösen",
+      "reward": "I02B Kompassnadel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A03",
+      "role": "A",
+      "title": "Hafenblick",
+      "scene": "Drehbares Küstenrelief, Hafenfigur und Brückenfigur",
+      "hint": "B01 meldet Hafen östlich der Brücke; eigene Karte hat Norden nach links",
+      "interaction": "Figuren gemäß umgedrehter Kartenorientierung setzen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "14-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B03",
+      "role": "B",
+      "title": "Sichtachsen",
+      "scene": "Drei bewegliche Beobachtungspunkte auf Inselmodell",
+      "hint": "A01 nennt Nordprofil mit Doppelfelsen; eigenes Profil zeigt welcher Standort beide Felsen nebeneinander sieht",
+      "interaction": "Beobachtungspunkt auswählen und Blickrichtung notieren",
+      "reward": "H03B: Blick vom Weststeg",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "14-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A04",
+      "role": "A",
+      "title": "Kartennadel",
+      "scene": "Zwei drehbare Kartenebenen und leerer Stiftkanal",
+      "hint": "I02A hält Kartenmittelpunkt; gemeinsames Hafenrelief muss deckungsgleich sein",
+      "interaction": "Stift einsetzen, Ebenen an Hafen und Fluss ausrichten",
+      "reward": "I04A Inselüberlagerung",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "14-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B04",
+      "role": "B",
+      "title": "Kompassrose",
+      "scene": "Vier Richtungsringe und leere Magnetnabe",
+      "hint": "I02B besitzt asymmetrisches Nordende; sichtbarer Leuchtturmpfeil zeigt Norden",
+      "interaction": "Nadel einsetzen, Ringe entsprechend ausrichten",
+      "reward": "I04B Nordring",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "14-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A05",
+      "role": "A",
+      "title": "Höhenlinien",
+      "scene": "Vier Konturlinienkarten und drei Reliefmodelle",
+      "hint": "Eng beieinanderliegende Linien zeigen steilen Hang; markierter Pfad bleibt flach",
+      "interaction": "Karte zu passendem Relief zuordnen und sanften Weg markieren",
+      "reward": "H05A: flacher Weg am Südhang",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B05",
+      "role": "B",
+      "title": "Gezeitenfenster",
+      "scene": "Inselkarte mit zwei variablen Wasserständen und vier Stegmodellen",
+      "hint": "Nur der Steg mit verbundenem Hochwasserufer bleibt bei beiden Wasserständen begehbar",
+      "interaction": "Wasserstände umschalten und zuverlässigen Steg wählen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A06",
+      "role": "A",
+      "title": "Faltbare Seekarte",
+      "scene": "Karte mit sechs Klappfeldern, zwei Löchern und Landmarken",
+      "hint": "Beim Falten sollen Leuchtturm und Brücke unter den zwei Löchern liegen",
+      "interaction": "Faltreihenfolge finden, ohne Vorderseite zu verdecken",
+      "reward": "I06A Seekartentasche",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B06",
+      "role": "B",
+      "title": "Hangregister",
+      "scene": "Reliefmodell mit drei Hängen und Sichtfenster",
+      "hint": "A05 nennt flachen Südhang; eigene Höhenlinien zeigen Zugang zu markierter Hütte",
+      "interaction": "Richtigen Hang und Hütte markieren",
+      "reward": "I06B Hangmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "14-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A07",
+      "role": "A",
+      "title": "Triangulation ohne Zahlen",
+      "scene": "Drei Sichtstrahlen von fest markierten Türmen, verschiebbare Zielmarke",
+      "hint": "B03 nennt Weststeg; Karte zeigt Strahlen müssen durch sichtbare Landmarken gehen",
+      "interaction": "Drehbare Linien so ausrichten, dass sie sich am gesuchten Punkt schneiden",
+      "reward": "H07A: Schnittpunkt im Hain",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "14-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B07",
+      "role": "B",
+      "title": "Kartenüberblendung",
+      "scene": "Zwei transparente Inselpläne und Lichtkasten",
+      "hint": "I04A von A enthält Ausrichtung; eigener Plan zeigt aktuelle Stege",
+      "interaction": "Überlagerung einsetzen, alten und neuen Weg unterscheiden",
+      "reward": "I07B Routenfolie",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "14-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A08",
+      "role": "A",
+      "title": "Küstenpuzzle",
+      "scene": "Faltkarte und bewegliche Brückenplättchen auf Kartenraster",
+      "hint": "I06A verrät freigelegte Landmarken; Zielweg darf nur trockenes Land nutzen",
+      "interaction": "Karte einsetzen, Brücken so platzieren, dass Landmarken verbunden sind",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "14-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B08",
+      "role": "B",
+      "title": "Wegmarken",
+      "scene": "Drei Wegzeichen im Kartenmodell, Hangmarke und Sichtstrahl",
+      "hint": "A07 nennt Hain; I06B legt Hangzugang fest",
+      "interaction": "Marke einsetzen und Weg vom Hang zum Hain ohne Sackgasse aufzeichnen",
+      "reward": "I08B Inselwegmarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "14-B06",
+          "kind": "item"
+        },
+        {
+          "id": "14-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A09",
+      "role": "A",
+      "title": "Hafentor",
+      "scene": "Kartenmodell mit zwei drehbaren Küstensegmenten und Routenfolie",
+      "hint": "B07-Folie zeigt gemeinsame Hafenlinie; eigene Legende fordert geschlossenen Küstenrand",
+      "interaction": "Folie einsetzen, Segmente passend drehen",
+      "reward": "I09A Inselwappen",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "14-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B09",
+      "role": "B",
+      "title": "Turmlicht",
+      "scene": "Drehbarer Leuchtturmkopf, Nordring und Wegmarkenaufnahme",
+      "hint": "I04B legt Norden fest, I08B zeigt Hain als Ziel",
+      "interaction": "Beide einsetzen, Lichtkegel auf Hain ausrichten",
+      "reward": "I09B Inselwappen",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "14-B04",
+          "kind": "item"
+        },
+        {
+          "id": "14-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-A10",
+      "role": "A",
+      "title": "Westkai",
+      "scene": "Zweiteiliger Inselsteg mit Orientierungspfeil",
+      "hint": "B09 bereit; eigene Markierung zeigt Beginn auf Westufer",
+      "interaction": "I09A einsetzen und Weststeg in die korrekte Position verschieben",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "14-A09",
+          "kind": "item"
+        },
+        {
+          "id": "14-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "14-B10",
+      "role": "B",
+      "title": "Ostkai",
+      "scene": "Partnersteg und sichtbarer Anschluss des Weststegs",
+      "hint": "A10 meldet Weststeg fertig; eigener Kai muss sich an dessen Kante anschließen",
+      "interaction": "I09B einsetzen und beide Kanten bündig verbinden",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "14-B09",
+          "kind": "item"
+        },
+        {
+          "id": "14-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

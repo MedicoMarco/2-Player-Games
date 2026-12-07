@@ -1,0 +1,352 @@
+{
+  "id": "17",
+  "name": "Wüstensonnenuhr",
+  "world": "Weite, helle Tempelhalle, Reliefsäulen, bewegliche Lichtblenden, Sandkarten. Tageslicht als umschaltbarer Modellzustand.",
+  "puzzles": [
+    {
+      "id": "17-A01",
+      "role": "A",
+      "title": "Sonnenpfad",
+      "scene": "Vier Lichtblenden, Sonnenuhr und drei beleuchtete Steinstellen",
+      "hint": "Bild zeigt Schatten der Säule auf dem Mondsymbol, Sonne auf der Gegenseite",
+      "interaction": "Lichtwinkel so einstellen, dass Säulenschatten exakt Mond trifft",
+      "reward": "H01A: Mondschatten westlich",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B01",
+      "role": "B",
+      "title": "Dünenprofil",
+      "scene": "Sechs Sandreliefkarten und drehbares Modell",
+      "hint": "Legende: Wind zeichnet steile Kante auf der Leeseite; Pfeil zeigt Nordost",
+      "interaction": "Modell zum Wind drehen, passendes Profil wählen",
+      "reward": "H01B: steile Kante Südwest",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A02",
+      "role": "A",
+      "title": "Knoten am Tuch",
+      "scene": "Drei hängende Tücher mit unterschiedlichen Knotenmustern",
+      "hint": "Wandbild zeigt den Knoten mit zwei Schleifen als Tasche",
+      "interaction": "Tuch wenden und eingenähtes Fach öffnen",
+      "reward": "I02A Schattenmarke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B02",
+      "role": "B",
+      "title": "Sonnenrelief",
+      "scene": "Vier versenkbare Reliefplatten und bewegliche Lichtquelle",
+      "hint": "Schräglicht deckt nur eine vertiefte Sonnenrune auf",
+      "interaction": "Lichtquelle verschieben, Platte mit echter Vertiefung wählen",
+      "reward": "I02B Sonnenplättchen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A03",
+      "role": "A",
+      "title": "Sandweichen",
+      "scene": "Miniaturdüne mit verschiebbaren Leitwänden; Sandpartikel laufen sichtbar",
+      "hint": "B01 meldet Leeseite Südwest; eigene Mulden müssen geschützt bleiben",
+      "interaction": "Wände so positionieren, dass Partikel in Zielmulde statt Schutzmulden fließen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "17-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B03",
+      "role": "B",
+      "title": "Gegenschatten",
+      "scene": "Modellsonnenuhr auf drehbarer Karte, Schattenpfeile",
+      "hint": "A01 liefert Mondschatten westlich; eigenes Modell zeigt Sonne von Osten",
+      "interaction": "Sonnenuhr entsprechend ausrichten, Schatten am Ziel einrasten lassen",
+      "reward": "H03B: Spitze am Raben",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "17-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A04",
+      "role": "A",
+      "title": "Zwillingssäulen",
+      "scene": "Zwei bewegliche Säulen und drei Schattenmarkierungen",
+      "hint": "I02A gibt Form des Schattenfußes vor; Ziel zeigt Überdeckung nur am Stern",
+      "interaction": "Marke einsetzen, Säulen so positionieren, dass Schatten sich dort treffen",
+      "reward": "I04A Säulenkeil",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "17-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B04",
+      "role": "B",
+      "title": "Sonnenring",
+      "scene": "Drehbarer Ring aus Sonne-, Mond- und Sternsegmenten, Schattenfenster",
+      "hint": "I02B passt in Ringnut; Gravur zeigt Sonne gegenüber Mond",
+      "interaction": "Plättchen einsetzen, Ring in die Gegenüberstellung drehen",
+      "reward": "I04B Sonnenring",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "17-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A05",
+      "role": "A",
+      "title": "Relieflücke",
+      "scene": "Vier Säulenbasen, abnehmbare Musterplatten und zwei fehlende Kanten",
+      "hint": "Randmuster wiederholt sich nur an gegenüberliegenden Seiten, nicht an Nachbarn",
+      "interaction": "Musterplatten paarweise passend einsetzen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B05",
+      "role": "B",
+      "title": "Oasenkarte",
+      "scene": "Vier Tierpfade im Sandbild, drei Wasserzeichen und verschiebbare Legende",
+      "hint": "„Nur Wege mit Kamelspuren führen weiter; jeder Wasserpunkt wird höchstens einmal besucht.“",
+      "interaction": "Durch alle Wasserzeichen einen gültigen Pfad ziehen",
+      "reward": "I05B Oasenkarte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A06",
+      "role": "A",
+      "title": "Schattenfenster",
+      "scene": "Zwei Lichtquellen und vier Blenden mit Löchern",
+      "hint": "B03 liefert Rabenposition; eigene Wand zeigt Raben und Stern müssen gleichzeitig leuchten",
+      "interaction": "Blenden so einstellen, dass nur diese beiden Symbole beleuchtet werden",
+      "reward": "H06A: Rabe und Stern aktiv",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "17-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B06",
+      "role": "B",
+      "title": "Säulenbasis",
+      "scene": "Miniaturtempel mit drei instabilen Säulen und Keilnut",
+      "hint": "A04-Säulenkeil fixiert die längste Basis; Zielbild verlangt alle Säulen waagerecht",
+      "interaction": "Keil übernehmen, Basen durch Schieber korrekt ausrichten",
+      "reward": "I06B Tempelspange",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "17-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A07",
+      "role": "A",
+      "title": "Wasserzeichen im Sand",
+      "scene": "Sandkarte, drei Windblenden und Kartenauflage",
+      "hint": "I05B markiert Oasen; darunterliegender Plan zeigt nicht alle alten Flüsse",
+      "interaction": "Oasenkarte übernehmen, Blenden so stellen, dass nur alte Flüsse freigelegt werden",
+      "reward": "H07A: trockener Nordkanal",
+      "dependencyText": "B05:I",
+      "dependencies": [
+        {
+          "id": "17-B05",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B07",
+      "role": "B",
+      "title": "Sonnenmasken",
+      "scene": "Drei Reliefmasken, Sonnenring und Projektionsfläche",
+      "hint": "A06 meldet Rabe und Stern; I04B bestimmt Ringorientierung",
+      "interaction": "Ring einsetzen, Masken so anordnen, dass genau beide Symbole projiziert werden",
+      "reward": "I07B Tempellicht",
+      "dependencyText": "A06:H,B04:I",
+      "dependencies": [
+        {
+          "id": "17-A06",
+          "kind": "knowledge"
+        },
+        {
+          "id": "17-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A08",
+      "role": "A",
+      "title": "Sandstufen",
+      "scene": "Drei Schiebestufen mit unterschiedlichen Höhen, Wasserablauf und Nordkanalmarke",
+      "hint": "A07 offenbart Nordkanal; eigene Zeichnung verlangt trockenen Pfad neben Wasser",
+      "interaction": "Stufen so ordnen, dass Wasser Nordkanal erreicht und Pfad frei bleibt",
+      "reward": "I08A Tempelmarke",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "17-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B08",
+      "role": "B",
+      "title": "Reliefgelenk",
+      "scene": "Zwei Reliefplatten und Spange; seitlicher Betrachtungsschlitz",
+      "hint": "I06B fixiert Gelenk; Zielbild zeigt durchgehenden Sonnenstrahl von links",
+      "interaction": "Spange montieren, Platten passend schwenken",
+      "reward": "I08B Tempelmarke",
+      "dependencyText": "B06:I",
+      "dependencies": [
+        {
+          "id": "17-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A09",
+      "role": "A",
+      "title": "Schattenkarte",
+      "scene": "Großer Säulenplan mit Schattenfenstern, altes Archivfragment aus Kapitel 01 optional",
+      "hint": "Eigene Markierungen und B07-Lichtbild legen zwei Schattenachsen fest; alter Gegenstand zeigt alternative Abkürzung",
+      "interaction": "Tempellicht übernehmen, Säulenplan ausrichten; optional früheres Pergament als Bonus nutzen",
+      "reward": "H09A: beide Achsen aktiv",
+      "dependencyText": "B07:I; optional 01-A04:I",
+      "dependencies": [
+        {
+          "id": "17-B07",
+          "kind": "item"
+        },
+        {
+          "id": "01-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B09",
+      "role": "B",
+      "title": "Sonnenchronik",
+      "scene": "Vier verschiedene Schattenbilder und umschaltbare Sonnenpositionen",
+      "hint": "Bildfolge verlangt Sonnenaufgang, Mittag, Nachmittag, Dämmerung anhand sichtbarer Schattenrichtung",
+      "interaction": "Bilder auf Tagesablauf anordnen",
+      "reward": "H09B: Nachmittag vor Dämmerung",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-A10",
+      "role": "A",
+      "title": "Sonnenpforte",
+      "scene": "Große Sonnenscheibe mit zwei Lichträndern, eigener Markennut",
+      "hint": "B09 nennt Nachmittag vor Dämmerung; A09 bestätigt Achsen",
+      "interaction": "I08A einsetzen, Scheibe auf Nachmittag ausrichten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,A09:H,B09:H",
+      "dependencies": [
+        {
+          "id": "17-A08",
+          "kind": "item"
+        },
+        {
+          "id": "17-A09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "17-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "17-B10",
+      "role": "B",
+      "title": "Schattenpforte",
+      "scene": "Zweite Scheibe mit Schattenmarken und Partnerindikator",
+      "hint": "A10 meldet Nachmittag aktiv; eigene Marke zeigt Übergang zur Dämmerung",
+      "interaction": "I08B einsetzen, Schattenmarke bis Dämmerung drehen und bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "17-B08",
+          "kind": "item"
+        },
+        {
+          "id": "17-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

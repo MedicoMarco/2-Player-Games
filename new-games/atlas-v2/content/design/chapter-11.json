@@ -1,0 +1,348 @@
+{
+  "id": "11",
+  "name": "Schwarzes Archiv",
+  "world": "Schwarz eingefärbtes Holz, Papiermasken, Messinglampen, Archivschränke. Schwerpunkt: absichtliche Mehrdeutigkeit auflösen, kein Ratespiel.",
+  "puzzles": [
+    {
+      "id": "11-A01",
+      "role": "A",
+      "title": "Geschwärzte Akte",
+      "scene": "Vier Akten mit unterschiedlich ausgeschnittenen Schwärzungsstreifen, Lesefolie",
+      "hint": "Eine Notiz sagt „Nur ganze Wörter, niemals Buchstaben aus verschiedenen Zeilen.“",
+      "interaction": "Folie so verschieben, dass ein grammatisch vollständiger Satz entsteht",
+      "reward": "H01A: „Der Rabe bewacht den Schlüssel.“",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B01",
+      "role": "B",
+      "title": "Die zwei Zeugen",
+      "scene": "Zwei Porträtkarten, vier Gegenstandsbilder, sichtbare Aussagen auf Rückseiten",
+      "hint": "Eine Aussage widerspricht der sichtbaren Position des Vogels; die andere stimmt mit Bild überein",
+      "interaction": "Widerspruch markieren und die verlässliche Karte aufstellen",
+      "reward": "H01B: Aussage des linken Zeugen gilt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A02",
+      "role": "A",
+      "title": "Falscher Rücken",
+      "scene": "Schrank mit sechs Aktenordnern und löchrigem Schattenmuster",
+      "hint": "Lampe zeigt einen Spalt hinter dem Ordner mit abweichender Lochung",
+      "interaction": "Ordner kippen, Rückwandlasche öffnen",
+      "reward": "I02A Lochstreifen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B02",
+      "role": "B",
+      "title": "Papier unter Glas",
+      "scene": "Drei Bildrahmen, ein abnehmbarer Rand, reflektierende Unterlage",
+      "hint": "Rückseitenetikett des Rahmens zeigt zweiten Papierumriss",
+      "interaction": "Rahmen drehen und Innenfach öffnen",
+      "reward": "I02B Transparentblatt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A03",
+      "role": "A",
+      "title": "Alibikarten",
+      "scene": "Vier Figuren, drei Räume, Aussagekarten mit „vor“, „neben“, „nicht“",
+      "hint": "B01 bestimmt verlässlichen Zeugen; alle übrigen Bildhinweise gelten",
+      "interaction": "Figuren eindeutig auf Raumplätzen anordnen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "11-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B03",
+      "role": "B",
+      "title": "Archivtiere",
+      "scene": "Drei beschriftete Schubladen mit Schloss, Schlüssel- und Tierreliefs",
+      "hint": "A01 nennt Rabe als Wächter; Legende zeigt Rabe als schwarzes Dreieck mit Flügel",
+      "interaction": "Passende Schublade auswählen und Tierfolge notieren",
+      "reward": "H03B: Rabe–Hirsch–Eule",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "11-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A04",
+      "role": "A",
+      "title": "Fensterstreifen",
+      "scene": "Langes Textband, vier Halterungen, gelochte Maske",
+      "hint": "I02A trägt Randkerbe; Startdreieck auf Textband zeigt Orientierung",
+      "interaction": "Streifen einsetzen, entlang markierter Positionen schieben, verdeckte Worte lesen",
+      "reward": "I04A Wortmarke",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "11-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B04",
+      "role": "B",
+      "title": "Überlagerte Zeugnisse",
+      "scene": "Zwei bedruckte Seiten, leere Glasauflage",
+      "hint": "I02B ergänzt fehlende Wortteile; Seitenränder besitzen gleiches Siegel",
+      "interaction": "Blatt spiegelrichtig über Seite legen, vollständige Aussage bestätigen",
+      "reward": "I04B Zeugensiegel",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "11-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A05",
+      "role": "A",
+      "title": "Widerspruchspinnwand",
+      "scene": "Sechs Hinweiskarten, Verbindungsschnüre und vier Portraits",
+      "hint": "Zeitkarten zeigen Reihenfolge; eine Verbindung würde zwei Figuren gleichzeitig am gleichen Ort voraussetzen",
+      "interaction": "Inkonsistente Verbindung entfernen, verbleibende Beweise korrekt verbinden",
+      "reward": "H05A: Westflügel leer",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B05",
+      "role": "B",
+      "title": "Schlüsselwortschieber",
+      "scene": "Vier vertikale Wortspalten und drei horizontale Leseleisten",
+      "hint": "Gesucht ist ein Satz mit passenden Subjekt/Verb/Objekt-Piktogrammen",
+      "interaction": "Leisten verschieben, bis einzig vollständiger Satz sichtbar ist",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A06",
+      "role": "A",
+      "title": "Karte der Leerstellen",
+      "scene": "Vier überlappende Raumpläne, einer enthält verschlossene Flure",
+      "hint": "Gemeinsame Wände müssen durchgehend sein, unsichtbare Bereiche dürfen nicht überschrieben werden",
+      "interaction": "Pläne zu konsistenter Karte zusammensetzen",
+      "reward": "I06A Leerstellenplan",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B06",
+      "role": "B",
+      "title": "Bilderchronik",
+      "scene": "Fünf Bildkarten zeigen Räume vor und nach Veränderungen",
+      "hint": "A05 liefert leeren Westflügel; eigener Text ordnet das Bild mit leerem Flügel vor Öffnung des Fensters ein",
+      "interaction": "Bilder anhand kausaler Änderungen ordnen",
+      "reward": "I06B Chronikmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "11-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A07",
+      "role": "A",
+      "title": "Tierakrostichon",
+      "scene": "Drei Zeilen Text mit Tierbildern und markierten Anfangsbuchstaben",
+      "hint": "B03 liefert Rabe–Hirsch–Eule; jeweils nur markierte Initiale zählt",
+      "interaction": "In richtiger Reihenfolge Initialplättchen wählen",
+      "reward": "H07A: RHE",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "11-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B07",
+      "role": "B",
+      "title": "Beweissiegel",
+      "scene": "Drei kombinierbare Siegelstempel und eine Wortmulde",
+      "hint": "I04A Wortmarke enthält drei Symbole; eigene Probe zeigt Reihenfolge",
+      "interaction": "Wortmarke übernehmen, Stempel in passenden Positionen drücken",
+      "reward": "I07B Beweisring",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "11-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A08",
+      "role": "A",
+      "title": "Negativplan",
+      "scene": "Schwarze und weiße Kartenflächen, verschiebbare Maske",
+      "hint": "I06A zeigt den leeren Flur; negative Fläche enthält Wegform",
+      "interaction": "Maske drehen und ausschließlich freien Flur durchqueren",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "11-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B08",
+      "role": "B",
+      "title": "Katalogkürzel",
+      "scene": "Drei Buchstabenwalzen und Chronikregister",
+      "hint": "A07 liefert RHE; I06B kennzeichnet Leserichtung von hinten nach vorn",
+      "interaction": "Marke einsetzen, EHR einstellen",
+      "reward": "I08B Registerring",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "11-B06",
+          "kind": "item"
+        },
+        {
+          "id": "11-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A09",
+      "role": "A",
+      "title": "Beweiskette",
+      "scene": "Magnettafel mit drei getrennten Aktensträngen und Beweisring",
+      "hint": "B07-Ring zeigt verbindendes Symbol; eigene Legende fordert logisch durchgehenden Pfad",
+      "interaction": "Ring einsetzen und passende Aktenstränge verbinden",
+      "reward": "I09A Archivverschluss",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "11-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B09",
+      "role": "B",
+      "title": "Doppelte Identität",
+      "scene": "Zwei nahezu gleiche Siegelporträts und kreisförmige Aufnahme",
+      "hint": "I04B markiert verlässliches Porträt, I08B das richtige Kürzel",
+      "interaction": "Beide einsetzen, korrespondierendes Porträt drehen und bestätigen",
+      "reward": "I09B Archivverschluss",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "11-B04",
+          "kind": "item"
+        },
+        {
+          "id": "11-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-A10",
+      "role": "A",
+      "title": "Erstes Schlussprotokoll",
+      "scene": "Archivtor mit zwei Lesefenstern und Satzfragment",
+      "hint": "B09 bereit; „Die erste Aussage muss vollständig lesbar sein.“",
+      "interaction": "I09A einsetzen und erstes Satzfragment korrekt anordnen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "11-A09",
+          "kind": "item"
+        },
+        {
+          "id": "11-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "11-B10",
+      "role": "B",
+      "title": "Zweites Schlussprotokoll",
+      "scene": "Partnerseite mit Lückensatz und Auswahlstreifen",
+      "hint": "A10 meldet ersten Satz; nur ein Streifen schließt seine Bedeutung widerspruchsfrei ab",
+      "interaction": "I09B einsetzen und passenden Streifen anhängen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "11-B09",
+          "kind": "item"
+        },
+        {
+          "id": "11-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

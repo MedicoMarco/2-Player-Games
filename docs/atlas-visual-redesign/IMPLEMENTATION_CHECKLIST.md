@@ -12,6 +12,11 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 
 - [ ] Expeditionsmanifest validieren: 10–20 Pflicht-Rätsel je Rolle, 20–40 insgesamt; eindeutige IDs, alle Hint-/Itemquellen innerhalb derselben Expedition, azyklischer Abhängigkeitsgraph, erreichbare Einstiegspunkte und gemeinsames Finale. Keine Abhängigkeit von fremden Spielständen.
 
+### Zwischenstand 0.1 (Entwicklung, keine Freigabe)
+- 500/500 Designrecords maschinenlesbar; Engine-, Layout- und Testparameter fehlen für die meisten Räume. Das vollständige Datenvertrags-Gate bleibt offen.
+- Bernsteinarchiv-Manifest (10/10) mit DAG, Quell- und Finalprüfung; alle 20 Knoten im abstrakten Graph erreichbar. 200 Engine-Instanzen (100 Seeds je 01-A01 / 01-B01) in der JavaScript-Testausführung geprüft, inkl. eindeutiger Lösung, Reset, ungültiger Aktion und Draft-Roundtrip. Node-CI separat abzuwarten.
+- Zwei reine Mechaniken ohne Szenenrenderer; 0/20 Räume nach Definition of Done freigegeben. Keine Firebase-Regeländerung; keine Browser-/Koop-Tests.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 

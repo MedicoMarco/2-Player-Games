@@ -1,0 +1,20 @@
+name: Atlas v2 foundation
+on:
+  push:
+    branches: [main]
+    paths: ['new-games/atlas-v2/**', 'docs/atlas-visual-redesign/**', '.github/workflows/atlas-v2.yml']
+  pull_request:
+    paths: ['new-games/atlas-v2/**', 'docs/atlas-visual-redesign/**', '.github/workflows/atlas-v2.yml']
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node docs/atlas-visual-redesign/validate-catalog.cjs
+      - run: node new-games/atlas-v2/tests/foundation.test.mjs
+      - run: node atlas-coop.test.cjs

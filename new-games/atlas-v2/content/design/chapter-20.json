@@ -1,0 +1,352 @@
+{
+  "id": "20",
+  "name": "Magnetisches Museum",
+  "world": "Futuristische Ausstellung, weiße Wände, bewegliche Magnetobjekte und beschreibbare Glasflächen; Schwerpunkt systemische Interaktion.",
+  "puzzles": [
+    {
+      "id": "20-A01",
+      "role": "A",
+      "title": "Magnetischer Schatten",
+      "scene": "Magnettafel mit fünf Metallformen, Lampe und Zielsilhouette",
+      "hint": "Nur Metallformen reagieren auf sichtbaren Magnetkreis; Ziel zeigt asymmetrischen Vogel",
+      "interaction": "Magneten verschieben und Formen zu Silhouette ziehen",
+      "reward": "H01A: Vogelkopf rechts",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B01",
+      "role": "B",
+      "title": "Polschieber",
+      "scene": "Drei gekoppelte Magnetstäbe mit Plus-/Minus-Markierung und Zielpositionen",
+      "hint": "Ziel verlangt zwei Anziehungen und eine Abstoßung",
+      "interaction": "Stäbe drehen und verschieben, bis alle drei Beziehungen erfüllt sind",
+      "reward": "H01B: äußerer Pol positiv",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A02",
+      "role": "A",
+      "title": "Ausstellungsrahmen",
+      "scene": "Vier Objektrahmen, einer hat einen beweglichen Eckmagneten",
+      "hint": "Hinter abweichendem Eckmagnet liegt ein zweiter kleiner Schatten",
+      "interaction": "Magnet lösen, Rahmenfach öffnen",
+      "reward": "I02A Magnetplättchen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B02",
+      "role": "B",
+      "title": "Sockelschloss",
+      "scene": "Vier Sockel mit Formreliefs und entnehmbaren Abdeckungen",
+      "hint": "Abdeckung mit leerem Kreis besitzt sichtbare Metallnut",
+      "interaction": "Abdeckung drehen und Fach freilegen",
+      "reward": "I02B Polring",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A03",
+      "role": "A",
+      "title": "Anziehungskette",
+      "scene": "Sechs Magnetplättchen an einem Gitter, zwei Zielobjekte",
+      "hint": "B01 nennt positiven äußeren Pol; eigene Karte zeigt Zielobjekte mit negativen Polen",
+      "interaction": "Magnetplättchen so orientieren, dass beide Zielobjekte an Kette hängen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "20-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B03",
+      "role": "B",
+      "title": "Silhouettenadapter",
+      "scene": "Zwei drehbare Objektplatten und ein Sichtfenster",
+      "hint": "A01 liefert Vogelkopf rechts; eigene Silhouetten sind von Rückseite sichtbar",
+      "interaction": "Platten spiegelrichtig kombinieren",
+      "reward": "H03B: Kopf aus Rücksicht links",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "20-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A04",
+      "role": "A",
+      "title": "Magnetklammer",
+      "scene": "Zwei Schlitten und ein asymmetrischer Klammerplatz",
+      "hint": "I02A passt in Platz mit doppelter Kerbe; Ziel zeigt beide Schlitten bündig",
+      "interaction": "Plättchen einsetzen, Schlitten anziehen bis Kanten passen",
+      "reward": "I04A Klammer",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "20-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B04",
+      "role": "B",
+      "title": "Polringbahn",
+      "scene": "Ring mit drei magnetischen Kugeln und schaltbaren Sperren",
+      "hint": "I02B erzeugt asymmetrischen Polbereich; Zielmulden markieren Kugelformen",
+      "interaction": "Ring einsetzen, drehen, Kugeln nacheinander zu Zielmulden leiten",
+      "reward": "I04B Ringmarke",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "20-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A05",
+      "role": "A",
+      "title": "Objektparcours",
+      "scene": "Raster mit beweglichen Magnetfeldern und einem neutralen Block",
+      "hint": "Ziel verlangt alle Metallobjekte rechts, neutraler Block bleibt unverändert",
+      "interaction": "Magnetfelder umschalten, Objekte ohne Kollision verschieben",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B05",
+      "role": "B",
+      "title": "Kraftlinienbild",
+      "scene": "Drei Magnetmodelle und grafische Kraftlinienkarten",
+      "hint": "Gleichpolige Anordnung zeigt Lücke zwischen Linien; Gegenpole durchgehende Linien",
+      "interaction": "Magnetmodelle passenden Linienkarten zuordnen",
+      "reward": "H05B: Linien verbinden Gegenpole",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A06",
+      "role": "A",
+      "title": "Gegenpolbrücke",
+      "scene": "Zwei Platten mit Steckplätzen für Magnetpaare und Zielmarken",
+      "hint": "B05 erklärt Verbindungsregel; eigene Platte zeigt zwei ungleiche Zielabstände",
+      "interaction": "Paare so orientieren, dass Brückenplatten stabil zusammenrücken",
+      "reward": "I06A Brückenpol",
+      "dependencyText": "B05:H",
+      "dependencies": [
+        {
+          "id": "20-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B06",
+      "role": "B",
+      "title": "Exponatordnung",
+      "scene": "Fünf Ausstellungsstücke und vier Sockel, Schattenzeichnungen",
+      "hint": "A03 zeigt Kette mit zwei Zielobjekten; eigene Vitrine darf nur eines davon auf freiem Sockel zeigen",
+      "interaction": "Objekte per Ausschlussregeln und Schatten passend verteilen",
+      "reward": "I06B Exponatkarte",
+      "dependencyText": "A03:H",
+      "dependencies": [
+        {
+          "id": "20-A03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A07",
+      "role": "A",
+      "title": "Drehfeld",
+      "scene": "Rotierender Magnetkreis und drei lose Pfeilplättchen",
+      "hint": "B03 nennt gespiegelten Vogelkopf; Pfeile sollen aus dessen Richtung fächerförmig auseinanderzeigen",
+      "interaction": "Feld drehen, Pfeile zu Fächerbild positionieren",
+      "reward": "H07A: Fächer nach links",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "20-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B07",
+      "role": "B",
+      "title": "Klammerknoten",
+      "scene": "Zwei Magnetarme, gemeinsame Klammernut und ein Zielwürfel",
+      "hint": "I04A von A fixiert beide Arme; Zielwürfel muss mittig zwischen ihnen gehalten werden",
+      "interaction": "Klammer übernehmen, Arme symmetrisch ausrichten",
+      "reward": "I07B Würfelhalter",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "20-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A08",
+      "role": "A",
+      "title": "Magnetischer Übergang",
+      "scene": "Zwei Schienen, Brückenpol und Würfelhalter",
+      "hint": "I06A verbindet Schienen, B07-Halter verhindert Wegdriften des Würfels",
+      "interaction": "Beide montieren, Würfel über Übergang bewegen und am Ziel lösen",
+      "reward": "I08A Museumssiegel",
+      "dependencyText": "A06:I,B07:I",
+      "dependencies": [
+        {
+          "id": "20-A06",
+          "kind": "item"
+        },
+        {
+          "id": "20-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B08",
+      "role": "B",
+      "title": "Pfeilgalerie",
+      "scene": "Vier magnetische Pfeiltafeln und Exponatregister",
+      "hint": "A07 liefert Fächer links; I06B kennzeichnet Reihenfolge der Exponate",
+      "interaction": "Karte einsetzen, Pfeiltafeln in Fächerform an richtige Sockel legen",
+      "reward": "I08B Museumssiegel",
+      "dependencyText": "A07:H,B06:I",
+      "dependencies": [
+        {
+          "id": "20-A07",
+          "kind": "knowledge"
+        },
+        {
+          "id": "20-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A09",
+      "role": "A",
+      "title": "Unsichtbare Pole",
+      "scene": "Geschlossenes Modell mit vier Testobjekten und Bewegungsindikatoren",
+      "hint": "Testobjekte zeigen bei Annäherung Anziehung/Abstoßung; keine direkte Polanzeige",
+      "interaction": "Verdeckte Pole durch gezieltes Testen erschließen und Markierungen setzen",
+      "reward": "H09A: Nordpol an Kreiswand",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B09",
+      "role": "B",
+      "title": "Ringsignal",
+      "scene": "Magnetkreis mit Ringmarke und drei verdeckten Polpositionen",
+      "hint": "A09 nennt Nordpol an Kreiswand; I04B legt Ringstart fest",
+      "interaction": "Marke einsetzen, Pole anhand sichtbarer Reaktionen korrekt zuordnen",
+      "reward": "H09B: Ringsignal bereit",
+      "dependencyText": "A09:H,B04:I",
+      "dependencies": [
+        {
+          "id": "20-A09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "20-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-A10",
+      "role": "A",
+      "title": "Magnetportal",
+      "scene": "Zwei Schienenhälften mit jeweils beweglichem Tor",
+      "hint": "B09 bereit; eigenes Tor muss zur Partnerseite angezogen werden",
+      "interaction": "I08A einsetzen, Pol so orientieren, dass eigene Hälfte zur Mitte fährt",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "20-A08",
+          "kind": "item"
+        },
+        {
+          "id": "20-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "20-B10",
+      "role": "B",
+      "title": "Schließkreis",
+      "scene": "Gegenüberliegende Torhälfte und Partnerpositionsanzeige",
+      "hint": "A10 meldet eigene Hälfte mittig; eigener Gegenpol schließt Kreis",
+      "interaction": "I08B einsetzen, gegenüberliegende Hälfte korrekt anziehen und bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "20-B08",
+          "kind": "item"
+        },
+        {
+          "id": "20-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

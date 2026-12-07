@@ -1,0 +1,348 @@
+{
+  "id": "06",
+  "name": "Sternenbibliothek",
+  "world": "Dunkelblaues astronomisches Bibliotheksgewölbe, Leuchtkarten, mechanische Lesepulte.",
+  "puzzles": [
+    {
+      "id": "06-A01",
+      "role": "A",
+      "title": "Wandelnde Schrift",
+      "scene": "Wand mit drei Schriftrahmen, beweglichem Schlitz und verdeckten Zeilen",
+      "hint": "Lesepult: „Lies nur die Buchstaben unter den Sternen.“",
+      "interaction": "Schlitz entlang Sternreihe schieben und freigelegte Wortplättchen wählen",
+      "reward": "H01A: ORION",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B01",
+      "role": "B",
+      "title": "Buchrückenbild",
+      "scene": "Acht Bücher mit Teilillustrationen, verschiebbare Regalstützen",
+      "hint": "Vollständiges Bild auf Lesepult zeigt einen Kometen mit Schweif links",
+      "interaction": "Bücher zu durchgehendem Kometenbild anordnen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A02",
+      "role": "A",
+      "title": "Leuchtfaden",
+      "scene": "Karte mit lockerem Rand, Faden, drei abnehmbare Ecknägel",
+      "hint": "Eine Ecke pulsiert im Sternlicht und trägt eine zweite Naht",
+      "interaction": "Naht anklicken und doppelten Kartenrand öffnen",
+      "reward": "I02A Silberfaden",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B02",
+      "role": "B",
+      "title": "Blindprägung",
+      "scene": "Tisch mit scheinbar leerem Buch, Papier und Graphitstift als Spielobjekt",
+      "hint": "Relief wird beim virtuellen Abreiben sichtbar: drei ineinanderliegende Kreise",
+      "interaction": "Prägung abreiben, verdeckten Buchverschluss lösen",
+      "reward": "I02B Reliefmarke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A03",
+      "role": "A",
+      "title": "Kometenschatten",
+      "scene": "Rotierende Kuppel mit vier Kometenprofilen",
+      "hint": "B01-Buchbild offenbart linksläufigen Schweif; eigenes Licht steht rechts",
+      "interaction": "Profil wählen und Kuppel drehen, bis Schweif als Schatten passt",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "06-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B03",
+      "role": "B",
+      "title": "Buchstabenfenster",
+      "scene": "Fünf Wortscheiben, jede enthält überlagerte Sternzeichen",
+      "hint": "A01 nennt ORION; eigene Legende zeigt, welche Buchstaben als Sterne dargestellt werden",
+      "interaction": "Entsprechende Wortscheibe wählen, Sternzeichen ablesen",
+      "reward": "H03B: Stern–Mond–Stern",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "06-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A04",
+      "role": "A",
+      "title": "Fadenregister",
+      "scene": "Fünf Haken, gelochte Sternkarte, leere Fadenöse",
+      "hint": "Gravur zeigt geschlossenen Pfad entlang heller Sterne",
+      "interaction": "I02A einfädeln und geschlossene Linie ohne Kreuzung ziehen",
+      "reward": "I04A Sternenband",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "06-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B04",
+      "role": "B",
+      "title": "Prägestempel",
+      "scene": "Drei Stempelplatten mit Kreismustern und verschiebbarem Pressarm",
+      "hint": "I02B trägt verschachtelte Kreise; Zielprägung passt nur bei gedrehter Platte",
+      "interaction": "Reliefmarke einsetzen und Stempel drehen",
+      "reward": "I04B Schriftplatte",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "06-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A05",
+      "role": "A",
+      "title": "Konstellationsdomino",
+      "scene": "Zwölf Sternplättchen mit halben Sternbildern an Kanten",
+      "hint": "Randkarte zeigt Anfang Orion, Ende Schwan",
+      "interaction": "Kanten so aneinanderlegen, dass Sternbilder an jeder Naht vollständig sind",
+      "reward": "H05A: Schwan am Ausgang",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B05",
+      "role": "B",
+      "title": "Schweberegal",
+      "scene": "Vier magnetische Regalböden, je zwei gekoppelt, Bücherstapel",
+      "hint": "Zielzeichnung zeigt drei Bücher auf gleicher Höhe und einen darunter",
+      "interaction": "Regler so einstellen, dass Höhen trotz Kopplung passen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A06",
+      "role": "A",
+      "title": "Randnotizen",
+      "scene": "Vier überlagerte transparente Randstreifen, Lesefenster",
+      "hint": "Nur gleiche Sternmarken gehören aufeinander; sichtbar wird ein durchgehender Satz",
+      "interaction": "Streifen überlagern und den entstandenen Satz als Wortkette markieren",
+      "reward": "I06A Randstreifen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B06",
+      "role": "B",
+      "title": "Katalogtier",
+      "scene": "Vier Schubladen mit Tierreliefs, Lesepult mit Fachverzeichnis",
+      "hint": "A05 liefert Schwan; Verzeichnis verweist auf Sternzeichen neben Schwan",
+      "interaction": "Richtige Schublade anhand Sternzeichen öffnen",
+      "reward": "I06B Katalogkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "06-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A07",
+      "role": "A",
+      "title": "Mondphase",
+      "scene": "Drei Scheiben zeigen verschiedene Beleuchtungsphasen, Lichtquelle beweglich",
+      "hint": "B03 meldet Stern–Mond–Stern, eigene Legende ordnet Mond der Halbphase zu",
+      "interaction": "Scheiben auf Stern, Halbmond, Stern einstellen",
+      "reward": "H07A: Halbmond nach links",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "06-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B07",
+      "role": "B",
+      "title": "Sternenstickerei",
+      "scene": "Leinwand, Haken, geprägtes Sternenband",
+      "hint": "I04A aus A zeigt die genaue Reihenfolge der Haken; Rückseite enthält verdeckte Kreuzung",
+      "interaction": "Band durch richtige Haken führen, Kreuzung vermeiden",
+      "reward": "I07B Archivband",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "06-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A08",
+      "role": "A",
+      "title": "Textschichtung",
+      "scene": "Zwei bewegliche Pergamentschichten und ein Lesestreifen",
+      "hint": "I06A markiert Zeilen, die sich gegenseitig verdecken müssen",
+      "interaction": "Streifen so legen, dass nur vollständige Wörter sichtbar bleiben",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "06-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B08",
+      "role": "B",
+      "title": "Wandernde Legende",
+      "scene": "Drehbares Sternregister und leere Kartentasche",
+      "hint": "A07 nennt linken Halbmond; I06B verknüpft ihn mit dem richtigen Registerfach",
+      "interaction": "Register ausrichten, Karte einsetzen und Klappe öffnen",
+      "reward": "I08B Leseschlüssel",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "06-B06",
+          "kind": "item"
+        },
+        {
+          "id": "06-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A09",
+      "role": "A",
+      "title": "Atlasfächer",
+      "scene": "Vier aufklappbare Fächer mit Sternmustern, Bandverschluss",
+      "hint": "I07B besitzt Sternstickerei, eigener Fächer zeigt Anschlusskante",
+      "interaction": "Band in Kerben legen, passende Fächer zu geschlossenem Sternbild aufklappen",
+      "reward": "I09A Bibliothekssiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "06-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B09",
+      "role": "B",
+      "title": "Buchdrucktor",
+      "scene": "Schriftplattenhalter, zwei drehbare Druckwalzen",
+      "hint": "I04B und I08B ergeben ein lesbares Sternwort nur in einer Lage",
+      "interaction": "Platte und Schlüssel einsetzen, Walzen korrekt drehen",
+      "reward": "I09B Bibliothekssiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "06-B04",
+          "kind": "item"
+        },
+        {
+          "id": "06-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-A10",
+      "role": "A",
+      "title": "Lesepult der Nacht",
+      "scene": "Halbe Kuppel mit geöffnetem Buch und zwei Buchstützen",
+      "hint": "B09 bereit; „Die erste Seite wird nach links gewendet.“",
+      "interaction": "I09A einsetzen, Seite nach links wenden",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "06-A09",
+          "kind": "item"
+        },
+        {
+          "id": "06-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "06-B10",
+      "role": "B",
+      "title": "Letzte Seite",
+      "scene": "Partnerkuppel, Projektion des geöffneten Buchs, Sternfenster",
+      "hint": "A10 meldet Seite gewendet; eigenes Fenster zeigt die Fortsetzung",
+      "interaction": "I09B einsetzen und passende zweite Seite öffnen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "06-B09",
+          "kind": "item"
+        },
+        {
+          "id": "06-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

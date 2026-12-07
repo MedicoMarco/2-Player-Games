@@ -1,0 +1,348 @@
+{
+  "id": "13",
+  "name": "Theater der Masken",
+  "world": "Bühne mit Vorhängen, Requisitenkammern, Kulissen, Schattenfiguren. Rätsel basieren auf Rollen, Perspektive und Reihenfolge.",
+  "puzzles": [
+    {
+      "id": "13-A01",
+      "role": "A",
+      "title": "Besetzung",
+      "scene": "Vier Figuren, vier Rollenmasken, drei Wandplakate",
+      "hint": "„Der Bote trägt keine Krone; die Eule steht neben dem Wächter; die Krone ist links.“",
+      "interaction": "Masken und Figuren in einzig zulässiger Anordnung platzieren",
+      "reward": "H01A: Wächter neben Eule",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B01",
+      "role": "B",
+      "title": "Kulissenblick",
+      "scene": "Bühnenmodell aus Vorder- und Seitenansicht mit drei beweglichen Kulissen",
+      "hint": "Zielbild zeigt Turm links, Fenster hinter Baum",
+      "interaction": "Kulissen so verschieben, dass beide Ansichten stimmen",
+      "reward": "H01B: Fenster hinter Baum",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A02",
+      "role": "A",
+      "title": "Saumtasche",
+      "scene": "Drei Vorhänge, jeweils mit Ornamenten und umklappbarem Saum",
+      "hint": "Sternornament besitzt abweichenden Stich",
+      "interaction": "Saum umklappen, Innentasche öffnen",
+      "reward": "I02A Kulissenring",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B02",
+      "role": "B",
+      "title": "Requisitenkiste",
+      "scene": "Fünf Hüte in Stapel, Boden eines Hutes wirkt doppelt",
+      "hint": "Lampenlicht zeigt kreisförmige Naht im Hut mit Feder",
+      "interaction": "Hut wenden und Geheimfach öffnen",
+      "reward": "I02B Maskenbügel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A03",
+      "role": "A",
+      "title": "Bühnenperspektive",
+      "scene": "Drehbare Miniaturbühne, Baum- und Fenstersilhouette",
+      "hint": "B01 nennt Fenster hinter Baum; eigener Blickpunkt ist von rechts",
+      "interaction": "Objekte in 3D-Position so setzen, dass richtige Überdeckung entsteht",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "13-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B03",
+      "role": "B",
+      "title": "Rollenwechsel",
+      "scene": "Drei Rollenbilder, zwei freie Plätze und Kärtchen mit Beziehungen",
+      "hint": "A01 meldet Wächter neben Eule; eigene Anweisung sagt Eule rechts vom Wächter",
+      "interaction": "Rollen in richtige Bühnenposition setzen",
+      "reward": "H03B: Eule rechts",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "13-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A04",
+      "role": "A",
+      "title": "Vorhangzug",
+      "scene": "Vorhang mit zwei Seilzügen, fehlender Ring, Rastmarkierungen",
+      "hint": "I02A passt an Haken mit Sternkerbe; Zeichnung zeigt nur mittleren Vorhang geöffnet",
+      "interaction": "Ring einsetzen, Zug so verteilen, dass mittlerer Vorhang frei ist",
+      "reward": "I04A Zuggriff",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "13-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B04",
+      "role": "B",
+      "title": "Drehmaske",
+      "scene": "Zwei Gesichtshälften, fehlender Bügel, drei Seitenprofile",
+      "hint": "I02B fixiert beide Hälften; Zielprofil zeigt lächelnde Hälfte außen",
+      "interaction": "Bügel montieren, Maskenhälften korrekt drehen",
+      "reward": "I04B Doppelmaske",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "13-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A05",
+      "role": "A",
+      "title": "Standbildchronik",
+      "scene": "Fünf bewegliche Bühnenbilder mit veränderten Requisiten",
+      "hint": "Regieanweisung: „Der Brief wird abgelegt, bevor der Vorhang fällt.“",
+      "interaction": "Bilder nach sichtbarer Kausalität und Text ordnen",
+      "reward": "H05A: Brief vor Vorhang",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B05",
+      "role": "B",
+      "title": "Schattentanz",
+      "scene": "Zwei bewegliche Marionetten, Lampe und Schirm",
+      "hint": "Zielschatten zeigt eine Figur übergibt der anderen einen Ring",
+      "interaction": "Figuren und Licht positionieren, bis Silhouette übereinstimmt",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A06",
+      "role": "A",
+      "title": "Bühnenblock",
+      "scene": "Vier Figuren auf rasterförmiger Bühne und zwei Sperrkulissen",
+      "hint": "Alle Figuren müssen ihre markierte Position erreichen, ohne sich zu überholen",
+      "interaction": "Figuren schrittweise auf zulässigen Wegen bewegen",
+      "reward": "I06A Regiemarke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B06",
+      "role": "B",
+      "title": "Szenenregister",
+      "scene": "Drei Schubladen mit Brief-, Vorhang- und Maskensymbolen",
+      "hint": "A05 liefert Brief vor Vorhang; eigenes Register ordnet vorherige Szene links ein",
+      "interaction": "Symbole in richtige zeitliche Registerfolge einsetzen",
+      "reward": "I06B Szenenkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "13-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A07",
+      "role": "A",
+      "title": "Links und rechts",
+      "scene": "Bühnenplan aus Zuschauer- und Schauspielersicht, Eulenfigur",
+      "hint": "B03 nennt Eule rechts aus Schauspielersicht; Legende markiert Zuschauerblick",
+      "interaction": "Plan korrekt wenden, Eule links aus Zuschauerblick platzieren",
+      "reward": "H07A: Eule Zuschauer-links",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "13-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B07",
+      "role": "B",
+      "title": "Seilkulisse",
+      "scene": "Zwei bewegliche Kulissen und gekreuzte Schnüre",
+      "hint": "I04A Zuggriff von A entriegelt Seile; eigenes Bild zeigt Fenster soll sichtbar bleiben",
+      "interaction": "Griff einsetzen, Seilzüge entkoppeln und Kulissen ausrichten",
+      "reward": "I07B Kulissensiegel",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "13-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A08",
+      "role": "A",
+      "title": "Regiepult",
+      "scene": "Vier Symbollampen und Schieber für Eintrittsreihenfolge",
+      "hint": "I06A zeigt Startmarke; Szenenfolge verlangt Wächter erst nach Bote",
+      "interaction": "Regiemarke einsetzen, Auftrittsfolge mit Schiebern programmieren",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "13-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B08",
+      "role": "B",
+      "title": "Bühnenkarte",
+      "scene": "Schwenkbare Bühne und vier markierte Auftrittsstellen",
+      "hint": "A07 liefert Eule Zuschauer-links; I06B kennzeichnet passende Szene",
+      "interaction": "Karte in Bühnenhalter legen, Auftrittsstelle auswählen",
+      "reward": "I08B Auftrittsmarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "13-B06",
+          "kind": "item"
+        },
+        {
+          "id": "13-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A09",
+      "role": "A",
+      "title": "Maskenwappen",
+      "scene": "Wappen mit zwei beweglichen Masken und Kulissenaufnahme",
+      "hint": "B07-Siegel trägt seitliche Kerbe; eigenes Bild zeigt beide Masken nach außen",
+      "interaction": "Siegel einsetzen, Masken korrekt drehen",
+      "reward": "I09A Theatersiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "13-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B09",
+      "role": "B",
+      "title": "Vorhangregie",
+      "scene": "Bühnenöffnung mit Doppelmaske und Auftrittsmarke",
+      "hint": "I04B bestimmt Rollenzustand, I08B Eingang; Szene soll offen mit zwei Silhouetten enden",
+      "interaction": "Beide einsetzen und Vorhang-/Figurenfolge auslösen",
+      "reward": "I09B Theatersiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "13-B04",
+          "kind": "item"
+        },
+        {
+          "id": "13-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-A10",
+      "role": "A",
+      "title": "Erster Akt",
+      "scene": "Bühnenhälfte mit Vorhang und Textfragment",
+      "hint": "B09 bereit; eigener Regietext „Links beginnt der Bote.“",
+      "interaction": "I09A einsetzen, linken Vorhang öffnen und Botenfigur stellen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "13-A09",
+          "kind": "item"
+        },
+        {
+          "id": "13-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "13-B10",
+      "role": "B",
+      "title": "Zweiter Akt",
+      "scene": "Zweite Bühnenhälfte mit Partneransicht",
+      "hint": "A10 meldet Botenauftritt; eigene Regie verlangt Reaktion der Eule",
+      "interaction": "I09B einsetzen, Eule zum Boten ausrichten und Vorhang öffnen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "13-B09",
+          "kind": "item"
+        },
+        {
+          "id": "13-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

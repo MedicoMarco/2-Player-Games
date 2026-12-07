@@ -1,0 +1,348 @@
+{
+  "id": "08",
+  "name": "Versunkene Katakomben",
+  "world": "Blaugrüne Mosaikböden, steinerne Sarkophagattrappen, trockene Nischen und Wasserbecken; keine Horror-Grafik.",
+  "puzzles": [
+    {
+      "id": "08-A01",
+      "role": "A",
+      "title": "Mosaikkante",
+      "scene": "Fünf fehlende Kacheln in einem Tiermosaik, Auswahltablett",
+      "hint": "Kantenlinien müssen ohne Unterbrechung fortlaufen; Tierauge ist Fixpunkt",
+      "interaction": "Kacheln drehen und passgenau einsetzen",
+      "reward": "H01A: Auge nach Norden",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B01",
+      "role": "B",
+      "title": "Maskengalerie",
+      "scene": "Vier Steinmasken mit unterschiedlichen Augen- und Mundformen",
+      "hint": "Wandzeichnung zeigt Maske mit geschlossenem Mund und einem offenen Auge",
+      "interaction": "Entsprechende Maske abnehmen und Rückseite prüfen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A02",
+      "role": "A",
+      "title": "Unter der Schale",
+      "scene": "Drei flache Steinschalen, eine mit doppeltem Rand",
+      "hint": "Wasser in der Schale mit Wellenrelief zeigt eine versteckte Naht",
+      "interaction": "Schale drehen, Einsatz herausheben",
+      "reward": "I02A Wellenring",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B02",
+      "role": "B",
+      "title": "Fugenrelief",
+      "scene": "Steinrelief mit drei beweglichen Tierköpfen",
+      "hint": "Ein Kopf wirft bei seitlichem Licht einen Schatten mit kleiner Feder",
+      "interaction": "Kopf anheben und Fach öffnen",
+      "reward": "I02B Federamulett",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A03",
+      "role": "A",
+      "title": "Maskenpassung",
+      "scene": "Steintor mit zwei drehbaren Gesichtshälften",
+      "hint": "B01 nennt geschlossenen Mund/ein offenes Auge; eigenes Halbrelief zeigt linke offene Seite",
+      "interaction": "Hälften so kombinieren, dass Maske exakt passt",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "08-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B03",
+      "role": "B",
+      "title": "Augenrichtung",
+      "scene": "Tafel mit vier Augenreliefs und Kompassschlitzen",
+      "hint": "A01 meldet Auge nach Norden; eigene Tafel zeigt Blickrichtung als Symbolfolge",
+      "interaction": "Augenreliefs entsprechend drehen",
+      "reward": "H03B: Nord–West–Nord",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "08-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A04",
+      "role": "A",
+      "title": "Ringmosaik",
+      "scene": "Kreisförmiges Mosaik mit fehlendem Mittelring",
+      "hint": "I02A besitzt Wellenlinie; äußere Kacheln zeigen Fortsetzung",
+      "interaction": "Ring einsetzen und drehen, bis alle Wellen durchgehend sind",
+      "reward": "I04A Mosaikscheibe",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "08-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B04",
+      "role": "B",
+      "title": "Federnische",
+      "scene": "Drei flache Mulden und Relief einer liegenden Vogelfigur",
+      "hint": "I02B passt nur in Mulde mit gegenüberliegender Kerbe",
+      "interaction": "Amulett richtig orientieren und Nische entriegeln",
+      "reward": "I04B Vogelstein",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "08-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A05",
+      "role": "A",
+      "title": "Abklatschwand",
+      "scene": "Wand mit schwach sichtbaren Symbolen, Papier und virtuelles Abreibepad",
+      "hint": "Unvollständige Abdrücke lassen sich durch Überlagerung ergänzen",
+      "interaction": "Zwei richtige Abdrücke kombinieren, vollständige Figur auswählen",
+      "reward": "H05A: Schlange um Kreis",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B05",
+      "role": "B",
+      "title": "Fliesenpendel",
+      "scene": "Vier Bodenplatten kippen entlang sichtbarer Achsen",
+      "hint": "Zielbild zeigt zwei erhabene Diagonalfelder; benachbarte Platte kippt mit",
+      "interaction": "Platten in geeigneter Reihenfolge kippen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A06",
+      "role": "A",
+      "title": "Reliefumriss",
+      "scene": "Fünf Steinfragmente mit unregelmäßigen Kanten, Reliefrahmen",
+      "hint": "Bild zeigt Tierkörper ohne Kopf; vollständiger Umriss muss geschlossen sein",
+      "interaction": "Passende Fragmente zu vollständigem Relief legen",
+      "reward": "I06A Relieffragment",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B06",
+      "role": "B",
+      "title": "Tierkreis",
+      "scene": "Drehbarer Ring aus sechs Tiersymbolen und Kreis in der Mitte",
+      "hint": "A05 meldet Schlange um Kreis; eigene Legende zeigt Schwanzrichtung als Startpunkt",
+      "interaction": "Ring ausrichten, Schwanzsymbol in Startkerbe legen",
+      "reward": "I06B Schlangenmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "08-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A07",
+      "role": "A",
+      "title": "Kryptenlichter",
+      "scene": "Drei schwenkbare Lampen, drei Wandinschriften und Kompass",
+      "hint": "B03 nennt Nord–West–Nord; eigene Wand zeigt zwei unterschiedliche Höhen",
+      "interaction": "Lampen in Richtungsfolge auf richtige Inschriften ausrichten",
+      "reward": "H07A: tief–hoch–tief",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "08-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B07",
+      "role": "B",
+      "title": "Mosaikschieber",
+      "scene": "Fünf Schiebefliesen und fehlender Kreisanker",
+      "hint": "I04A von A hat markierte Welle; Bodenbild zeigt durchgehenden Fluss",
+      "interaction": "Scheibe einsetzen, Fliesen bis zur ununterbrochenen Welle verschieben",
+      "reward": "I07B Wellenverschluss",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "08-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A08",
+      "role": "A",
+      "title": "Doppelrelief",
+      "scene": "Zwei halbe Reliefs mit ungleicher Perspektive, drehbare Wand",
+      "hint": "I06A zeigt eindeutige Anschlusskante; Vorderansicht allein täuscht",
+      "interaction": "Fragment einsetzen und Wand drehen, bis Silhouette von vorne passt",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "08-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B08",
+      "role": "B",
+      "title": "Nischenstaffel",
+      "scene": "Drei übereinanderliegende Fächer, verstellbare Beleuchtung",
+      "hint": "A07 liefert tief–hoch–tief; I06B passt in Fach mit Schlangenrelief",
+      "interaction": "Lichter nach Höhen einstellen und Marke ins geöffnete Fach einsetzen",
+      "reward": "I08B Kryptenstift",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "08-B06",
+          "kind": "item"
+        },
+        {
+          "id": "08-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A09",
+      "role": "A",
+      "title": "Wellenpforte",
+      "scene": "Flaches Wasserbecken, Ringverschluss und drei Wellenzeichen",
+      "hint": "B07-Verschluss zeigt Wellenanfang; eigenes Bild verlangt konzentrische Ringe",
+      "interaction": "Verschluss einsetzen, Ringe ausrichten",
+      "reward": "I09A Katakombensiegel",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "08-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B09",
+      "role": "B",
+      "title": "Vogelpforte",
+      "scene": "Steinfigur mit beweglichen Flügeln und zwei Nuten",
+      "hint": "I04B bestimmt Vogeltyp, I08B hält rechte Flügelstellung",
+      "interaction": "Stein und Stift einsetzen, Flügel nach Wandbild spiegeln",
+      "reward": "I09B Katakombensiegel",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "08-B04",
+          "kind": "item"
+        },
+        {
+          "id": "08-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-A10",
+      "role": "A",
+      "title": "Mosaikhalle",
+      "scene": "Große Bodenhälfte mit erloschenen Segmenten",
+      "hint": "B09 bereit; „Beginne bei der Welle.“",
+      "interaction": "I09A einsetzen und zusammenhängende Wellenlinie aktivieren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "08-A09",
+          "kind": "item"
+        },
+        {
+          "id": "08-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "08-B10",
+      "role": "B",
+      "title": "Reliefhalle",
+      "scene": "Zweite Mosaikhälfte mit Vogelmotiv und Anschlusswelle",
+      "hint": "A10 meldet Wellenlinie aktiv; Bild zeigt Anschluss am Vogelschwanz",
+      "interaction": "I09B einsetzen und Vogelmotiv anschließen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "08-B09",
+          "kind": "item"
+        },
+        {
+          "id": "08-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "id": "01",
+  "name": "Bernsteinarchiv",
+  "world": "Warmes Sandsteinarchiv, Bronze, Staub, Leinen. Tutorial ohne Timer; A erforscht die Schreiberkammern, B die Depotgänge.",
+  "puzzles": [
+    {
+      "id": "01-A01",
+      "role": "A",
+      "title": "Regal der Siegel",
+      "scene": "Drei beleuchtete Sockel und vier abnehmbare Tierplättchen; Buchrücken anklicken",
+      "hint": "Buch: „Vogel vor Fuchs; Schildkröte zuletzt; Wolf bleibt draußen.“",
+      "interaction": "Plättchen Vogel–Fuchs–Schildkröte einsetzen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B01",
+      "role": "B",
+      "title": "Die falsche Karte",
+      "scene": "Vier Wandkarten, Kompassrose, eingerissener Rahmen; Karten umdrehen",
+      "hint": "Auf der Rahmenrückseite: „Nord zeigt zum Turm; Fluss rechts davon.“",
+      "interaction": "Karte mit Turm oben und Fluss rechts auswählen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A02",
+      "role": "A",
+      "title": "Staubschrift",
+      "scene": "Sandbedeckte Schreibtischplatte, Pinsel am Haken, drei Schubladen",
+      "hint": "Beim Freipinseln erscheint ein Auge über der mittleren Schublade",
+      "interaction": "Pinsel ziehen, mittlere Schublade öffnen",
+      "reward": "I02A Messingplakette (im doppelten Boden)",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B02",
+      "role": "B",
+      "title": "Buch mit Geheimfach",
+      "scene": "Dicke Folianten in fünf Fächern, loser Einband, Lesepult",
+      "hint": "Widmung: „Der Band mit der leeren Krone ist innen hohl.“",
+      "interaction": "Bücher wenden, Hohlband öffnen",
+      "reward": "I02B Archivschlüssel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A03",
+      "role": "A",
+      "title": "Fenster der Zeichen",
+      "scene": "Drei drehbare Runenscheiben und eine Blindscheibe",
+      "hint": "Eigenes Fenster zeigt „Leserichtung vom Sonnenaufgang“; B01-Rahmen legt die Folge Sonne, Turm, Welle offen",
+      "interaction": "Sonne–Turm–Welle von links einstellen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "01-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B03",
+      "role": "B",
+      "title": "Banderolen",
+      "scene": "Drei gerollte Schriftstücke, verschiedenfarbige Schnüre, Haken",
+      "hint": "A01-Rückseite: „Rot trägt Vogel; Blau trägt Schildkröte; Gold trägt Fuchs.“",
+      "interaction": "Schnüre nach gezeigter Symbolfolge Fuchs–Vogel–Schildkröte einhängen",
+      "reward": "—",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "01-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A04",
+      "role": "A",
+      "title": "Bronzeschloss",
+      "scene": "Wandnische mit Lochplatte, zwei bewegliche Riegel",
+      "hint": "Plakette besitzt drei Stifte, die im Schloss nur in einer Lage fluchten",
+      "interaction": "I02A einsetzen und drehen, bis alle Stifte greifen",
+      "reward": "I04A Pergamentfragment im Fach",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "01-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B04",
+      "role": "B",
+      "title": "Regalrückwand",
+      "scene": "Zwei Schlüssellöcher, gefalteter Teppich, hängende Lampe",
+      "hint": "Im Licht erscheint „Schlüssel zur Tür mit dem offenen Auge“",
+      "interaction": "Lampe drehen, I02B auf markiertes Schloss anwenden",
+      "reward": "I04B Lichtlinse",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "01-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A05",
+      "role": "A",
+      "title": "Zerrissene Chronik",
+      "scene": "Vier unterschiedlich gerissene Fragmente auf Tisch",
+      "hint": "Randlinien und fortlaufende Vogelillustration zeigen Anschlusskanten",
+      "interaction": "Teile ohne Überdeckung zu einem Bild zusammensetzen",
+      "reward": "H05A: „Krone über Welle“ auf Rückseite",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B05",
+      "role": "B",
+      "title": "Schattenbuch",
+      "scene": "Lampe, drehbarer Sockel, Schattenraster, vier Objekte",
+      "hint": "Auf Raster ist Silhouette eines Turms mit seitlicher Fahne",
+      "interaction": "Lampe und Objekt so drehen, dass Schatten passt",
+      "reward": "H05B: Turm zeigt nach Osten",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A06",
+      "role": "A",
+      "title": "Faltkarte",
+      "scene": "Pergament mit vier Faltachsen, Fenster und Zielmarke",
+      "hint": "Randpfeile: erst senkrechte, dann waagerechte Achse",
+      "interaction": "Karte so falten, dass markierte Punkte deckungsgleich werden",
+      "reward": "I06A Faltkarte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B06",
+      "role": "B",
+      "title": "Sprachloses Alphabet",
+      "scene": "Vier Bildkarten und sechs beschriftete Schubladen",
+      "hint": "A05 zeigt „Krone über Welle“, eigenes Verzeichnis übersetzt Krone=König, Welle=Fluss",
+      "interaction": "Schublade „Königsfluss“ öffnen",
+      "reward": "I06B Siegelwachs",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "01-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A07",
+      "role": "A",
+      "title": "Prismenfenster",
+      "scene": "Linse, drei Farbfelder und matter Schirm",
+      "hint": "B05 meldet Osten; Wand zeigt Sonnenstrahl von links",
+      "interaction": "I04B über Partnerübergabe verwenden, Strahl nach Osten lenken",
+      "reward": "—",
+      "dependencyText": "B04:I,B05:H",
+      "dependencies": [
+        {
+          "id": "01-B04",
+          "kind": "item"
+        },
+        {
+          "id": "01-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B07",
+      "role": "B",
+      "title": "Schrift im Wachs",
+      "scene": "Leere Wachstafel, Reliefplatte, Handgriff",
+      "hint": "A04-Pergament nennt „Mond ohne Stern“; passende Form auf Platte",
+      "interaction": "I06B auftragen, korrektes Relief eindrücken",
+      "reward": "H07B: drei Halbmonde",
+      "dependencyText": "B06:I,A04:H",
+      "dependencies": [
+        {
+          "id": "01-B06",
+          "kind": "item"
+        },
+        {
+          "id": "01-A04",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A08",
+      "role": "A",
+      "title": "Kartentisch",
+      "scene": "Gerasterte Stadtkarte mit drei geschlossenen Türen und Magnetfigur",
+      "hint": "I06A über Karte legen; Löcher markieren sicheren Weg",
+      "interaction": "Figur nur durch markierte Gassen bewegen",
+      "reward": "I08A Wegmarke",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "01-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B08",
+      "role": "B",
+      "title": "Archivwaage",
+      "scene": "Zwei symbolische Waagschalen, drei unterschiedlich schwere Gewichte ohne Zahlen",
+      "hint": "Relief zeigt identische horizontale Balken und eine Feder links",
+      "interaction": "Gewichte verteilen, bis Schalen auf gleicher Höhe und Feder links",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A09",
+      "role": "A",
+      "title": "Doppelsiegel",
+      "scene": "Scharnierplatte mit linkem und rechtem Halbmond",
+      "hint": "B07 liefert drei Halbmonde, eigener Reliefpfeil zeigt Spiegelrichtung",
+      "interaction": "Halbmonde spiegeln und drei Positionen einstellen",
+      "reward": "I09A Torhälfte A",
+      "dependencyText": "B07:H",
+      "dependencies": [
+        {
+          "id": "01-B07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B09",
+      "role": "B",
+      "title": "Botenweg",
+      "scene": "Tischlabyrinth, zwei Figuren, Wegmarken",
+      "hint": "A08-Wegmarke offenbart Reihenfolge Tor–Brücke–Turm; Wege nur mit abwechselnden Figuren begehbar",
+      "interaction": "Beide Figuren abwechselnd entlang der drei Punkte führen",
+      "reward": "I09B Torhälfte B",
+      "dependencyText": "A08:H",
+      "dependencies": [
+        {
+          "id": "01-A08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-A10",
+      "role": "A",
+      "title": "Tor der Schreiber",
+      "scene": "Bronzetor mit zwei Siegelmulden und zwei Kontrollleuchten",
+      "hint": "Beide Torhälften besitzen passende Aussparungen; eigener Text „West zuerst“",
+      "interaction": "I09A einsetzen, Westhebel bestätigen; auf Partner warten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "01-A09",
+          "kind": "item"
+        },
+        {
+          "id": "01-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "01-B10",
+      "role": "B",
+      "title": "Tor der Depots",
+      "scene": "Rückseitige Schleuse mit derselben Kontrollleuchte und Osthebel",
+      "hint": "A10 meldet West aktiviert; eigener Text „Ost danach“",
+      "interaction": "I09B einsetzen und nach A10 bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "01-B09",
+          "kind": "item"
+        },
+        {
+          "id": "01-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

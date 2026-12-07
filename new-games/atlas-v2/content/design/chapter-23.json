@@ -1,0 +1,352 @@
+{
+  "id": "23",
+  "name": "Archiv der Träume",
+  "world": "Surrealer, aber klar lesbarer Raum mit Türen in wechselnden Perspektiven, verschiebbaren Bildfenstern und logischen Traumregeln. Keine Horror- oder Gefahrenszenen.",
+  "puzzles": [
+    {
+      "id": "23-A01",
+      "role": "A",
+      "title": "Bilderregel",
+      "scene": "Vier Bilder zeigen Tür, Schlüssel, Spiegel und Vogel in verschiedenen Zuständen",
+      "hint": "Regelkarte: „Ein Bild darf sich ändern, wenn sein Vorgänger einen Schlüssel zeigt.“",
+      "interaction": "Bilder durch zulässige Zustandswechsel in Zielreihenfolge bringen",
+      "reward": "H01A: Schlüssel erlaubt Wechsel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B01",
+      "role": "B",
+      "title": "Unmögliche Ansicht",
+      "scene": "Drei scheinbar widersprüchliche Treppenmodelle und zwei Kamerablickwinkel",
+      "hint": "Nur ein Modell wirkt aus einem Blickwinkel geschlossen, ist aber seitlich offen",
+      "interaction": "Perspektiven wechseln und geometrisch mögliche Treppe wählen",
+      "reward": "H01B: Treppe seitlich offen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A02",
+      "role": "A",
+      "title": "Hinter dem Rahmen",
+      "scene": "Schwebender Bilderrahmen mit verschiebbarer Rückwand und Schattenumriss",
+      "hint": "Schatten zeigt ein zweites kleineres Rechteck hinter dem Rahmen",
+      "interaction": "Rahmen umdrehen, Rückwand verschieben",
+      "reward": "I02A Traumscherbe",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B02",
+      "role": "B",
+      "title": "Schublade im Bild",
+      "scene": "Gemalte Kommode, drei anklickbare Schubladen und ablösbare Schattenkarte",
+      "hint": "Nur Schublade mit realistisch fortlaufender Schattenlinie ist beweglich",
+      "interaction": "Falsche gemalte Griffe ausschließen, echte Schublade öffnen",
+      "reward": "I02B Bildgriff",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A03",
+      "role": "A",
+      "title": "Perspektivwechsel",
+      "scene": "Drehbare Treppenillusion mit zwei visuellen Anschlüssen",
+      "hint": "B01 nennt seitlich offene Treppe; eigener Zielpfeil markiert Ausgang oben rechts",
+      "interaction": "Blickwinkel wählen, bei dem offene Treppe zum richtigen Ausgang führt",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "23-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B03",
+      "role": "B",
+      "title": "Schlüsselzustand",
+      "scene": "Drei Türbilder mit Symbolzuständen und Schaltern",
+      "hint": "A01 meldet Schlüssel erlaubt Wechsel; eigene Regel ergänzt „Spiegel vertauscht Start und Ziel.“",
+      "interaction": "Zustände so schalten, dass Zielbild aus Start legal erreicht wird",
+      "reward": "H03B: Spiegel nach Schlüssel",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "23-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A04",
+      "role": "A",
+      "title": "Traumfragment",
+      "scene": "Fünf Bildstücke mit verschiedenem Maßstab und einer Rahmenaufnahme",
+      "hint": "I02A trägt Randlinie; Zielbild zeigt durchgehenden Horizont über Maßstabswechsel",
+      "interaction": "Scherbe einsetzen, Stücke an Horizontlinie ausrichten",
+      "reward": "I04A Horizontkarte",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "23-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B04",
+      "role": "B",
+      "title": "Bildöffnung",
+      "scene": "Gemalte Tür und drei echte bewegliche Griffe",
+      "hint": "I02B passt nur in Tür mit übereinstimmender Schattenrichtung",
+      "interaction": "Griff einsetzen, Tür öffnen und Bild dahinter aufklappen",
+      "reward": "I04B Türkarte",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "23-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A05",
+      "role": "A",
+      "title": "Traumlogikgitter",
+      "scene": "Vier Räume mit verschiedenen Symbolen, drei widerspruchsfreie Regelkarten",
+      "hint": "„Der Mond kann nicht am Anfang stehen; der Vogel darf nur neben einem offenen Fenster sein.“",
+      "interaction": "Räume und Symbole anhand aller Regeln zuordnen",
+      "reward": "H05A: Vogel beim offenen Fenster",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B05",
+      "role": "B",
+      "title": "Bildfolge ohne Ursache",
+      "scene": "Fünf Bildkarten zeigen wechselnde Objekte, eine Karte enthält einen unzulässigen Wechsel",
+      "hint": "Legende bestimmt erlaubte Übergänge für Objektzustände",
+      "interaction": "Unzulässige Karte durch passende Alternative ersetzen",
+      "reward": "H05B: Kreis kann zu Mond werden",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A06",
+      "role": "A",
+      "title": "Spiegelregel",
+      "scene": "Drei zweiseitige Türtafeln und ein Schlüsselbild",
+      "hint": "B03 liefert Spiegel nach Schlüssel; eigene Reihenfolge zeigt leeren Zwischenschritt",
+      "interaction": "Tafeln durch erlaubte Wechsel richtig wenden",
+      "reward": "I06A Regelmarke",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "23-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B06",
+      "role": "B",
+      "title": "Fensterraum",
+      "scene": "Vier Raumkarten mit verschiebbaren Fenstern und Vogelrelief",
+      "hint": "A05 nennt Vogel beim offenen Fenster; eigene Karte zeigt Fenster öffnet zur Seite",
+      "interaction": "Räume so verbinden, dass Vogelraum mit seitlich offenem Fenster erreichbar ist",
+      "reward": "I06B Fensterkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "23-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A07",
+      "role": "A",
+      "title": "Welt aus Falten",
+      "scene": "Drei Papierwelten, Horizontkarte und Türkarte",
+      "hint": "I04A verbindet Horizonte, B04-Türkarte zeigt echten Durchgang",
+      "interaction": "Türkarte übernehmen, Welten aufklappen und Durchgang ohne unterbrochenen Horizont herstellen",
+      "reward": "H07A: Tür am Horizont",
+      "dependencyText": "A04:I,B04:I",
+      "dependencies": [
+        {
+          "id": "23-A04",
+          "kind": "item"
+        },
+        {
+          "id": "23-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B07",
+      "role": "B",
+      "title": "Kreiswechsel",
+      "scene": "Vier Bildplättchen mit Zustandsregeln und leerem Zielrahmen",
+      "hint": "B05-Regel erlaubt Kreis→Mond; eigener Rahmen verlangt Mond neben Spiegel",
+      "interaction": "Legale Bildwechsel ausführen und Zielrahmen füllen",
+      "reward": "I07B Wechselchip",
+      "dependencyText": "B05:H",
+      "dependencies": [
+        {
+          "id": "23-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A08",
+      "role": "A",
+      "title": "Traumtorlogik",
+      "scene": "Drei Türzustände, Regelmarke und Wechselchip",
+      "hint": "I06A legt Reihenfolge fest, B07 erlaubt Kreiswechsel; eigene Regel verbietet zwei offene Türen gleichzeitig",
+      "interaction": "Chip übernehmen, Türzustände in legaler Sequenz ändern",
+      "reward": "I08A Traumsiegel",
+      "dependencyText": "A06:I,B07:I",
+      "dependencies": [
+        {
+          "id": "23-A06",
+          "kind": "item"
+        },
+        {
+          "id": "23-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B08",
+      "role": "B",
+      "title": "Horizontfenster",
+      "scene": "Zwei Bildrahmen, Fensterkarte und beweglicher Horizont",
+      "hint": "A07 nennt Tür am Horizont; I06B kennzeichnet passendes seitliches Fenster",
+      "interaction": "Rahmen und Horizont so ausrichten, dass Tür durch Fenster sichtbar wird",
+      "reward": "I08B Traumsiegel",
+      "dependencyText": "A07:H,B06:I",
+      "dependencies": [
+        {
+          "id": "23-A07",
+          "kind": "knowledge"
+        },
+        {
+          "id": "23-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A09",
+      "role": "A",
+      "title": "Kamerawechsel",
+      "scene": "Vier Perspektivbilder eines Raumes, zwei enthalten unmögliche Objektüberdeckungen",
+      "hint": "Bewegliches Modell zeigt Reihenfolge vorn/hinten eindeutig; Kamera kann frei gewechselt werden",
+      "interaction": "Unmögliche Bilder markieren und wahre Ansicht für Westöffnung wählen",
+      "reward": "H09A: Westöffnung aus Seitenansicht",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B09",
+      "role": "B",
+      "title": "Logischer Ausgang",
+      "scene": "Drei Türbilder mit Wenn-dann-Regeln und Sichtfenster",
+      "hint": "A09 nennt Westöffnung aus Seitenansicht; eigene Regel verlangt dieselbe Öffnung in Frontansicht geschlossen",
+      "interaction": "Bilder so einstellen, dass Westöffnung perspektivabhängig korrekt erscheint",
+      "reward": "H09B: Seitenöffnung bestätigt",
+      "dependencyText": "A09:H",
+      "dependencies": [
+        {
+          "id": "23-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-A10",
+      "role": "A",
+      "title": "Traumrahmen",
+      "scene": "Doppelseitiger Rahmen mit Zustandsanzeigen und Siegelmulde",
+      "hint": "B09 meldet Seitenöffnung; eigene Seite verlangt Seitenansicht aktiv",
+      "interaction": "I08A einsetzen, Seitenansicht einrasten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "23-A08",
+          "kind": "item"
+        },
+        {
+          "id": "23-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "23-B10",
+      "role": "B",
+      "title": "Erwachen",
+      "scene": "Partnerrahmen mit zwei Bildlagen und eigener Siegelmulde",
+      "hint": "A10 meldet Seitenansicht; eigene Seite zeigt passenden Gegenblick",
+      "interaction": "I08B einsetzen, Gegenblick auswählen und beide Ansichten bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "23-B08",
+          "kind": "item"
+        },
+        {
+          "id": "23-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

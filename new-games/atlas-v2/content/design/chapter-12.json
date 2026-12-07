@@ -1,0 +1,348 @@
+{
+  "id": "12",
+  "name": "Kristallmine",
+  "world": "Cyanfarbene Kristalle, Schienen, Steinbruchdioramen, mechanische Förderkörbe; keine realen Sprengstoffe.",
+  "puzzles": [
+    {
+      "id": "12-A01",
+      "role": "A",
+      "title": "Kristallachsen",
+      "scene": "Fünf Kristalle mit asymmetrischen Facetten und drei Sockeln",
+      "hint": "Relief zeigt Spitze nach innen, breite Facette oben, Doppelkerbe außen",
+      "interaction": "Drei passende Kristalle wählen und in 3D-Ansicht orientieren",
+      "reward": "H01A: Doppelkerbe außen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B01",
+      "role": "B",
+      "title": "Förderweichen",
+      "scene": "Schienenmodell mit zwei Weichen, drei Loren und Zielmulden",
+      "hint": "Jede Lore trägt Symbol des passenden Ziels; sie dürfen nicht auf demselben Gleis kollidieren",
+      "interaction": "Weichen nacheinander stellen und Loren konfliktfrei weiterleiten",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A02",
+      "role": "A",
+      "title": "Kristallspalt",
+      "scene": "Felswand mit glitzernder Fuge und abnehmbaren Steinplättchen",
+      "hint": "Eine Lichtkante zeigt drei Facetten statt zwei",
+      "interaction": "Steinplättchen an entsprechender Stelle entfernen",
+      "reward": "I02A Prismensplitter",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B02",
+      "role": "B",
+      "title": "Lorenfach",
+      "scene": "Drei Loren mit klappbaren Seitenwänden und nummernlosen Formmarken",
+      "hint": "Eine Lore zeigt innen eine zweite Linie parallel zur Wand",
+      "interaction": "Klappe öffnen, doppelten Boden aufheben",
+      "reward": "I02B Schienenclip",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A03",
+      "role": "A",
+      "title": "Gleiskristall",
+      "scene": "Schienenkreuzung mit Lichtschaltern und Kristallendpunkten",
+      "hint": "B01 liefert Zuordnung Lore→Ziel; eigene Karte zeigt Lichtfarben als Formabzeichen",
+      "interaction": "Lichtweichen so schalten, dass die drei Ziele mit zugehöriger Form leuchten",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "12-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B03",
+      "role": "B",
+      "title": "Facettenscanner",
+      "scene": "Drehbare Kristallmodelle hinter engem Sichtschlitz",
+      "hint": "A01 meldet Doppelkerbe außen; eigener Schlitz zeigt nur Vorderfacette",
+      "interaction": "Modelle drehen, passende Außenkerbe finden und Ansicht archivieren",
+      "reward": "H03B: Raute links",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "12-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A04",
+      "role": "A",
+      "title": "Prismenschacht",
+      "scene": "Kristallhalter zwischen Quelle und zwei Lichtempfängern",
+      "hint": "I02A bricht Licht seitlich; Gravur zeigt beide Empfänger müssen leuchten",
+      "interaction": "Splitter einsetzen und Winkel ausrichten",
+      "reward": "I04A Doppelprisma",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "12-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B04",
+      "role": "B",
+      "title": "Gleisreparatur",
+      "scene": "Unterbrochenes Gleis mit drei versetzbaren Schienenstücken",
+      "hint": "I02B verbindet die einzige ununterbrochene Kurve",
+      "interaction": "Clip montieren, Schienen ohne abrupte Richtungswechsel verbinden",
+      "reward": "I04B Weichenmarke",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "12-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A05",
+      "role": "A",
+      "title": "Facettenparkett",
+      "scene": "Sechs polygonale Kristallplatten und unregelmäßiger Bodenrand",
+      "hint": "Pfeile auf Facetten müssen am Stoß in dieselbe Richtung zeigen",
+      "interaction": "Platten ohne Lücken oder Überschneidungen verlegen",
+      "reward": "H05A: linke Ecke Raute",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B05",
+      "role": "B",
+      "title": "Korbverteilung",
+      "scene": "Vier Förderkörbe, zwei Hubplattformen, Formenetiketten",
+      "hint": "Korb passt nur auf Plattform mit entsprechendem Negativumriss",
+      "interaction": "Körbe zwischen Plattformen tauschen, bis richtige Zuordnung vollständig ist",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A06",
+      "role": "A",
+      "title": "Kristallharfe",
+      "scene": "Vier Kristallstäbe in Halterung, unterschiedliche Resonanzsymbole",
+      "hint": "Visuelles Pulsdiagramm zeigt zwei überlappende Wellen, keine akustische Pflicht",
+      "interaction": "Stäbe so einsetzen, dass kombiniertes Pulsmuster Zielbild trifft",
+      "reward": "I06A Resonanzstab",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B06",
+      "role": "B",
+      "title": "Mineralienkatalog",
+      "scene": "Drei Schiebefächer mit Reliefkarten und Facettenschatten",
+      "hint": "A05 nennt Raute links; Katalog zeigt Linksecke nur auf einer Karte",
+      "interaction": "Passendes Fach finden und Reliefkarte entnehmen",
+      "reward": "I06B Facettenkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "12-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A07",
+      "role": "A",
+      "title": "Kristallperiskop",
+      "scene": "Zwei drehbare Prismen und Sichtfenster mit Raute",
+      "hint": "B03 meldet Raute links; Ziel ist auf gegenüberliegendem Empfänger rechts sichtbar",
+      "interaction": "Prismen so einstellen, dass Raute im Zielschlitz sichtbar wird",
+      "reward": "H07A: Licht rechts",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "12-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B07",
+      "role": "B",
+      "title": "Lichtweiche",
+      "scene": "Zwei Gleisarme mit Lichtdetektoren und Prismaaufnahme",
+      "hint": "I04A von A teilt Strahl; Ziel verlangt beide Weichen nacheinander freigegeben",
+      "interaction": "Prisma einsetzen, Strahlen und Weichen korrekt koppeln",
+      "reward": "I07B Detektorkern",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "12-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A08",
+      "role": "A",
+      "title": "Resonanzgitter",
+      "scene": "Vier Kristallzellen mit gekoppelten Resonanzen",
+      "hint": "I06A gibt Anfangsresonanz; Zielpuls zeigt nur diagonale Zellen aktiv",
+      "interaction": "Stab einsetzen, Zellen in passender Reihenfolge aktivieren",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "12-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B08",
+      "role": "B",
+      "title": "Schienensignal",
+      "scene": "Drei Signalscheiben mit Facettenmustern",
+      "hint": "A07 liefert Licht rechts; I06B markiert dazugehörige Scheibe",
+      "interaction": "Karte einsetzen und Signal nur für richtigen Gleisarm öffnen",
+      "reward": "I08B Signalstift",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "12-B06",
+          "kind": "item"
+        },
+        {
+          "id": "12-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A09",
+      "role": "A",
+      "title": "Prismenkern",
+      "scene": "Rundumlichtgitter mit zwei Quellen und Detektoraufnahme",
+      "hint": "B07-Kern erkennt Ziellicht; eigene Zeichnung zeigt sternförmige Lichtverteilung",
+      "interaction": "Kern einsetzen und beide Quellen durch Kristalle lenken",
+      "reward": "I09A Kristallhälfte",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "12-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B09",
+      "role": "B",
+      "title": "Förderknoten",
+      "scene": "Gleisring mit zwei Weichen, Signalöffnung und Lorenmodell",
+      "hint": "I04B legt Gleisrichtung fest, I08B erlaubt Zielzufahrt",
+      "interaction": "Beide einsetzen, Lore ohne Rückwärtsfahrt zum Kern führen",
+      "reward": "I09B Kristallhälfte",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "12-B04",
+          "kind": "item"
+        },
+        {
+          "id": "12-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-A10",
+      "role": "A",
+      "title": "Kristalltor A",
+      "scene": "Kristallwand mit zwei Lichtfeldern und einem dunklen Zentrum",
+      "hint": "B09 bereit; linkes Feld muss zuerst aufleuchten",
+      "interaction": "I09A einsetzen, linkes Lichtfeld ausrichten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "12-A09",
+          "kind": "item"
+        },
+        {
+          "id": "12-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "12-B10",
+      "role": "B",
+      "title": "Kristalltor B",
+      "scene": "Zweite Kristallwand und sichtbarer linker Strahl",
+      "hint": "A10 meldet linkes Feld leuchtet; rechtes Feld soll Zentrum ergänzen",
+      "interaction": "I09B einsetzen, rechten Strahl aufs Zentrum lenken",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "12-B09",
+          "kind": "item"
+        },
+        {
+          "id": "12-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "11-15-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

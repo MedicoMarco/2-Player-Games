@@ -1,0 +1,348 @@
+{
+  "id": "05",
+  "name": "Hängende Gärten",
+  "world": "Grüne Terrassen, botanische Schaukästen, Wasserläufe, Holzstege; keine realen gefährlichen Stoffe. A Gewächshäuser, B Samenarchive.",
+  "puzzles": [
+    {
+      "id": "05-A01",
+      "role": "A",
+      "title": "Blattordnung",
+      "scene": "Vier Blätter mit unterschiedlichen Rändern, Herbariumrahmen",
+      "hint": "Bildreihe zeigt glatt, gezähnt, gelappt, herzförmig",
+      "interaction": "Blätter nach Form statt Farbe in Rahmen legen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B01",
+      "role": "B",
+      "title": "Rankenkarte",
+      "scene": "Drei verschiebbare Pergolen und eine gezeichnete Ranke",
+      "hint": "Text „Ranke steigt zum Vogel und endet über der Rose.“",
+      "interaction": "Pergolen so platzieren, dass ununterbrochener Aufstieg entsteht",
+      "reward": "H01B: Vogel vor Rose",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A02",
+      "role": "A",
+      "title": "Wurzelfach",
+      "scene": "Pflanzkasten mit abnehmbarem Namensschild und loser Erde",
+      "hint": "Schild zeigt Wurzel nach unten, kleine Kerbe am Kasten",
+      "interaction": "Schild heben, freigelegte Bodenlade öffnen",
+      "reward": "I02A Samenmedaillon",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B02",
+      "role": "B",
+      "title": "Herbariumtasche",
+      "scene": "Sechs Umschläge, Blattsilhouetten, Tischlupe",
+      "hint": "Ein Umschlag zeigt Blattschatten mit fehlender Spitze",
+      "interaction": "Unter Lupe passenden Umschlag finden und öffnen",
+      "reward": "I02B Pollenfilter",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A03",
+      "role": "A",
+      "title": "Bestäuberweg",
+      "scene": "Bienenfigur, sechs Blüten, vier drehbare Wegstücke",
+      "hint": "B01 meldet Vogel vor Rose; Tafel zeigt Start an Vogelblüte und Ziel Rosenblüte",
+      "interaction": "Weg durch beide Pflichtblüten ohne erneuten Besuch bauen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "05-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B03",
+      "role": "B",
+      "title": "Herbariumlegende",
+      "scene": "Tafel mit vier Blattformen und zugehörigen Textetiketten",
+      "hint": "A01 meldet Reihenfolge; eigene Etiketten übersetzen Formen zu Ortsnamen",
+      "interaction": "Etiketten nach übermittelter Reihenfolge in Vertiefungen setzen",
+      "reward": "H03B: Teich–Turm–Laube–Tor",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "05-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A04",
+      "role": "A",
+      "title": "Samenkarussell",
+      "scene": "Rotierende Samenschale, drei asymmetrische Öffnungen",
+      "hint": "I02A trägt Blattform; Pflanzplan zeigt diese am Nordfach",
+      "interaction": "Medaillon einsetzen, Karussell drehen und Samenfach öffnen",
+      "reward": "I04A Gartenkamm",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "05-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B04",
+      "role": "B",
+      "title": "Pollenfenster",
+      "scene": "Sieb mit farbigen und gemusterten Körnern, drei Auffangrinnen",
+      "hint": "I02B trennt kleine und große Formen; Zielkarte zeigt nur Dreiecke und Kreise",
+      "interaction": "Filter einsetzen und Rinnen so richten, dass Zielmischung entsteht",
+      "reward": "I04B Blütenplakette",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "05-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A05",
+      "role": "A",
+      "title": "Gewächshausjalousie",
+      "scene": "Drei gekoppelte Lamellen, Schattenmuster auf Pflanzen",
+      "hint": "Pflanzenetiketten zeigen „Sonne“, „Halbschatten“, „Schatten“",
+      "interaction": "Lamellen so stellen, dass jede Pflanze ihre geforderte Helligkeit erhält",
+      "reward": "H05A: mittlere Lamelle halb offen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B05",
+      "role": "B",
+      "title": "Pflanzensilhouetten",
+      "scene": "Sechs Töpfe und eine Schattentafel; Töpfe drehbar",
+      "hint": "Wandbild zeigt drei Pflanzen im Profil, eine hat asymmetrischen Zweig",
+      "interaction": "Töpfe an passende Silhouetten schieben und drehen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A06",
+      "role": "A",
+      "title": "Tropfnetz",
+      "scene": "Kleine Wasserkanäle, sechs Beete, drei Verzweiger",
+      "hint": "Zwei Beete tragen Trockenzeichen; vier brauchen Wasser, kein Kanal darf ins Leere",
+      "interaction": "Verzweiger drehen, bis genau gewünschte Beete erreicht sind",
+      "reward": "I06A Bewässerungsstift",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B06",
+      "role": "B",
+      "title": "Schattenlaube",
+      "scene": "Dach aus Lamellen, darunter vier Markierungen",
+      "hint": "A05 meldet mittlere Lamelle halb offen; eigene Markierungen zeigen Schatten diagonal",
+      "interaction": "Dachsegmente so einstellen, dass diagonaler Schatten entsteht",
+      "reward": "I06B Laubenkarte",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "05-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A07",
+      "role": "A",
+      "title": "Gartentorinschriften",
+      "scene": "Vier Torfiguren, vier auswechselbare Wappentafeln",
+      "hint": "B03 liefert Teich–Turm–Laube–Tor; eigenes Relief übersetzt Orte in Frosch, Eule, Blatt, Schlüssel",
+      "interaction": "Wappen entsprechend der Ortsfolge einsetzen",
+      "reward": "H07A: Frosch am ersten Tor",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "05-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B07",
+      "role": "B",
+      "title": "Rankenschere",
+      "scene": "Sichtbares Papiermodell mit verflochtenen Ranken und Kammnut",
+      "hint": "I04A von A passt in Kammnut; Enden müssen zu jeweils gleich markierten Stützen führen",
+      "interaction": "Kamm einsetzen und Ranken ohne Überkreuzung durchfädeln",
+      "reward": "I07B Rankensiegel",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "05-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A08",
+      "role": "A",
+      "title": "Wasserspeicher",
+      "scene": "Drei Mulden, zwei umlegbare Rinnen, leere Befestigung",
+      "hint": "I06A fixiert eine Rinne; Relief fordert beide äußeren Mulden gefüllt",
+      "interaction": "Stift einsetzen und Wasser auf äußere Mulden leiten",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "05-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B08",
+      "role": "B",
+      "title": "Laubenkorridor",
+      "scene": "Miniaturgarten mit vier Toren, verschiebbaren Wegplatten",
+      "hint": "I06B markiert gesperrten Steg; A07 meldet Frosch als Eingang",
+      "interaction": "Wegplatten verschieben, bis Weg vom Frosch zur Laube frei ist",
+      "reward": "I08B Gartenkompass",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "05-B06",
+          "kind": "item"
+        },
+        {
+          "id": "05-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A09",
+      "role": "A",
+      "title": "Rankentor",
+      "scene": "Lebensbaumrelief mit drei Seitenästen und Siegelmulde",
+      "hint": "B07-Siegel besitzt eine Blattform; eigener Text „Blätter spiegeln sich zur Wurzel.“",
+      "interaction": "Siegel einsetzen, Äste paarweise symmetrisch ausrichten",
+      "reward": "I09A Gartentorhälfte",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "05-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B09",
+      "role": "B",
+      "title": "Blütenmechanismus",
+      "scene": "Drehbare Blüte und Kompassnabe mit vier Toren",
+      "hint": "I04B markiert Blüte, I08B zeigt Nord; nur Nordtor trägt passende Form",
+      "interaction": "Plakette und Kompass einsetzen, Blüte ausrichten",
+      "reward": "I09B Gartentorhälfte",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "05-B04",
+          "kind": "item"
+        },
+        {
+          "id": "05-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-A10",
+      "role": "A",
+      "title": "Wurzelbrücke",
+      "scene": "Zwei halb offene Stege, Gartenwappen und Richtungsmarke",
+      "hint": "B09 bereit; eigener Wandtext „Wurzel vor Krone“",
+      "interaction": "I09A einsetzen, unteren Steg zuerst ausfahren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "05-A09",
+          "kind": "item"
+        },
+        {
+          "id": "05-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "05-B10",
+      "role": "B",
+      "title": "Kronenbrücke",
+      "scene": "Oberer Steg mit Sichtfenster auf Wurzelbrücke",
+      "hint": "A10 meldet unteren Steg aktiv; Ziel ist lückenloser Doppelsteg",
+      "interaction": "I09B einsetzen und oberen Steg passend ausfahren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "05-B09",
+          "kind": "item"
+        },
+        {
+          "id": "05-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

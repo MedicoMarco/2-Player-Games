@@ -1,0 +1,358 @@
+{
+  "id": "21",
+  "name": "Tintenstadt",
+  "world": "Lebendiges Papierdiorama mit gefalteten Häusern, Tuschelinien, auswechselbaren Straßen und Textschildern. Die Stadt lässt sich auf- und zuklappen.",
+  "puzzles": [
+    {
+      "id": "21-A01",
+      "role": "A",
+      "title": "Papierstadt",
+      "scene": "Flaches Netz aus sechs Häuserklappen, bewegliche Straße und Silhouettenmodell",
+      "hint": "Zielansicht zeigt Turm zwischen zwei niedrigen Häusern; Klappen überdecken einander nur in richtiger Lage",
+      "interaction": "Häuser in korrekter Reihenfolge aufstellen, Zielansicht treffen",
+      "reward": "H01A: Turm in der Mitte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B01",
+      "role": "B",
+      "title": "Straßenlegende",
+      "scene": "Papierkarte mit drei unbeschrifteten Gassen und vier Schildern",
+      "hint": "Randtext: „Am Markt beginnt der kurze Weg; die Gasse hinter der Brücke ist die Gasse der Eule.“",
+      "interaction": "Schilder anhand Ortsbeziehungen zuordnen",
+      "reward": "H01B: Eulengasse hinter Brücke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A02",
+      "role": "A",
+      "title": "Faltenfund",
+      "scene": "Aufklappbares Papierhaus mit zwei übereinanderliegenden Fensterlaschen",
+      "hint": "Fenster mit doppelter Tintenlinie zeigt auf rückseitigen Brief",
+      "interaction": "Haus öffnen und innere Lasche hochklappen",
+      "reward": "I02A Tintenmarke",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B02",
+      "role": "B",
+      "title": "Papierbrücke",
+      "scene": "Drei flache Papierstreifen, jeweils zwei Faltlinien, Brückenlücke",
+      "hint": "Zielprofil zeigt Brücke mit zwei Stützen und ohne Überstand",
+      "interaction": "Richtiges Stück falten und in Lücke einsetzen",
+      "reward": "H02B: Stützen nach unten",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A03",
+      "role": "A",
+      "title": "Gassenschatten",
+      "scene": "Papiermodell und drei verschiebbare Straßenmodule",
+      "hint": "B01 nennt Eulengasse hinter Brücke; eigene Ansicht zeigt Nordrichtung rechts",
+      "interaction": "Straßenmodule so verbinden, dass Eulengasse vom richtigen Blickpunkt hinter Brücke liegt",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "21-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B03",
+      "role": "B",
+      "title": "Fensterbrief",
+      "scene": "Vier geschlossene Papierfenster, jedes mit Symbol; drehbare Stadtsilhouette",
+      "hint": "A01 nennt Turm in Mitte; dessen Rückseite zeigt passendes Fenstersymbol",
+      "interaction": "Silhouette drehen, richtiges Fenster öffnen",
+      "reward": "I03B Briefstreifen",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "21-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A04",
+      "role": "A",
+      "title": "Tintenfluss",
+      "scene": "Drei drehbare Linienkacheln, schwarze Starttinte und leere Zielkontur",
+      "hint": "I02A markiert Start; Tintenspur darf Häuserkonturen nicht übermalen",
+      "interaction": "Marke einsetzen, Linien zu ununterbrochenem Verlauf drehen",
+      "reward": "I04A Linienplatte",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "21-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B04",
+      "role": "B",
+      "title": "Brückenriss",
+      "scene": "Zerlegtes Papierrelief mit drei gerissenen Brückenstücken",
+      "hint": "B02-Stützen zeigen nach unten, Risskanten sind asymmetrisch",
+      "interaction": "Stücke zu passender Brückenform zusammensetzen",
+      "reward": "I04B Faltsteg",
+      "dependencyText": "B02:H",
+      "dependencies": [
+        {
+          "id": "21-B02",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A05",
+      "role": "A",
+      "title": "Pop-up-Markt",
+      "scene": "Vier Marktstände auf Faltachsen, veränderbarer Dachwinkel",
+      "hint": "Geöffneter Markt zeigt zwei Stände nebeneinander und zwei übereinander; Dächer dürfen nicht kollidieren",
+      "interaction": "Stände nacheinander falten und Dachwinkel einstellen",
+      "reward": "H05A: Dach mit Stern hinten",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B05",
+      "role": "B",
+      "title": "Post in Versen",
+      "scene": "Drei kurze Textstreifen mit Bildwörtern und vier Ortsvignetten",
+      "hint": "Briefstreifen I03B vervollständigt „Beim Turm, vor dem Blatt, liegt der Markt.“",
+      "interaction": "Streifen zusammensetzen und Ortsvignetten nach Satz anordnen",
+      "reward": "H05B: Turm–Markt–Blatt",
+      "dependencyText": "B03:I",
+      "dependencies": [
+        {
+          "id": "21-B03",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A06",
+      "role": "A",
+      "title": "Kartenfaltung",
+      "scene": "Vier Papierquadranten und drei Faltstegpositionen",
+      "hint": "B04-Faltsteg verbindet zwei Quadranten; Wandbild zeigt Straße soll auf Außenseite bleiben",
+      "interaction": "Faltsteg übernehmen, Karte so falten, dass Straße und Steg durchgehend sind",
+      "reward": "I06A Stadtsiegel",
+      "dependencyText": "B04:I",
+      "dependencies": [
+        {
+          "id": "21-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B06",
+      "role": "B",
+      "title": "Dachregister",
+      "scene": "Papierhäuser mit transparenten Dächern und drei Sternmarken",
+      "hint": "A05 nennt Stern hinten; eigene Blickrichtung ist von der Straße aus",
+      "interaction": "Dachhaken lösen, korrektes Dach nach hinten falten",
+      "reward": "I06B Dachschlüssel",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "21-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A07",
+      "role": "A",
+      "title": "Dreifarbiger Druck",
+      "scene": "Papier mit drei gezeichneten Straßen und Linienplatte",
+      "hint": "I04A markiert gültigen Straßenverlauf; B05-Ortsfolge muss entlang Linie lesbar sein",
+      "interaction": "Platte auf Papier legen, Ortsplättchen entlang gültiger Linie einsetzen",
+      "reward": "H07A: Markt liegt am Knick",
+      "dependencyText": "A04:I,B05:H",
+      "dependencies": [
+        {
+          "id": "21-A04",
+          "kind": "item"
+        },
+        {
+          "id": "21-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B07",
+      "role": "B",
+      "title": "Faltplanregister",
+      "scene": "Schrank mit drei Papiernetzen und einem Dachschloss",
+      "hint": "I06B passt zum Netz mit zwei angrenzenden Dächern; Zielmodell zeigt beide Dächer geöffnet",
+      "interaction": "Schlüssel einsetzen, passendes Netz zum Zielhaus falten",
+      "reward": "I07B Papiersiegel",
+      "dependencyText": "B06:I",
+      "dependencies": [
+        {
+          "id": "21-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A08",
+      "role": "A",
+      "title": "Ausgeschnittene Straße",
+      "scene": "Papiergitter mit zwei Ausschnitten und verschiebbaren Straßenstreifen",
+      "hint": "A07 zeigt Markt am Knick; andere Straße darf sich nicht kreuzen",
+      "interaction": "Straßenstreifen auf gültige Ausschnitte setzen und Markt am Knick markieren",
+      "reward": "H08A: Straße fertig",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "21-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B08",
+      "role": "B",
+      "title": "Briefzustellung",
+      "scene": "Vier faltbare Briefumschläge und Postfächer mit unvollständiger Adressierung",
+      "hint": "I03B verrät fehlendes Adressfragment; A08 bestätigt fertigen Straßenverlauf",
+      "interaction": "Umschläge falten, Adressen zusammensetzen, in richtige Fächer einwerfen",
+      "reward": "H08B: Brief am Tor",
+      "dependencyText": "B03:I,A08:H",
+      "dependencies": [
+        {
+          "id": "21-B03",
+          "kind": "item"
+        },
+        {
+          "id": "21-A08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A09",
+      "role": "A",
+      "title": "Doppelseitiges Stadttor",
+      "scene": "Tor aus zwei Papierlagen mit gegenseitigen Öffnungen",
+      "hint": "B08 nennt Brief am Tor; eigene Seite zeigt Öffnung im Sternfenster",
+      "interaction": "Papierlagen so falten, dass Brieföffnung und Sternfenster fluchten",
+      "reward": "H09A: Vorderseite offen",
+      "dependencyText": "B08:H",
+      "dependencies": [
+        {
+          "id": "21-B08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B09",
+      "role": "B",
+      "title": "Buchfalz",
+      "scene": "Stadtmodell aus zwei Buchseiten, beweglicher Falz",
+      "hint": "A09 bestätigt Vorderseite offen; eigenes Modell zeigt Straße muss Falz überqueren",
+      "interaction": "Seiten aufklappen und Falz so verschieben, dass Stadtverbindung entsteht",
+      "reward": "H09B: Falz verbunden",
+      "dependencyText": "A09:H",
+      "dependencies": [
+        {
+          "id": "21-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-A10",
+      "role": "A",
+      "title": "Erster Papierbogen",
+      "scene": "Linke Seite eines Stadtbuchs, Stadtsiegel und drei Faltlaschen",
+      "hint": "B09 bestätigt Falz verbunden; linke Laschen müssen in sichtbare Kerben greifen",
+      "interaction": "I06A einsetzen, Laschen ausrichten, Buchseite fixieren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A06:I,B09:H",
+      "dependencies": [
+        {
+          "id": "21-A06",
+          "kind": "item"
+        },
+        {
+          "id": "21-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "21-B10",
+      "role": "B",
+      "title": "Letzter Papierbogen",
+      "scene": "Rechte Buchseite, Papiersiegel und Anschlusslaschen",
+      "hint": "A10 meldet linke Seite fest; eigenes Papierbild ergänzt linke Stadt",
+      "interaction": "I07B einsetzen, rechte Seite falten und beide Stadtteile schließen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B07:I,A10:H",
+      "dependencies": [
+        {
+          "id": "21-B07",
+          "kind": "item"
+        },
+        {
+          "id": "21-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "id": "03",
+  "name": "Spiegelobservatorium",
+  "world": "Violett-blaues Glas, Sterne, reflektierende Flächen; A optische Bank, B Sternkartengalerie.",
+  "puzzles": [
+    {
+      "id": "03-A01",
+      "role": "A",
+      "title": "Spiegelzeichen",
+      "scene": "Drei asymmetrische Runen und ein schwenkbarer Handspiegel",
+      "hint": "Wandmarke zeigt eine gespiegelte Rune mit Kerbe links",
+      "interaction": "Passende Originalrune mithilfe des Spiegels identifizieren",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B01",
+      "role": "B",
+      "title": "Sternbildfenster",
+      "scene": "Vier transparente Sternkarten, schwarzes Raster, Ankerstern",
+      "hint": "Legende: „Der hellste Stern ist der Fuß, der Doppelstern der Kopf.“",
+      "interaction": "Sternkarte drehen, bis Kopf und Fuß mit Fenstermarken übereinstimmen",
+      "reward": "H01B: Doppelstern oben rechts",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A02",
+      "role": "A",
+      "title": "Optikerlade",
+      "scene": "Glasvitrine mit Linsen, Schraubverschluss, Lichtschlitz",
+      "hint": "Nur die Linse mit halbmondförmigem Rand wirft den Halbmond auf den Tisch",
+      "interaction": "Linsen durchprobieren, richtige aus Halter lösen",
+      "reward": "I02A Halbmondlinse",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B02",
+      "role": "B",
+      "title": "Rahmen hinter Rahmen",
+      "scene": "Drei verschachtelte Bilderrahmen mit verschiebbaren Klammern",
+      "hint": "Unter seitlichem Licht wirft einer einen zweiten Rahmenumriss",
+      "interaction": "Klammern lösen, Rahmen abnehmen",
+      "reward": "I02B Sternfolienfragment",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A03",
+      "role": "A",
+      "title": "Sternprojektor",
+      "scene": "Projektor mit vier Masken, Projektionswand und Schieber",
+      "hint": "B01 verrät Doppelsternposition; eigener Markierungspunkt zeigt Fuß",
+      "interaction": "Richtige Maske auswählen und Projektion ausrichten",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "03-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B03",
+      "role": "B",
+      "title": "Rückwärtsinschrift",
+      "scene": "Fünf spiegelverkehrte Wörter am Glas, Auswahltafel",
+      "hint": "A01 identifiziert richtige Rune; darunter steht das passende Wort",
+      "interaction": "Wort spiegeln und auf Auswahltafel markieren",
+      "reward": "H03B: „NORDLICHT“",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "03-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A04",
+      "role": "A",
+      "title": "Doppelprisma",
+      "scene": "Zwei drehbare Prismen, fehlende Linse, Strahl in zwei Farben",
+      "hint": "Zielpunkte sind farblich markiert, Linse zeigt Halbmondkerbe",
+      "interaction": "I02A einsetzen; Prismen so drehen, dass beide Strahlen ihre Ziele treffen",
+      "reward": "I04A Prisma",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "03-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B04",
+      "role": "B",
+      "title": "Konstellationsfolie",
+      "scene": "Drei Folien mit Teilsternen und ein leeres Raster",
+      "hint": "I02B zeigt Anschlusskerben; Zielumriss ist ein Schwan",
+      "interaction": "Folien verschieben und korrekt übereinanderlegen",
+      "reward": "I04B Sternschablone",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "03-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A05",
+      "role": "A",
+      "title": "Blindes Fenster",
+      "scene": "Sechs Schieber, von denen zwei gekoppelt sind, Sicht auf drei Lichtpunkte",
+      "hint": "Randzeichnung zeigt genau die drei gewünschten Fensteröffnungen",
+      "interaction": "Schieber trotz Kopplung so bewegen, dass Zielpunkte allein sichtbar sind",
+      "reward": "H05A: offene Fenster oben links, Mitte, unten rechts",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B05",
+      "role": "B",
+      "title": "Sternzeit",
+      "scene": "Mechanische Kuppel mit zwei konzentrischen Ringen und Sternmarkierungen",
+      "hint": "„Der Mond steht zwischen Jäger und Vogel, nicht neben dem Drachen.“",
+      "interaction": "Ringe drehen, bis alle sichtbaren Nachbarschaftsbedingungen stimmen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A06",
+      "role": "A",
+      "title": "Lichtmosaik",
+      "scene": "Vier farbige Filter und sechs Rasterfelder",
+      "hint": "Überlagerte Filter erscheinen in Musterkarte als eindeutig zusammengesetzte Farben; jedes Feld hat zusätzlich Formkennung",
+      "interaction": "Filter paarweise über Felder legen, bis Farbe UND Form passen",
+      "reward": "I06A Filterglas",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B06",
+      "role": "B",
+      "title": "Fensterchronik",
+      "scene": "Fünf Reliefkarten mit wechselnden beleuchteten Ausschnitten",
+      "hint": "A05 meldet die drei offenen Fenster; Chronik zeigt nur bei richtiger Kartenlage vollständige Linie",
+      "interaction": "Karten in passende Positionen setzen",
+      "reward": "I06B Leuchtmarke",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "03-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A07",
+      "role": "A",
+      "title": "Anamorphose",
+      "scene": "Verzerrtes Bild auf Boden, verschiebbarer zylindrischer Spiegel",
+      "hint": "B03 nennt Nordlicht; Wandpfeil zeigt Betrachtungsrichtung",
+      "interaction": "Spiegel auf passenden Punkt stellen, bis lesbares Wort entsteht",
+      "reward": "H07A: Pfeil nach unten",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "03-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B07",
+      "role": "B",
+      "title": "Schattenstern",
+      "scene": "Lampe, sternförmige Schablone, Schirm auf Schiene",
+      "hint": "Eigener Zielumriss besitzt zwei überlappende Sterne",
+      "interaction": "I04A via Übergabe als Strahlteiler nutzen, Schirmabstand und Schablone einstellen",
+      "reward": "I07B Doppelsternmarke",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "03-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A08",
+      "role": "A",
+      "title": "Farbfächer",
+      "scene": "Drehbares Filterrad mit ungleichen Sektoren, vier Projektionsflächen",
+      "hint": "I06A besitzt eindeutig markierte Ausrichtung; Zielbild zeigt abwechselnd hell/dunkel",
+      "interaction": "Filter einsetzen, Rad so ausrichten, dass genau zwei diagonale Felder hell sind",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "03-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B08",
+      "role": "B",
+      "title": "Reflexionspfad",
+      "scene": "Vier Spiegel auf Raster und zwei Lichtquellen",
+      "hint": "A07 meldet Ausgang unten; I06B kennzeichnet zweite Quelle",
+      "interaction": "Spiegel so drehen, dass beide Strahlen am selben unteren Punkt enden",
+      "reward": "I08B Lichtschlüssel",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "03-B06",
+          "kind": "item"
+        },
+        {
+          "id": "03-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A09",
+      "role": "A",
+      "title": "Glaskammer",
+      "scene": "Drei konzentrische Glasringe mit teilweise verdeckten Runen",
+      "hint": "B07-Doppelsternmarke markiert Anfang; eigener Ring zeigt Leserichtung im Uhrzeigersinn",
+      "interaction": "Marke einsetzen, Ringe zu lückenloser Rune drehen",
+      "reward": "I09A Observatoriumhälfte",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "03-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B09",
+      "role": "B",
+      "title": "Sternschloss",
+      "scene": "Schablonensockel mit beleuchteten Punkten und drehbarem Schlüssel",
+      "hint": "I04B bestimmt sichtbare Sterne, I08B leitet Licht an ihre Position",
+      "interaction": "Schablone einsetzen, Schlüssel drehen, alle Sternlöcher beleuchten",
+      "reward": "I09B Observatoriumhälfte",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "03-B04",
+          "kind": "item"
+        },
+        {
+          "id": "03-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-A10",
+      "role": "A",
+      "title": "Westkuppel",
+      "scene": "Kuppelhälfte mit Lichtkanal und geteiltem Sternbild",
+      "hint": "B09 meldet zweite Hälfte; eigenes Sternbild zeigt Pfeil nach rechts",
+      "interaction": "I09A einsetzen, Lichtkanal auf Partnerseite ausrichten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "03-A09",
+          "kind": "item"
+        },
+        {
+          "id": "03-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "03-B10",
+      "role": "B",
+      "title": "Ostkuppel",
+      "scene": "Zweite Kuppel mit Projektionswand und Gegenstück",
+      "hint": "A10 meldet aktiven Lichtkanal; Zielbild zeigt vollständigen Stern",
+      "interaction": "I09B einsetzen, Wand drehen bis Stern vollständig ist",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "03-B09",
+          "kind": "item"
+        },
+        {
+          "id": "03-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

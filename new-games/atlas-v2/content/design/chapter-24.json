@@ -1,0 +1,374 @@
+{
+  "id": "24",
+  "name": "Kammer der Kartographen",
+  "world": "Mehrstöckiges Raumdiorama, Kartenregister, Rückseiten, mechanische Aufzüge. Verbindet mehrere erlernte Mechaniken.",
+  "puzzles": [
+    {
+      "id": "24-A01",
+      "role": "A",
+      "title": "Schnittzeichnung",
+      "scene": "Drei Gebäudeprofile und vier Querschnittkarten mit Etagen",
+      "hint": "Treppen verbinden nur direkt benachbarte Etagen; Seitenfenster markiert mittlere Etage",
+      "interaction": "Querschnitt dem Gebäude zuordnen und Treppenpfad markieren",
+      "reward": "H01A: mittlere Etage Ostfenster",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B01",
+      "role": "B",
+      "title": "Übersicht von oben",
+      "scene": "Drei Dachansichten eines Gebäudes, drehbares Modell mit fehlenden Dachsegmenten",
+      "hint": "Markierter Turm liegt neben Hof; Schornstein nicht auf Hofseite",
+      "interaction": "Dachsegmente korrekt auf Modell setzen",
+      "reward": "H01B: Turm neben Hof",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A02",
+      "role": "A",
+      "title": "Versteckte Etage",
+      "scene": "Gebäudemodell mit aufklappbaren Geschossen und schmaler Schattenkante",
+      "hint": "Zwischen zwei Geschossen ist eine durchgehende dünne Linie sichtbar",
+      "interaction": "Geschosse trennen und Zwischenfach öffnen",
+      "reward": "I02A Etagenfolie",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B02",
+      "role": "B",
+      "title": "Aufzugtafel",
+      "scene": "Vier Aufzugtasten, zwei davon gekoppelt, visuelle Zielanzeige",
+      "hint": "Tafel zeigt Start unten; Ziel oben links, mittlerer Schacht gesperrt",
+      "interaction": "Tastenfolge ohne gesperrten Schacht ausführen",
+      "reward": "H02B: linker Schacht frei",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A03",
+      "role": "A",
+      "title": "Dach-Tiefenkarte",
+      "scene": "Drei Etagenkarten und Dachmodell aus B-Perspektive",
+      "hint": "B01 meldet Turm neben Hof; eigene Karte zeigt Turm auf mittlerer Ebene als offenes Atrium",
+      "interaction": "Kartenstapel korrekt ausrichten und Atrium durchgehend markieren",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "24-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B03",
+      "role": "B",
+      "title": "Fensterkoordinate",
+      "scene": "Gebäudefassade mit vier Etagenfenstern und zwei Kartenblickrichtungen",
+      "hint": "A01 meldet mittlere Etage Ostfenster; eigene Fassade wird von Osten betrachtet",
+      "interaction": "Passendes Fenster öffnen und Rückseite prüfen",
+      "reward": "I03B Fensterstempel",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "24-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A04",
+      "role": "A",
+      "title": "Treppenüberlagerung",
+      "scene": "Zwei Etagenfolien, drei Treppenmodule, freie Nabe",
+      "hint": "I02A markiert Treppenanfang; Ziel zeigt durchgehenden Pfad ohne Schleife",
+      "interaction": "Folie einsetzen, Treppen so verbinden, dass drei Etagen erreichbar sind",
+      "reward": "I04A Gebäudekarte",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "24-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B04",
+      "role": "B",
+      "title": "Aufzugverbindung",
+      "scene": "Schachtmodell mit zwei Fahrkörben und verschiebbaren Sperren",
+      "hint": "B02 nennt linken Schacht frei; beide Fahrkörbe dürfen nicht denselben Abschnitt belegen",
+      "interaction": "Fahrkörbe in richtiger Folge auf freie Ebenen bewegen",
+      "reward": "I04B Aufzugmarke",
+      "dependencyText": "B02:H",
+      "dependencies": [
+        {
+          "id": "24-B02",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A05",
+      "role": "A",
+      "title": "Etagenwechsel",
+      "scene": "Drei Räume, in denen Türen je nach Höhenlage unterschiedliche Ausgänge haben",
+      "hint": "B04 meldet freien linken Schacht; eigene Karte zeigt Zielraum nur von zweiter Etage erreichbar",
+      "interaction": "Ausgangswechsel und Aufzugfahrt als gültige Route planen",
+      "reward": "H05A: Ausgang zweite Etage",
+      "dependencyText": "B04:H",
+      "dependencies": [
+        {
+          "id": "24-B04",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B05",
+      "role": "B",
+      "title": "Hofkarte",
+      "scene": "Fünf Kartenstücke mit verschiedenem Maßstab und Hofmarken",
+      "hint": "Gleiche Landmarken geben Skalierung vor; Randlinien dürfen nicht springen",
+      "interaction": "Kartenstücke visuell skalieren und an Hofmarken anpassen",
+      "reward": "H05B: Hof in der Mitte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A06",
+      "role": "A",
+      "title": "Fensterlicht",
+      "scene": "Modellhaus mit zwei Spiegeln, drei Fenstern und Stempelaufnahme",
+      "hint": "B03-Fensterstempel bezeichnet Ostfenster; eigene Zielzeichnung zeigt Licht im mittleren Flur",
+      "interaction": "Stempel übernehmen, Fenster öffnen, Spiegel zum Flur ausrichten",
+      "reward": "I06A Flurmarke",
+      "dependencyText": "B03:I",
+      "dependencies": [
+        {
+          "id": "24-B03",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B06",
+      "role": "B",
+      "title": "Kartenbruch",
+      "scene": "Zwei Gebäudekarten mit unterschiedlicher Etagenreihenfolge",
+      "hint": "A04-Gebäudekarte enthält korrekte Treppenanschlüsse; eigener Plan zeigt verdeckte Türen",
+      "interaction": "Karte übernehmen, Etagen neu ordnen und Türen richtig eintragen",
+      "reward": "I06B Schachtkarte",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "24-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A07",
+      "role": "A",
+      "title": "Atriumbrücke",
+      "scene": "Zwei bewegliche Stege über Atrium und Flurmarke",
+      "hint": "I06A markiert mittleren Flur; B05 nennt Hof in Mitte, Brücke darf ihn nicht verdecken",
+      "interaction": "Marke einsetzen, Stege entlang der freien Hofränder führen",
+      "reward": "H07A: beide Hofränder frei",
+      "dependencyText": "A06:I,B05:H",
+      "dependencies": [
+        {
+          "id": "24-A06",
+          "kind": "item"
+        },
+        {
+          "id": "24-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B07",
+      "role": "B",
+      "title": "Schachtkarte lesen",
+      "scene": "Drei Aufzugsschächte, Schachtkarte und sichtbare Sperrplättchen",
+      "hint": "A05 meldet zweite Etage; I06B zeigt dort verdeckte Tür links",
+      "interaction": "Karte einsetzen, Aufzug in richtige Etage fahren und linke Tür öffnen",
+      "reward": "I07B Schachtbolzen",
+      "dependencyText": "A05:H,B06:I",
+      "dependencies": [
+        {
+          "id": "24-A05",
+          "kind": "knowledge"
+        },
+        {
+          "id": "24-B06",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A08",
+      "role": "A",
+      "title": "Diorama mit Gegenstück",
+      "scene": "Gebäudewürfel aus zwei Hälften, sichtbarer Anschluss und Schachtbolzennut",
+      "hint": "B07-Bolzen hält Schacht; eigene Atriumkarte zeigt passende Hälften",
+      "interaction": "Bolzen übernehmen, Gebäudehälften zu durchgehenden Etagen verbinden",
+      "reward": "I08A Kartographensiegel",
+      "dependencyText": "B07:I,A03:H",
+      "dependencies": [
+        {
+          "id": "24-B07",
+          "kind": "item"
+        },
+        {
+          "id": "24-A03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B08",
+      "role": "B",
+      "title": "Hof-Ausgänge",
+      "scene": "Vier drehbare Ausgangstafeln und Atriumansicht",
+      "hint": "A07 meldet beide Hofränder frei; eigene Karte zeigt zwei Ausgangstüren je Rand",
+      "interaction": "Tafeln drehen, bis freie Ränder exakt zu Ausgängen führen",
+      "reward": "I08B Kartographensiegel",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "24-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A09",
+      "role": "A",
+      "title": "Routenatlas",
+      "scene": "Wandkarte mit früheren Kapitelsymbolen und drei Routenebenen",
+      "hint": "Eigene Karte verlangt Route über Archiv, Garten und Uhrwerk; deren gespeicherte Abzeichen zeigen korrekte Symbole",
+      "interaction": "Abzeichen aus Kapiteln 01,05,10 einsetzen oder aus Hinweisbuch erneut anzeigen; Route durch alle drei Symbole bauen",
+      "reward": "H09A: Historienroute verbunden",
+      "dependencyText": "01-A10:H,05-A10:H,10-A10:H",
+      "dependencies": [
+        {
+          "id": "01-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "05-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "10-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B09",
+      "role": "B",
+      "title": "Etagenchronik",
+      "scene": "Fünf transparente Ansichten, zwei zeigen frühere Zustände der Hofränder",
+      "hint": "A09 bestätigt Historienroute; B08 zeigt aktuellen Ausgang",
+      "interaction": "Ansichten so ordnen, dass die sichtbaren Zustände chronologisch konsistent sind",
+      "reward": "H09B: aktuelle Ansicht oben",
+      "dependencyText": "A09:H,B08:H",
+      "dependencies": [
+        {
+          "id": "24-A09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "24-B08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-A10",
+      "role": "A",
+      "title": "Kartographentor",
+      "scene": "Großer Kartenrahmen, Kartographensiegel und zwei bewegliche Ebenen",
+      "hint": "B09 liefert aktuelle Ansicht oben; eigene Karte markiert Historienroute unten",
+      "interaction": "I08A einsetzen, Ebenen korrekt stapeln",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "24-A08",
+          "kind": "item"
+        },
+        {
+          "id": "24-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "24-B10",
+      "role": "B",
+      "title": "Kartenabschluss",
+      "scene": "Gegenrahmen mit sichtbaren Kartenebenen und Siegelaufnahme",
+      "hint": "A10 meldet Ebenen korrekt; Partnerkarte zeigt passende Gegenkante",
+      "interaction": "I08B einsetzen, Gegenkante anschließen und beide Karten freigeben",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "24-B08",
+          "kind": "item"
+        },
+        {
+          "id": "24-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "id": "19",
+  "name": "Gläsernes Gewächslabyrinth",
+  "world": "Glaskorridore mit sichtbaren und verdeckten Durchgängen, Modellpflanzen und formkodierten Glasplatten.",
+  "puzzles": [
+    {
+      "id": "19-A01",
+      "role": "A",
+      "title": "Glasweg",
+      "scene": "Raster transparenter Wände, einige mit reflektierender Rückseite",
+      "hint": "Licht von oben macht echte Öffnungen sichtbar; Spiegelkanten sind geschlossen",
+      "interaction": "Blickwinkel wechseln und durch tatsächliche Öffnungen gehen",
+      "reward": "H01A: Öffnung am Dreieck",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B01",
+      "role": "B",
+      "title": "Rankenlogik",
+      "scene": "Sechs Rankenknoten und drei Zielblüten, sichtbare Verbindungen",
+      "hint": "Jede Blüte benötigt genau eine durchgehende Ranke; zwei Ranken dürfen keinen Knoten teilen",
+      "interaction": "Drei disjunkte Pfade zu Blüten zeichnen",
+      "reward": "H01B: Rose über Mittelknoten",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A02",
+      "role": "A",
+      "title": "Beschlag",
+      "scene": "Vier Glasplatten mit beschlagener Oberfläche, Wischpad",
+      "hint": "Beim Wischen erscheint eine Handmarke an verschiebbarer Ecke",
+      "interaction": "Ecke lösen und dahinterliegende Schale öffnen",
+      "reward": "I02A Glaskeil",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B02",
+      "role": "B",
+      "title": "Topfregister",
+      "scene": "Drei Töpfe mit abnehmbaren Etiketten, eine falsche Bodenplatte",
+      "hint": "Unter Topf mit doppelt umrandetem Blatt befindet sich kleine Nut",
+      "interaction": "Topf anheben und Bodenplatte öffnen",
+      "reward": "I02B Wurzelkarte",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A03",
+      "role": "A",
+      "title": "Rankenfenster",
+      "scene": "Glaswand mit drei Rankenprojektionen und verstellbarer Maske",
+      "hint": "B01 meldet Rose über Mittelknoten; eigene Legende zeigt Rose als Doppelkreis",
+      "interaction": "Maske so ausrichten, dass Rose und richtige Ranke vollständig sichtbar sind",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "19-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B03",
+      "role": "B",
+      "title": "Scheibenweg",
+      "scene": "Drei verschiebbare Glasscheiben auf Schienen und ein Zielknoten",
+      "hint": "A01 nennt Öffnung am Dreieck; eigene Scheibe zeigt Dreieck nur auf Rückseite",
+      "interaction": "Scheiben drehen und verschieben, um durchgehenden Korridor zu öffnen",
+      "reward": "H03B: mittlere Scheibe umgekehrt",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "19-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A04",
+      "role": "A",
+      "title": "Glaskante",
+      "scene": "Zwei schräg stehende Glaswände mit fehlendem Keil",
+      "hint": "I02A fixiert eine Wand; Ziel zeigt ununterbrochene reflektierte Linie",
+      "interaction": "Keil einsetzen, zweite Wand so drehen, dass Linie passt",
+      "reward": "I04A Glasverbinder",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "19-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B04",
+      "role": "B",
+      "title": "Wurzelschablone",
+      "scene": "Drei transparente Wurzelpläne und eine Pflanzkarte",
+      "hint": "I02B markiert Wurzelanfang; Pflanzen müssen zu passenden Blattsymbolen führen",
+      "interaction": "Schablone auflegen, Wurzeln verfolgen und Endpunkte verbinden",
+      "reward": "I04B Wurzelmarke",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "19-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A05",
+      "role": "A",
+      "title": "Blick durch drei Scheiben",
+      "scene": "Drei teilweise spiegelnde Scheiben, je zwei Betrachtungspositionen",
+      "hint": "Nur aus korrekter Blickposition sind alle drei Markierungen sichtbar",
+      "interaction": "Scheiben ausrichten, Beobachter verschieben, vollständige Symbolfolge entdecken",
+      "reward": "H05A: Blatt–Auge–Kreis",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B05",
+      "role": "B",
+      "title": "Pflanzenbrücke",
+      "scene": "Vier Rankenstegteile, zwei Stützen und Zielumriss",
+      "hint": "Jeder Steg braucht zwei passende Stützenden; kein Teil darf frei schweben",
+      "interaction": "Stegteile passend zwischen Stützen einsetzen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A06",
+      "role": "A",
+      "title": "Scheibenstapel",
+      "scene": "Fünf halbtransparente Glasscheiben und Ziellichtbild",
+      "hint": "B03 nennt mittlere Scheibe umgekehrt; eigene Zielzeichnung zeigt zwei überlagerte Dreiecke",
+      "interaction": "Scheiben in richtige Schichtfolge und Orientierung bringen",
+      "reward": "I06A Glasschicht",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "19-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B06",
+      "role": "B",
+      "title": "Blattarchiv",
+      "scene": "Vier Pflanzenmodelle mit unterschiedlichen Blattstellungen und Beobachtungsfenster",
+      "hint": "A05 liefert Blatt–Auge–Kreis; Legende ordnet Zeichen einer Pflanze und Blickposition zu",
+      "interaction": "Pflanzen drehen, passende Ansichten speichern",
+      "reward": "H06B: Blatt zeigt nach innen",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "19-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A07",
+      "role": "A",
+      "title": "Verbundener Spiegel",
+      "scene": "Drei Glasplatten und ein fehlendes Verbindungsgelenk",
+      "hint": "I04A hält zwei Platten zusammen; B06 meldet Blatt nach innen",
+      "interaction": "Verbinder einsetzen, Platten so drehen, dass beide Reflexe nach innen laufen",
+      "reward": "H07A: Innenreflex aktiv",
+      "dependencyText": "A04:I,B06:H",
+      "dependencies": [
+        {
+          "id": "19-A04",
+          "kind": "item"
+        },
+        {
+          "id": "19-B06",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B07",
+      "role": "B",
+      "title": "Wurzelkreuzung",
+      "scene": "Diorama mit fünf überkreuzten Wurzeln und einem verschiebbaren Übergang",
+      "hint": "I04B markiert richtige Wurzel; Übergang muss zwei unverbundene Pfade auseinanderhalten",
+      "interaction": "Marke einsetzen, Übergang an Kreuzung schieben",
+      "reward": "I07B Wurzelbrücke",
+      "dependencyText": "B04:I",
+      "dependencies": [
+        {
+          "id": "19-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A08",
+      "role": "A",
+      "title": "Doppeltes Labyrinth",
+      "scene": "Zwei Kartenebenen, Wurzelbrücke und Glasschicht",
+      "hint": "I06A zeigt freie Glasöffnungen, B07-Brücke verbindet versperrte Wurzelpfade",
+      "interaction": "Brücke übernehmen, Ebenen deckungsgleich legen und zulässigen Weg laufen",
+      "reward": "I08A Gewächshaussiegel",
+      "dependencyText": "A06:I,B07:I",
+      "dependencies": [
+        {
+          "id": "19-A06",
+          "kind": "item"
+        },
+        {
+          "id": "19-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B08",
+      "role": "B",
+      "title": "Glaskuppel",
+      "scene": "Fünf kreisförmige Paneele und drei veränderbare Lichtpunkte",
+      "hint": "A07 meldet Innenreflex aktiv; Ziel verlangt nur mittlere Blüte beleuchtet",
+      "interaction": "Paneele drehen und Licht auf Blüte bündeln",
+      "reward": "I08B Gewächshaussiegel",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "19-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A09",
+      "role": "A",
+      "title": "Erkerkarte",
+      "scene": "Drei unterschiedliche Projektionen desselben Raumes, eine enthält Spiegelung",
+      "hint": "Fensterpositionen und asymmetrische Ranke dienen als eindeutige Landmarken",
+      "interaction": "Projektionen den richtigen Blickrichtungen zuordnen",
+      "reward": "H09A: Ostansicht gespiegelt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B09",
+      "role": "B",
+      "title": "Kuppelrückseite",
+      "scene": "Drehbares Kuppelmodell mit Ostfenster und zwei Blattzeichen",
+      "hint": "A09 nennt gespiegelte Ostansicht; eigenes Bild zeigt Zeichen an gegenüberliegenden Rändern",
+      "interaction": "Kuppel drehen und Zeichen spiegelrichtig einstellen",
+      "reward": "H09B: beide Blattränder stimmen",
+      "dependencyText": "A09:H",
+      "dependencies": [
+        {
+          "id": "19-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-A10",
+      "role": "A",
+      "title": "Durchsichtiger Doppelbogen",
+      "scene": "Zwei Glasbögen, Siegelmulde, Lichtspur",
+      "hint": "B09 bestätigt Blattränder; eigener Pfad führt zu Innenreflex",
+      "interaction": "I08A einsetzen und ersten Bogen transparent schalten",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,B09:H",
+      "dependencies": [
+        {
+          "id": "19-A08",
+          "kind": "item"
+        },
+        {
+          "id": "19-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "19-B10",
+      "role": "B",
+      "title": "Rankenportal",
+      "scene": "Partnerbogen mit verschiebbaren Rankenstegen und Siegelmulde",
+      "hint": "A10 meldet Glasbogen frei; Rankensteg muss durch diese Öffnung verlaufen",
+      "interaction": "I08B einsetzen, Steg bis zur Öffnung ausfahren",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "19-B08",
+          "kind": "item"
+        },
+        {
+          "id": "19-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

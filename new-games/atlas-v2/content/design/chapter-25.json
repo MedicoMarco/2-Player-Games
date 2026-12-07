@@ -1,0 +1,439 @@
+{
+  "id": "25",
+  "name": "Kern des Atlas",
+  "world": "Finale in einer gold-blauen Kuppel mit 25 Kapitelsymbolen, zwei separaten Steuerkammern, gemeinsamen sichtbaren Mechanismen. Keine neuen unerklärten Regeln.",
+  "puzzles": [
+    {
+      "id": "25-A01",
+      "role": "A",
+      "title": "Erinnerungsmosaik",
+      "scene": "Vier Platten aus Archiv, Schleuse, Observatorium und Gärten; jede zeigt frühere Bildsprache",
+      "hint": "Hinweisbuch enthält die Abschlussabzeichen der vier Kapitel, Randlinien geben Zusammensetzung vor",
+      "interaction": "Platten zu einer chronologischen Bildfolge verbinden",
+      "reward": "H01A: Archiv–Schleuse–Observatorium–Garten",
+      "dependencyText": "01-A10:H,02-A10:H,03-A10:H,05-A10:H",
+      "dependencies": [
+        {
+          "id": "01-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "02-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "03-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "05-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B01",
+      "role": "B",
+      "title": "Erinnerungsregister",
+      "scene": "Vier Mechanismen aus Uhrwerkstadt, Theater, Kristallmine und Echogalerie in Miniatur",
+      "hint": "Hinweisbuch enthält je ein zuvor benutztes Symbol und dessen Funktion",
+      "interaction": "Mechanismen passenden Kapitelsymbolen zuordnen",
+      "reward": "H01B: Rad–Maske–Kristall–Echo",
+      "dependencyText": "04-B10:H,12-B10:H,13-B10:H,18-B10:H",
+      "dependencies": [
+        {
+          "id": "04-B10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "12-B10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "13-B10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "18-B10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A02",
+      "role": "A",
+      "title": "Verdeckter Kuppelschlüssel",
+      "scene": "Drei Sichtfenster mit drehbaren Kuppelsegmenten und verdeckten Schubladen",
+      "hint": "Beim Ausrichten der eigenen Archivfolge erscheint an einem Segment ein zweiter Rand",
+      "interaction": "Segment ausrichten, rückseitiges Fach öffnen",
+      "reward": "I02A Kuppelschlüssel",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "25-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B02",
+      "role": "B",
+      "title": "Kernspule",
+      "scene": "Zwei gekoppelte Spulen und drei Lichtempfänger",
+      "hint": "B01-Register zeigt den Empfänger mit Echozeichen; beide Spulen müssen gegenläufig drehen",
+      "interaction": "Spulen auf Gegenlauf einstellen und Echoempfänger aktivieren",
+      "reward": "H02B: Echo aktiv",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "25-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A03",
+      "role": "A",
+      "title": "Gedächtnis der Formen",
+      "scene": "Vier drehbare Reliefscheiben, Abzeichenablage",
+      "hint": "B01 liefert Rad–Maske–Kristall–Echo; eigene Legende zeigt Reliefumrisse statt Namen",
+      "interaction": "Reliefscheiben entsprechend dem Partnerregister drehen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "25-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B03",
+      "role": "B",
+      "title": "Bilderkette",
+      "scene": "Vier aus früheren Kapiteln bekannte Bildrahmen und veränderbare Fenster",
+      "hint": "A01 meldet Archiv–Schleuse–Observatorium–Garten; eigene Rahmen zeigen nur die Bildsignaturen",
+      "interaction": "Rahmen zu gleicher Kapitelreihenfolge sortieren",
+      "reward": "I03B Gedächtnisplatte",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "25-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A04",
+      "role": "A",
+      "title": "Drehkuppel",
+      "scene": "Drei konzentrische Kuppelringe, Schlüsselaufnahme, sichtbare Sternmarken",
+      "hint": "I02A passt in innere Nut; äußere und mittlere Sternmarke müssen deckungsgleich sein",
+      "interaction": "Schlüssel einsetzen, Ringe unabhängig bis Zielbild drehen",
+      "reward": "I04A Kuppelring",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "25-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B04",
+      "role": "B",
+      "title": "Phasenspeicher",
+      "scene": "Vier sichtbare Impulsdiagramme und zwei gekoppelte Umschalter",
+      "hint": "B02 meldet Echo aktiv; eigenes Diagramm zeigt nur eine Gegenphase ohne Überlappung",
+      "interaction": "Schalterkombination einstellen, richtige Phase speichern",
+      "reward": "I04B Phasenplatte",
+      "dependencyText": "B02:H",
+      "dependencies": [
+        {
+          "id": "25-B02",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A05",
+      "role": "A",
+      "title": "Pfad der Erinnerung",
+      "scene": "Zwei übereinanderliegende Karten aus Labyrinth und Kartographeninsel, Magnetwegpunkte",
+      "hint": "Abzeichen markieren Start und Ende; ein zulässiger Weg muss in beiden Karten frei sein",
+      "interaction": "Karten überlagern und gemeinsamen Pfad ohne gesperrtes Feld zeichnen",
+      "reward": "H05A: gemeinsamer Weg zur Welle",
+      "dependencyText": "07-A10:H,14-A10:H",
+      "dependencies": [
+        {
+          "id": "07-A10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "14-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B05",
+      "role": "B",
+      "title": "Archiv der Stimmen",
+      "scene": "Textkarten aus Schwarzem Archiv und Theater; vier Bildrollen",
+      "hint": "A03 bestätigt Partnerregister; Textfragmente geben Beziehungen zwischen vier Symbolen, eine Karte ist als unzuverlässig markiert",
+      "interaction": "Gültige Aussagen verknüpfen, Symbolreihenfolge rekonstruieren",
+      "reward": "H05B: Maske vor Echo",
+      "dependencyText": "A03:H,11-B10:H,13-B10:H",
+      "dependencies": [
+        {
+          "id": "25-A03",
+          "kind": "knowledge"
+        },
+        {
+          "id": "11-B10",
+          "kind": "knowledge"
+        },
+        {
+          "id": "13-B10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A06",
+      "role": "A",
+      "title": "Gemeinsamer Lichtpfad",
+      "scene": "Zwei Lichtquellen und vier Spiegel, Kuppelring sowie Phasenplattennut",
+      "hint": "I04A richtet Kuppel aus, B04-Platte ermöglicht zweite Quelle",
+      "interaction": "Phasenplatte übernehmen, Spiegel so stellen, dass Lichtpfade sich an Ziel schneiden",
+      "reward": "I06A Lichtkern",
+      "dependencyText": "A04:I,B04:I",
+      "dependencies": [
+        {
+          "id": "25-A04",
+          "kind": "item"
+        },
+        {
+          "id": "25-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B06",
+      "role": "B",
+      "title": "Bilderrahmen des Kerns",
+      "scene": "Drei Bildlagen, Gedächtnisplatte und veränderbare Schattenschablone",
+      "hint": "I03B fixiert Bildreihenfolge; A05 liefert Weg zur Welle",
+      "interaction": "Platte einsetzen, Schattenbilder an Wegmarke ausrichten",
+      "reward": "I06B Schattenkern",
+      "dependencyText": "B03:I,A05:H",
+      "dependencies": [
+        {
+          "id": "25-B03",
+          "kind": "item"
+        },
+        {
+          "id": "25-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A07",
+      "role": "A",
+      "title": "Wechselwirkungsfeld",
+      "scene": "Drei Steuerhebel wirken sichtbar auf je eigene und gemeinsame Leuchtzellen",
+      "hint": "B05 nennt Maske vor Echo; eigene Legende ordnet diese zwei Hebeln zu",
+      "interaction": "Hebel in richtiger Reihenfolge betätigen; gemeinsame Zellen genau im Zielzustand halten",
+      "reward": "H07A: gemeinsame Leuchtzellen bereit",
+      "dependencyText": "B05:H",
+      "dependencies": [
+        {
+          "id": "25-B05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B07",
+      "role": "B",
+      "title": "Gegenüberliegende Regel",
+      "scene": "Vier gekoppelte Schalter, Partnerindikator und Regelkarte",
+      "hint": "A07 meldet Zellen bereit; Regelkarte verlangt Komplement des sichtbaren A-Musters",
+      "interaction": "Schalter so einstellen, dass A- und B-Muster zusammen Ziel ergeben",
+      "reward": "H07B: Komplement bestätigt",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "25-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A08",
+      "role": "A",
+      "title": "Kernlinsen",
+      "scene": "Zwei austauschbare Linsen, Lichtkern und Schattensockel",
+      "hint": "I06A speist Licht, B06-Schattenkern bestimmt sichtbaren Umriss; B07 bestätigt Komplement",
+      "interaction": "Schattenkern gemeinsam anwenden, Linsen so drehen, dass Kernsymbol vollständig projiziert wird",
+      "reward": "I08A Atlasfragment A",
+      "dependencyText": "A06:I,B06:I,B07:H",
+      "dependencies": [
+        {
+          "id": "25-A06",
+          "kind": "item"
+        },
+        {
+          "id": "25-B06",
+          "kind": "item"
+        },
+        {
+          "id": "25-B07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B08",
+      "role": "B",
+      "title": "Sternpult",
+      "scene": "Fünf Reliefsterne, Phasenplatte und Gegenbild des Lichtkerns",
+      "hint": "A06 zeigt Schnittpunkt, I04B liefert richtige Phase; Zielbild verlangt Sternbild ohne doppelte Verbindung",
+      "interaction": "Sterne zu korrektem zusammenhängendem Muster verbinden",
+      "reward": "I08B Atlasfragment B",
+      "dependencyText": "A06:H,B04:I",
+      "dependencies": [
+        {
+          "id": "25-A06",
+          "kind": "knowledge"
+        },
+        {
+          "id": "25-B04",
+          "kind": "item"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A09",
+      "role": "A",
+      "title": "Atlasbrücke",
+      "scene": "Zwei bewegliche Brückenhälften, beide Partner sehen eigene Seite und gemeinsames Zentrum",
+      "hint": "B08 meldet Fragment bereit; eigene Markierungen zeigen Brücke muss A-seitig zuerst eingerastet werden",
+      "interaction": "Fragment A einsetzen, Brückenhälfte passend einstellen; Zustand synchronisieren",
+      "reward": "H09A: A-Hälfte eingerastet",
+      "dependencyText": "A08:I,B08:H",
+      "dependencies": [
+        {
+          "id": "25-A08",
+          "kind": "item"
+        },
+        {
+          "id": "25-B08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B09",
+      "role": "B",
+      "title": "Kernschloss",
+      "scene": "Zwei Schlosssegmente, Fragmentmulde, gemeinsame Brückenansicht",
+      "hint": "A09 meldet A-Hälfte eingerastet; eigene Seite zeigt passende B-Hälfte",
+      "interaction": "Fragment B einsetzen und Schloss so ausrichten, dass beide Segmente nahtlos zusammenpassen",
+      "reward": "H09B: beide Hälften bereit",
+      "dependencyText": "B08:I,A09:H",
+      "dependencies": [
+        {
+          "id": "25-B08",
+          "kind": "item"
+        },
+        {
+          "id": "25-A09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-A10",
+      "role": "A",
+      "title": "Der Atlas öffnet sich",
+      "scene": "Kernkuppel mit eigener Aktivierungstafel und 25 Kapitelsymbolen; Partnerstatus sichtbar",
+      "hint": "B09 meldet beide Hälften bereit; eigene Tafel verlangt Abzeichen aller abgeschlossenen Kapitel plus Bestätigung",
+      "interaction": "Eigenen Abschluss bestätigen, bis Partner bestätigt Status anzeigen; nichts zeitkritisch",
+      "reward": "Atlasabzeichen A",
+      "dependencyText": "A09:H,B09:H; alle Kapitelabschlüsse 01–24",
+      "dependencies": [
+        {
+          "id": "25-A09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "25-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "25-B10",
+      "role": "B",
+      "title": "Die letzte Seite",
+      "scene": "Gegenkuppel mit Lichtprojektion der gemeinsam gelösten Welt",
+      "hint": "A10 meldet Bestätigung; eigene Seite zeigt vollständige Kapitelsammlung",
+      "interaction": "Partnerbestätigung auslösen; Server markiert Expedition einmalig abgeschlossen und zeigt gemeinsame Chronik",
+      "reward": "Atlasabzeichen B; Abschlusschronik",
+      "dependencyText": "B09:H,A10:H; alle Kapitelabschlüsse 01–24",
+      "dependencies": [
+        {
+          "id": "25-B09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "25-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "21-25-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "id": "04",
+  "name": "Uhrwerkstadt",
+  "world": "Kupfer, Zahnräder, Holz und mechanische Automaten; keine reale Zeitpflicht. A Werkstatt, B Glockengänge.",
+  "puzzles": [
+    {
+      "id": "04-A01",
+      "role": "A",
+      "title": "Zahnradstraße",
+      "scene": "Vier Zahnradsockel, zwei lose Räder, gekoppelter Ausgang",
+      "hint": "Pfeile am Eingang/Ausgang zeigen entgegengesetzte Drehung",
+      "interaction": "Zahnräder so einsetzen, dass alle greifen und Ausgang richtig dreht",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B01",
+      "role": "B",
+      "title": "Glockenfolge",
+      "scene": "Fünf Glocken mit Tierreliefs, mechanische Spieluhr",
+      "hint": "Spieluhr spielt lang–kurz–lang; Glockenreliefs besitzen passende Rhythmusmarken",
+      "interaction": "Glocken in passender Symbolfolge betätigen; visuelles Pulsband verfügbar",
+      "reward": "H01B: Hirsch–Eule–Hirsch",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A02",
+      "role": "A",
+      "title": "Schubladenautomat",
+      "scene": "Werkzeugwand mit fünf Schattenumrissen und einem fehlenden Werkzeug",
+      "hint": "Staubfreier Umriss zeigt an der Wand einen Griff mit Haken",
+      "interaction": "Passenden Griff hinter schwingender Blende finden",
+      "reward": "I02A Aufziehkurbel",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B02",
+      "role": "B",
+      "title": "Kuckucksfach",
+      "scene": "Uhr mit vier Klappen und beweglicher Zeigerattrappe",
+      "hint": "Bild zeigt Vogel, der nur bei geöffnetem oberen Fenster sichtbar ist",
+      "interaction": "Zeiger drehen, Klappe prüfen und Fach öffnen",
+      "reward": "I02B Feder",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A03",
+      "role": "A",
+      "title": "Nockenscheiben",
+      "scene": "Drei drehbare Nockenscheiben, Hubstifte, Glockenreliefs",
+      "hint": "B01 liefert Hirsch–Eule–Hirsch; eigene Legende zeigt Hirsch=hoher Hub, Eule=tiefer Hub",
+      "interaction": "Scheiben so einstellen, dass Abtaststifte hoch–tief–hoch laufen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "04-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B03",
+      "role": "B",
+      "title": "Zahnradrichtung",
+      "scene": "Drei gekoppelte Uhren, Pfeilmarken und zwei Umschalthebel",
+      "hint": "A01 zeigt Ausgang entgegen Eingang; eigene Tafel verlangt gleiche Drehrichtung der äußeren Uhren",
+      "interaction": "Umschalthebel so stellen, dass Drehrichtungen stimmen",
+      "reward": "H03B: mittlerer Hebel oben",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "04-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A04",
+      "role": "A",
+      "title": "Aufzugautomat",
+      "scene": "Miniaturplattform, drei Sperrklinken, leere Kurbelbuchse",
+      "hint": "Gravur: „Nur die Klinke mit offenem Schloss darf heben.“",
+      "interaction": "I02A einsetzen, richtige Klinke lösen und Plattform hochkurbeln",
+      "reward": "I04A Sperrklinke",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "04-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B04",
+      "role": "B",
+      "title": "Federkammer",
+      "scene": "Federhalter mit drei verschiedenen Aufnahmen, schwenkbarer Zeiger",
+      "hint": "I02B besitzt asymmetrische Enden; Bild zeigt Wicklung nach außen",
+      "interaction": "Feder korrekt einsetzen und Zeiger auf Nullmarke zurückführen",
+      "reward": "I04B Hemmungsrad",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "04-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A05",
+      "role": "A",
+      "title": "Mechanische Druckerpresse",
+      "scene": "Fünf Buchstabenstempel, spiegelnde Druckplatte",
+      "hint": "Vorlage zeigt „ATLAS“; Druck auf Papier ist spiegelverkehrt zur Platte",
+      "interaction": "Stempel gespiegelt und in umgekehrter Reihenfolge setzen",
+      "reward": "H05A: Stempel A trägt Sternkerbe",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B05",
+      "role": "B",
+      "title": "Sortierautomat",
+      "scene": "Drei Schienen, fünf Kugeln mit verschieden großen Durchlässen",
+      "hint": "Schilder zeigen Ziel für jede Kugelform",
+      "interaction": "Weichen so programmieren, dass jede Kugel nur in ihren Behälter gelangt",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A06",
+      "role": "A",
+      "title": "Seilzug",
+      "scene": "Drei Hebel, zwei gekreuzte Seile und eine heruntergefallene Brücke",
+      "hint": "Ein Relief zeigt die Seilführung ohne Kreuzung; Brücke muss waagerecht sein",
+      "interaction": "Seilenden an richtige Hebel hängen und Spannung ausgleichen",
+      "reward": "I06A Seilöse",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B06",
+      "role": "B",
+      "title": "Stempelregister",
+      "scene": "Drei Pressplatten mit Stern-, Mond- und Sonnenkerben",
+      "hint": "A05 benennt Sternkerbe; eigene Probe zeigt zu öffnende Sternplatte",
+      "interaction": "Platte ausrichten, Schublade mit passendem Register öffnen",
+      "reward": "I06B Registerschlüssel",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "04-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A07",
+      "role": "A",
+      "title": "Hebelübertragung",
+      "scene": "Vier Hebel mit sichtbaren gekoppelten Wellen",
+      "hint": "B03 meldet mittleren Hebel oben; Zieltabelle zeigt Außenhebel unten",
+      "interaction": "Hebel in geeigneter Reihenfolge schalten, bis alle Sollzustände erreicht sind",
+      "reward": "H07A: linker Schalter verriegelt",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "04-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B07",
+      "role": "B",
+      "title": "Hemmungswerk",
+      "scene": "Ratschenrad mit fehlender Klinke und Drehrichtungspfeilen",
+      "hint": "I04A von A hat passende Kerbe, Zielpfeil zeigt nur Vorwärtsdrehung",
+      "interaction": "Klinke einsetzen und Rad in beiden Richtungen testen",
+      "reward": "I07B Schaltsegment",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "04-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A08",
+      "role": "A",
+      "title": "Brückenaufzug",
+      "scene": "Zwei Plattformen und ein umhängbares Zugseil",
+      "hint": "I06A sitzt in der einzigen passenden Seilöse; Bild verlangt linke Plattform oben und rechte unten",
+      "interaction": "Seil umhängen, Gegengewicht verschieben",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "04-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B08",
+      "role": "B",
+      "title": "Schaltpult",
+      "scene": "Tastatur mit vier Symbolen, zwei mechanische Sperren",
+      "hint": "A07 meldet linken Schalter verriegelt; I06B entsperrt Register",
+      "interaction": "Schlüssel nutzen, Tasten in Reihenfolge der freiliegenden Nocken drücken",
+      "reward": "I08B Automatonchip",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "04-B06",
+          "kind": "item"
+        },
+        {
+          "id": "04-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A09",
+      "role": "A",
+      "title": "Automatenhand",
+      "scene": "Bewegliche Finger, Drehwelle und Segmentmulde",
+      "hint": "B07-Segment zeigt eine Kerbe für ausgestreckten Zeigefinger",
+      "interaction": "Segment einsetzen, Hand in die am Wandbild dargestellte Geste bringen",
+      "reward": "I09A Stadtwappenhälfte",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "04-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B09",
+      "role": "B",
+      "title": "Uhrwerkherz",
+      "scene": "Hemmungsradslot, Registerchip und schwingender Pendelarm",
+      "hint": "Gravur zeigt Pendel links vom Rad; I04B und I08B sind asymmetrisch",
+      "interaction": "Beide einsetzen, Pendel mittig auspendeln lassen",
+      "reward": "I09B Stadtwappenhälfte",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "04-B04",
+          "kind": "item"
+        },
+        {
+          "id": "04-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-A10",
+      "role": "A",
+      "title": "Turmwerk A",
+      "scene": "Uhrturm mit zwei Wappenmulden und Bewegungspfeil",
+      "hint": "B09 bereit; eigener Pfeil zeigt von außen nach innen",
+      "interaction": "I09A einsetzen und Welle in Pfeilrichtung drehen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "04-A09",
+          "kind": "item"
+        },
+        {
+          "id": "04-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "04-B10",
+      "role": "B",
+      "title": "Turmwerk B",
+      "scene": "Zweite Welle mit Sichtfenster auf bewegte Zahnräder",
+      "hint": "A10 meldet Welle läuft; Markierung verlangt synchronen Stillstand",
+      "interaction": "I09B einsetzen, eigene Welle an Markierung koppeln und bestätigen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "04-B09",
+          "kind": "item"
+        },
+        {
+          "id": "04-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "01-05-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

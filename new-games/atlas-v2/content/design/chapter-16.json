@@ -1,0 +1,352 @@
+{
+  "id": "16",
+  "name": "Insel der Automaten",
+  "world": "Museum mit beweglichen Modellwesen, Magnetboden, Programmiersteinen und Werkbänken. Zwei unterschiedliche Logikpfade; Abschluss erst nach beiden Pfaden.",
+  "puzzles": [
+    {
+      "id": "16-A01",
+      "role": "A",
+      "title": "Roboterpost",
+      "scene": "Bodenraster mit drei adressierten Briefkästen und einem Automaten; ziehbare Befehlskacheln",
+      "hint": "Wegkarte: Reihenfolge Stern, Kreis, Blatt; Pfeilsteine ändern Blickrichtung, nicht Position",
+      "interaction": "Befehlsreihe programmieren, an allen drei Briefkästen in Folge halten",
+      "reward": "H01A: Blatt zuletzt",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B01",
+      "role": "B",
+      "title": "Magnetpol",
+      "scene": "Vier Magnetwagen mit sichtbaren Plus-/Minus-Symbolen und Zielmulden",
+      "hint": "Gleich markierte Pole stoßen sich im Modell ab; unterschiedliche ziehen sich an",
+      "interaction": "Wagen durch Umklappen der Polplatten in korrekte Mulden ziehen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A02",
+      "role": "A",
+      "title": "Wartungstür",
+      "scene": "Automatenmodell mit vier verschiebbaren Wartungsklappen und Schultermarke",
+      "hint": "Spiegel im Raum zeigt eine zweite, kleinere Schulterplatte",
+      "interaction": "Automat drehen, zweite Platte öffnen",
+      "reward": "I02A Magnetgriff",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B02",
+      "role": "B",
+      "title": "Greifarmprogramm",
+      "scene": "Dreigelenkiger Greifarm, drei Objekte und drei Zielboxen",
+      "hint": "Schattenbilder über Boxen zeigen Form und Ausrichtung; Arm darf keine Glaswand schneiden",
+      "interaction": "Arm bewegen, Objekte aufnehmen und korrekt orientiert ablegen",
+      "reward": "H02B: Raute aufrecht",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A03",
+      "role": "A",
+      "title": "Polbrücke",
+      "scene": "Zwei bewegliche Magnetplattformen und eine leere Brücke",
+      "hint": "B01 meldet, welcher Pol den Wagen anzieht; eigene Zielzeichnung verlangt beide Plattformen aneinander",
+      "interaction": "Polplatten so drehen, dass beide Plattformen zur Mitte gleiten",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "16-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B03",
+      "role": "B",
+      "title": "Drehwerkzeug",
+      "scene": "Werkzeugwand mit fünf Greiferprofilen, schwenkbarer Scanner",
+      "hint": "B02-Raute passt nur auf Werkzeug mit zwei gegenüberliegenden Klemmbacken",
+      "interaction": "Werkzeug unter Scanner drehen und verdeckte Halterung lösen",
+      "reward": "I03B Greiferadapter",
+      "dependencyText": "B02:H",
+      "dependencies": [
+        {
+          "id": "16-B02",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A04",
+      "role": "A",
+      "title": "Transportgitter",
+      "scene": "Magnetboden, vier Boxen, Magnetgriff und Zielraster",
+      "hint": "I02A bewegt immer alle benachbarten magnetischen Boxen gemeinsam; nichtmagnetische Box ist Hindernis",
+      "interaction": "Griff entlang Raster ziehen, magnetische Boxen auf ihre Zielmarken setzen",
+      "reward": "I04A Polchip",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "16-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B04",
+      "role": "B",
+      "title": "Postregister",
+      "scene": "Mechanischer Kartenleser mit Formetiketten und drei Brieffächern",
+      "hint": "A01 nennt Blatt zuletzt; eigene Karte legt Stern vor Kreis",
+      "interaction": "Drei Briefkarten in richtige Reihenfolge einschieben",
+      "reward": "H04B: Stern–Kreis–Blatt",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "16-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A05",
+      "role": "A",
+      "title": "Wenn-dann-Straße",
+      "scene": "Bodenraster mit zwei Sensortoren, Befehlskacheln und zwei möglichen Zielmarken",
+      "hint": "Sternsensor verzweigt links, leeres Feld rechts; Route muss beide Startlagen beherrschen",
+      "interaction": "Ein Programm aus bedingten Befehlen bauen und beide Simulationen bestehen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B05",
+      "role": "B",
+      "title": "Greiferwechsel",
+      "scene": "Drehkarussell mit drei Werkzeugen und Sperrfläche",
+      "hint": "I03B erlaubt das Greifen rautenförmiger Teile; Zielprofil zeigt Raute hinter Glasöffnung",
+      "interaction": "Adapter einsetzen, Karussell zur passenden Öffnung drehen, Teil durchziehen",
+      "reward": "I05B Raute",
+      "dependencyText": "B03:I",
+      "dependencies": [
+        {
+          "id": "16-B03",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A06",
+      "role": "A",
+      "title": "Paketverschlüsse",
+      "scene": "Vier Paketattrappen mit drehbaren Verschlussringen und Symbolcode",
+      "hint": "B04 liefert Stern–Kreis–Blatt; eigener Polchip zeigt Leserichtung von außen nach innen",
+      "interaction": "I04A einsetzen, Ringe entsprechend einstellen",
+      "reward": "I06A Paketkern",
+      "dependencyText": "B04:H,A04:I",
+      "dependencies": [
+        {
+          "id": "16-B04",
+          "kind": "knowledge"
+        },
+        {
+          "id": "16-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B06",
+      "role": "B",
+      "title": "Magnetlabyrinth",
+      "scene": "Zwei verschiebbare Magnetstäbe und fünf Metallplättchen in transparentem Labyrinth",
+      "hint": "Zielzeichnung zeigt drei Plättchen rechts, zwei links; beide Seiten sind erreichbar",
+      "interaction": "Stäbe so bewegen, dass Plättchen getrennt durch freie Wege wandern",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A07",
+      "role": "A",
+      "title": "Signalweitergabe",
+      "scene": "Drei hintereinandergeschaltete Signalplatten, eigene Empfangslampe und Partnerindikator",
+      "hint": "B05-Raute aktiviert Richtungswechsel; eigene Signalplatte besitzt spiegelnde Kante",
+      "interaction": "Raute übernehmen, Platten drehen, Signal an Partner weiterleiten",
+      "reward": "H07A: Partnerkanal aktiv",
+      "dependencyText": "B05:I",
+      "dependencies": [
+        {
+          "id": "16-B05",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B07",
+      "role": "B",
+      "title": "Antwortautomat",
+      "scene": "Lichtempfänger mit drei Ausgangsreglern, Textstreifen unter klappbarer Haube",
+      "hint": "A07 meldet Kanal aktiv; Text „Antwort mit demselben Symbol, aber entgegengesetztem Pfeil“",
+      "interaction": "Empfangenes Symbol spiegelverkehrt einstellen und zurücksenden",
+      "reward": "H07B: Rücksignal Blatt links",
+      "dependencyText": "A07:H",
+      "dependencies": [
+        {
+          "id": "16-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A08",
+      "role": "A",
+      "title": "Paketumschlag",
+      "scene": "Zweiteiliges mechanisches Paketfach, vier Bewegungsriegel",
+      "hint": "I06A passt ins Fach; Rücksignal B07 bestimmt linke Riegelrichtung",
+      "interaction": "Kern einsetzen, Riegel links spiegeln, Klappe aufschieben",
+      "reward": "I08A Automatonmarke",
+      "dependencyText": "A06:I,B07:H",
+      "dependencies": [
+        {
+          "id": "16-A06",
+          "kind": "item"
+        },
+        {
+          "id": "16-B07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B08",
+      "role": "B",
+      "title": "Sortiernetz",
+      "scene": "Gerasterte Transportbahn mit vier Weichen und symbolischen Empfängern",
+      "hint": "A04-Polchip wird für magnetischen Empfänger benötigt, übrige Empfänger nur durch Rollen erreichbar",
+      "interaction": "Chip übernehmen, Weichen konfigurieren, alle Transportteile an Ziele führen",
+      "reward": "I08B Automatonmarke",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "16-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A09",
+      "role": "A",
+      "title": "Doppelpfad",
+      "scene": "Zwei Automaten mit je eigenem Start, einem gemeinsam nutzbaren Korridor",
+      "hint": "B08 bestätigt Empfänger frei; eigene Karte zeigt Begegnungsverbot im Korridor",
+      "interaction": "Zwei Programme entwerfen, die Korridor zeitversetzt nutzen",
+      "reward": "H09A: gemeinsamer Korridor frei",
+      "dependencyText": "B08:H",
+      "dependencies": [
+        {
+          "id": "16-B08",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B09",
+      "role": "B",
+      "title": "Befehlskompression",
+      "scene": "Lange visuelle Befehlskette, Schleifenkachel und Speicherfenster",
+      "hint": "Wiederkehrender Block im Programm ist identisch, Schleife darf nur diesen Block umfassen",
+      "interaction": "Wiederholung als Schleife ersetzen, identischen Zielzustand erreichen",
+      "reward": "H09B: kompakter Programmblock",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-A10",
+      "role": "A",
+      "title": "Automatenzentrale",
+      "scene": "Programmpult und zwei getrennte Portale mit Markennut",
+      "hint": "B09 liefert kompakten Block; A09 bestätigt freien Korridor",
+      "interaction": "I08A einsetzen, Programmblock ans Ende des eigenen Pfads setzen und abschicken",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A08:I,A09:H,B09:H",
+      "dependencies": [
+        {
+          "id": "16-A08",
+          "kind": "item"
+        },
+        {
+          "id": "16-A09",
+          "kind": "knowledge"
+        },
+        {
+          "id": "16-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "16-B10",
+      "role": "B",
+      "title": "Museumsausgang",
+      "scene": "Empfangspult mit Programmfenster, eigener Markennut und zwei Kontrollpunkten",
+      "hint": "A10 meldet Programm angekommen; Zielzustand verlangt beide Kontrollpunkte aktiv",
+      "interaction": "I08B einsetzen, Programm ausführen und gemeinsam freigeben",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B08:I,A10:H",
+      "dependencies": [
+        {
+          "id": "16-B08",
+          "kind": "item"
+        },
+        {
+          "id": "16-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "16-20-raetsel.md",
+      "status": "design"
+    }
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "id": "07",
+  "name": "Unterirdisches Labyrinth",
+  "world": "Schiefer, Laternen, Wandzeichen, verschiebbare Steinblöcke; Karte als interaktives Diorama.",
+  "puzzles": [
+    {
+      "id": "07-A01",
+      "role": "A",
+      "title": "Wandkompass",
+      "scene": "Drei Gänge, Pfeilreliefs mit unterschiedlicher Ausrichtung, drehbarer Kompass",
+      "hint": "Nur die Wand mit Doppelkerbe zeigt Norden",
+      "interaction": "Kompass ausrichten und Gang wählen, dessen Symbol östlich liegt",
+      "reward": "H01A: Sichelgang im Osten",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B01",
+      "role": "B",
+      "title": "Fußspuren",
+      "scene": "Staubiger Boden mit Fußabdrücken und drei Türen",
+      "hint": "Auf Wand steht „Nur Schritte mit derselben Sohlenform gehören zusammen.“",
+      "interaction": "Zusammenhängende Spur der dreieckigen Sohle bis zur Tür verfolgen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A02",
+      "role": "A",
+      "title": "Felsfuge",
+      "scene": "Mauer mit fünf Steinen, Laterne, sichtbare Schattenfuge",
+      "hint": "Lichtstreifen erscheint hinter Stein mit kleiner Kreuzkerbe",
+      "interaction": "Laterne verschieben, Stein herausziehen",
+      "reward": "I02A Keilstein",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B02",
+      "role": "B",
+      "title": "Bodenklappe",
+      "scene": "Sechs Bodenplatten mit Relief und losem Metallring",
+      "hint": "Ein Relief steht gegenüber den übrigen Kopf",
+      "interaction": "Platte drehen, Ring ansetzen und Klappe heben",
+      "reward": "I02B Haken",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A03",
+      "role": "A",
+      "title": "Spurlabyrinth",
+      "scene": "Gerasterte Wege mit Einbahntoren, zwei Sohlenformen",
+      "hint": "B01 benennt Dreieckspur; eigene Karte zeigt, dass Quadratwege gesperrt sind",
+      "interaction": "Figur nur über Dreieckspuren und Pfeiltore zum Ausgang bewegen",
+      "reward": "—",
+      "dependencyText": "B01:H",
+      "dependencies": [
+        {
+          "id": "07-B01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B03",
+      "role": "B",
+      "title": "Kartenumkehr",
+      "scene": "Karte der Partnergänge auf der Rückseite einer Wandplatte",
+      "hint": "A01 nennt Sichelgang im Osten; Rückseitenperspektive kehrt Ost/West um",
+      "interaction": "Karte korrekt spiegeln und Sichelgang markieren",
+      "reward": "H03B: Sichel links auf Rückseite",
+      "dependencyText": "A01:H",
+      "dependencies": [
+        {
+          "id": "07-A01",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A04",
+      "role": "A",
+      "title": "Verkanteter Stein",
+      "scene": "Schiebetor mit drei Blockiersteinen, leere Keilnut",
+      "hint": "Gravur zeigt Keil unter dem mittleren Stein",
+      "interaction": "I02A einsetzen und Blockiersteine in angegebener Reihenfolge lösen",
+      "reward": "I04A Steinschieber",
+      "dependencyText": "A02:I",
+      "dependencies": [
+        {
+          "id": "07-A02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B04",
+      "role": "B",
+      "title": "Tiefes Regal",
+      "scene": "Vertikales Regal mit vier verlorenen Marken und Hakenführung",
+      "hint": "I02B erreicht nur das Fach mit offener Hakenform",
+      "interaction": "Haken durch Führung bewegen, richtige Marke herausziehen",
+      "reward": "I04B Tiefenmarke",
+      "dependencyText": "B02:I",
+      "dependencies": [
+        {
+          "id": "07-B02",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A05",
+      "role": "A",
+      "title": "Gegenläufige Türen",
+      "scene": "Vier Türen mit gekoppelten Schienen, zwei Endlagen",
+      "hint": "Zeichnung fordert Türen 1 und 4 offen, 2 und 3 geschlossen",
+      "interaction": "Schienen so verschieben, dass gekoppelte Türen exakt Sollzustand haben",
+      "reward": "H05A: äußere Türen offen",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B05",
+      "role": "B",
+      "title": "Schattenweg",
+      "scene": "Wandlabyrinth, Laterne und verschiebbare Schattenblöcke",
+      "hint": "Pfad darf nur durch beleuchtete Felder führen; Schatten dürfen keine Markierung bedecken",
+      "interaction": "Lichtquelle und Blöcke umstellen, dann durch Lichtpfad gehen",
+      "reward": "—",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A06",
+      "role": "A",
+      "title": "Einbahnstein",
+      "scene": "Drei verschiebbare Pfeilblöcke, drei Sackgassen, Startfigur",
+      "hint": "Pfeile auf Blöcken bestimmen erlaubte Bewegung, Endstein trägt Krone",
+      "interaction": "Pfeilblöcke drehen und verschieben, um durch alle drei Pflichtfelder zu gelangen",
+      "reward": "I06A Richtungsstein",
+      "dependencyText": "—",
+      "dependencies": [],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B06",
+      "role": "B",
+      "title": "Türrückseite",
+      "scene": "Vier Türminiaturen, jede mit anderem Scharnierverlauf",
+      "hint": "A05 meldet äußere Türen offen; eigene Rückseitenansicht zeigt vertauschte Reihenfolge",
+      "interaction": "Entsprechende zwei Scharniere freigeben, hintere Lade öffnen",
+      "reward": "I06B Scharnierbolzen",
+      "dependencyText": "A05:H",
+      "dependencies": [
+        {
+          "id": "07-A05",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A07",
+      "role": "A",
+      "title": "Wandabdruck",
+      "scene": "Fünf Steinformen, drehbare transparente Abdruckplatte",
+      "hint": "B03 nennt Sichel links; Abdruck zeigt Form mit Sichelkerbe",
+      "interaction": "Platte passend spiegeln und korrespondierenden Stein auswählen",
+      "reward": "H07A: Kerbe oben",
+      "dependencyText": "B03:H",
+      "dependencies": [
+        {
+          "id": "07-B03",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B07",
+      "role": "B",
+      "title": "Steinplattenbahn",
+      "scene": "Schienen mit drei unterschiedlich langen Platten und leeren Anschlägen",
+      "hint": "I04A als Schieber hat passende Breite; Zielbild zeigt durchgehenden Gang",
+      "interaction": "Schieber einsetzen, Platten ohne Überdeckung zu Weg verschieben",
+      "reward": "I07B Bahnanschlag",
+      "dependencyText": "A04:I",
+      "dependencies": [
+        {
+          "id": "07-A04",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A08",
+      "role": "A",
+      "title": "Rückwegmarken",
+      "scene": "Kreuzung mit vier richtungsabhängigen Schildern und umkehrbarer Figur",
+      "hint": "I06A legt Blickrichtung fest; Ziel verlangt Rückweg ohne erneutes Betreten der Startgasse",
+      "interaction": "Schilder korrekt drehen und alternativen Rückweg wählen",
+      "reward": "—",
+      "dependencyText": "A06:I",
+      "dependencies": [
+        {
+          "id": "07-A06",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B08",
+      "role": "B",
+      "title": "Scharnierlabyrinth",
+      "scene": "Drei drehbare Trennwände mit verschiedenen Anschlägen",
+      "hint": "A07 liefert Kerbe oben; I06B fixiert diese Endlage",
+      "interaction": "Bolzen einsetzen, Wände zu begehbarem Gang ausrichten",
+      "reward": "I08B Gangmarke",
+      "dependencyText": "B06:I,A07:H",
+      "dependencies": [
+        {
+          "id": "07-B06",
+          "kind": "item"
+        },
+        {
+          "id": "07-A07",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A09",
+      "role": "A",
+      "title": "Fallsteinpforte",
+      "scene": "Abgesenkter Stein, zwei Führungsnuten und Gegenhalter",
+      "hint": "B07-Anschlag passt in rechte Nut; Relief zeigt links zuerst heben",
+      "interaction": "Anschlag einsetzen, beide Halter in Reihenfolge betätigen",
+      "reward": "I09A Labyrinthhälfte",
+      "dependencyText": "B07:I",
+      "dependencies": [
+        {
+          "id": "07-B07",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B09",
+      "role": "B",
+      "title": "Abzweigungssiegel",
+      "scene": "Felsmodell mit drei ineinander verschachtelten Gangringen",
+      "hint": "I04B zeigt Tiefe, I08B zeigt Ausgang; beide markieren eindeutige Ringlage",
+      "interaction": "Marken einsetzen, Ringe bis zur Verbindung drehen",
+      "reward": "I09B Labyrinthhälfte",
+      "dependencyText": "B04:I,B08:I",
+      "dependencies": [
+        {
+          "id": "07-B04",
+          "kind": "item"
+        },
+        {
+          "id": "07-B08",
+          "kind": "item"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-A10",
+      "role": "A",
+      "title": "Ausgang West",
+      "scene": "Doppeltür mit zwei Sichtschlitzen und Steinriegelsymbolen",
+      "hint": "B09 bereit; „Erst die untere Kante freigeben.“",
+      "interaction": "I09A einsetzen, unteren Riegel lösen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "A09:I,B09:H",
+      "dependencies": [
+        {
+          "id": "07-A09",
+          "kind": "item"
+        },
+        {
+          "id": "07-B09",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    },
+    {
+      "id": "07-B10",
+      "role": "B",
+      "title": "Ausgang Ost",
+      "scene": "Zweite Tür mit Riegeln und sichtbarer unterer Markierung",
+      "hint": "A10 meldet untere Kante frei; eigene Markierung fordert oberen Riegel",
+      "interaction": "I09B einsetzen und oberen Riegel öffnen",
+      "reward": "Kapitelabzeichen",
+      "dependencyText": "B09:I,A10:H",
+      "dependencies": [
+        {
+          "id": "07-B09",
+          "kind": "item"
+        },
+        {
+          "id": "07-A10",
+          "kind": "knowledge"
+        }
+      ],
+      "source": "06-10-raetsel.md",
+      "status": "design"
+    }
+  ]
+}
