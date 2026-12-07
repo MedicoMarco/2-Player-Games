@@ -11,8 +11,9 @@ for (const name of ['drawing','drift-route','drift-journey','drift-physics','dri
 const [model, physics, raceGame, route] = vm.runInContext('[DriftRaceModel, DriftPhysics, DriftRace, DriftRoute]',context);
 
 function assist(track, car, frame, lesson = {}) {
+  // Gold-line lessons require aiming at the marked lane, not a partial offset.
   const inside = !lesson.brake && car.frontier>=track.zone(car.zone).start-18 && car.frontier<track.zone(car.zone).end-10;
-  const input = physics.follow(track,{...car,nearest:car.nearest??track.nearest(car.x,car.y)},1,inside&&!lesson.chain?track.zone(car.zone).lane*.65:0);
+  const input = physics.follow(track,{...car,nearest:car.nearest??track.nearest(car.x,car.y)},1,inside&&!lesson.chain?track.zone(car.zone).lane*(lesson.gold?1:.65):0);
   const threshold=lesson.threshold??(lesson.chain?.23:.08);
   const steer = input.steer < -threshold ? 1 : input.steer > threshold || frame < 210 ? 2 : 0;
   const brake = lesson.brake?.some(s => car.frontier >= s-55 && car.frontier < s && car.speed*.95 > 92);
