@@ -2,7 +2,6 @@
 (function(root){
 'use strict';
 const entries=[
- {id:'security-account-20261207',title:'Kontosicherheit',body:'Neue Konten benötigen längere Passwörter; die Kontolöschung bestätigt die Datenbankänderung vor dem Entfernen der Anmeldung.'},
  {id:'pulse-architecture',title:'Pulse Circuit',body:'Individuell gestaltete Kampagnenlevel, abwechslungsreichere Strukturen und neue Orb-Kombinationen.'},
  {id:'sudoku-pencil',title:'Sudoku',body:'Automatische Kandidaten ausgeblendet; eigene Notizen sind möglich.'},
  {id:'td-endless',title:'Höllenwacht',body:'Endlosmodus auf allen acht Karten mit Rekorden und wiederkehrenden Bossen.'},
@@ -85,7 +84,8 @@ const entries=[
  {id:'parking-precision-v7',title:'Precision Parking – anspruchsvollere Kampagne',body:'Alle 24 Kurse verlangen genaueres Einparken, kürzere Zeiten und mit späteren Leveln steigende Präzision.'},
  {id:'drift-momentum-v8',title:'Drift Duell – mehr Schwung',body:'Weniger Tempoverlust beim Driften, mehr Leistung unter Schlupf und keine automatische Bremsung während kontrollierter Drifts.'},
  {id:'atlas-coop-v1',title:'Puzzle Atlas – Koop-Expeditionen',body:'Spielt zu zweit in zwölf Gebieten mit 384 pro Expedition neu generierten Rätseln, Partnerhinweisen, versteckten Fundstücken, Inventar und gemeinsamen Cloud-Spielständen.'},
- {id:'atlas-menu-v2',title:'Puzzle Atlas – neues Expeditionsmenü',body:'Neue Partnerkarten, übersichtliche gemeinsame Spielstände mit Fortschrittsanzeige und ein eigenständiges Expeditionsdesign.'}
+ {id:'atlas-menu-v2',title:'Puzzle Atlas – neues Expeditionsmenü',body:'Neue Partnerkarten, übersichtliche gemeinsame Spielstände mit Fortschrittsanzeige und ein eigenständiges Expeditionsdesign.'},
+ {id:'security-account-20261207',title:'Kontosicherheit',body:'Neue Konten benötigen längere Passwörter; die Kontolöschung prüft die Datenbankänderung vor dem Entfernen der Anmeldung. Online-Spielanzeigen wurden zusätzlich abgesichert.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

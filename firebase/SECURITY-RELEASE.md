@@ -15,3 +15,6 @@
 5. Review user-generated HTML rendering and test XSS, audit headers on actual hosting, stage a CSP before enforcing. Add moderation retention/deletion, account recovery and abuse reporting processes. Review privacy notice, operator identity and age-appropriate community safeguards. 
 6. Add server-authoritative game validation, aggregate request/write quotas and a recovery/backup plan before wider release. Account deletion currently has browser cleanup limitations; deploying and migrating to the authenticated deletion function needs a separate tested rollout.
 7. For public access begin with invite-only testers, then widen access after regression and abuse tests pass. No guarantee of full security without independent review and deployed-environment tests.
+
+## Additional browser boundary
+Direct WebRTC host overlay markup is reconstructed using an allowlist of inert HTML elements, presentation styles and game actions. Remote scripts, URLs, embedded content and arbitrary attributes are rejected. Cloudflare Pages static responses have baseline security headers via `_headers`; verify effective headers on the deployed host (GitHub Pages does not consume this configuration). A full script CSP and comprehensive XSS review remain separate tasks.

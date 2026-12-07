@@ -7473,6 +7473,38 @@ function olGuestOpen(){
   olCards();
   window.gameChat?.peer(ss);
 }
+// Remote game overlays are untrusted presentation data, never executable page markup.
+function olRemoteOverlay(raw){
+  if(typeof raw!=='string'||raw.length>64000)return false;
+  const template=document.createElement('template');template.innerHTML=raw;
+  const tags=new Set(['DIV','P','H2','H3','H4','B','STRONG','SPAN','SMALL','BUTTON','BR','EM','I','SECTION']);
+  const styleKeys=new Set(['color','background-color','font-size','font-weight','margin','opacity','max-width','text-align','line-height','--b','--r','--c','--end']);
+  const out=document.createDocumentFragment();let count=0;
+  function copy(src,parent,depth){
+    if(depth>20||++count>1500)return;
+    if(src.nodeType===3){parent.append(document.createTextNode(src.textContent||''));return}
+    if(src.nodeType!==1||!tags.has(src.tagName))return;
+    const dest=document.createElement(src.tagName.toLowerCase());
+    const cls=src.getAttribute('class')||'';
+    if(/^[a-zA-Z0-9 _-]{0,160}$/.test(cls))dest.className=cls;
+    for(const key of styleKeys){
+      const value=src.style.getPropertyValue(key).trim();
+      if(value&&value.length<=64&&/^[a-zA-Z0-9 #.%+-]+$/.test(value)&&!/url|expression|var|attr/i.test(value))dest.style.setProperty(key,value);
+    }
+    if(src.tagName==='BUTTON'){
+      dest.type='button';
+      const action=src.getAttribute('data-a'),game=src.getAttribute('data-g');
+      if(action==='leave'||action==='again')dest.dataset.a=action;
+      else if(action==='cg'&&GAMES.some(g=>g.id===game)){dest.dataset.a='cg';dest.dataset.g=game}
+      else dest.disabled=true;
+      if(src.hasAttribute('disabled'))dest.disabled=true;
+    }
+    parent.append(dest);
+    for(const child of src.childNodes)copy(child,dest,depth+1);
+  }
+  for(const child of template.content.childNodes)copy(child,out,0);
+  const ov=$('#ov');ov.replaceChildren(out);ov.style.display='flex';return true;
+}
 function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   const ss=OL.sess;if(!ss||!ss.role)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
@@ -7498,7 +7530,7 @@ function olGuestMsg(m){if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   if(m.tw!==undefined)pageTurn(m.tw);
   else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
-  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null)$('#ov').style.display='none';else showOv(m.o)}
+  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null)$('#ov').style.display='none';else olRemoteOverlay(m.o)}
   else if(m.s)snd(...m.s);
   else if(m.res!==undefined)olRecord(m.res==0?'d':m.res==2?'w':'l');
   else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
