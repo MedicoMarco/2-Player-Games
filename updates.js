@@ -83,7 +83,8 @@ const entries=[
  {id:'account-game-saves-v1',title:'Spielstände im Konto',body:'Garage Republic, Puzzle Atlas, Drift Duell, Precision Parking, Traffic Control und Pulse Circuit (inklusive Editor) erhalten verlustfreie, kompakte Cloud-Spielstände. Konflikte werden nicht automatisch überschrieben.'},
  {id:'parking-precision-v7',title:'Precision Parking – anspruchsvollere Kampagne',body:'Alle 24 Kurse verlangen genaueres Einparken, kürzere Zeiten und mit späteren Leveln steigende Präzision.'},
  {id:'drift-momentum-v8',title:'Drift Duell – mehr Schwung',body:'Weniger Tempoverlust beim Driften, mehr Leistung unter Schlupf und keine automatische Bremsung während kontrollierter Drifts.'},
- {id:'atlas-coop-v1',title:'Puzzle Atlas – Koop-Expeditionen',body:'Spielt zu zweit in zwölf Gebieten mit 384 pro Expedition neu generierten Rätseln, Partnerhinweisen, versteckten Fundstücken, Inventar und gemeinsamen Cloud-Spielständen.'}
+ {id:'atlas-coop-v1',title:'Puzzle Atlas – Koop-Expeditionen',body:'Spielt zu zweit in zwölf Gebieten mit 384 pro Expedition neu generierten Rätseln, Partnerhinweisen, versteckten Fundstücken, Inventar und gemeinsamen Cloud-Spielständen.'},
+ {id:'atlas-menu-v2',title:'Puzzle Atlas – neues Expeditionsmenü',body:'Neue Partnerkarten, übersichtliche gemeinsame Spielstände mit Fortschrittsanzeige und ein eigenständiges Expeditionsdesign.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
