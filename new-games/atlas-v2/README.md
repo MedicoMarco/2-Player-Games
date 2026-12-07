@@ -31,3 +31,7 @@ Bestätigter Standard: 5–8 Pflicht-Rätsel je Spieler, weiterhin 500 Katalog-I
 ## Raumrevision 0.9
 
 Schreiberkammer A01/A02 vereinfacht auf drei Siegel/Sockel, zwei unabhängige Reihenfolgehinweise und drei Pinselbereiche. Gegenstandsauswahl auch im nativen Detaildialog; vergrößerte Schubladenansicht. `room-first/depot.html` ist die neue separate B01/B02-Szene (19 Requisiten): Wandkarten mit zwei unabhängigen Richtungsinformationen, gerahmte Hinweise, Buchverzeichnis, vier Folianten mit sichtbaren Rückseiten, Schlüssel im Hohlband. A/B-Seiten lokal getrennt; Navigation zwischen ihnen, noch keine gemeinsame Sitzung, Firebase oder Browser-Playtests. Ausgaben der vier Katalog-IDs erhalten.
+
+## Raumrevision 1.0 (Entwicklung)
+
+Lichtgalerie A03/A04 und Siegeldepot B03/B04 als neue getrennte Szenen mit Detaildialogen, vereinfachter Symbol-/Schnurmechanik, geometrischer Messingplakette und zwei beleuchtbaren Schlössern. `session.js` rekonstruiert den lokalen Teststand aus einem Aktionsjournal in sessionStorage; Raumwechsel/Reload im selben Tab, manuelles Teilen der Befunde, aus Quellen abgeleitete Gegenstände. Kein echter Online-Chat, kein Cloud-Save, keine Sicherheitsgrenze. 200 zusätzliche Engine-Fälle plus integrierter Node-Journaltest; Browser-/Koop-Prüfung offen. Acht der zwölf kompakten Pflichtmechaniken als Room-first-Entwicklungsvorschau.

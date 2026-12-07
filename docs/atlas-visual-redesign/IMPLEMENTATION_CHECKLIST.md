@@ -54,6 +54,10 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - B01/B02 neuer zusammenhängender Depotraum (19 Requisiten), Kartenorientierung und Hohlband. Zwei unabhängige Hinweise je Mechanik, Fund/Befund mit den bisherigen IDs. 100 Engine-Seeds, Eindeutigkeit und negative Aktionen getestet.
 - Vier der zwölf Pflichtmechaniken der kompakten Expedition als getrennte Room-first-Prototypen; keine zusammenhängende persistente Expedition, kein Browser-/Koop-Test, keine Freigabe.
 
+### Zwischenstand 1.0 – Folgeräume und lokale Verkettung
+- A03/A04 und B03/B04 als zwei weitere zusammenhängende Erkundungsräume mit Detaildialogen, Partnerbefund, Gegenstandsabhängigkeiten und vereinfachter Mechanik. 200 reine Engine-Fälle inklusive fehlender Quelle, fehlendem Item und eindeutiger Plakettenlage.
+- Lokale Aktionsjournal-Sitzung für vier Räume; manuelle Befundfreigabe, abgeleitete Fundstücke, Wiederaufnahme im selben Tab. Integrationstest für acht Pflichtmechaniken in CI. Noch keine Online-Synchronisation, Browserprüfung oder Produktionsfreigabe.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
 Ziel: erste eigenständige Expedition mit 6 zusammenhängenden Rätseln je Rolle (12 Pflicht-Rätsel einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
