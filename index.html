@@ -624,7 +624,7 @@ Deutschland</p>
 <script src="./blackjack.js?v=2"></script>
 <script src="./blackjack-online.js"></script>
 <script src="./blackjack-table.js?v=2"></script>
-<script src="./game-saves.js?v=1"></script>
+<script src="./game-saves.js?v=2"></script>
 <script>
 const $=s=>document.querySelector(s),W=800,H=480,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),now=()=>performance.now();
 let S={vm:'auto',cpu:0,d:1,t:5,snd:1,anim:1,theme:'auto',ori:'a',side:0,st:{},fav:[],rec:[],cat:'all',ach:{},pl:0,sk:[0,0]},B='#3b82f6',R='#ef4444';
@@ -6900,6 +6900,7 @@ async function olLogout(){
   await window.gameNotifications?.logout();
   if(cur&&!ON)toMenu();
   await Promise.race([window.GameSaves?.flush()||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,2500))]);
+  try{await window.GameSaves?.leaveAccount()}catch(e){toast('Lokaler Spielstand konnte nicht archiviert werden – Abmeldung abgebrochen.');return}
   window.GameSaves?.detach();
   await OL.auth.signOut();
 }
