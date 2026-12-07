@@ -23,3 +23,7 @@ Test: `node new-games/atlas-v2/tests/foundation.test.mjs`. Lokale Entwicklungsan
 ## Room-first-Revision 0.7
 
 `room-first/index.html` ist die neue separate Referenz für A01 und A02 im selben Erkundungsraum. 23 inspizierbare Objekte, farbige SVG-Szene, keine permanenten Hotspotmarkierungen, verteilte Siegel und unabhängige Hinweise. Die vorherige 12-Raum-Vorschau bleibt als Mechanik-Labor erhalten und erfüllt nicht den neuen Qualitätsstandard. Noch keine Browser- oder Onlineprüfung, kein produktiver Menüeintrag.
+
+## Kompakte Runden 0.8
+
+Bestätigter Standard: 5–8 Pflicht-Rätsel je Spieler, weiterhin 500 Katalog-IDs. `content/bernsteinarchiv.short.manifest.json` enthält sechs je Rolle einschließlich eines neu entworfenen Finales. `short-v1`-Profile werden bei neuer Auswahl vorausgesetzt; das historische 10/10-Manifest bleibt separat validierbar. Die Varianten der beiden Finale-IDs liegen in chapter-01.json, die pure Engine in `engines/archive-short-gates.js`. Noch nicht an Szenen, Inventarübergaben oder Cloud angebunden. Kein Produktionsrelease. Zielniveau leicht bis mittel und vergrößerte Detailoverlays mit Inventar.

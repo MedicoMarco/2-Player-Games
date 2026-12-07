@@ -10,7 +10,7 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - [ ] Datenvertrag/Engine-Interface definieren; read-only Legacy-Loader, getrennte v2-Run-Version.
 - [ ] Architektur für rollengetrennte Hinweise und gemeinsame Transaktionen entwerfen; Testemulator einrichten.
 
-- [ ] Expeditionsmanifest validieren: 10–20 Pflicht-Rätsel je Rolle, 20–40 insgesamt; eindeutige IDs, alle Hint-/Itemquellen innerhalb derselben Expedition, azyklischer Abhängigkeitsgraph, erreichbare Einstiegspunkte und gemeinsames Finale. Keine Abhängigkeit von fremden Spielständen.
+- [ ] Expeditionsmanifest validieren: 5–8 Pflicht-Rätsel je Rolle, 10–16 insgesamt; eindeutige IDs, alle Hint-/Itemquellen innerhalb derselben Expedition, azyklischer Abhängigkeitsgraph, erreichbare Einstiegspunkte und gemeinsames Finale. Keine Abhängigkeit von fremden Spielständen.
 
 ### Zwischenstand 0.1 (Entwicklung, keine Freigabe)
 - 500/500 Designrecords maschinenlesbar; Engine-, Layout- und Testparameter fehlen für die meisten Räume. Das vollständige Datenvertrags-Gate bleibt offen.
@@ -44,8 +44,13 @@ Diese Datei ist eine Arbeitsliste für Codex. Sie ist **kein Fortschrittsbericht
 - 100 Engine-Seeds, 720 Siegelpermutationen, Eindeutigkeit und Unentbehrlichkeit aller drei Quellen, Schubladen-Eindeutigkeit und zwei notwendige Quellen getestet. Kein Browser- oder Playtest; Renderer und Integration noch nicht freigegeben.
 - [ ] Room-first-Qualitätsprüfung für alle 500 IDs: räumliche Entdeckung, Dekoration, faire logische Deduktion, sinnvolle Gegenstände, mehrere Mechanismen pro Szene, echte Playtests.
 
+### Zwischenstand 0.8 – bestätigte kompakte Runden
+- Neuer Auswahlvertrag `short-v1`: 5–8 je Rolle, alte Manifestvalidierung separat erhalten, Legacy-Kandidaten für neue Runden ausgeschlossen. Keine Migration von Spielständen.
+- Kompaktes Entwicklungsmanifest Bernsteinarchiv mit A01–A05/B01–B05 und jeweils neu spezifiziertem A10/B10-Finale; Varianten der beiden stabilen Katalog-IDs nutzen bereits vorhandene Funde und Hinweise. DAG, Quellabschluss, Freigabesperre und reine Finale-Reducer/Solver werden getestet. Kein integrierter Szenenrenderer für diese Tore; vorherige Mechaniken müssen noch auf leicht-mittel und Room-first überarbeitet werden.
+- [ ] Overlay-Detailansichten für alle relevanten Requisiten mit nutzbarem Inventar, responsive, Fokus/Schließen und Zustandserhalt im Raum testen.
+
 ## Phase 1 – Vertikalschnitt (Bernsteinarchiv 01)
-Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Rolle (20 Räume einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
+Ziel: erste eigenständige Expedition mit 6 zusammenhängenden Rätseln je Rolle (12 Pflicht-Rätsel einschließlich Abschluss), keine Dummy-Rätsel und kein generisches Quiz.
 
 - [ ] Szenenrenderer, Kamera/Detailzoom, UI, Maus/Touch/Keyboard, responsive Karte und Inventar.
 - [ ] Drag/Drop, Drehung, Hotspot-Inspektion, Klappen, Objektentnahme, Werkzeugnutzung und Undo/Reset.
@@ -73,7 +78,7 @@ Ziel: erste eigenständige Expedition mit 10 zusammenhängenden Rätseln je Roll
 ## Phase 4 – Ende und Wiederspielwert
 - [ ] Kapitel 21–25: letzte 100 Räume. Faltwelten, Spiegelperspektiven, Traumregeln, mehrstöckige Karten, kapitelübergreifendes Finale.
 - [ ] Für kapitelübergreifende Vorlagen, insbesondere Kern des Atlas, authored eigenständige Varianten mit gleichwertigen Hinweisen und Abzeichenquellen innerhalb der Expedition entwickeln und testen; keine künstlich erfüllten Voraussetzungen, keine echte Gleichzeitigkeit erforderlich. Historischen Katalogentwurf erhalten.
-- [ ] Vollständige Inhaltsbibliothek 500/500 erreicht; alle freigegebenen Expeditionen enthalten 10–20 zusammenhängende Rätsel je Rolle, sind unabhängig abschließbar und erfüllen den Abhängigkeitsabschluss.
+- [ ] Vollständige Inhaltsbibliothek 500/500 erreicht; alle freigegebenen neuen Expeditionen enthalten 5–8 zusammenhängende Rätsel je Rolle, sind unabhängig abschließbar und erfüllen den Abhängigkeitsabschluss.
 - [ ] Seed-Variation und Wiederholungs-Audit über alle 500 IDs; unterschiedliche Start-/Zielzustände, Hinweise, Verstecke und Topologien.
 - [ ] Vollständige Tests, echte Cross-Device-Synchronisierung, Datenschutz- und Rules-Emulatorprüfung, Migration/Backup.
 - [ ] Changelog, Menü, Cover (echte Szene), Service-Worker-Version, vollständigen Firebase-Regeltext aktualisieren. Erst nach geprüfter Freigabe Hauptversion aktivieren.

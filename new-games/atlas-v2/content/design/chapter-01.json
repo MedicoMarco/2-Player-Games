@@ -315,7 +315,25 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Westtor: Pergamenthalter und vier Richtungsreliefs",
+          "hint": "Partnerbefund B05 bestimmt die Richtung am Westtor.",
+          "interaction": "Pergamentfragment in Halter legen, Richtung wählen, Westtor bestätigen",
+          "dependencies": [
+            {
+              "id": "01-A04",
+              "kind": "item"
+            },
+            {
+              "id": "01-B05",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     },
     {
       "id": "01-B10",
@@ -337,7 +355,29 @@
         }
       ],
       "source": "01-05-raetsel.md",
-      "status": "design"
+      "status": "design",
+      "variants": {
+        "short-gate-v1": {
+          "scene": "Osttor: Linsenfassung und vier Bildreliefs",
+          "hint": "A05 liefert das passende Bildrelief; Westtor muss aktiv sein.",
+          "interaction": "Lichtlinse einsetzen, Relief wählen, Osttor nach West bestätigen",
+          "dependencies": [
+            {
+              "id": "01-B04",
+              "kind": "item"
+            },
+            {
+              "id": "01-A05",
+              "kind": "knowledge"
+            },
+            {
+              "id": "01-A10",
+              "kind": "knowledge"
+            }
+          ],
+          "status": "development"
+        }
+      }
     }
   ]
 }

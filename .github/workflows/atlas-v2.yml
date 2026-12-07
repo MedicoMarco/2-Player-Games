@@ -28,4 +28,5 @@ jobs:
       - run: node new-games/atlas-v2/tests/fold.test.mjs
       - run: node --check new-games/atlas-v2/room-first/room.js
       - run: node new-games/atlas-v2/tests/room-first.test.mjs
+      - run: node new-games/atlas-v2/tests/short-expedition.test.mjs
       - run: node atlas-coop.test.cjs

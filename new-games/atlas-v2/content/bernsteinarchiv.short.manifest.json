@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "ruleset": "short-v1",
+  "id": "bernsteinarchiv-kompakt-v1-dev",
+  "catalogVersion": "2026-12-07.2",
+  "generatorVersion": "0.2.0",
+  "releaseStatus": "development",
+  "rooms": [
+    "01-A01",
+    "01-A02",
+    "01-A03",
+    "01-A04",
+    "01-A05",
+    "01-A10",
+    "01-B01",
+    "01-B02",
+    "01-B03",
+    "01-B04",
+    "01-B05",
+    "01-B10"
+  ],
+  "roomVariants": {
+    "01-A10": "short-gate-v1",
+    "01-B10": "short-gate-v1"
+  },
+  "finals": {
+    "A": "01-A10",
+    "B": "01-B10"
+  },
+  "prerequisites": {
+    "01-A10": [
+      "01-A01",
+      "01-A02",
+      "01-A03",
+      "01-A04",
+      "01-A05",
+      "01-B01",
+      "01-B02",
+      "01-B03",
+      "01-B04",
+      "01-B05"
+    ]
+  }
+}

@@ -1,13 +1,14 @@
 import {AtlasManifest as M} from "../manifest.js";
 function selectorApi(M){
  function rank(seed,id){let h=2166136261;const s=seed+":"+id;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
- function select({seed,candidates,definitions,history={},allowDevelopment=false,minPerRole=10,maxPerRole=20}){
-  if(typeof seed!=="string"||!seed||seed.length>128||!Number.isInteger(minPerRole)||!Number.isInteger(maxPerRole)||minPerRole<10||maxPerRole>20||minPerRole>maxPerRole)throw Error("Invalid selection parameters");
+ function select({seed,candidates,definitions,history={},allowDevelopment=false,minPerRole=5,maxPerRole=8}){
+  if(typeof seed!=="string"||!seed||seed.length>128||!Number.isInteger(minPerRole)||!Number.isInteger(maxPerRole)||minPerRole<5||maxPerRole>8||minPerRole>maxPerRole)throw Error("Invalid selection parameters");
   const valid=[],rejected=[],ids=new Set();
   for(const candidate of candidates){
    if(ids.has(candidate.id))throw Error("Duplicate expedition "+candidate.id);ids.add(candidate.id);
    if(candidate.releaseStatus!=="released"&&!(allowDevelopment&&candidate.releaseStatus==="development")){rejected.push({id:candidate.id,reason:"not released"});continue}
    try{
+    if(candidate.ruleset!=="short-v1")throw Error("Legacy expedition excluded from new selection");
     const g=M.validateManifest(candidate,definitions);
     if(Object.values(g.counts).some(n=>n<minPerRole||n>maxPerRole))throw Error("Requested size mismatch");
     const counts=candidate.rooms.map(id=>Object.hasOwn(history,id)&&Number.isSafeInteger(history[id])&&history[id]>=0?history[id]:0);
