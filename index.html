@@ -6864,6 +6864,8 @@ const olMsg=e=>({
   'functions/unauthenticated':'Bitte erneut anmelden und nochmals versuchen.',
   'auth/requires-recent-login':'Bitte bestätige dein aktuelles Passwort erneut.',
   'auth/email-already-in-use':'Dieser Name ist schon vergeben.',
+  'registration-name-reserved':'Dieser Name ist bereits reserviert. Bitte wähle einen anderen.',
+  'registration-auth-mismatch':'Die Anmeldung konnte nicht eindeutig bestätigt werden. Bitte erneut versuchen.',
   'auth/user-not-found':'Benutzername oder Passwort falsch.',
   'auth/wrong-password':'Benutzername oder Passwort falsch.',
   'auth/invalid-credential':'Benutzername oder Passwort falsch.',
@@ -6886,8 +6888,16 @@ async function olAuth(mode,name,pw){
       const low=name.toLowerCase();
       OL.reg=1;
       const cr=await OL.auth.createUserWithEmailAndPassword(olMail(name),pw),uid=cr.user.uid;
-      try{await OL.db.ref().update({['names/'+low]:uid,['users/'+uid]:{name,lower:low,created:olTS()}})}
-      catch(e){try{await cr.user.delete()}catch(_){}throw e}
+      try{
+        // Refresh credentials before the first RTDB write; Auth and RTDB use separate connections.
+        const token=await cr.user.getIdTokenResult(true);
+        if(token.claims.email!==olMail(name)||OL.auth.currentUser?.uid!==uid)throw new Error('registration-auth-mismatch');
+        const profile=OL.db.ref('users/'+uid),reservation=OL.db.ref('names/'+low);
+        // A successful authenticated read also synchronizes the database connection.
+        const [existing,claimed]=await Promise.all([profile.once('value'),reservation.once('value')]);
+        if(existing.exists()||claimed.exists())throw new Error('registration-name-reserved');
+        await OL.db.ref().update({['names/'+low]:uid,['users/'+uid]:{name,lower:low,created:olTS()}});
+      }catch(e){try{await cr.user.delete()}catch(_){}throw e}
       OL.reg=0;await olIn(cr.user);
     }
   }catch(e){OL.reg=0;OL.err=olMsg(e)}
