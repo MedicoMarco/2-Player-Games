@@ -1,0 +1,24 @@
+name: Atlas browser playthrough
+on:
+  push:
+    branches: [main]
+    paths: ['new-games/atlas-v2/**', '.github/workflows/atlas-browser.yml']
+  pull_request:
+    paths: ['new-games/atlas-v2/**', '.github/workflows/atlas-browser.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/atlas-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/new-games/atlas-v2/room-first/index.html >/dev/null && break; sleep 1; done
+          node new-games/atlas-v2/tests/room-browser.test.mjs
