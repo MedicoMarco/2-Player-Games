@@ -16,7 +16,8 @@ const audit=fair.audit(ctx,l,actions,tr,tr.edges,[2,4,8]);
 for(const radius of [2,4,8]){const p=audit.probes.filter(q=>Math.abs(q.delta)===radius);assert.equal(p.length,60);assert.ok(p.filter(q=>q.win).length>=(radius===8?58:60));}
 const mini=tr.states.filter(p=>p.x>=l.sections[4].start+2&&p.x<l.sections[4].end-2);
 assert.ok(mini.length>1000&&mini.every(p=>p.mode==='robot'&&p.size===20));
-assert.ok(tr.states.filter(p=>p.x>=l.sections[5].start+2).every(p=>p.size===32));
+const normal=tr.states.filter(p=>p.x>=l.sections[5].start+2);
+assert.ok(normal.length>1000&&normal.every(p=>p.mode==='robot'&&(p.size??32)===32),'normal-size robot must be restored after the mini section');
 let tick=0;const presses=cfg.blueprint.route.map(([held,n])=>{const t=tick;tick+=n;return {held,n,t,x:tr.states[t]?.x,mode:tr.states[t]?.mode}}).filter(p=>p.held);
 const short=presses.find(p=>p.mode==='robot'&&p.x>=l.sections[2].start&&p.x<l.sections[2].start+420),long=presses.find(p=>p.mode==='robot'&&p.x>=l.sections[1].start+400&&p.x<l.sections[1].start+590);
 assert.ok(short&&long&&short.n<long.n);
