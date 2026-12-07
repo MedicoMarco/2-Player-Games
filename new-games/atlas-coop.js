@@ -1,0 +1,142 @@
+(function(root){
+'use strict';
+const A=root.AtlasExpedition;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const button=(action,label,disabled=false,extra='')=>'<button type="button" class="ae-btn" data-a="'+action+'" '+(disabled?'disabled ':'')+extra+'>'+esc(label)+'</button>';
+const seq=n=>Array.from({length:n},(_,i)=>i);
+const path=(a,b)=>['atlasPairs',...[a,b].sort()].join('/');
+function create({stage,sound,account,openChat}){
+ const panel=document.createElement('main');panel.className='ae-shell';panel.tabIndex=-1;
+ stage.append(panel);stage.classList.add('ae-stage');document.body.classList.add('ae-playing');
+ let closed=false,partner=null,listRef=null,listHandler=null,runRef=null,runHandler=null,run=null,role=0,room=0,notice='',busy=false,view='friends',list={},epoch=0,visited=new Set(),clueOpen=false;
+ const me=()=>account()?.uid, own=()=>run?.players?.['p'+role]||{}, other=()=>run?.players?.['p'+(1-role)]||{};
+ const done=(p,i)=>!!p?.solved?.['r'+i],found=(p,i)=>!!p?.items?.['r'+i];
+ const partnerName=()=>account()?.friends?.find(x=>x.uid===partner)?.name||'Partner';
+ const valid=()=>!closed&&!!me();
+ function unlistenRun(){if(runRef&&runHandler)runRef.off('value',runHandler);runRef=null;runHandler=null;run=null;epoch++}
+ function unlistenList(){if(listRef&&listHandler)listRef.off('value',listHandler);listRef=null;listHandler=null}
+ function setNotice(s){notice=s;render()}
+ function friendList(){unlistenRun();unlistenList();partner=null;view='friends';notice='';render()}
+ function selectFriend(uid){
+  const a=account();if(!a?.friends?.some(f=>f.uid===uid))return setNotice('Wähle einen bestätigten Freund.');
+  unlistenRun();unlistenList();partner=uid;view='list';notice='';list={};listRef=a.db.ref(path(a.uid,uid));
+  const ref=listRef;listHandler=s=>{if(closed||listRef!==ref)return;list=s.val()||{};render()};
+  ref.on('value',listHandler,e=>{if(listRef===ref)setNotice('Expeditionen konnten nicht geladen werden: '+(e.code||'Verbindung'))});render();
+ }
+ async function newRun(){
+  if(!valid()||!listRef||busy)return;
+  const a=account();if(!a.friends.some(f=>f.uid===partner))return setNotice('Freundschaft nicht mehr verfügbar.');
+  const ref=listRef.push(),stamp=Date.now();
+  const seed=root.crypto?.randomUUID?.()||stamp.toString(36)+'-'+Math.random().toString(36).slice(2);
+  busy=true;render();
+  try{await ref.set({v:1,seed,created:stamp});if(!closed&&listRef&&ref.parent.toString()===listRef.toString())openRun(ref.key)}
+  catch(e){setNotice('Erstellen fehlgeschlagen: '+(e.code||e.message))}finally{busy=false;render()}
+ }
+ function openRun(id){
+  if(!listRef||!list[id]&&!/^[A-Za-z0-9_-]{20}$/.test(id))return;
+  unlistenRun();role=[me(),partner].sort().indexOf(me());room=0;visited=new Set();clueOpen=false;view='run';notice='';
+  const ref=listRef.child(id);runRef=ref;runHandler=s=>{
+   if(closed||runRef!==ref)return;
+   const previous=run,previousStage=A.stage(previous),incoming=s.val();if(!incoming||incoming.v!==1){setNotice('Expedition nicht verfügbar.');return}
+   run=incoming;const currentStage=A.stage(run);
+   if(!previous||currentStage>previousStage&&room>=previousStage&&room<currentStage){room=currentStage===A.TOTAL?A.TOTAL-1:currentStage;visited=new Set()}
+   // Avoid replacing an answer the player is typing when the partner makes progress.
+   render(true);
+  };
+  ref.on('value',runHandler,e=>{if(runRef===ref)setNotice('Verbindung zur Expedition verloren: '+(e.code||'Fehler'))});render();
+ }
+ function listRuns(){unlistenRun();view='list';notice='';render()}
+ async function mark(kind,i){
+  const ref=runRef,token=epoch;
+  if(!valid()||!ref||!run||busy||!A.unlocked(run,role,i))return false;
+  busy=true;render(true);
+  try{
+   // Disjoint, idempotent writes preserve progress from both clients and tabs.
+   await ref.child('players/p'+role+'/'+kind+'/r'+i).set(true);
+   if(epoch===token&&!closed){sound?.(kind==='items'?740:630,.13,'triangle');return true}
+  }catch(e){if(epoch===token)setNotice('Nicht gespeichert. Bitte erneut versuchen: '+(e.code||e.message))}
+  finally{if(epoch===token){busy=false;render(true)}}
+  return false;
+ }
+ async function submit(value){
+  if(!run||!A.unlocked(run,role,room)||done(own(),room))return;
+  const p=A.puzzle(run.seed,role,room),i=room;
+  if(p.dependency!==undefined&&!done(other(),p.dependency))return setNotice('Der Funkhinweis wurde vom Partner noch nicht gefunden.');
+  if(i%4===3&&!found(other(),i-2))return setNotice('Das Gegenstück im Inventar deines Partners fehlt. Er muss Raum '+(i-1)+' untersuchen.');
+  if(!A.check(run.seed,role,i,value))return setNotice('Die Lösung stimmt noch nicht. Prüfe deinen Lösungsweg.');
+  if(await mark('solved',i)){notice='Raum gelöst. Fortschritt für euch beide gespeichert.';render()}
+ }
+ async function inspect(index){
+  if(!run||room%4!==1||!done(own(),room)||found(own(),room))return;
+  const i=room,h=A.hidden(run.seed,role,i);visited.add(index);
+  if(index!==h.where){setNotice('Du findest nur Staub und Spuren alter Werkzeuge.');return}
+  if(await mark('items',i)){notice=h.name+' gefunden! Dein Partner kann damit seinen nächsten Verschluss öffnen.';render()}
+ }
+ function inventory(){
+  const p=own(),q=other(),entries=(player,r)=>Object.keys(player.items||{}).filter(k=>/^r\d+$/.test(k)).map(k=>Number(k.slice(1))).filter(i=>i>=0&&i<A.TOTAL&&i%4===1).sort((a,b)=>a-b).map(i=>'<li>'+esc(A.hidden(run.seed,r,i).name)+' <small>R'+(i+1)+'</small></li>').join('');
+  return '<aside class="ae-inventory"><h3>Inventar</h3><h4>Deine Fundstücke</h4><ul>'+(entries(p,role)||'<li class="ae-muted">Noch leer</li>')+'</ul><h4>Partner</h4><ul>'+(entries(q,1-role)||'<li class="ae-muted">Noch leer</li>')+'</ul></aside>';
+ }
+ function archive(){
+  const notes=seq(A.TOTAL).filter(i=>i%4===0&&done(own(),i));
+  return '<details class="ae-archive" '+(clueOpen?'open':'')+'><summary>Hinweisarchiv ('+notes.length+')</summary>'+
+   (notes.length?notes.map(i=>'<p>Raum '+(i+1)+' · Funkkennung <strong>'+A.clue(run.seed,role,i)+'</strong> <small>für Partnerraum '+(i+3)+'</small></p>').join(''):'<p>Noch keine Funkhinweise.</p>')+'</details>';
+ }
+ function map(){
+  const chapter=Math.floor(room/A.ROOMS);
+  return '<nav class="ae-map" aria-label="Räume">'+A.CHAPTERS.map((c,j)=>{
+   const count=seq(A.ROOMS).filter(k=>done(own(),j*A.ROOMS+k)).length;
+   return '<details '+(chapter===j?'open':'')+'><summary>'+esc(c)+' <small>'+count+'/'+A.ROOMS+'</small></summary><div class="ae-nodes">'+seq(A.ROOMS).map(k=>{
+    const i=j*A.ROOMS+k;return button('room',String(k+1)+(done(own(),i)?' ✓':''),!A.unlocked(run,role,i),'data-i="'+i+'" '+(i===room?'aria-current="true"':''));
+   }).join('')+'</div></details>';
+  }).join('')+'</nav>';
+ }
+ function runView(){
+  if(!run)return '<p>Gemeinsamer Spielstand wird geladen …</p>';
+  const p=A.puzzle(run.seed,role,room),currentStage=A.stage(run),isDone=done(own(),room),item=A.hidden(run.seed,role,room),needsClue=p.dependency!==undefined&&!done(other(),p.dependency),needsItem=room%4===3&&!found(other(),room-2);
+  const completed=currentStage===A.TOTAL;
+  const total=(player)=>Object.keys(player.solved||{}).length;
+  return '<header class="ae-header"><div><small>EXPEDITION · '+esc(partnerName())+' · Seite '+(role?'B':'A')+'</small><h2>'+esc(A.CHAPTERS[Math.floor(room/A.ROOMS)])+'</h2><p>Du '+total(own())+'/'+A.TOTAL+' · Partner '+total(other())+'/'+A.TOTAL+' · Team '+(total(own())+total(other()))+'/'+(A.TOTAL*2)+'</p></div><div>'+button('chat','Partnerchat')+button('list','Spielstände')+'</div></header>'+
+   (completed?'<p class="ae-success">Expedition abgeschlossen! Ihr habt sämtliche '+(A.TOTAL*2)+' Rätsel gelöst.</p>':'')+
+   '<div class="ae-layout">'+map()+'<section class="ae-room"><small>RAUM '+(room+1)+' · '+esc(p.type)+'</small><h3>'+esc(p.type)+'</h3><p class="ae-question">'+esc(p.question)+'</p>'+
+   (isDone?'<p class="ae-success">✓ Gelöst</p>':(needsClue||needsItem?'<p class="ae-lock">🔒 '+(needsClue?'Warte auf den Funkhinweis aus Partnerraum '+(p.dependency+1)+'.':'Dein Partner muss in Raum '+(room-1)+' das versteckte Gegenstück finden.')+'</p>':'')+
+    '<form class="ae-answer"><label for="ae-response">Lösung</label><input id="ae-response" name="answer" autocomplete="off" maxlength="160" placeholder="Zahl, Code oder Werte mit Komma" '+(needsClue||needsItem||busy?'disabled':'')+'><button type="submit" class="ae-btn" '+(needsClue||needsItem||busy?'disabled':'')+'>Prüfen</button></form>')+
+   (isDone&&room%4===1?'<section class="ae-search"><h4>Raum untersuchen</h4><p>'+(found(own(),room)?'✓ '+esc(item.name)+' eingesammelt.':'Etwas ist zwischen den alten Gegenständen verborgen.')+'</p><div>'+A.objects.map((v,i)=>button('inspect',v,found(own(),room)||visited.has(i)||busy,'data-i="'+i+'"')).join('')+'</div></section>':'')+
+   (isDone&&room%4===0?'<p class="ae-signal">Funkkennung: <strong>'+A.clue(run.seed,role,room)+'</strong> · Schicke sie deinem Partner im Chat.</p>':'')+
+   '<div class="ae-actions">'+button('hint','Denkhilfe',isDone)+button('next','Nächster Raum',!isDone||!A.unlocked(run,role,room+1))+button('chat','Chat öffnen')+'</div>'+
+   '<p class="ae-status" role="status">'+esc(notice)+'</p>'+archive()+'</section>'+inventory()+'</div>';
+ }
+ function render(keep=false){
+  if(closed)return;
+  const field=panel.querySelector('#ae-response'),value=keep?field?.value:'',focused=keep&&document.activeElement===field;
+  clueOpen=!!panel.querySelector('.ae-archive[open]');
+  if(view==='run')panel.innerHTML=runView();
+  else if(view==='friends'){
+   const a=account(),friends=a?.friends||[];
+   panel.innerHTML='<header class="ae-header"><div><small>PUZZLE ATLAS</small><h2>Koop-Expeditionen</h2><p>Zwei Spieler. Unterschiedliche Rätsel. Ein gemeinsamer Spielstand.</p></div></header><section class="ae-lobby">'+
+   (!a?'<p>Melde dich in deinem Play2Gether-Konto an, um eine Expedition zu starten.</p>':friends.length?'<h3>Wähle deinen Rätselpartner</h3><div class="ae-friends">'+friends.map(f=>button('friend',f.name,false,'data-id="'+esc(f.uid)+'"')).join('')+'</div>':'<p>Füge zuerst einen Freund hinzu. Beide müssen eigene Konten verwenden.</p>')+
+   button('refresh','Freundesliste aktualisieren')+'<p class="ae-status">'+esc(notice)+'</p></section>';
+  }else{
+   panel.innerHTML='<header class="ae-header"><div><small>PUZZLE ATLAS · KOOP</small><h2>'+esc(partnerName())+'</h2><p>Jede Expedition hat einen eigenen Rätsel-Seed und einen gemeinsamen Fortschritt.</p></div>'+button('friends','Partner wechseln')+'</header><section class="ae-lobby">'+button('new','Neue Expedition',busy)+'<h3>Gemeinsame Spielstände</h3>'+
+   (Object.entries(list).sort((a,b)=>(b[1].created||0)-(a[1].created||0)).map(([id,v])=>button('open',new Date(v.created).toLocaleString('de-DE')+' · '+(Object.keys(v.players?.p0?.solved||{}).length+Object.keys(v.players?.p1?.solved||{}).length)+'/'+(A.TOTAL*2)+' gelöst',false,'data-id="'+esc(id)+'"')).join('')||'<p>Noch keine gemeinsame Expedition.</p>')+'<p class="ae-status">'+esc(notice)+'</p></section>';
+  }
+  const input=panel.querySelector('#ae-response');if(input&&value!==undefined){input.value=value||'';if(focused&&!input.disabled)input.focus({preventScroll:true})}
+ }
+ panel.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)e.stopPropagation()});
+ panel.addEventListener('submit',e=>{if(!e.target.matches('.ae-answer'))return;e.preventDefault();submit(e.target.elements.answer.value)});
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const i=Number(b.dataset.i);
+  switch(b.dataset.a){
+   case 'refresh':render();break;case 'friend':selectFriend(b.dataset.id);break;case 'friends':friendList();break;case 'list':listRuns();break;
+   case 'new':newRun();break;case 'open':openRun(b.dataset.id);break;
+   case 'room':if(A.unlocked(run,role,i)){room=i;notice='';visited=new Set();render()}break;
+   case 'next':if(A.unlocked(run,role,room+1)){room++;notice='';visited=new Set();render()}break;
+   case 'hint':setNotice(A.puzzle(run.seed,role,room).hint);break;
+   case 'inspect':inspect(i);break;
+   case 'chat':if(partner&&valid())openChat?.(partner);break;
+  }
+ });
+ render();
+ return {update(){if(view!=='friends'&&!valid()){friendList();setNotice('Bitte erneut anmelden.')}},draw(){},leave(){closed=true;unlistenRun();unlistenList();panel.remove();stage.classList.remove('ae-stage');document.body.classList.remove('ae-playing')}};
+}
+root.AtlasCoop={create};
+})(globalThis);
