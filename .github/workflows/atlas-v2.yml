@@ -52,4 +52,8 @@ jobs:
       - run: node --check new-games/atlas-v2/observatory/room.js
       - run: node --check new-games/atlas-v2/observatory/scene.js
       - run: node new-games/atlas-v2/tests/observatory.test.mjs
+      - run: node --check new-games/atlas-v2/observatory/follow.js
+      - run: node --check new-games/atlas-v2/observatory/follow-scene.js
+      - run: node new-games/atlas-v2/tests/observatory-follow.test.mjs
+      - run: node new-games/atlas-v2/tests/observatory-link.test.mjs
       - run: node atlas-coop.test.cjs

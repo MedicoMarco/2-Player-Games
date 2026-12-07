@@ -47,3 +47,5 @@ Versunkene Schleuse: Bojenhalle und Pontonkammer mit Kreiselbojen/Brückenstütz
 
 ## Spiegelobservatorium – Entwicklung
 Optische Werkstatt (03-A01/A02) und Sternkartengalerie (03-B01/B02), farbige Kuppelszenen mit Detaildialogen, Spiegelrunen, Linsen, Sternkarten und verschachtelten Rahmen. Lokale Befundfreigabe und Fundstücke vorbereitet; Folgeräume, Browserprüfung und Onlineintegration fehlen. 28 implementierte Katalog-IDs insgesamt.
+
+Spiegelobservatorium: Projektionskammer (03-A03/A04) und Konstellationsgalerie (03-B03/B04) mit eindeutiger Sternmaske, diskreten Prismenstrahlen, spiegelverkehrter Schrift und verschiebbaren Folienstreifen. Lokale Fundstücke und manuell gesendete Partnerbefunde aus den Einstiegsräumen sind angebunden. 32 implementierte IDs; finale Räume sowie Browser-/Onlinefreigabe offen.
