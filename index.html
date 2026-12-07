@@ -6575,8 +6575,17 @@ function olLoad(){
     if(!olOK())return rej(new Error('cfg'));
     const add=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('net'));document.head.append(s)});
     const base='https://www.gstatic.com/firebasejs/'+OL_SDK+'/firebase-';
-    (window.firebase?Promise.resolve():add(base+'app-compat.js').then(()=>Promise.all([add(base+'auth-compat.js'),add(base+'database-compat.js'),add(base+'functions-compat.js')])))
-      .then(()=>{if(!firebase.apps.length)firebase.initializeApp(OL_CONFIG);OL.auth=firebase.auth();OL.db=firebase.database();res()})
+    (window.firebase?Promise.resolve():add(base+'app-compat.js'))
+      .then(async()=>{
+        if(!firebase.apps.length)firebase.initializeApp(OL_CONFIG);
+        // Initialize App Check before Auth, Database and Functions are instantiated.
+        try{
+          if(!firebase.appCheck)await add(base+'app-check-compat.js');
+          if(!OL.appCheck){const check=firebase.appCheck();check.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LecSkEuAAAAAF4-iz37-Po_I7o5r4N-rGQyTR4_'),true);OL.appCheck=check;}
+        }catch(error){console.warn('App Check initialization failed',error);}
+        await Promise.all(['auth','database','functions'].filter(service=>!firebase[service]).map(service=>add(base+service+'-compat.js')));
+        OL.auth=firebase.auth();OL.db=firebase.database();res();
+      })
       .catch(rej)
   }).catch(e=>{OL.loading=null;throw e});
   return OL.loading;
