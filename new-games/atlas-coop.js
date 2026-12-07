@@ -8,7 +8,7 @@ const path=(a,b)=>['atlasPairs',...[a,b].sort()].join('/');
 function create({stage,sound,account,openChat}){
  const panel=document.createElement('main');panel.className='ae-shell';panel.tabIndex=-1;
  stage.append(panel);stage.classList.add('ae-stage');document.body.classList.add('ae-playing');
- let closed=false,partner=null,listRef=null,listHandler=null,runRef=null,runHandler=null,run=null,role=0,room=0,notice='',busy=false,view='friends',list={},epoch=0,visited=new Set(),clueOpen=false;
+ let closed=false,partner=null,listRef=null,listHandler=null,runRef=null,runHandler=null,run=null,role=0,room=0,notice='',busy=false,view='friends',list={},epoch=0,visited=new Set(),clueOpen=false,grids=new Map();
  const me=()=>account()?.uid, own=()=>run?.players?.['p'+role]||{}, other=()=>run?.players?.['p'+(1-role)]||{};
  const done=(p,i)=>!!p?.solved?.['r'+i],found=(p,i)=>!!p?.items?.['r'+i];
  const partnerName=()=>account()?.friends?.find(x=>x.uid===partner)?.name||'Partner';
@@ -29,17 +29,18 @@ function create({stage,sound,account,openChat}){
   const ref=listRef.push(),stamp=Date.now();
   const seed=root.crypto?.randomUUID?.()||stamp.toString(36)+'-'+Math.random().toString(36).slice(2);
   busy=true;render();
-  try{await ref.set({v:1,seed,created:stamp});if(!closed&&listRef&&ref.parent.toString()===listRef.toString())openRun(ref.key)}
+  try{await ref.set({v:1,seed,created:stamp});if(!closed&&listRef&&ref.parent.toString()===listRef.toString()){list[ref.key]={v:1,seed,created:stamp};openRun(ref.key)}}
   catch(e){setNotice('Erstellen fehlgeschlagen: '+(e.code||e.message))}finally{busy=false;render()}
  }
  function openRun(id){
   if(!listRef||!list[id]&&!/^[A-Za-z0-9_-]{20}$/.test(id))return;
-  unlistenRun();role=[me(),partner].sort().indexOf(me());room=0;visited=new Set();clueOpen=false;view='run';notice='';
+  unlistenRun();grids.clear();role=[me(),partner].sort().indexOf(me());room=0;visited=new Set();clueOpen=false;view='run';notice='';
   const ref=listRef.child(id);runRef=ref;runHandler=s=>{
    if(closed||runRef!==ref)return;
    const previous=run,previousStage=A.stage(previous),incoming=s.val();if(!incoming||incoming.v!==1){setNotice('Expedition nicht verfügbar.');return}
    run=incoming;const currentStage=A.stage(run);
    if(!previous||currentStage>previousStage&&room>=previousStage&&room<currentStage){room=currentStage===A.TOTAL?A.TOTAL-1:currentStage;visited=new Set()}
+   for(const [key,value] of Object.entries(own().drafts||{}))if(!grids.has(Number(key.slice(1))))grids.set(Number(key.slice(1)),value);
    // Avoid replacing an answer the player is typing when the partner makes progress.
    render(true);
   };
@@ -55,7 +56,7 @@ function create({stage,sound,account,openChat}){
    await ref.child('players/p'+role+'/'+kind+'/r'+i).set(true);
    if(epoch===token&&!closed){sound?.(kind==='items'?740:630,.13,'triangle');return true}
   }catch(e){if(epoch===token)setNotice('Nicht gespeichert. Bitte erneut versuchen: '+(e.code||e.message))}
-  finally{if(epoch===token){busy=false;render(true)}}
+  finally{if(epoch===token){busy=false;render(true)}else if(!closed){busy=false;render(true)}}
   return false;
  }
  async function submit(value){
@@ -64,7 +65,7 @@ function create({stage,sound,account,openChat}){
   if(p.dependency!==undefined&&!done(other(),p.dependency))return setNotice('Der Funkhinweis wurde vom Partner noch nicht gefunden.');
   if(i%4===3&&!found(other(),i-2))return setNotice('Das Gegenstück im Inventar deines Partners fehlt. Er muss Raum '+(i-1)+' untersuchen.');
   if(!A.check(run.seed,role,i,value))return setNotice('Die Lösung stimmt noch nicht. Prüfe deinen Lösungsweg.');
-  if(await mark('solved',i)){notice='Raum gelöst. Fortschritt für euch beide gespeichert.';render()}
+  if(await mark('solved',i)){if(p.grid){grids.delete(i);runRef?.child('players/p'+role+'/drafts/r'+i).remove().catch(()=>{})}notice='Raum gelöst. Fortschritt für euch beide gespeichert.';render()}
  }
  async function inspect(index){
   if(!run||room%4!==1||!done(own(),room)||found(own(),room))return;
@@ -90,6 +91,17 @@ function create({stage,sound,account,openChat}){
    }).join('')+'</div></details>';
   }).join('')+'</nav>';
  }
+ function gridView(p){
+  const n=p.grid.size,bits=grids.get(room)||own().drafts?.['r'+room]||'0'.repeat(n*n),cells=[];
+  cells.push('<span></span>',...p.grid.cols.map(c=>'<small class="ae-gridclue">'+esc(c.replaceAll(',',' '))+'</small>'));
+  for(let y=0;y<n;y++){cells.push('<small class="ae-gridclue">'+esc(p.grid.rows[y].replaceAll(',',' '))+'</small>');for(let x=0;x<n;x++){const i=y*n+x;cells.push('<button type="button" class="ae-cell '+(bits[i]==='1'?'black':'')+'" data-a="cell" data-i="'+i+'" aria-label="Zeile '+(y+1)+', Spalte '+(x+1)+'" aria-pressed="'+(bits[i]==='1')+'"></button>')}}
+  return '<div class="ae-grid" style="--n:'+n+'">'+cells.join('')+'</div>';
+ }
+ async function toggleCell(i){
+  if(!run||done(own(),room))return;const p=A.puzzle(run.seed,role,room),n=p.grid?.size;if(!n||i<0||i>=n*n)return;
+  const ref=runRef,at=room,old=grids.get(at)||own().drafts?.['r'+at]||'0'.repeat(n*n),bits=old.slice(0,i)+(old[i]==='1'?'0':'1')+old.slice(i+1);grids.set(at,bits);render();
+  try{await ref.child('players/p'+role+'/drafts/r'+at).set(bits)}catch(e){if(!closed&&ref===runRef)setNotice('Rätselentwurf nicht gespeichert. Bitte erneut versuchen.')}
+ }
  function runView(){
   if(!run)return '<p>Gemeinsamer Spielstand wird geladen …</p>';
   const p=A.puzzle(run.seed,role,room),currentStage=A.stage(run),isDone=done(own(),room),item=A.hidden(run.seed,role,room),needsClue=p.dependency!==undefined&&!done(other(),p.dependency),needsItem=room%4===3&&!found(other(),room-2);
@@ -99,7 +111,7 @@ function create({stage,sound,account,openChat}){
    (completed?'<p class="ae-success">Expedition abgeschlossen! Ihr habt sämtliche '+(A.TOTAL*2)+' Rätsel gelöst.</p>':'')+
    '<div class="ae-layout">'+map()+'<section class="ae-room"><small>RAUM '+(room+1)+' · '+esc(p.type)+'</small><h3>'+esc(p.type)+'</h3><p class="ae-question">'+esc(p.question)+'</p>'+
    (isDone?'<p class="ae-success">✓ Gelöst</p>':(needsClue||needsItem?'<p class="ae-lock">🔒 '+(needsClue?'Warte auf den Funkhinweis aus Partnerraum '+(p.dependency+1)+'.':'Dein Partner muss in Raum '+(room-1)+' das versteckte Gegenstück finden.')+'</p>':'')+
-    '<form class="ae-answer"><label for="ae-response">Lösung</label><input id="ae-response" name="answer" autocomplete="off" maxlength="160" placeholder="Zahl, Code oder Werte mit Komma" '+(needsClue||needsItem||busy?'disabled':'')+'><button type="submit" class="ae-btn" '+(needsClue||needsItem||busy?'disabled':'')+'>Prüfen</button></form>')+
+    (p.grid?gridView(p)+button('grid-submit','Raster prüfen',needsClue||needsItem||busy):'<form class="ae-answer"><label for="ae-response">Lösung</label><input id="ae-response" name="answer" autocomplete="off" maxlength="160" placeholder="Zahl, Code oder Werte mit Komma" '+(needsClue||needsItem||busy?'disabled':'')+'><button type="submit" class="ae-btn" '+(needsClue||needsItem||busy?'disabled':'')+'>Prüfen</button></form>'))+
    (isDone&&room%4===1?'<section class="ae-search"><h4>Raum untersuchen</h4><p>'+(found(own(),room)?'✓ '+esc(item.name)+' eingesammelt.':'Etwas ist zwischen den alten Gegenständen verborgen.')+'</p><div>'+A.objects.map((v,i)=>button('inspect',v,found(own(),room)||visited.has(i)||busy,'data-i="'+i+'"')).join('')+'</div></section>':'')+
    (isDone&&room%4===0?'<p class="ae-signal">Funkkennung: <strong>'+A.clue(run.seed,role,room)+'</strong> · Schicke sie deinem Partner im Chat.</p>':'')+
    '<div class="ae-actions">'+button('hint','Denkhilfe',isDone)+button('next','Nächster Raum',!isDone||!A.unlocked(run,role,room+1))+button('chat','Chat öffnen')+'</div>'+
@@ -131,7 +143,7 @@ function create({stage,sound,account,openChat}){
    case 'room':if(A.unlocked(run,role,i)){room=i;notice='';visited=new Set();render()}break;
    case 'next':if(A.unlocked(run,role,room+1)){room++;notice='';visited=new Set();render()}break;
    case 'hint':setNotice(A.puzzle(run.seed,role,room).hint);break;
-   case 'inspect':inspect(i);break;
+   case 'inspect':inspect(i);break;case 'cell':toggleCell(i);break;case 'grid-submit':{const p=A.puzzle(run.seed,role,room);submit(grids.get(room)||own().drafts?.['r'+room]||'0'.repeat(p.grid.size**2));break}
    case 'chat':if(partner&&valid())openChat?.(partner);break;
   }
  });
