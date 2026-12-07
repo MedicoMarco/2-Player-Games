@@ -1,5 +1,5 @@
 function lastApi(){
- const target=[1,0,0,1,0,1],coupling=[[0,1],[1],[2,4],[3],[4],[5]],outer=["hunter","dragon","bird","fish","crown","tree"],inner=["sun","moon","star","comet","cloud","ring"];
+ const target=[1,0,0,1,0,1],coupling=[[0,1],[1],[2,4],[3],[4],[5]],outer=["hunter","fish","bird","dragon","crown","tree"],inner=["sun","moon","star","comet","cloud","ring"];
  const objects={A:["shutters","diagram","gate","window","shelf","desk","lamp","chest","globe","rug","door","plant","clock","curtain"],B:["clockwork","diagram","gate","window","shelf","desk","lamp","chest","globe","rug","door","plant","clock","curtain"]};
  function generate(role,seed){if(!["A","B"].includes(role)||typeof seed!=="string"||!seed)throw Error("Invalid room");let h=0;for(const x of seed)h=(Math.imul(h,31)+x.charCodeAt(0))>>>0;return {role,windows:Array.from({length:6},(_,i)=>(h>>>i)&1),rings:[h%6,(h>>>5)%6]}}
  function initial(d){return {seen:[],windows:d.windows.slice(),rings:d.rings.slice(),solved:false,inserted:false,angle:0,confirmed:false}}
