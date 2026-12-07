@@ -1,0 +1,32 @@
+name: Game save regression tests
+on:
+  push:
+    paths:
+      - game-saves.js
+      - game-saves.test.cjs
+      - firebase/database.rules.json
+      - index.html
+      - pulse-circuit/game.js
+      - .github/workflows/game-saves.yml
+  pull_request:
+    paths:
+      - game-saves.js
+      - game-saves.test.cjs
+      - firebase/database.rules.json
+      - index.html
+      - pulse-circuit/game.js
+      - .github/workflows/game-saves.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check game-saves.js
+      - run: node --test game-saves.test.cjs
+      - run: node updates.test.cjs
