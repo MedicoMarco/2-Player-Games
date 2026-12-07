@@ -764,3 +764,30 @@ body.playing.gr-playing #game:has(>.stage.gr-workshop-active) #back{display:none
  .gr .gr-race-controls:has([data-drive="shift"]){grid-template-columns:repeat(3,minmax(0,1fr))}
  .gr .gr-race-controls [data-drive]{min-height:48px}
 }
+
+/* Adapt all menu layouts to embedded/desktop windows as well as device viewports. */
+body.playing.gr-playing #game > .stage.gr-active{container-type:inline-size}
+@container (max-width:760px){
+ .gr .gr-columns,.gr[data-scene="events"] .gr-event-layout{grid-template-columns:minmax(0,1fr)}
+ .gr .gr-event-details{grid-row:1}
+ .gr .gr-avatar-editor{grid-template-columns:minmax(0,1fr)}
+ .gr .gr-header-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+}
+@container (max-width:520px){
+ .gr .gr-mast{gap:7px;flex-wrap:wrap;align-items:flex-start;padding-inline-start:45px}
+ .gr .gr-header-actions{width:100%;justify-content:flex-start}
+ .gr .gr-wordmark{min-width:0}
+ .gr .gr-main-nav{flex-wrap:wrap}
+ .gr .gr-event{grid-template-columns:65px minmax(0,1fr);gap:4px}
+ .gr .gr-event>b{grid-column:2;font-size:10px;margin:0 4px 4px 0}
+ .gr .gr-race-card{display:block;width:100%}
+ .gr .gr-race-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .gr .gr-race-controls:has([data-drive="shift"]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .gr .gr-race-controls small{grid-column:1/-1;text-align:center}
+ .gr .gr-race-controls button{min-width:0;padding:4px 2px;overflow-wrap:anywhere}
+ .gr .gr-grid-start{flex-wrap:wrap}
+ .gr .gr-grid-start .gr-label,.gr .gr-grid-start .gr-primary{width:100%}
+ .gr .gr-market-entry,.gr .gr-upgrade-visual{grid-template-columns:58px minmax(0,1fr)}
+ .gr .gr-market-entry canvas,.gr .gr-upgrade-visual img{width:58px}
+ .gr .gr-item{gap:4px;flex-wrap:wrap}
+}

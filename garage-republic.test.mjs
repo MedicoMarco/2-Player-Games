@@ -254,3 +254,12 @@ for(const [width,height,expected] of [[320,568,'narrow'],[360,800,'narrow'],[390
   assert(W.hitSlop(layout,displayWidth,'touch')>=0);assert.equal(W.hitSlop(layout,displayWidth,'mouse'),0);
 }
 console.log('Responsive workshop: ten viewport classes, target mapping and touch tolerance passed.');
+
+for(const layout of [W.jobLayout(320,568),W.jobLayout(844,390)]){
+ for(const type of ['new','old']){
+  const cards=W.inventoryCards(layout,type,4);
+  assert.equal(cards.length,4);assert.deepEqual([cards[0].x,cards[0].y],type==='new'?layout.newSlot:layout.oldSlot);
+  for(const card of cards){assert(card.x-card.width/2>=0&&card.x+card.width/2<=layout.width);assert(card.y-card.height/2>=0&&card.y+card.height/2<=layout.height);}
+  for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)assert(Math.abs(cards[i].x-cards[j].x)>=cards[i].width||Math.abs(cards[i].y-cards[j].y)>=cards[i].height);
+ }
+}

@@ -672,33 +672,27 @@
   }
   function inventoryNarrow(c,data,layout){
     const {profile,stage,bins,pointer}=data;
-    const slots=[['new',layout.newSlot,bins?.stock,'NEUTEILE','#9ee4c4'],['old',layout.oldSlot,bins?.old,'ALTTEILE','#f5bd8a']];
-    for(const [type,spot,counts,heading,color] of slots){
+    const slots=[['new',bins?.stock,'NEUTEILE','#9ee4c4'],['old',bins?.old,'ALTTEILE','#f5bd8a']];
+    for(const [type,counts,heading,color] of slots){
       const fresh=type==='new',active=stage.transfer===type,base=fresh?0:480;
       const total=Object.values(counts||{}).reduce((sum,n)=>sum+n,0);
-      round(c,base+3,544,474,196,10,'#15222beF','#52646b');
-      lettering(c,heading,base+16,569,22,color,850);lettering(c,total+'×',base+464,569,18,color,750,'right');
+      round(c,base+3,544,474,382,10,'#15222bef','#52646b');
+      lettering(c,heading,base+16,582,30,color,850);lettering(c,total+'×',base+464,582,27,color,750,'right');
       const ordered=Object.keys(counts||{}).filter(id=>counts[id]>0);
       if(active){const id=stage.kitPart,index=ordered.indexOf(id);if(index>=0)ordered.splice(index,1);ordered.unshift(id);}
       if(!ordered.length)ordered.push(null);
-      const n=ordered.length,columns=n>2?4:2;
-      ordered.slice(0,4).forEach((part,i)=>{
-        const x=columns===2?spot[0]+i*238:base+60+i*119,y=spot[1];
-        // The active card always has its source/target centered on the interaction anchor.
-        const center=i===0?spot[0]:columns===2?x:base+Math.min(422,118+i*101);
-        const cardW=columns===2?220:96;
-        const cx=center;
-        const selected=active&&i===0,count=part?(counts?.[part]||0):0;
-        round(c,cx-cardW/2,y-64,cardW,151,8,selected?(fresh?'#25473e':'#51392d'):'#202c36',selected?color:'#53606b');
+      W.inventoryCards(layout,type,ordered.length).forEach(({x,y,width:cardW,height:cardH},i)=>{
+        const part=ordered[i],selected=active&&i===0,count=part?(counts?.[part]||0):0;
+        round(c,x-cardW/2,y-cardH/2,cardW,cardH,8,selected?(fresh?'#25473e':'#51392d'):'#202c36',selected?color:'#53606b');
         if(part&&count&&!(pointer&&selected&&fresh)){
-          c.save();c.translate(cx,y-10);c.scale(.79,.79);inventoryObject(c,{kitPart:part},profile,[0,0],fresh,part);c.restore();
+          c.save();c.translate(x,y-20);c.scale(1.0,1.0);inventoryObject(c,{kitPart:part},profile,[0,0],fresh,part);c.restore();
         }else if(selected&&!fresh){
-          c.setLineDash([6,4]);round(c,cx-30,y-39,60,55,6,'#4e392e',color);c.setLineDash([]);
-          lettering(c,'+',cx,y,35,color,750,'center');
-        }else lettering(c,'–',cx,y,28,'#809097',700,'center');
-        if(part){round(c,cx+cardW/2-43,y-59,36,23,5,'#101d23','#697a7a');lettering(c,count+'×',cx+cardW/2-25,y-42,16,color,800,'center');}
-        wrapPartLabel(c,part?(M.PART_LABELS[part]?.[fresh?1:0]||part):'Leer',cx,y+40,cardW-12,'#e1e6e5',columns===2?18:15);
-        if(selected&&!fresh&&!count)lettering(c,'ABLEGEN',cx,y+76,14,color,800,'center');
+          c.setLineDash([6,4]);round(c,x-38,y-53,76,58,6,'#4e392e',color);c.setLineDash([]);
+          lettering(c,'+',x,y-8,43,color,750,'center');
+        }else lettering(c,'–',x,y-12,32,'#809097',700,'center');
+        if(part){round(c,x+cardW/2-55,y-cardH/2+5,49,32,5,'#101d23','#697a7a');lettering(c,count+'×',x+cardW/2-30,y-cardH/2+29,25,color,800,'center');}
+        wrapPartLabel(c,part?(M.PART_LABELS[part]?.[fresh?1:0]||part):'Leer',x,y+30,cardW-12,'#e1e6e5',26);
+        if(selected&&!fresh&&!count)lettering(c,'ABLEGEN',x,y+70,21,color,800,'center');
       });
     }
   }
@@ -753,7 +747,7 @@
       lettering(c,'ABLAGE',ax+60,ay+103,14,'#d7e3db',750,'center');
     }
     c.setLineDash([7,6]);
-    if(stage.to){const edge=p=>p[0]>=960?[p[0]-53,p[1]]:p[1]>=540?[p[0],p[1]-64]:p;line(c,...edge(stage.at),...edge(stage.to),'#f1e2b9bc',2.4);}
+    if(stage.to){const edge=p=>p[0]>=960?[p[0]-53,p[1]]:p[1]>=540?[p[0],p[1]-80]:p;line(c,...edge(stage.at),...edge(stage.to),'#f1e2b9bc',2.4);}
     c.setLineDash([]);
     for(const [where,color] of [[stage.at,'#f5d992'],[stage.to,stage.transfer==='old'?'#f5bd8a':'#a8e3cc']]){
       if(!where||stage.transfer&&(where[0]>=960||where[1]>=540))continue;

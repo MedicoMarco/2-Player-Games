@@ -32,7 +32,7 @@
     let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
     let lastFrame=performance.now();
     let steps,baseSteps,jobLayout,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
-    let resizeFrame=0;
+    let resizeFrame=0,jobDisplayWidth=0;
     const chooseLayout=()=>W.jobLayout(stage.clientWidth||window.innerWidth,stage.clientHeight||window.innerHeight);
     const pressed=new Set(), held=new Map();
     const cache=new Map();
@@ -292,8 +292,10 @@
       const height=stage.clientHeight||window.innerHeight;
       const header=world.querySelector('.gr-job-hud').offsetHeight,dock=world.querySelector('.gr-job-dock').offsetHeight;
       const room=Math.max(150,height-header-dock-20);
-      const fitted=jobLayout.id==='wide'?Math.min(width,room*jobLayout.width/jobLayout.height):width;
-      canvas.style.width=Math.max(1,Math.floor(fitted))+'px';canvas.style.height='auto';canvas.style.aspectRatio=jobLayout.width+'/'+jobLayout.height;
+      const fitted=Math.max(1,Math.floor(jobLayout.id==='wide'?Math.min(width,room*jobLayout.width/jobLayout.height):width));
+      if(jobDisplayWidth&&Math.abs(jobDisplayWidth-fitted)>2&&pointer){try{if(canvas.hasPointerCapture(pointer.id))canvas.releasePointerCapture(pointer.id);}catch{}pointer=null;progress=0;keyboardJob=false;}
+      jobDisplayWidth=fitted;
+      canvas.style.width=fitted+'px';canvas.style.height='auto';canvas.style.aspectRatio=jobLayout.width+'/'+jobLayout.height;
       drawJob();
     }
     function queueResize(){if(scene!=='job'||resizeFrame)return;resizeFrame=root.requestAnimationFrame(()=>{resizeFrame=0;sizeJob();});}

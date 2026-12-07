@@ -196,10 +196,14 @@
   // Layout decisions use the actual game container, not the physical screen.
   const layouts={
     wide:{id:'wide',width:1200,height:540,newSlot:NEW_SLOT,oldSlot:OLD_SLOT},
-    narrow:{id:'narrow',width:960,height:744,newSlot:[118,646],oldSlot:[598,646]}
+    narrow:{id:'narrow',width:960,height:930,newSlot:[118,666],oldSlot:[598,666]}
   };
   function jobLayout(width,height){
     return width<560||width<900&&height>width*.94?layouts.narrow:layouts.wide;
+  }
+  function inventoryCards(layout,type,count){
+    const anchor=type==='new'?layout.newSlot:layout.oldSlot;
+    return Array.from({length:Math.min(4,Math.max(1,count))},(_,i)=>({x:anchor[0]+i%2*(layout.id==='narrow'?238:116),y:anchor[1]+Math.floor(i/2)*(layout.id==='narrow'?166:105),width:layout.id==='narrow'?220:106,height:layout.id==='narrow'?160:100}));
   }
   function adaptPlan(rows,layout){
     return rows.map(p=>p.transfer==='new'?{...p,at:layout.newSlot}:p.transfer==='old'?{...p,to:layout.oldSlot}:p);
@@ -273,5 +277,5 @@
     return seconds >= step.seconds && path >= length(step.at,step.to)*.86;
   }
 
-  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,jobLayout,adaptPlan,jobPoint,hitSlop,bolts,star,rotorCenter};
+  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,jobLayout,inventoryCards,adaptPlan,jobPoint,hitSlop,bolts,star,rotorCenter};
 })(globalThis);
