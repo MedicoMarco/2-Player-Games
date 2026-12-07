@@ -71,6 +71,8 @@
       `<button type="button" class="gr-item" data-${action}="${item}" ${disabled?'disabled':''}>
         <span><strong>${name}</strong><small>${caption}</small></span><b>${tail}</b></button>`;
 
+    const kitIcon=id=>({tires:'wheel',brakes:'rotor',chassis:'strut',diff:'diff',engine:'intake',turbo:'turbo',cooling:'cooling',gearbox:'gearbox',weight:'seat',aero:'wing',service:'motor'}[id]||id);
+    const partCard=(id,name,n,fresh,action='')=>`<article class="gr-part-card ${fresh?'is-new':'is-old'}"><div class="gr-part-picture"><img src="${A.partIcon(id,fresh)}" alt=""><b aria-label="${n} Stück">${n}×</b></div><strong>${name}</strong>${action}</article>`;
     function catalog(car) {
       const categories=['Alle','Räder','Bremsen','Fahrwerk','Motor','Antrieb','Innenraum','Karosserie'];
       return `<div class="gr-categories" aria-label="Bauteilgruppe">${categories.map(item=>
@@ -81,7 +83,7 @@
           const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'×':credits(p.cost);
           const before=M.tune(M.spec(car),M.COURSES[activeTrack]),after=M.tune({...M.spec(car),upgrades:[...new Set([...M.spec(car).upgrades,id])]},M.COURSES[activeTrack]);
           const delta=[['Tempo',(after.speed-before.speed)*3.6,' km/h'],['Antritt',after.power-before.power,''],['Kurvengrip',(after.turn-before.turn)*100,' Punkte'],['Bremskraft',after.brake-before.brake,''],['Traktion',(after.traction-before.traction)*100,' Punkte'],['Kühlung',after.fluids-before.fluids,'']].filter(([,v])=>v>.001).map(([label,v,unit])=>'+'+nf.format(v)+unit+' '+label).join(' · ');
-          return '<div class="gr-upgrade-entry">'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'<button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
+          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><img src="'+A.partIcon(kitIcon(id),true)+'" alt="">'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
         }).join('')}
         ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
           M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
@@ -99,7 +101,7 @@
     }
     function warehouse(car){
       const stock=Object.entries(state.inventory.new).filter(([,n])=>n>0),old=Object.entries(state.inventory.old).filter(([,n])=>n>0);
-      return '<h3 class="gr-subheading">Neuteile · Upgrade-Sätze</h3><div class="gr-items">'+(stock.map(([id,n])=>cardButton('upgrade',id,M.UPGRADES[id].name,n+' Satz/Sätze auf Lager','Einbauen',!M.jobPrice(state,car,id))).join('')||'<p class="gr-notice">Noch keine Neuteile. Kaufe sie im Teilekatalog.</p>')+'</div><h3 class="gr-subheading">Altteile · ausgebaut</h3><div class="gr-warehouse">'+(old.map(([id,n])=>'<div><strong>'+n+'×</strong><span>'+M.PART_LABELS[id][0]+'</span></div>').join('')||'<p class="gr-notice">Ausgebaute Teile erscheinen nach Abschluss eines Auftrags hier.</p>')+'</div>';
+      return '<h3 class="gr-subheading">Neuteile · Upgrade-Sätze</h3><div class="gr-part-grid">'+(stock.map(([id,n])=>partCard(kitIcon(id),M.UPGRADES[id].name,n,true,'<button type="button" data-upgrade="'+id+'" '+(!M.jobPrice(state,car,id)?'disabled':'')+'>Einbauen</button>')).join('')||'<p class="gr-notice">Noch keine Neuteile. Kaufe sie im Teilekatalog.</p>')+'</div><h3 class="gr-subheading">Altteile · ausgebaut</h3><div class="gr-part-grid">'+(old.map(([id,n])=>partCard(id,M.PART_LABELS[id][0],n,false)).join('')||'<p class="gr-notice">Ausgebaute Teile erscheinen nach Abschluss eines Auftrags hier.</p>')+'</div>';
     }
     function setup(car) {
       return `<div class="gr-items">${M.SETUPS.map(row=>cardButton('setup',row.id,row.name,row.description,row.id===car.setup?'Aktiv':'Wählen',
@@ -246,31 +248,28 @@
       if(state.job.step>=steps.length){finishJob();return;}
       const {job,step}=stageState();
       const inventory=W.inventory(job,steps);
-      const inventoryRows=(items,fresh)=>Object.entries(items).map(([id,n])=>'<span class="gr-bin-item"><b>'+n+'×</b> '+M.PART_LABELS[id][fresh?1:0]+'</span>').join('')||'<span class="gr-bin-empty">Leer</span>';
       if(focus)tool='hand';
       pointer=null;progress=0;keyboardJob=false;
       const toolButtons=Object.entries(W.tools).filter(([id])=>steps.some(p=>p.tool===id)).map(([id,label])=>
-        `<button type="button" data-tool="${id}" aria-pressed="${id===tool}">${label}</button>`).join('');
+        `<button type="button" data-tool="${id}" aria-pressed="${id===tool}" ${id===step.tool?'data-required="true"':''} title="${label}" aria-label="${label}${id===step.tool?' · benötigt':''}"><img src="${A.toolIcon(id)}" alt=""><span>${label}</span></button>`).join('');
       const instructions=step.move==='hold'?'Werkzeug wählen. Den markierten Punkt halten, bis der Ring geschlossen ist.':
         step.move==='drag'?(step.transfer==='old'?'Greife das Altteil und ziehe es in das orangefarbene Lagerfach.':step.transfer==='new'?'Entnimm das Neuteil aus dem grünen Lagerfach und setze es am Fahrzeug ein.':'Das Teil an der gelben Markierung greifen und zum grünen Ziel ziehen.'):'Am Start ansetzen und der Linie langsam mit der Lackierpistole folgen.';
       const wheels=Number.isInteger(step.corner)?`<ol class="gr-wheel-flow" aria-label="Rundgang um das Fahrzeug">
         ${['Vorne links','Vorne rechts','Hinten links','Hinten rechts'].map((name,i)=>`<li data-wheel-stop="${i}" ${step.corner===i?'aria-current="step"':''}>${i<step.corner?'✓ ':''}${name}</li>`).join('')}</ol>`:'';
-      setScene('job',`${mast(W.title(job),jobScenes[step.view]+' · '+step.area,
-        '<button type="button" data-action="pause-job">Arbeit pausieren</button>')}
-        ${wheels}
-        <section class="gr-job-card" aria-label="Arbeitsschritt">
-          <div class="gr-job-instruction"><div><span class="gr-kicker">Schritt ${job.step+1} von ${steps.length}</span><h2>${step.title}</h2>
-            <p>${instructions}</p></div><strong class="gr-job-tool">${W.tools[step.tool]}</strong></div>
-          <div class="gr-job-visual">${artCanvas('Bearbeitungsfläche. Mit Leertaste greifen und bei Bedarf mit den Pfeiltasten bewegen.')}
-            <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
-          <aside class="gr-parts-tray" aria-label="Teileinventar">
-            <div class="gr-bin gr-bin-old" ${step.transfer==='old'?'data-active="true"':''}><small>Altteile · zurück ins Lager</small>${inventoryRows(inventory.old,false)}</div>
-            <div class="gr-bin gr-bin-new" ${step.transfer==='new'?'data-active="true"':''}><small>Neuteile · noch einzubauen</small>${inventoryRows(inventory.stock,true)}</div>
-            <div class="gr-bin"><small>Montiert · Neuteile</small>${inventoryRows(inventory.installed,true)}</div>
-          </aside>
-          <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div>
-          <div class="gr-job-footer"><p data-job-note role="status">Die Arbeit wird nach jedem Schritt gespeichert.</p><button type="button" data-action="cancel-job">Auftrag stornieren</button></div>
-        </section>`,focus);
+      setScene('job',`<section class="gr-job-card gr-job-overlay" aria-label="Interaktive Werkstatt">
+        <div class="gr-job-visual gr-job-world">
+          <canvas width="${A.JOB_WIDTH*stageSize}" height="${A.JOB_HEIGHT*stageSize}" aria-label="Bearbeitungsfläche. Mit Leertaste greifen und mit den Pfeiltasten bewegen."></canvas>
+          <div class="gr-job-hud">
+            <div class="gr-job-heading"><div class="gr-job-meta"><span>${W.title(job)} · ${jobScenes[step.view]} · ${step.area}</span><b>${job.step+1}/${steps.length}</b></div>
+              <h2>${step.title}</h2><p>${instructions}</p>
+              <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
+            <div class="gr-required-tool"><img src="${A.toolIcon(step.tool)}" alt=""><div><small>Benötigt</small><strong>${W.tools[step.tool]}</strong></div></div>
+            <div class="gr-job-actions"><button type="button" data-action="pause-job">Pause</button><button type="button" data-action="cancel-job">Stornieren</button></div>
+          </div>
+          <div class="gr-job-dock"><div class="gr-job-status"><p data-job-note role="status">Fortschritt wird gespeichert.</p>${wheels}</div>
+            <div class="gr-toolbar" role="group" aria-label="Werkzeuge">${toolButtons}</div></div>
+          <div class="gr-sr-only" aria-label="Teileinventar" role="status">${Object.entries(inventory.stock).map(([id,n])=>n+'× '+M.PART_LABELS[id][1]).join(', ')}; Altteile: ${Object.entries(inventory.old).map(([id,n])=>n+'× '+M.PART_LABELS[id][0]).join(', ')}</div>
+        </div></section>`,focus);
       canvas.tabIndex=0;
       if(!focus)canvas.focus({preventScroll:true});
       drawJob();
@@ -279,8 +278,9 @@
     function drawJob(){
       if(scene!=='job')return;
       const s=stageState();
+      ctx.save();ctx.fillStyle='#111d26';ctx.fillRect(0,0,A.JOB_WIDTH,A.JOB_HEIGHT);ctx.translate(0,A.JOB_TOP);
       A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
-        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),pointer:pointer?.point,progress});
+        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),pointer:pointer?.point,progress});ctx.restore();
       panel.querySelector('progress').value=progress;
     }
 
@@ -573,7 +573,7 @@
 
     const canvasPoint=event=>{
       const r=canvas.getBoundingClientRect();
-      return [(event.clientX-r.left)*A.VW/r.width,(event.clientY-r.top)*A.VH/r.height];
+      return scene==='job'?[(event.clientX-r.left)*A.JOB_WIDTH/r.width,(event.clientY-r.top)*A.JOB_HEIGHT/r.height-A.JOB_TOP]:[(event.clientX-r.left)*A.VW/r.width,(event.clientY-r.top)*A.VH/r.height];
     };
     function releaseInputs() {
       pressed.clear();held.clear();pointer=null;progress=0;keyboardJob=false;

@@ -192,7 +192,7 @@
   const isNew = stage => /(?:^Neu|\bneue[nrms]?\b|\bSportluftfilter\b|\bAluminiumkühler\b|\bSchraubensatz\b|\bLeichten Sitz\b)/i.test(stage.title);
   const isRemoved = stage => /(?:aus(?:bauen| dem| der| seiner)|abziehen|abnehmen|alte[nr]? |gerade von|Serienlader)/i.test(stage.title);
 
-  const NEW_SLOT=[865,145], OLD_SLOT=[865,403];
+  const NEW_SLOT=[1020,120], OLD_SLOT=[1020,367];
   const transfers={
     tires:[['Rad gerade von','old','wheel'],['Neues Rad auf','new','wheel']],
     brakes:[['Beide alten Bremsbeläge','old','pads'],['die alte Bremsscheibe','old','rotor'],['die neue Bremsscheibe','new','rotor'],['Neue Beläge','new','pads']],

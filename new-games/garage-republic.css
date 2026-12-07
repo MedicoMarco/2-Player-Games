@@ -635,3 +635,64 @@ body.playing.gr-playing #back {
 .gr-race-controls [data-drive="gas"]{background:#254b40;border-color:#609b81}
 .gr-race-controls [data-drive="brake"]{background:#4b3036;border-color:#9c6266}
 .gr-race-controls [data-drive].held{box-shadow:inset 0 0 0 2px #e6d4a0;filter:brightness(1.25)}
+
+/* Workshop HUD: the work scene owns the entire viewport; every control floats over it. */
+.gr[data-scene="job"]{width:min(1400px,100%);padding:6px 12px 12px}
+.gr .gr-job-overlay{display:block;width:min(100%,1200px);margin:0 auto;border-radius:12px;overflow:hidden;background:#111d26}
+.gr .gr-job-world{position:relative;container-type:inline-size;overflow:hidden;border:0}
+.gr .gr-job-world>canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;touch-action:none;cursor:crosshair}
+.gr-job-hud{position:absolute;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 22% 12%;align-items:center;gap:1cqw;height:11.43%;padding:0 1.15cqw;pointer-events:none;background:linear-gradient(180deg,#121a25f5,#202c38de);border-bottom:1px solid #536576}
+.gr-job-heading{min-width:0;display:grid;gap:.12cqw}
+.gr-job-meta{display:flex;justify-content:space-between;align-items:center;gap:4px;color:#a6c3c4;font-size:clamp(7px,1.1cqw,13px);line-height:1.04}
+.gr-job-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-job-meta b{color:#ebc48a;white-space:nowrap}
+.gr-job-heading h2{font-size:clamp(10px,1.65cqw,21px);line-height:1.12;margin:0;color:#f6f2e7;letter-spacing:-.02em}
+.gr-job-heading p{font-size:clamp(7px,.99cqw,12px);line-height:1.12;color:#b9c9ce;margin:0}
+.gr .gr-job-world progress{position:static;width:100%;height:clamp(2px,.34cqw,4px);margin:2px 0 0;border:0;accent-color:#edc27a}
+.gr .gr-job-world progress::-webkit-progress-value{background:#e8c178}
+.gr-required-tool{display:flex;align-items:center;gap:.6cqw;border:1px solid #9a8059;background:#3a342b99;border-radius:7px;min-width:0;height:77%;padding:0 .4cqw}
+.gr-required-tool img{width:37%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #0008)}
+.gr-required-tool div{min-width:0;display:grid;gap:2px}
+.gr-required-tool small{font-size:clamp(6px,.9cqw,11px);text-transform:uppercase;letter-spacing:.08em;color:#d4be91}
+.gr-required-tool strong{font-size:clamp(8px,1.15cqw,14px);line-height:1.1;color:#ffdfaa;overflow-wrap:anywhere}
+.gr-job-actions{display:grid;grid-template-columns:1fr;gap:2px;pointer-events:auto}
+.gr .gr-job-actions button{font-size:clamp(7px,1.02cqw,13px);padding:2px 3px;min-height:0;height:2.45cqw;max-height:31px;line-height:1;border-radius:5px}
+.gr .gr-job-actions [data-action^="cancel"]{color:#e8aa92;border-color:#946356;background:#402e32}
+.gr-job-dock{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.8fr);align-items:center;gap:.8cqw;height:11.43%;padding:.4cqw 1cqw;background:linear-gradient(0deg,#101923fa,#202d38f4);border-top:1px solid #52616e;pointer-events:none}
+.gr-job-status{min-width:0;display:grid;gap:.25cqw}
+.gr-job-status p{font-size:clamp(7px,1.03cqw,13px);color:#c6d1d1;line-height:1.13;margin:0;overflow-wrap:anywhere}
+.gr .gr-job-status .gr-wheel-flow{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:0}
+.gr .gr-job-status .gr-wheel-flow li{font-size:clamp(5px,.72cqw,9px);padding:2px 1px;line-height:1.05;overflow-wrap:anywhere}
+.gr .gr-job-dock .gr-toolbar{display:flex;flex-wrap:nowrap;justify-content:center;align-items:stretch;gap:.45cqw;padding:0;height:100%;pointer-events:none;min-width:0}
+.gr .gr-job-dock .gr-toolbar button{flex:1 1 0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:center;gap:0;min-width:0;width:auto;min-height:0;height:100%;max-width:14cqw;padding:2px 3px;border-radius:6px;background:#293846;border:1px solid #5b6d79;pointer-events:auto;position:relative}
+.gr-job-dock .gr-toolbar img{height:100%;width:100%;object-fit:contain;min-height:0;filter:drop-shadow(0 2px 3px #0008)}
+.gr .gr-job-dock .gr-toolbar span{font-size:clamp(6px,.96cqw,12px);line-height:1.03;color:#e0e5e5;text-align:center;overflow-wrap:anywhere}
+.gr .gr-job-dock .gr-toolbar button[data-required]{border-color:#e6bc76;box-shadow:inset 0 0 0 1px #e6bc7666}
+.gr .gr-job-dock .gr-toolbar button[aria-pressed=true]{background:#325a4e;border-color:#a1e2c6;box-shadow:inset 0 0 0 1px #a1e2c6}
+.gr-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gr-upgrade-visual{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:stretch;gap:6px}
+.gr-upgrade-visual img{display:block;width:68px;height:100%;min-height:52px;object-fit:contain;border:1px solid #52636d;border-radius:7px;background:radial-gradient(ellipse,#344c52,#1b2630)}
+.gr-part-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px}
+.gr-part-card{display:grid;grid-template-rows:auto minmax(2.4em,auto) auto;gap:5px;padding:7px;border-radius:9px;min-width:0;background:#23333d;border:1px solid #648c80}
+.gr-part-card.is-old{background:#352d2e;border-color:#926f56}
+.gr-part-picture{position:relative;aspect-ratio:1.45;display:grid;place-items:center;background:radial-gradient(ellipse,#42565a55,#101b2488);border-radius:6px}
+.gr-part-picture img{width:100%;height:100%;object-fit:contain}
+.gr-part-picture b{position:absolute;right:4px;top:4px;padding:3px 6px;border-radius:5px;background:#14232a;border:1px solid #67877e;color:#bce5d2;font-size:12px}
+.gr-part-card.is-old .gr-part-picture b{color:#efc6a4;border-color:#98735f}
+.gr-part-card>strong{font-size:12px;line-height:1.18;color:#eee9e4}
+.gr .gr-part-card button{min-height:30px;font-size:11px;padding:3px 6px}
+@media(max-height:640px) and (orientation:landscape){
+ .gr[data-scene="job"]{padding:3px 8px}
+ .gr .gr-job-overlay{width:min(100%,calc((100dvh - 26px)*12/7));}
+}
+@media(max-width:500px) and (orientation:portrait){
+ .gr[data-scene="job"]{padding:4px 3px}
+ .gr .gr-job-overlay{border-radius:6px}
+ .gr-job-hud{grid-template-columns:minmax(0,1fr) 23% 14%;gap:3px;padding:0 3px}
+ .gr-job-heading p{display:none}
+ .gr-job-dock{grid-template-columns:1fr 4fr;gap:3px}
+ .gr .gr-job-dock .gr-toolbar button{padding:1px;border-radius:3px}
+ .gr .gr-job-dock .gr-toolbar span{font-size:6px}
+ .gr-job-status p{font-size:6px}
+ .gr .gr-job-actions button{height:12px}
+}

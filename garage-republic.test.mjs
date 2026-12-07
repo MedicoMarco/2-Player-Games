@@ -231,3 +231,6 @@ for(const speed of [8,25,55]){
 console.log('Eight tracks, career migration and responsive steering checks passed.');
 
 for(const track of [...R.tracks,...R.dragTracks]){const map=R.courseMap(track);assert.equal(map.points.length,161);assert(map.points.every(p=>p.every(n=>Number.isFinite(n)&&n>=7.99&&n<=84.01)));assert.deepEqual(map.at(0),map.points[0]);assert.deepEqual(map.at(track.length),map.points.at(-1));}
+
+assert.deepEqual(W.NEW_SLOT,[1020,120]);assert.deepEqual(W.OLD_SLOT,[1020,367]);
+for(const id of Object.keys(M.UPGRADES))for(const p of W.plan(id).filter(p=>p.transfer))assert(p.transfer==='new'?p.at[0]>960:p.to[0]>960,'Inventory hit targets are in the dedicated HUD panel');

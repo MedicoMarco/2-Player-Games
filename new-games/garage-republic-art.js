@@ -566,7 +566,7 @@
       line(c,0,-41,0,48,alloy,15);
       for(let y=-29;y<24;y+=10)arc(c,0,y,16,0,Math.PI,stage.newPart?'#e4b634':'#8b7770',5);if(stage.newPart){round(c,-12,25,24,10,3,'#358bba');}
     }else if(stage.part==='hose'){
-      tube(c,[[-37,18],[-18,13],[-5,-12],[24,-25],[43,-24]],22,stage.newPart?'#6c9e8e':'#656b5e');
+      tube(c,[[-37,18],[-18,13],[-5,-12],[24,-25],[43,-24]],22,stage.newPart?'#3e86b4':'#656b5e');
       for(const x of [-33,39])line(c,x,x<0?6:-36,x,x<0?25:-14,'#acb8ae',4);
     }else if(stage.part==='bolt-kit'){
       for(let i=0;i<5;i++)D.fastener(c,-26+i*13,Math.sin(i)*6,6,true,i);
@@ -596,9 +596,76 @@
     if(part.startsWith('wheel')){
       wheel(c,...at,43,fresh?'#d1e5d7':'#6c6a5a',fresh?.02:.14,fresh);
       if(fresh)arc(c,...at,39,2.1,3.8,'#96cbb1',3);
-    }else partInHand(c,{...stage,visual:part,part,newPart:fresh},profile,at);
+    }else partInHand(c,{...stage,kitPart:part,visual:part,part,newPart:fresh},profile,at);
   }
 
+  const JOB_WIDTH=1200,JOB_HEIGHT=700,JOB_TOP=80;
+  const iconCache=new Map();
+  function partIcon(part,fresh){
+    const key='part:'+part+':'+fresh;
+    if(iconCache.has(key))return iconCache.get(key);
+    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=120;
+    const c=canvas.getContext('2d');c.save();c.translate(80,60);c.scale(1.0,1.0);
+    inventoryObject(c,{kitPart:part},{color:0},[0,0],fresh,part);c.restore();
+    const url=canvas.toDataURL();iconCache.set(key,url);return url;
+  }
+  function toolIcon(id){
+    const key='tool:'+id;if(iconCache.has(key))return iconCache.get(key);
+    const canvas=document.createElement('canvas');canvas.width=156;canvas.height=104;
+    const c=canvas.getContext('2d');c.translate(76,51);
+    if(id==='torque'||id==='ratchet'){c.scale(.93,.93);drawTool(c,id,-40,18,false,0);}
+    else if(id==='impact'){c.scale(1.0,1.0);drawTool(c,id,-20,-8,false,0);}
+    else if(id==='jack'){c.scale(.86,.86);drawTool(c,id,-20,-7,false,0);}
+    else if(id==='pry'){c.rotate(-.53);line(c,-58,0,45,0,'#a4b9ba',9);round(c,28,-7,31,14,6,'#446f71');}
+    else if(id==='hand'){c.scale(1.5,1.5);drawTool(c,id,-13,-5,false,0);}
+    else drawTool(c,id,id==='tablet'?0:-25,0,false,0);
+    const url=canvas.toDataURL();iconCache.set(key,url);return url;
+  }
+  function wrapPartLabel(c,label,x,y,maxWidth,color){
+    c.font='700 12px system-ui,sans-serif';
+    const words=label.split(' '),rows=[];let row='';
+    for(const word of words){
+      const combined=row?row+' '+word:word;
+      if(row&&c.measureText(combined).width>maxWidth){rows.push(row);row=word;}else row=combined;
+    }
+    if(row)rows.push(row);
+    rows.slice(0,3).forEach((value,i)=>{
+      c.font='700 '+(c.measureText(value).width>maxWidth?'10':'12')+'px system-ui,sans-serif';
+      c.textAlign='center';c.fillStyle=color;c.fillText(value,x,y+i*13,maxWidth);
+    });
+  }
+  function inventoryHud(c,data){
+    const {profile,stage,bins,pointer}=data;
+    const slots=[['new',W.NEW_SLOT,bins?.stock,'NEUTEILE','#9ee4c4'],['old',W.OLD_SLOT,bins?.old,'ALTTEILE','#f5bd8a']];
+    round(c,961,0,236,540,12,'#111d26e8','#52646b');
+    for(const [type,spot,counts,heading,color] of slots){
+      const fresh=type==='new',active=stage.transfer===type;
+      const total=Object.values(counts||{}).reduce((sum,n)=>sum+n,0);
+      const top=fresh?7:254;
+      lettering(c,heading,975,top+18,18,color,850);
+      lettering(c,total+'×',1183,top+18,15,color,750,'right');
+      line(c,975,top+26,1184,top+26,'#72878c66',1);
+      const ordered=Object.keys(counts||{}).filter(id=>counts[id]>0);
+      if(active){const id=stage.kitPart;const index=ordered.indexOf(id);if(index>=0)ordered.splice(index,1);ordered.unshift(id);}
+      if(!ordered.length)ordered.push(null);
+      ordered.slice(0,4).forEach((part,i)=>{
+        const x=spot[0]+(i%2)*116,y=spot[1]+Math.floor(i/2)*105;
+        const selected=active&&i===0,count=part?(counts?.[part]||0):0;
+        round(c,x-53,y-54,106,100,8,selected?(fresh?'#25473e':'#51392d'):'#202c36',selected?color:'#53606b');
+        if(part&&count&&!(pointer&&selected&&fresh)){
+          c.save();c.translate(x,y-14);c.scale(.54,.54);inventoryObject(c,{kitPart:part},profile,[0,0],fresh,part);c.restore();
+        }else if(selected&&!fresh){
+          c.setLineDash([5,4]);round(c,x-23,y-31,46,38,5,'#4e392e',color);c.setLineDash([]);
+          lettering(c,'+',x,y-4,25,color,750,'center');
+        }else if(!count)lettering(c,'–',x,y-6,23,'#809097',700,'center');
+        if(count){round(c,x+22,y-49,27,19,5,'#101d23','#697a7a');lettering(c,count+'×',x+35,y-35,12,color,800,'center');}
+        wrapPartLabel(c,part?(M.PART_LABELS[part]?.[fresh?1:0]||part):(fresh?'Leer':'Leer'),x,y+9,98,'#e1e6e5');
+        if(selected&&!fresh&&!count)lettering(c,'ABLEGEN',x,y+43,10,color,800,'center');
+      });
+    }
+    const installed=Object.values(bins?.installed||{}).reduce((sum,n)=>sum+n,0);
+    if(installed)lettering(c,installed+'× bereits montiert',975,530,12,'#a1c9b8',700);
+  }
   function transition(c,data){
     const t=M.clamp(data.elapsed/data.seconds,0,1);
     const from=data.from??0,to=data.to;
@@ -641,30 +708,19 @@
     if (stage.view==='paint' && ['coat','finish'].includes(stage.visual)) {
       c.save();c.globalAlpha=.18+progress*.27;round(c,238,238,486,103,34,M.COLORS[job.paint]);c.restore();
     }
-    if(stage.transfer){
-      for(const [type,spot] of [['new',W.NEW_SLOT],['old',W.OLD_SLOT]]){
-        const fresh=type==='new',active=stage.transfer===type, counts=fresh?bins?.stock:bins?.old;
-        const count=Object.values(counts||{}).reduce((a,b)=>a+b,0),[x,y]=spot,color=fresh?'#a6dec0':'#f1b07a';
-        round(c,x-71,y-61,142,127,10,fresh?'#183d36f5':'#392c25f5',active?color:'#6c7776');
-        lettering(c,fresh?'NEUTEILE':'ALTTEILE',x,y-41,15,color,850,'center');
-        const part=active?stage.kitPart:Object.keys(counts||{})[0];
-        if(part&&counts?.[part]&&!(fresh&&pointer&&active))inventoryObject(c,{...stage,kitPart:part},profile,[x,y+2],fresh,part);
-        else lettering(c,active&&!fresh?'HIER ABLEGEN':'LEER',x,y+4,12,'#bec9c5',700,'center');
-        lettering(c,count+' Teil(e)',x,y+55,13,color,750,'center');
-      }
-    }else if(stage.to&&(stage.newPart||stage.oldPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit')){
-      const fresh=stage.newPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit';
-      const spot=fresh?stage.at:stage.to;
+    inventoryHud(c,data);
+    if(!stage.transfer&&stage.to&&(stage.newPart||stage.oldPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit')){
+      const fresh=stage.newPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit',spot=fresh?stage.at:stage.to;
       const ax=M.clamp(spot[0]-60,8,832),ay=M.clamp(spot[1]-59,60,388);
-      round(c,ax,ay,120,112,11,fresh?'#213f3be8':'#3e3228e9',fresh?'#a1cfb8':'#c79675');
+      round(c,ax,ay,120,112,11,'#22353aee','#829b9b');
       if(!pointer||!fresh)inventoryObject(c,stage,profile,spot,fresh,stage.part);
-      lettering(c,fresh?'NEUTEIL':'ALTTEIL',ax+60,ay+103,16,fresh?'#c3ead1':'#f1bc94',850,'center');
+      lettering(c,'ABLAGE',ax+60,ay+103,14,'#d7e3db',750,'center');
     }
     c.setLineDash([7,6]);
     if(stage.to)line(c,...stage.at,...stage.to,'#f1e2b9bc',2.4);
     c.setLineDash([]);
-    for(const [where,color] of [[stage.at,'#f5d992'],[stage.to,'#a8e3cc']]){
-      if(!where)continue;
+    for(const [where,color] of [[stage.at,'#f5d992'],[stage.to,stage.transfer==='old'?'#f5bd8a':'#a8e3cc']]){
+      if(!where||stage.transfer&&where[0]>=960)continue;
       ellipse(c,...where,26,26,'#111f2188');
       arc(c,...where,26,0,TAU,color,2.7);
       arc(c,...where,31,-Math.PI/2,-Math.PI/2+TAU*(where===stage.at?progress:.16),color,4);
@@ -676,14 +732,14 @@
         line(c,x-7,y,x+7,y,color,2);line(c,x,y-7,x,y+7,color,2);
       }
     }
-    if(!pointer){
+    if(!pointer&&stage.transfer!=='new'){
       const label=stage.label||inventory.fresh;
       const bx=M.clamp(stage.at[0]-165,12,616),by=M.clamp(stage.at[1]-108,54,478);
       const w=M.clamp(label.length*10+26,135,340);
       line(c,bx+w*.64,by+37,stage.at[0],stage.at[1]-26,'#f6d797',2);
       round(c,bx,by,w,38,7,'#102022f5','#ceb482');
       lettering(c,label,bx+10,by+26,label.length>24?16:21,'#f5e5bb',820);
-      if(stage.to){
+      if(stage.to&&!stage.transfer){
         const [tx,ty]=stage.to;
         const text=stage.transfer==='old'?'ALTTEILE':stage.oldPart?'ABLAGE':'ZIEL';
         round(c,M.clamp(tx-47,5,864),M.clamp(ty-50,10,494),92,23,5,'#132b29f2','#a3ccae');
@@ -709,5 +765,5 @@
     return studio(c,{garage:2,tools:1,avatar:card},{model:card.m,color:card.c,upgrades:[]},true);
   }
 
-  root.GarageRepublicArt={VW,VH,gradient,rect,poly,ellipse,round,line,radial,lettering,vehicle,studio,work,transition,showroom,cover};
+  root.GarageRepublicArt={VW,VH,JOB_WIDTH,JOB_HEIGHT,JOB_TOP,partIcon,toolIcon,gradient,rect,poly,ellipse,round,line,radial,lettering,vehicle,studio,work,transition,showroom,cover};
 })(globalThis);
