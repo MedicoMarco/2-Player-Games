@@ -310,7 +310,7 @@ function addStructure(list,clip){
 }
 function structureKey(uid){return 'pulse-structures-v1:'+(uid||'guest')}
 function readStructures(uid,storage=root.localStorage){try{return cleanStructures(JSON.parse(storage.getItem(structureKey(uid))||'[]'))}catch(_){return []}}
-function writeStructures(uid,list,storage=root.localStorage){try{storage.setItem(structureKey(uid),JSON.stringify(cleanStructures(list)));return true}catch(_){return false}}
+function writeStructures(uid,list,storage=root.localStorage){try{storage.setItem(structureKey(uid),JSON.stringify(cleanStructures(list)));root.GameSaves?.schedule();return true}catch(_){return false}}
 function spikePoints(o){const {x,y,w,h}=o;return o.direction==='down'?[[x,y],[x+w,y],[x+w/2,y+h]]:o.direction==='left'?[[x+w,y],[x+w,y+h],[x,y+h/2]]:o.direction==='right'?[[x,y],[x,y+h],[x+w,y+h/2]]:[[x,y+h],[x+w,y+h],[x+w/2,y]]}
 function gridObject(code,x,row){
  const y=FLOOR-(row+1)*TILE,base={x,w:TILE,h:TILE,y};
@@ -398,7 +398,7 @@ function customLevel(d){
 function account(){try{if(typeof OL!=='undefined'&&OL.db&&OL.me&&OL.auth?.currentUser?.uid===OL.me&&!OL.deleting)return {db:OL.db,uid:OL.me,blocked:OL.BL||{}}}catch(_){}return null}
 function draftKey(uid){return 'pulse-drafts-v1:'+(uid||'guest')}
 function readDrafts(uid){try{const list=JSON.parse(root.localStorage.getItem(draftKey(uid))||'[]');return Array.from({length:DRAFT_SLOTS},(_,i)=>{const v=list[i];return v&&validDraft(v.d)?{d:cleanDraft(v.d),verified:v.verified===signature(v.d)?v.verified:null}:{d:blankDraft(i),verified:null}})}catch(_){return Array.from({length:DRAFT_SLOTS},(_,i)=>({d:blankDraft(i),verified:null}))}}
-function writeDrafts(uid,list){try{root.localStorage.setItem(draftKey(uid),JSON.stringify(list));return true}catch(_){return false}}
+function writeDrafts(uid,list){try{root.localStorage.setItem(draftKey(uid),JSON.stringify(list));root.GameSaves?.schedule();return true}catch(_){return false}}
 function validOnline(id,d){return validDraft(d)&&typeof d.owner==='string'&&int(d.slot,0,DRAFT_SLOTS-1)&&id===d.owner+'_'+d.slot&&typeof d.updated==='number'}
 async function removePublished(db,uid){
  const refs=Array.from({length:DRAFT_SLOTS},(_,i)=>db.ref(CUSTOM_PATH+'/'+uid+'_'+i));
@@ -420,7 +420,7 @@ function create(opts){
  const iconColors=['#e3a347','#72a9c3','#7aaa88','#d58e85','#ad96c8','#e4dfca','#cc7460','#7e8caa'],iconNames=['Classic','Scout','Comet','Pixel','Bolt','Circuit','Prism','Mono'];
  let iconKind=0,iconColor=0;const iconKey=()=> 'pulse-icons-v1:'+(account()?.uid||'guest');
  function loadIcons(){try{const v=JSON.parse(root.localStorage.getItem(iconKey())||'{}');iconKind=int(v.kind,0,7)?v.kind:0;iconColor=int(v.color,0,7)?v.color:0}catch(_){}}
- function storeIcons(){try{root.localStorage.setItem(iconKey(),JSON.stringify({kind:iconKind,color:iconColor}))}catch(_){}}
+ function storeIcons(){try{root.localStorage.setItem(iconKey(),JSON.stringify({kind:iconKind,color:iconColor}));root.GameSaves?.schedule()}catch(_){}}
  if(!preview)loadIcons();
  const stats=()=>Object.fromEntries(LEVELS.map((l,i)=>[i,campaignStats(l,i,settings.high)]));
  const record=()=>{if(preview||practice||recorded||activeCustom||p.level.previewLayout)return;recorded=true;const pct=p.win?100:clamp(Math.floor(p.x/p.level.end*100),0,99);settings.high=campaignRecord(p.level,selected,settings.high,pct);if(p.level.layoutVersion===8)root.FriendRanks?.recordBest(settings,'fr-pulse-v8-r'+p.level.campaignRevision+'-'+selected,pct);else if(p.level.layoutVersion===7||p.level.layoutVersion===6)root.FriendRanks?.recordBest(settings,'fr-pulse-'+selected,pct);save()};
