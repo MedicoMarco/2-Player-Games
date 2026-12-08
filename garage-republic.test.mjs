@@ -816,3 +816,27 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('GP renderer: '+E.distantRoad.length+' whole-lap sections, gap-free wrap-aware exclusion and conservative spatial queries verified.');
 }
+
+/* Continuous closed elevation interpolation: exact anchors, no invented extrema,
+   continuous grade at each point, and nonzero grade on long slopes. */
+{
+ const gp=R.tracks[8],rows=gp.elevationProfile,vertical=R.makeElevationProfile(rows,gp.length);
+ assert.equal(gp.elevationSource.status,'estimated');
+ assert.equal(gp.heightAt(0),gp.heightAt(gp.length));
+ let nonzero=0,maxGrade=0;
+ for(let i=0;i<rows.length-1;i++){
+   const [d,y]=rows[i],[next,z]=rows[i+1];
+   assert(Math.abs(gp.heightAt(d)-y)<1e-8);
+   assert(Math.abs(gp.gradeAt(d-.001)-gp.gradeAt(d+.001))<.00002);
+   if(Math.abs(gp.gradeAt(d))>.005)nonzero++;
+   for(let j=0;j<=20;j++){
+     const x=d+(next-d)*j/20,h=vertical.at(x),g=vertical.gradeAt(x);
+     assert(h>=Math.min(y,z)-1e-8&&h<=Math.max(y,z)+1e-8);
+     assert(Math.abs(g-(vertical.at(x+.001)-vertical.at(x-.001))/.002)<.00002);
+     maxGrade=Math.max(maxGrade,Math.abs(g));
+   }
+ }
+ assert(nonzero>=15&&maxGrade<.09);
+ assert(Math.abs(gp.gradeAt(0)-gp.gradeAt(gp.length))<1e-12);
+ console.log('GP elevation: '+rows.length+' preserved anchors; '+nonzero+' continuous nonzero knot gradients; peak grade '+(maxGrade*100).toFixed(2)+'%.');
+}

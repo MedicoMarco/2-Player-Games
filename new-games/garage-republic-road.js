@@ -891,6 +891,18 @@
       const side=(x-p.x)*Math.cos(p.heading)-(z-p.z)*Math.sin(p.heading);
       return {p,distance:Math.sqrt(sq),edge:side<0?p.left:p.right,side};
     }
+    function trackGround(x,z,n){
+      const index=Math.min(samples.length-1,Math.round(n.p.d/8));
+      let best=Infinity,d=n.p.d;
+      for(let j=-1;j<=0;j++){
+        const a=samples[(index+j+samples.length)%samples.length],b=samples[(index+j+1+samples.length)%samples.length];
+        const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(len||1),0,1);
+        const q=(x-a.x-t*dx)**2+(z-a.z-t*dz)**2;
+        if(q<best){best=q;d=a.d+t*((b.d-a.d+track.length)%track.length);}
+      }
+      return track.heightAt?track.heightAt(d):track.at(d).y;
+    }
     function rawHeight(x,z,n=nearest(x,z)){
       // Nearby race elevations dominate; a smooth weighted regional slope
       // fills unsurveyed ground. Small broad undulations away from asphalt.
@@ -902,7 +914,7 @@
       const hill=3.1*Math.sin(x*.0064+z*.0025)+2.2*Math.cos(z*.008-x*.002)+1.4*Math.sin((x-z)*.013);
       const far=sum/weights+hill;
       const t=smooth((n.distance-n.edge-4)/110);
-      return lerp(n.p.y-.09,far,t);
+      return lerp(trackGround(x,z,n)-.09,far,t);
     }
     const pads=buildings.map(b=>{
       const a=b.footprint,dx=a[1][0]-a[0][0],dz=a[1][2]-a[0][2],ex=a[3][0]-a[0][0],ez=a[3][2]-a[0][2];
@@ -911,7 +923,7 @@
     const lots=GP_PARKING.map(([id,x,z,w,h])=>({id,x,z,w,h,y:rawHeight(x,z)}));
     function height(x,z){
       const n=nearest(x,z);let y=rawHeight(x,z,n);
-      if(n.distance<n.edge+2.0)return n.p.y-.09;
+      if(n.distance<n.edge+2.0)return trackGround(x,z,n)-.09;
       let blend=0,target=y;
       for(const p of pads){
         const rx=x-p.x,rz=z-p.z,u=(rx*p.dx+rz*p.dz)/p.l,v=(rx*p.ex+rz*p.ez)/p.w;
@@ -1052,7 +1064,7 @@
       const a=vertices[k][1],b=vertices[k+1][1],c=vertices[k+nx+1][1],d=vertices[k+nx+2][1];
       const mesh=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
       const n=nearest(x,z);
-      return n.distance<=n.edge+9?n.p.y:mesh;
+      return n.distance<=n.edge+9?trackGround(x,z,n):mesh;
     }
     // Whole-lap low-detail race ribbon, built once in world coordinates.
     // Nearby high-detail sections are excluded at draw time; the opposite

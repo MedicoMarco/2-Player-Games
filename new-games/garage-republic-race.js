@@ -12,7 +12,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=13;
+  const VERSION=14;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   const widthAt=(track,d)=>track.widthAt?track.widthAt(d):track.width;
@@ -61,8 +61,44 @@
     // Smooth interpolation with continuous first derivatives at all anchors.
     return y+(z-y)*f*f*(3-2*f);
   }
+  // Periodic monotone cubic Hermite elevation profile. Unlike the older
+  // smoothstep interpolation, it does not force zero grade at every sample.
+  // Nonuniform point spacing is supported; true peaks/troughs remain exact.
+  const elevationCache=new WeakMap();
+  function makeElevationProfile(rows,length){
+    if(!Array.isArray(rows)||rows.length<4||rows[0][0]!==0||rows.at(-1)[0]!==length||
+      rows.at(-1)[1]!==rows[0][1]||rows.some((r,i)=>!Array.isArray(r)||r.length!==2||
+      !r.every(Number.isFinite)||(i>0&&r[0]<=rows[i-1][0])))throw Error('Invalid closed elevation profile');
+    const count=rows.length-1,span=[],secant=[],slope=[];
+    for(let i=0;i<count;i++){
+      span.push(rows[i+1][0]-rows[i][0]);
+      secant.push((rows[i+1][1]-rows[i][1])/span[i]);
+    }
+    for(let i=0;i<count;i++){
+      const j=(i+count-1)%count,a=secant[j],b=secant[i];
+      if(a*b<=0){slope.push(0);continue;}
+      const w1=2*span[i]+span[j],w2=span[i]+2*span[j];
+      slope.push((w1+w2)/(w1/a+w2/b));
+    }
+    slope.push(slope[0]);
+    const segments=span.map((h,i)=>{
+      const y=rows[i][1],delta=rows[i+1][1]-y,a=slope[i]*h,b=slope[i+1]*h;
+      return {d:rows[i][0],h,y,a,b:3*delta-2*a-b,c:-2*delta+a+b};
+    });
+    function sample(d){
+      const offset=((d%length)+length)%length;
+      let lo=0,hi=count-1;
+      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(segments[mid].d<=offset)lo=mid;else hi=mid-1;}
+      const s=segments[lo],u=(offset-s.d)/s.h;
+      return {y:s.y+u*(s.a+u*(s.b+u*s.c)),grade:(s.a+u*(2*s.b+3*u*s.c))/s.h};
+    }
+    return {sample,at:d=>sample(d).y,gradeAt:d=>sample(d).grade};
+  }
   function elevation(course,d){
-    if(course.elevationProfile)return profileValue(course.elevationProfile,course.length,d);
+    if(course.elevationProfile){
+      if(!elevationCache.has(course))elevationCache.set(course,makeElevationProfile(course.elevationProfile,course.length));
+      return elevationCache.get(course).at(d);
+    }
     const t=course.circuit?((d%course.length)+course.length)%course.length:d;
     return course.hills.reduce((sum,[from,len,h])=>sum+(t>from&&t<from+len?Math.sin((t-from)/len*Math.PI)**2*h:0),0);
   }
@@ -90,7 +126,10 @@
       while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(samples[mid].offset<=offset)lo=mid;else hi=mid-1;}
       const s=samples[lo],f=(offset-s.offset)/s.length;return {x:(s.x+s.dx*f)*scale,z:(s.z+s.dz*f)*scale};}
     function heading(d){const a=center(d-2.5),b=center(d+2.5);return Math.atan2(b.x-a.x,b.z-a.z);}
-    return {...course,sourceLength:distance,sampleCount:samples.length,widthAt:d=>profileValue(course.widthProfile,course.length,d),at(d){const pos=center(d);return {...pos,heading:heading(d),y:elevation(course,d),k:roundAngle(heading(d+5)-heading(d-5))/10};}};
+    const vertical=makeElevationProfile(course.elevationProfile,course.length);
+    return {...course,sourceLength:distance,sampleCount:samples.length,widthAt:d=>profileValue(course.widthProfile,course.length,d),
+      heightAt:vertical.at,gradeAt:vertical.gradeAt,
+      at(d){const pos=center(d);return {...pos,heading:heading(d),y:vertical.at(d),k:roundAngle(heading(d+5)-heading(d-5))/10};}};
   }
   function circuit(course){
     if(course.geoReference)return geographicCircuit(course);
@@ -283,7 +322,7 @@
     const engine=gas&&!brake?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve)*throttle:0;
     const brakeForce=Math.max(assist,brake?Math.min(stats.brake*massFactor,9.81*longitudinalGrip*(.80+stats.brake*.012)*reserve):0);
     const previous=car.v;
-    const slope=track.geoReference?clamp((track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
+    const slope=track.geoReference?clamp(track.gradeAt?track.gradeAt(car.d):(track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
     const resistance=material==='gravel'?6.8:material==='grass'?4.7:material==='runoff'?.38:material==='kerb'?.20:off?4.7:0;
     car.v=clamp(car.v+(engine-drag-scrub-brakeForce-resistance-9.81*slope)*dt,0,speedLimit+10);
     const a=(car.v-previous)/dt;
@@ -446,5 +485,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,makeElevationProfile};
 })(globalThis);
