@@ -88,7 +88,7 @@ async function conflict(q,id,local,remote,r){
  q.blocked.delete(id);q.warned.delete(id);
 }
 // Monotonic achievements merge independently of device revision; mutable inventories do not.
-function mergeProgress(id,local,remote){
+function mergeProgress(id,local,remote,localEdits=false){
  const a=JSON.parse(local),b=JSON.parse(remote);
  const max=(x,y)=>Math.max(Number.isFinite(x)?x:0,Number.isFinite(y)?y:0);
  const best=(x,y)=>x>0&&y>0?Math.min(x,y):max(x,y);
@@ -98,8 +98,8 @@ function mergeProgress(id,local,remote){
  if(id==='atlas'){
   if(!a.puzzleAtlas||!b.puzzleAtlas)return JSON.stringify(a.puzzleAtlas?a:b);
   const x=a.puzzleAtlas,y=b.puzzleAtlas,solved=maps(x.solved,y.solved,(u,v)=>u===true||v===true);
-  const drafts={...x.drafts,...y.drafts};for(const k of Object.keys(solved))if(solved[k])delete drafts[k];
-  return JSON.stringify({puzzleAtlas:{...x,...y,solved,drafts}});
+  const drafts=localEdits?{...x.drafts}:{...x.drafts,...y.drafts};for(const k of Object.keys(solved))if(solved[k])delete drafts[k];
+  return JSON.stringify({puzzleAtlas:{...x,...y,...(localEdits?x:{}),solved,drafts}});
  }
  if(id==='race'){
   if(!a.driftRace||!b.driftRace)return JSON.stringify(a.driftRace?a:b);
@@ -110,9 +110,9 @@ function mergeProgress(id,local,remote){
  if(id==='drift'){
   const x=a.driftJourney,y=b.driftJourney,ga=a.driftGhost,gb=b.driftGhost;
   const out={};
-  if(x&&y)out.driftJourney={...x,...y,banks:max(x.banks,y.banks),chain:max(x.chain,y.chain),best:max(x.best,y.best),distance:max(x.distance,y.distance),score:max(x.score,y.score),biomes:[...new Set([...(x.biomes||[]),...(y.biomes||[])])].sort(),biomeBest:maps(x.biomeBest,y.biomeBest,max)};
+  if(x&&y)out.driftJourney={...x,...y,...(localEdits?x:{}),banks:max(x.banks,y.banks),chain:max(x.chain,y.chain),best:max(x.best,y.best),distance:max(x.distance,y.distance),score:max(x.score,y.score),biomes:[...new Set([...(x.biomes||[]),...(y.biomes||[])])].sort(),biomeBest:maps(x.biomeBest,y.biomeBest,max)};
   else if(x||y)out.driftJourney=x||y;
-  if(ga&&gb)out.driftGhost=ga.seed===gb.seed&&ga.target===gb.target&&(ga.score>gb.score||ga.score===gb.score&&ga.time<gb.time)?ga:gb;
+  if(ga&&gb)out.driftGhost=ga.seed===gb.seed&&ga.target===gb.target?(ga.score>gb.score||ga.score===gb.score&&ga.time<gb.time?ga:gb):localEdits?ga:gb;
   else if(ga||gb)out.driftGhost=ga||gb;
   return JSON.stringify(out);
  }
@@ -137,7 +137,7 @@ async function load(q,id){
  if(!alive(q)||capture(q.s,id,q.uid)!==local)return;
  if(local!==remote&&m?.r!==wire.r&&!loading&&!q.canApply())return;
  if(mergeable.has(id)&&local!==remote){
-  const merged=mergeProgress(id,local,remote);
+  const merged=mergeProgress(id,local,remote,m?.r===wire.r);
   if(merged!==local){apply(q.s,id,q.uid,merged);persistHub(q.s);await snapshot(q,id,merged)}
   await remember(q,id,wire.r,remote);q.blocked.delete(id);q.last.delete(id);
  }else if(local===remote){await remember(q,id,wire.r,remote)}
@@ -155,7 +155,7 @@ async function push(q,id){
  if(!alive(q)||(q.blocked.has(id)&&!mergeable.has(id)))return;
  if(!q.ready.has(id)){if(!q.canApply())return;await load(q,id);if(!alive(q)||q.blocked.has(id)||!q.ready.has(id))return;raw=capture(q.s,id,q.uid)}
  if(mergeable.has(id)&&q.baseline.has(id)){
-  const merged=mergeProgress(id,raw,q.baseline.get(id));
+  const merged=mergeProgress(id,raw,q.baseline.get(id),true);
   if(merged!==raw){if(!q.canApply())return;apply(q.s,id,q.uid,merged);persistHub(q.s);raw=merged;await snapshot(q,id,raw)}
  }
  const m=q.meta.get(id),h=await fingerprint(raw);
