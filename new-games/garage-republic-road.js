@@ -62,6 +62,8 @@
       if(a.pit>0||b.pit>0){
         band(e=>e.road+.15,e=>e.road+.88,'#777e7c');
         band(e=>(e.pitInner??e.barrier+.65),e=>(e.pitOuter??e.barrier+.65),'#515a60');
+        band(e=>(e.pitInner??e.barrier+.65)+((e.pitOuter??e.barrier+.65)-(e.pitInner??e.barrier+.65))*.64,e=>(e.pitOuter??e.barrier+.65),'#8e9490');
+        band(e=>(e.pitInner??e.barrier+.65)+((e.pitOuter??e.barrier+.65)-(e.pitInner??e.barrier+.65))*.59,e=>(e.pitInner??e.barrier+.65)+((e.pitOuter??e.barrier+.65)-(e.pitInner??e.barrier+.65))*.64,'#ac4f44');
         band(e=>(e.pitInner??e.barrier+.65)+.22,e=>(e.pitInner??e.barrier+.65)+.30,'#d7ded7');
         band(e=>(e.pitOuter??e.barrier+.65)-.28,e=>(e.pitOuter??e.barrier+.65)-.20,'#d7ded7');
       }
@@ -1059,6 +1061,220 @@
     queueGPVegetation(c,env,pose,layers);
   }
 
+  // Individually positioned circuit furniture. Chainages use the GAME
+  // centreline and are reference-inspired, not a real-world driving guide.
+  const GP_BRAKE_ZONES=[{d:642,side:-1,offsets:[200,150,100,50]},
+    {d:804,side:1,offsets:[100,50]},{d:1095,side:1,offsets:[100,50]},
+    {d:1684,side:1,offsets:[150,100,50]},{d:1879,side:-1,offsets:[100,50]},
+    {d:2476,side:-1,offsets:[200,150,100,50]},{d:2860,side:1,offsets:[100,50]},
+    {d:3437,side:1,offsets:[150,100,50]},{d:3635,side:-1,offsets:[100,50]},
+    {d:4065,side:-1,offsets:[100,50]},{d:4525,side:1,offsets:[200,150,100,50]},
+    {d:4888,side:-1,offsets:[150,100,50]}];
+  const GP_POSTS=[[385,-1],[734,-1],[965,1],[1285,-1],[1510,1],[1915,1],
+    [2180,-1],[2535,-1],[2730,1],[3045,1],[3290,-1],[3495,1],[3825,-1],[4190,-1],[4650,-1],[4980,1]];
+  const GP_TYRE_ZONES=[[581,720,-1],[780,875,1],[1020,1150,1],[1190,1270,-1],
+    [1620,1760,1],[1810,1930,-1],[2390,2575,-1],[2805,2920,1],[3385,3485,1],
+    [3580,3730,-1],[4465,4535,1],[4550,4630,-1],[4800,4940,-1]];
+  const gpFurnitureCache=new WeakMap();
+  function gpStartSignal(countdown,elapsed){
+    return countdown>0?'red':elapsed<5?'green':'off';
+  }
+  function gpFurniture(track){
+    if(!track.geoReference||track.drag)return null;
+    if(gpFurnitureCache.has(track))return gpFurnitureCache.get(track);
+    const env=gpEnvironment(track),objects=[];
+    const wrap=d=>((d%track.length)+track.length)%track.length;
+    const point=(d,side,h=0)=>{const p=track.at(d);return [p.x+Math.cos(p.heading)*side,p.y+h,p.z-Math.sin(p.heading)*side];};
+    function siteClear(x,z,r){
+      return env.vegetation.clearance(x,z)>r&&
+        !env.vegetation.trees.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r+.4)**2)&&
+        !env.vegetation.shrubs.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r)**2);
+    }
+    function make(kind,id,d,side,radius,height,build,extra={}){
+      const center=point(d,side),base=center[1],p=track.at(d),sin=Math.sin(p.heading),cos=Math.cos(p.heading),faces=[],labels=[],signals=[];
+      const world=(u,v,h)=>[center[0]+u*sin+v*cos,base+h,center[2]+u*cos-v*sin];
+      const face=(pts,color,lod=0)=>faces.push({points:pts.map(p=>world(...p)),color,lod});
+      const box=(u0,u1,v0,v1,y0,y1,colors,lod=0)=>{
+        const [top,front,side=front]=colors;
+        face([[u0,v0,y1],[u1,v0,y1],[u1,v1,y1],[u0,v1,y1]],top,lod);
+        face([[u0,v0,y0],[u0,v1,y0],[u0,v1,y1],[u0,v0,y1]],front,lod);
+        face([[u1,v0,y0],[u1,v1,y0],[u1,v1,y1],[u1,v0,y1]],side,lod);
+        face([[u0,v0,y0],[u1,v0,y0],[u1,v0,y1],[u0,v0,y1]],side,lod);
+        face([[u0,v1,y0],[u1,v1,y0],[u1,v1,y1],[u0,v1,y1]],side,lod);
+      };
+      const label=(u,v,h,text,size,color)=>labels.push({point:world(u,v,h),text:String(text),size,color});
+      const signal=(u,v,h,r,kind)=>signals.push({point:world(u,v,h),r,kind});
+      build({world,face,box,label,signal});
+      const obj={kind,id,d:wrap(d),side,radius,height,center:[center[0],base+height*.48,center[2]],faces,labels,signals,...extra};
+      objects.push(obj);return obj;
+    }
+    // A reference-inspired cable-stayed gantry. The game places the signal
+    // bridge ahead of the spawn grid so it remains visible from the first row.
+    const d=24,left=-R.barrier(track,d,-1)-1.0,right=R.gpEdge(track,d,1).pitOuter+1.15;
+    make('gantry','start-gantry',d,0,Math.max(-left,right)+5,15,({face,box,label,signal})=>{
+      const steel='#64767e',light='#b8c2c2';
+      for(const v of [left,right]){
+        box(-.48,.48,v-.48,v+.48,-1.2,.65,['#a7afaa','#838e8d']);
+        box(-.19,.19,v-.21,v+.21,.65,13.7,[light,steel]);
+        box(-.3,.3,v-.31,v+.31,13.65,13.92,['#b6c1be','#7c8b8b']);
+        for(let j=1;j<=4;j++){
+          const end=v+(v===left?1:-1)*j*(right-left)/9;
+          for(const u of [-.68,.68]){
+            face([[u-.04,v,13.66],[u+.04,v,13.66],[u+.05,end,6.82],[u-.05,end,6.82]],'#a1afb1');
+          }
+        }
+      }
+      box(-.72,.72,left-.8,right+.8,6.02,6.84,['#d9dfdc','#e3e5df','#80949b']);
+      box(-.77,.77,left-.8,right+.8,5.86,6.03,['#63767e','#3b505a']);
+      for(const v of [left+1.3,right-4.1])box(-.75,-.73,v,v+2.7,6.09,6.77,['#426e88','#426e88']);
+      label(-.77,0,6.45,'NÜRBURGRING GP',.43,'#253841');
+      // Four vertical signal housings with three race-controlled lamps.
+      for(let j=0;j<4;j++){
+        const v=(j-1.5)*.49;
+        box(-.35,.20,v-.20,v+.20,5.05,5.84,['#333d42','#263137','#39464b']);
+        signal(-.37,v,5.61,.14,j<3?'red':'dark');
+        signal(-.37,v,5.27,.14,j<3?'green':'dark');
+      }
+    },{span:[left,right],clearance:5.05});
+    // Pit exit signal is scenery-only; pit lane remains non-playable.
+    for(const [id,d,side] of [['pit-entry',5052,1],['pit-exit',345,1]]){
+      const e=R.gpEdge(track,d,side),v=(e.pitOuter??e.barrier)+.35;
+      make('pit-signal',id,d,v,.45,2.4,({box,signal,label})=>{
+        box(-.055,.055,-.055,.055,-.25,2.3,['#a6b0ae','#7b8d8e']);
+        box(-.12,.12,-.17,.17,1.73,2.28,['#29373d','#2a363a']);
+        signal(-.13,0,2.12,.105,'dark');signal(-.13,0,1.88,.105,'pit');
+        label(-.135,0,1.43,'PIT',.25,'#edece1');
+      });
+    }
+    for(const zone of GP_BRAKE_ZONES)for(const number of zone.offsets){
+      const d=wrap(zone.d-number),e=R.gpEdge(track,d,zone.side);
+      // Distance boards attach to the fence behind the racing collision edge.
+      const v=zone.side*(Math.max(e.barrier,e.pitOuter||0)+.7);
+      make('board','board-'+zone.d+'-'+number,d,v,.78,2.35,({box,label})=>{
+        for(const offset of [-.33,.33])box(-.045,.045,offset-.035,offset+.035,-.2,1.95,['#a3afad','#74817f']);
+        box(-.09,.09,-.52,.52,1.23,1.93,['#e7e8df','#f2f1e7','#bec5be']);
+        label(-.095,0,1.58,number,.47,'#263236');
+      },{number,corner:zone.d});
+    }
+    // Marshal huts are deliberately smaller than grandstands and are moved
+    // outside the corridor until their complete footprint is clear.
+    for(let i=0;i<GP_POSTS.length;i++){
+      const [d,side]=GP_POSTS[i],e=R.gpEdge(track,d,side);
+      let offset=Math.max(e.barrier,e.pitOuter||0)+5.5;
+      for(let attempt=0;attempt<7;attempt++,offset+=2.8){
+        const p=point(d,offset*side);
+        if(!siteClear(p[0],p[2],2.65))continue;
+        make('marshal','marshal-'+(i+1),d,offset*side,2.65,3.8,({box,face,label})=>{
+          box(-1.35,1.35,-1.05,1.05,-1.4,.48,['#b0b4a9','#8d978b']);
+          box(-1.28,1.28,-1,1,.48,2.7,['#dde0d6','#b7c1bc','#9baaa9']);
+          for(const u of [-1.29,1.29])face([[u,-.85,1.45],[u,.85,1.45],[u,.85,2.32],[u,-.85,2.32]],'#5a7680');
+          for(const v of [-1.01,1.01])face([[-1.10,v,1.43],[1.10,v,1.43],[1.10,v,2.32],[-1.10,v,2.32]],'#59747d');
+          box(-1.47,1.47,-1.2,1.2,2.72,2.94,['#dce1d7','#9eaead']);
+          label(-1.30,0,1.05,'MP '+(i+1),.29,'#25363a');
+          box(-.09,.09,-.94,-.77,2.94,3.6,['#9eaeab','#899998']);
+        },{clearSite:true});
+        break;
+      }
+    }
+    // Tyre stacks follow the actual outer collision boundary. Short modules
+    // avoid a monolithic curved billboard; their visible inner face begins
+    // outside the drivable corridor. Existing guardrails remain behind them.
+    for(const [from,to,side] of GP_TYRE_ZONES)for(let d=from;d<to;d+=4.5){
+      const e=R.gpEdge(track,d,side);
+      if(e.pit>.05||e.gravel-e.asphalt<2.2)continue;
+      const v=side*(e.barrier+1.02);
+      make('tyres','tyres-'+d+'-'+side,d,v,2.6,1.18,({face,box})=>{
+        const color=Math.floor((d-from)/13.5)%4===0?'#d9ddd3':'#3e4748';
+        // Rounded eight-sided tyre rings; far LOD uses a continuous block.
+        box(-2.18,2.18,-.56,.56,-.1,1.12,[color,color,'#394345']);
+        for(let j=0;j<6;j++){
+          const u=-1.85+j*.74;
+          for(let row=0;row<3;row++){
+            const h=.08+row*.36,rr=.36;
+            for(let k=0;k<8;k++){
+              const a=k*Math.PI/4,b=(k+1)*Math.PI/4;
+              face([[u+rr*Math.cos(a),rr*Math.sin(a),h],[u+rr*Math.cos(b),rr*Math.sin(b),h],[u+rr*Math.cos(b),rr*Math.sin(b),h+.31],[u+rr*Math.cos(a),rr*Math.sin(a),h+.31]],k%3?color:'#626c6b',1);
+            }
+          }
+        }
+      });
+    }
+    // Local neutral advertising boards and numbered sector identifiers.
+    const panels=[[295,-1,'GRAND PRIX'],[518,-1,'EIFEL'],[1380,-1,'GARAGE REPUBLIC'],[2190,-1,'MÜLLENBACH'],[2605,-1,'EIFEL'],[3220,1,'GRAND PRIX'],[3820,-1,'NÜRBURGRING'],[4380,-1,'GARAGE REPUBLIC'],[4730,-1,'GP CIRCUIT']];
+    for(const [d,side,text] of panels){
+      const e=R.gpEdge(track,d,side),v=side*(Math.max(e.barrier,e.pitOuter||0)+2.2);
+      make('panel','panel-'+d,d,v,3,2.05,({box,label})=>{
+        for(const v of [-1.22,1.22])box(-.075,.075,v-.075,v+.075,-.3,.7,['#9ba9a6','#758681']);
+        box(-.11,.11,-1.63,1.63,.65,1.97,['#d9dfdc','#f0f0e5','#aebbb8']);
+        box(-.12,-.115,-1.62,1.62,.65,.87,['#487785','#487785']);
+        label(-.13,0,1.43,text,.22,'#32464b');
+      });
+    }
+    // Light masts and fixed safety signals along the pit straight only.
+    for(let d=54;d<460;d+=48){
+      const e=R.gpEdge(track,d,-1),v=-(e.barrier+2.5);
+      make('light','light-'+d,d,v,2.0,9.3,({box,face})=>{
+        box(-.12,.12,-.12,.12,-.5,8.75,['#b2bdbb','#7c8e90']);
+        box(-.09,.09,-.12,1.33,8.61,8.80,['#c0cbc7','#8f9e9e']);
+        box(-.32,.32,1.05,1.55,8.43,8.64,['#bdc9c4','#d9dfd4','#a2b3b0']);
+      });
+    }
+    const result={objects,brakeZones:GP_BRAKE_ZONES,tyreZones:GP_TYRE_ZONES};
+    gpFurnitureCache.set(track,result);return result;
+  }
+  function queueGPFurniture(c,race,pose,layers){
+    const F=gpFurniture(race.track);if(!F)return;
+    const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
+    const project=([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};};
+    const screen=p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z];
+    const state=gpStartSignal(race.countdown,race.elapsed);
+    for(const obj of F.objects){
+      const p=project(obj.center),r=obj.radius;
+      if(p.z+r<PIX_NEAR||p.z-r>340||Math.abs(p.x)-r>Math.max(1,p.z+r)*1.12)continue;
+      const detail=p.z<85?1:0,faces=[];
+      for(const face of obj.faces){
+        if(face.lod>detail)continue;
+        const raw=face.points.map(project),cl=clipped(raw);if(cl.length<3)continue;
+        const xy=cl.map(screen);
+        if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
+        faces.push({depth:raw.reduce((s,p)=>s+p.z,0)/raw.length,xy,color:face.color});
+      }
+      if(!faces.length)continue;
+      faces.sort((a,b)=>b.depth-a.depth);
+      layers.push({depth:p.z,paint(){
+        for(const face of faces)poly(c,face.xy,face.color);
+        for(const l of obj.labels){
+          const q=project(l.point);if(q.z<PIX_NEAR||q.z>150)continue;
+          const [x,y]=screen(q),size=l.size*f/q.z;
+          if(size>=4)lettering(c,l.text,x,y+size*.32,M.clamp(size,4,50),l.color,850,'center');
+        }
+        for(const l of obj.signals){
+          const q=project(l.point);if(q.z<PIX_NEAR)continue;
+          const [x,y]=screen(q),size=l.r*f/q.z,active=l.kind===state;
+          if(x<-size||x>W+size||y<-size||y>H+size)continue;
+          const col=active?(l.kind==='red'?'#ff3e30':'#43f19b'):l.kind==='pit'?'#5ea977':'#202b2f';
+          ellipse(c,x,y,Math.max(.7,size),Math.max(.7,size),col);
+          if(active&&size>2)ellipse(c,x,y,size*1.6,size*1.6,radial(c,x,y,size*1.6,col+'88',col+'00'));
+        }
+      }});
+    }
+  }
+  function gpGrid(c,track,project,d){
+    const draw=(at,a,b,u,v,col)=>variableStrip(c,project(at+u),project(at+v),a,b,a,b,col);
+    const base=Math.round(d/track.length)*track.length;
+    if(Math.abs(d-base)>180)return;
+    // White timing stripe and staggered, open-ended starting boxes.
+    const w=R.widthAt(track,base);
+    draw(base,-w,w,-.20,.20,'#edece1');
+    for(let i=0;i<20;i++){
+      const at=base-i*10,s=i%2?1:-1,x=s*1.9;
+      draw(at,x-1.18,x+1.18,-3.9,-3.76,'#e1e4dc');
+      draw(at,x-1.18,x-1.07,-3.76,.18,'#e1e4dc');
+      draw(at,x+1.07,x+1.18,-3.76,.18,'#e1e4dc');
+      draw(at,x-.45,x+.45,.22,.33,'#d7c66c');
+    }
+  }
+
   function road(c,race,seat,view,options={}){
     const track=race.track,car=race.cars[seat], skin=skins[track.scene];
     const dt=options.dt??1/60,reducedMotion=options.reducedMotion;
@@ -1189,25 +1405,7 @@
         }
         if(fog>.01)quad(c,near,far,-w-.63,w+.63,skin.fog+Math.round(fog*149).toString(16).padStart(2,'0'));
       }
-      if(track.geoReference){
-        // Physical starting boxes painted at 8 m intervals, actual start line remains at lap zero.
-        for(const offset of [0,track.length])if(dist<=offset&&next>offset){
-          const p=project(offset-.7),q=project(offset+.7),width=R.widthAt(track,offset);
-          const mid=project(offset),cells=20;
-          for(let j=0;j<cells;j++){
-            const l=-width+j*2*width/cells,h=-width+(j+1)*2*width/cells;
-            variableStrip(c,p,mid,l,h,l,h,j%2?'#293135':'#e5e5dd');
-            variableStrip(c,mid,q,l,h,l,h,j%2?'#e5e5dd':'#293135');
-          }
-          layers.push({depth:project(offset).z,paint:()=>gantry(c,project,offset,track)});
-        }
-        const lap=((dist%track.length)+track.length)%track.length;
-        if(lap>track.length-100&&near.z<110&&Math.floor(dist/8)!==Math.floor(next/8)){
-          const mark=Math.ceil(dist/8)*8,side=Math.floor(mark/8)%2?1:-1;
-          const p=project(mark,side*1.9),q=project(mark+.23,side*1.9);
-          if(p.z>PIX_NEAR&&q.z>PIX_NEAR)variableStrip(c,p,q,-1.05,1.05,-1.05,1.05,'#e2e4df');
-        }
-      }else if(track.scene>=3){
+      if(!track.geoReference&&track.scene>=3){
         if(!track.geoReference&&dist<=60&&next>60)layers.push({depth:project(60).z,paint:()=>gantry(c,project,60,track)});
         if(dist<=track.length&&next>track.length)layers.push({depth:project(track.length).z,paint:()=>gantry(c,project,track.length,track)});
       }
@@ -1240,7 +1438,7 @@
     }
     D.grain(c,'concrete',-65,horizon+22,W+130,H-horizon+65,.10);
     c.save();c.clip(roadPath);D.grain(c,track.scene===2?'concrete':'asphalt',-80,horizon,W+160,H-horizon+95,.26);c.restore();
-    if(track.geoReference&&!track.drag)queueGPArchitecture(c,track,pose,layers);
+    if(track.geoReference&&!track.drag){gpGrid(c,track,project,car.d);queueGPArchitecture(c,track,pose,layers);queueGPFurniture(c,race,pose,layers);}
     if(!options.poster)paintMotion(c,project,track,car.d,car.v,reducedMotion);
     for(const driver of race.cars){
       const local=driver.id===seat;
@@ -1330,5 +1528,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal};
 })(globalThis);

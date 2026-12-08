@@ -1,0 +1,6 @@
+# Nürburgring GP – Phase 7: circuit furniture
+Reference: NLS official drivers' briefing 2022, p. 57 (cable-stayed start bridge and vertical signal housings), pit lane reference p. 44 onwards: https://teilnehmer.vln.de/download.php?file=onb%2F2022-04-09%2FBRIEFING+PRAESENTATION+Fahrerbesprechung+NLS+2022.de.pdf . Appearance interpreted from photographs. No sponsor logos or copied textures.
+- Start bridge ahead of the game spawn grid, two pylons, cable geometry and signal housings. Lamps use the existing game countdown, red during countdown, green briefly at release. Neutral original lettering.
+- White timing stripe, staggered open grid boxes, red pit lane separation band, grey working lane.
+- Reference-inspired distance panels, marshal shelters, barrier modules, neutral ad panels and light masts. All chainages are authored against the game's approximate course; do not represent measured actual sign or post locations. Pit exit signals are visual only.
+- Static cached world meshes; same camera projection, depth sorting and distance LOD. Existing race simulation, collision boundaries and online protocol unchanged. No real-world navigation or driving use. Still required: surveyed elevations and actual browser visual and performance verification.

@@ -745,3 +745,41 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert.equal(Road.gpEnvironment(gp).vegetation,V);
  console.log('GP vegetation: '+V.trees.length+' fixed trees, '+V.shrubs.length+' shrubs, '+V.cells.size+' spatial cells and infrastructure clearance verified.');
 }
+
+/* GP circuit furniture: game timing, stable geometry and clear race surface. */
+{
+ const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,F=Road.gpFurniture(gp);
+ assert.equal(F,Road.gpFurniture(gp));
+ assert.equal(Road.gpFurniture(R.tracks[0]),null);
+ assert.equal(Road.gpFurniture(R.create(8,[driver(8),driver(11)],true,'drag').track),null);
+ assert.equal(Road.gpStartSignal(3,0),'red');
+ assert.equal(Road.gpStartSignal(.001,0),'red');
+ assert.equal(Road.gpStartSignal(0,0),'green');
+ assert.equal(Road.gpStartSignal(0,5),'off');
+ const counts={},ids=new Set(),env=Road.gpEnvironment(gp);
+ for(const o of F.objects){
+  assert(!ids.has(o.id));ids.add(o.id);counts[o.kind]=(counts[o.kind]||0)+1;
+  assert([o.d,o.side,o.radius,o.height,...o.center].every(Number.isFinite));
+  assert(o.faces.length>0&&o.faces.every(f=>f.points.length>=3&&f.points.every(p=>p.length===3&&p.every(Number.isFinite))));
+  assert(o.labels.every(l=>l.point.every(Number.isFinite)&&l.size>0));
+  assert(o.signals.every(l=>l.point.every(Number.isFinite)&&l.r>0));
+  if(o.kind!=='gantry'){
+    assert(Math.abs(o.side)>R.barrier(gp,o.d,Math.sign(o.side)));
+    // All non-bridge objects remain outside the asphalt even where a
+    // different section of the GP course passes close to the anchor.
+    for(const f of o.faces.filter(f=>f.lod===0))for(const [x,y,z] of f.points){
+      const n=env.nearest(x,z);
+      assert(n.distance>R.widthAt(gp,n.p.d)+.8,'Furniture intrudes on asphalt: '+o.id);
+    }
+  }
+  if(o.kind==='board')assert([50,100,150,200].includes(o.number)&&o.corner-o.d===o.number);
+  if(o.kind==='marshal')assert(env.vegetation.clearance(o.center[0],o.center[2])>o.radius);
+ }
+ const gantry=F.objects.find(o=>o.kind==='gantry');
+ assert(gantry.clearance>4.8&&gantry.span[0]<-R.barrier(gp,gantry.d,-1)&&gantry.span[1]>R.gpEdge(gp,gantry.d,1).pitOuter);
+ assert.equal(gantry.signals.filter(l=>l.kind==='red').length,3);
+ assert.equal(gantry.signals.filter(l=>l.kind==='green').length,3);
+ assert.equal(counts.board,33);assert(counts.marshal>=12&&counts.tyres>=300);
+ assert.equal(counts.panel,9);assert.equal(counts.light,9);assert.equal(counts['pit-signal'],2);
+ console.log('GP furniture: '+F.objects.length+' fixed objects, race countdown signal and clear asphalt verified.');
+}
