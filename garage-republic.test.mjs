@@ -721,3 +721,27 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('GP environment: '+E.terrain.length+' connected cells, '+E.lots.length+' parking areas, '+E.roads.length+' roads and two grade-separated crossings verified.');
 }
+
+/* GP vegetation is fixed in world coordinates, cleared of infrastructure
+   and rooted in the rendered terrain rather than a separate height model. */
+{
+ const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,E=Road.gpEnvironment(gp),V=E.vegetation;
+ assert.equal(V.woodlands.length,12);assert.equal(V.meadows.length,6);
+ assert(V.trees.length>8000&&V.trees.length<12000);
+ assert(V.shrubs.length>300&&V.shrubs.length<1500);
+ assert(V.cells.size>400&&V.cellSize===64);
+ assert.equal([...V.cells.values()].reduce((s,c)=>s+c.length,0),V.trees.length+V.shrubs.length);
+ const points=new Set(),zones=new Set(),types=new Set();
+ for(const p of [...V.trees,...V.shrubs]){
+  assert([p.x,p.y,p.z,p.h,p.r,p.variant].every(Number.isFinite));
+  assert(p.r>0&&p.h>0&&p.variant>=0&&p.variant<8);
+  assert(V.clearance(p.x,p.z)>=p.r+.79);
+  assert(Math.abs(E.groundHeight(p.x,p.z)-p.y)<1e-8);
+  const key=p.x+':'+p.z;assert(!points.has(key));points.add(key);
+  const cell=V.cells.get(Math.floor(p.x/64)+':'+Math.floor(p.z/64));assert(cell.includes(p));
+  zones.add(p.zone);types.add(p.kind);
+ }
+ assert.equal(types.size,3);assert.equal(zones.size,14);
+ assert.equal(Road.gpEnvironment(gp).vegetation,V);
+ console.log('GP vegetation: '+V.trees.length+' fixed trees, '+V.shrubs.length+' shrubs, '+V.cells.size+' spatial cells and infrastructure clearance verified.');
+}

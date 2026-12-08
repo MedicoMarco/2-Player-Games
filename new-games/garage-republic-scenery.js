@@ -279,5 +279,75 @@
       cache.set(key,sheet);}
     c.drawImage(cache.get(key),-155+Math.sin(yaw)*105,horizon-175,1280,190);
   }
-  root.GarageRepublicScenery={skyOverlay,ridge,landscape,grandstand,ground,landmark,vergeDetail,horizonTheme};
+  // Original layered vegetation sprites, cached by species and shape.
+  // The world position, height and crown dimensions come from gpVegetation.
+  function gpPlant(c,kind,form,x,y,w,h,distance){
+    if(w<.5||h<1)return;
+    const key='gp-plant:'+kind+':'+form+':'+(distance>250?'far':'near');
+    if(!cache.has(key)){
+      const far=distance>250,sw=far?64:160,sh=far?96:220;
+      const [sheet,g]=make(sw,sh);g.save();g.scale(sw/160,sh/220);
+      const fir=kind==='fir',shrub=kind==='shrub',base=shrub?198:215;
+      const center=80+(form-3.5)*.8;
+      if(!shrub){
+        poly(g,[[center-5,base],[center-3,60],[center+2,37],[center+5,base]],gradient(g,center-5,80,center+6,200,[[0,'#938571'],[.46,'#675c4a'],[1,'#3c4034']]));
+        for(let j=0;j<(far?5:13);j++){
+          const yy=51+j*(137/(far?5:13)),s=j%2?1:-1;
+          line(g,center,yy+11,center+s*(fir?11+j*2.7:23+j*1.8),yy-2,'#514c3b',2);
+        }
+      }
+      const cols=fir?['#263f35','#3c5a40','#5b7952','#81946a']:shrub?['#314d31','#536d3b','#7c9457','#a1b171']:['#324b32','#4c703e','#749551','#a2b776'];
+      const count=far?52:fir?145:185;
+      // Establish opaque silhouette first, then irregular layered branches.
+      if(fir){
+        for(let j=0;j<8;j++){
+          const y=13+j*23,rr=9+j*7.9;
+          poly(g,[[center,y-9],[center-rr*.65,y+21],[center-rr,y+33],[center-rr*.5,y+29],[center,y+35],[center+rr*.63,y+29],[center+rr,y+34],[center+rr*.6,y+17]],cols[j%3===0?1:0]);
+        }
+      }else{
+        const cy=shrub?137:100,ry=shrub?64:81;
+        for(let j=0;j<12;j++){const a=j*Math.PI/6,rr=shrub?54:48;ellipse(g,center+Math.cos(a)*rr*.63,cy+Math.sin(a)*ry*.54,29+random(j,form)*12,35+random(j,form+4)*11,cols[0]);}
+      }
+      for(let j=0;j<count;j++){
+        const a=random(j+form*101,12),b=random(j+form*37,8),y0=fir?18+b*171:shrub?78+b*122:23+b*150;
+        const span=fir?Math.min(71,7+64*b):shrub?70*Math.sin((.12+b*.83)*Math.PI)**.62:65*Math.sin((.07+b*.90)*Math.PI)**.64;
+        const xx=center+(a-.5)*span*1.9,rad=(fir?4.7:7.7)+random(j,form+4)*(far?12:10);
+        const tone=(a<.45?1:0)+(random(j,4+form)>.44?1:0)+(random(j,9)>.86?1:0);
+        const col=cols[Math.min(3,tone)];
+        if(fir)poly(g,[[xx-rad,y0+rad*.48],[xx-rad*.56,y0-rad*.08],[xx,y0-rad*.55],[xx+rad*.62,y0+rad*.10],[xx+rad,y0+rad*.47]],col);
+        else ellipse(g,xx,y0,rad,rad*.66,col);
+        if(!far&&j%5===0)line(g,xx-rad*.24,y0-rad*.3,xx+rad*.22,y0-rad*.28,'#c6d3a33c',.8);
+      }
+      g.restore();cache.set(key,sheet);
+    }
+    c.drawImage(cache.get(key),x-w*.5,y-h,w,h);
+  }
+  // 360 degree, yaw-indexed woodland skyline. No generic city silhouettes.
+  function gpHorizon(c,pose){
+    const key='gp-eifel-panorama';
+    if(!cache.has(key)){
+      const width=2048,height=190,[sheet,g]=make(width,height);
+      const ridge=(x,row)=>{
+        const a=x/width*tau;
+        return 119+row*12-(22+row*5)*(.5+.32*Math.sin(a*(3+row)+row*.9)+.14*Math.sin(a*7-row*.7)+.09*Math.cos(a*13+row));
+      };
+      for(let row=0;row<4;row++){
+        const points=[[0,height]];
+        for(let x=0;x<=width;x+=4)points.push([x,ridge(x,row)]);
+        points.push([width,height]);poly(g,points,['#9db5b5','#7f9b9a','#688c81','#547760'][row]);
+        if(row>=2)for(let x=0;x<width;x+=3){
+          const yy=ridge(x,row),h=2+random(x,row)*8;
+          poly(g,[[x-3,yy+4],[x,yy-h],[x+4,yy+5]],row===3?'#4b6c54':'#608579');
+        }
+      }
+      cache.set(key,sheet);
+    }
+    const sheet=cache.get(key),full=2048,span=full*(2*Math.atan(480/pose.focal))/tau;
+    let start=((pose.yaw/tau*full-span/2)%full+full)%full;
+    const top=pose.horizon-127,outH=177;
+    const part=Math.min(span,full-start),firstW=960*part/span;
+    c.drawImage(sheet,start,0,part,190,0,top,firstW,outH);
+    if(part<span)c.drawImage(sheet,0,0,span-part,190,firstW,top,960-firstW,outH);
+  }
+  root.GarageRepublicScenery={skyOverlay,ridge,landscape,grandstand,ground,landmark,vergeDetail,horizonTheme,gpPlant,gpHorizon};
 })(globalThis);

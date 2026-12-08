@@ -718,6 +718,130 @@
     ['C8',-855,-538,105,66],['D5',-850,-168,100,64],
     ['D7',-487,130,70,44],['A1',228,-25,92,68],['A6',44,-207,60,55]
   ];
+  // Broad woodland boundaries and open fields are authored from aerial
+  // references. They are illustrative land-cover polygons, not surveyed trees.
+  const GP_WOODLANDS=[
+    {id:'dunlop-south',mix:.24,density:.91,p:[[-1125,-1550],[-730,-1545],[-653,-1445],[-721,-1325],[-815,-1292],[-897,-1368],[-1020,-1350],[-1086,-1225],[-1208,-1300]]},
+    {id:'dunlop-west',mix:.55,density:.86,p:[[-1450,-1370],[-1160,-1470],[-1092,-1310],[-1062,-1140],[-1000,-1002],[-1070,-915],[-1240,-875],[-1430,-980]]},
+    {id:'muellenbach-east',mix:.37,density:.83,p:[[-507,-1350],[-362,-1310],[-248,-1100],[-292,-990],[-439,-1030],[-548,-1140],[-650,-1250]]},
+    {id:'schumacher-west',mix:.45,density:.80,p:[[-1080,-1040],[-977,-963],[-969,-797],[-1000,-695],[-1140,-610],[-1300,-657],[-1450,-822],[-1380,-1000]]},
+    {id:'muellenbach-strip',mix:.27,density:.77,p:[[-810,-1018],[-795,-942],[-790,-868],[-770,-802],[-790,-735],[-841,-773],[-873,-860],[-887,-959]]},
+    {id:'ford-east',mix:.32,density:.71,p:[[-540,-920],[-475,-944],[-409,-891],[-414,-745],[-462,-703],[-517,-749]]},
+    {id:'ford-west',mix:.52,density:.76,p:[[-702,-870],[-677,-820],[-681,-724],[-635,-658],[-655,-590],[-716,-588],[-772,-661],[-795,-770]]},
+    {id:'bit-west',mix:.56,density:.83,p:[[-1450,-620],[-1190,-640],[-1045,-566],[-971,-480],[-910,-375],[-952,-231],[-1130,-190],[-1350,-280]]},
+    {id:'advan-north',mix:.35,density:.74,p:[[-1050,-108],[-934,-99],[-833,22],[-771,96],[-710,205],[-820,405],[-1110,480],[-1240,260]]},
+    {id:'ngk-north',mix:.45,density:.65,p:[[-390,250],[-190,295],[-128,390],[12,435],[158,420],[300,476],[414,610],[-80,650],[-430,520]]},
+    {id:'arena-east',mix:.27,density:.66,p:[[-112,-730],[18,-704],[202,-612],[303,-460],[387,-373],[285,-305],[169,-346],[24,-420],[-87,-518]]},
+    {id:'eifel-east',mix:.53,density:.81,p:[[365,-1400],[610,-1450],[620,-720],[468,-576],[315,-625],[160,-770],[134,-1060]]}
+  ];
+  const GP_MEADOWS=[
+    {id:'arena-infield',p:[[-632,-298],[-560,-313],[-490,-374],[-471,-312],[-510,-255],[-594,-250]]},
+    {id:'ford-field',p:[[-526,-670],[-398,-708],[-321,-655],[-313,-484],[-424,-482]]},
+    {id:'dunlop-infield',p:[[-954,-1218],[-923,-1200],[-850,-1102],[-793,-1066],[-818,-1160],[-878,-1242]]},
+    {id:'central-meadows',p:[[-668,-400],[-624,-492],[-641,-626],[-704,-736],[-739,-652],[-723,-540]]},
+    {id:'back-straight-field',p:[[-530,65],[-398,85],[-249,131],[-253,205],[-418,193],[-560,145]]},
+    {id:'outer-fields',p:[[80,-1120],[320,-1080],[337,-856],[170,-785],[-20,-857]]}
+  ];
+  function polygonContains(poly,x,z){
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const a=poly[i],b=poly[j];
+      if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+    }return inside;
+  }
+  const gpLandCover=(x,z)=>{
+    if(GP_MEADOWS.some(p=>polygonContains(p.p,x,z)))return 'meadow';
+    return GP_WOODLANDS.find(p=>polygonContains(p.p,x,z))?.id||'grass';
+  };
+  function gpVegetation(track,env,buildings){
+    const trees=[],shrubs=[],cells=new Map(),cellSize=64;
+    const clamp=M.clamp;
+    const rand=(x,z,s)=>seeded(x*8191+z*131071+s*31337);
+    function rectDistance(b,x,z){
+      const a=b.footprint,dx=a[1][0]-a[0][0],dz=a[1][2]-a[0][2],ex=a[3][0]-a[0][0],ez=a[3][2]-a[0][2];
+      const u=((x-a[0][0])*dx+(z-a[0][2])*dz)/b.length,v=((x-a[0][0])*ex+(z-a[0][2])*ez)/b.depth;
+      return Math.hypot(Math.max(-u,0,u-b.length),Math.max(-v,0,v-b.depth));
+    }
+    function segmentDistance(x,z,a,b){
+      const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
+      return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);
+    }
+    function clearance(x,z){
+      const n=env.nearest(x,z);
+      let margin=n.distance-n.edge-3;
+      for(const b of buildings)margin=Math.min(margin,rectDistance(b,x,z)-3);
+      for(const lot of env.lots)margin=Math.min(margin,Math.hypot(Math.max(0,Math.abs(x-lot.x)-lot.w/2),Math.max(0,Math.abs(z-lot.z)-lot.h/2))-2);
+      for(const road of env.roads)for(let i=1;i<road.points.length;i++)
+        margin=Math.min(margin,segmentDistance(x,z,road.points[i-1],road.points[i])-road.width/2-2);
+      // The pit lane is not part of the racing collision corridor.
+      const e=R.gpEdge(track,n.p.d,n.side<0?-1:1);
+      if(e.pit>0)margin=Math.min(margin,n.distance-(e.pitOuter??e.barrier)-2);
+      return margin;
+    }
+    // A jittered world grid provides a minimum spacing without random
+    // re-seeding, independent of camera or render frame.
+    const add=(arr,x,z,h,r,kind,variant,zone)=>{
+      if(clearance(x,z)<r+.8)return false;
+      const item={x,z,y:env.groundHeight(x,z),h,r,kind,variant,zone};
+      arr.push(item);const key=Math.floor(x/cellSize)+':'+Math.floor(z/cellSize);
+      if(!cells.has(key))cells.set(key,[]);
+      cells.get(key).push(item);return true;
+    };
+    for(let j=-146;j<=72;j++)for(let i=-135;i<=58;i++){
+      const x=i*10.8+(rand(i,j,1)-.5)*7.3,z=j*10.8+(rand(i,j,2)-.5)*7.3;
+      const zone=GP_WOODLANDS.find(p=>polygonContains(p.p,x,z));
+      if(!zone||gpLandCover(x,z)==='meadow'||rand(i,j,3)>zone.density)continue;
+      // Fir stands remain narrow and tall; deciduous stands have broad crowns.
+      const fir=rand(i,j,4)<zone.mix,h=fir?12+rand(i,j,5)*11:8.5+rand(i,j,5)*9.5,r=h*(fir?.19:.31)*( .86+rand(i,j,6)*.28);
+      add(trees,x,z,h,r,fir?'fir':'oak',Math.floor(rand(i,j,7)*8),zone.id);
+    }
+    // Sparse roadside copse and scrub. Start/finish and the infield remain
+    // deliberately open; the low hairpin is framed by denser forest.
+    const belts=[[1350,1750,-1,22],[1900,2370,1,18],[2310,2650,-1,12],[2630,3070,-1,18],[3060,3500,1,14],[3660,4100,-1,22],[4300,4470,-1,34]];
+    for(const [from,to,side,offset] of belts)for(let d=from;d<to;d+=13){
+      const p=track.at(d),edge=R.barrier(track,d,side),dist=edge+offset+seeded(d*.91)*14,x=p.x+Math.cos(p.heading)*dist*side,z=p.z-Math.sin(p.heading)*dist*side;
+      if(gpLandCover(x,z)!=='grass'||seeded(d*.44)<.30||trees.some(q=>(q.x-x)**2+(q.z-z)**2<72))continue;
+      const h=7+seeded(d*.3)*7,r=h*.29;
+      add(trees,x,z,h,r,'oak',Math.floor(seeded(d*4.1)*8),'copse');
+    }
+    for(let d=510;d<track.length-180;d+=9){
+      const p=track.at(d);
+      for(const side of [-1,1]){
+        const edge=R.barrier(track,d,side),distance=edge+5.0+seeded(d+side*7)*4.5;
+        const x=p.x+Math.cos(p.heading)*distance*side,z=p.z-Math.sin(p.heading)*distance*side;
+        if(gpLandCover(x,z)==='meadow'||seeded(d*side*.17)<.36)continue;
+        if(trees.some(q=>(q.x-x)**2+(q.z-z)**2<q.r*q.r))continue;
+        const h=.55+seeded(d+side)*1.25;
+        add(shrubs,x,z,h,h*.73,'shrub',Math.floor(seeded(d*side)*8),'verge');
+      }
+    }
+    return {trees,shrubs,cells,cellSize,clearance,woodlands:GP_WOODLANDS,meadows:GP_MEADOWS};
+  }
+  function queueGPVegetation(c,env,pose,layers){
+    const v=env.vegetation,sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
+    const range=640,cx=Math.floor(pose.x/v.cellSize),cz=Math.floor(pose.z/v.cellSize),r=Math.ceil(range/v.cellSize);
+    const candidates=[];
+    for(let j=cz-r;j<=cz+r;j++)for(let i=cx-r;i<=cx+r;i++){
+      const list=v.cells.get(i+':'+j);if(!list)continue;
+      for(const t of list){
+        const dx=t.x-pose.x,dz=t.z-pose.z,z=sin*dx+cos*dz,x=cos*dx-sin*dz;
+        if(z<PIX_NEAR||z>range||Math.abs(x)>z*1.03+t.r)continue;
+        const scale=f/z,h=t.h*scale,w=t.r*2*scale;
+        if(h<1.6||t.kind==='shrub'&&z>135)continue;
+        const sx=W*.5+x*scale,sy=pose.horizon+(pose.y-t.y)*scale;
+        if(sx+w/2<-55||sx-w/2>W+55||sy-h>H+55||sy<-45)continue;
+        // Thin out distant trees deterministically; retain coherent canopies.
+        if(z>380&&t.variant%2===1)continue;
+        candidates.push({t,z,sx,sy,h,w,scale});
+      }
+    }
+    for(const q of candidates)layers.push({depth:q.z,paint(){
+      const {t,sx,sy,h,w,scale,z}=q;
+      if(z<130)ellipse(c,sx+scale*.4,sy,Math.max(1,w*.43),Math.max(.5,w*.10),'#233b2860');
+      S.gpPlant(c,t.kind,t.variant,sx,sy,w,h,z);
+    }});
+  }
+
   const gpEnvironmentCache=new WeakMap();
   function gpEnvironment(track){
     if(!track.geoReference||track.drag)return null;
@@ -780,7 +904,8 @@
     const terrainShade=(a,b,c,i,j)=>{
       const dx=(b[1]-a[1])/spacing,dz=(c[1]-a[1])/spacing;
       const shade=clamp(Math.round(5+10*dx-7*dz+seeded(i*311+j*71)*8),-5,17);
-      const base=[91,119,72];return '#'+base.map(v=>clamp(v+shade,0,255).toString(16).padStart(2,'0')).join('');
+      const cover=gpLandCover((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3);
+      const base=cover==='meadow'?[108,134,74]:cover==='grass'?[91,119,72]:[65,90,54];return '#'+base.map(v=>clamp(v+shade,0,255).toString(16).padStart(2,'0')).join('');
     };
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
       const k=j*(nx+1)+i,a=vertices[k],b=vertices[k+1],c=vertices[k+nx+1],d=vertices[k+nx+2];
@@ -885,7 +1010,19 @@
       }
       makeChunk(parkingFaces,[x,top,z],Math.hypot(w,h)/2);
     }
-    const environment={height,nearest,terrain,roads,lots,ground,elevated,spacing};
+    // Match the visible triangle mesh exactly, so plants neither float
+    // above hills nor sink through them. Near the track the fine ribbon wins.
+    function groundHeight(x,z){
+      const i=Math.floor((x-x0)/spacing),j=Math.floor((z-z0)/spacing);
+      if(i<0||j<0||i>=nx||j>=nz)return height(x,z);
+      const u=(x-x0)/spacing-i,v=(z-z0)/spacing-j,k=j*(nx+1)+i;
+      const a=vertices[k][1],b=vertices[k+1][1],c=vertices[k+nx+1][1],d=vertices[k+nx+2][1];
+      const mesh=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+      const n=nearest(x,z);
+      return n.distance<=n.edge+9?n.p.y:mesh;
+    }
+    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,spacing};
+    environment.vegetation=gpVegetation(track,environment,buildings);
     gpEnvironmentCache.set(track,environment);
     return environment;
   }
@@ -919,6 +1056,7 @@
     for(const item of collect(env.terrain,680))poly(c,item.xy,item.color);
     for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
     for(const item of collect(env.elevated,440))layers.push({depth:item.depth,paint:()=>poly(c,item.xy,item.color)});
+    queueGPVegetation(c,env,pose,layers);
   }
 
   function road(c,race,seat,view,options={}){
@@ -938,7 +1076,7 @@
     c.translate(-W*.5,-H*.5);
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
     S.skyOverlay(c,track.scene,horizon,yaw);
-    S.ridge(c,track.scene,horizon,yaw);
+    if(track.geoReference&&!track.drag)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     S.horizonTheme(c,theme,horizon,yaw);
     if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers);
 
