@@ -62,3 +62,23 @@ test('Firebase rule allowlist matches all saved game keys',async()=>{
  const rule=rules.rules.users.$uid.gameSaves.$game['.validate'];
  for(const id of [...Object.keys(api.fields),...Object.keys(api.pulse)])assert.ok(rule.includes(id),id);
 });
+
+test('higher level progress survives migration in either direction and subsequent stale writes',async()=>{
+ const cloud=new Map(),a=client(cloud),b=client(cloud),c=client(cloud);
+ try{
+  const x={trafficCleared:0,parkingCleared:0};await a.attach(x);await a.api.flush();
+  const y={trafficCleared:3,trafficStars:{0:3,1:2,2:1},parkingCleared:5};await b.attach(y);await b.api.flush();
+  await a.attach(x);await a.api.flush();assert.equal(x.trafficCleared,3);assert.equal(x.parkingCleared,5);
+  x.trafficCleared=0;x.trafficStars={};await a.api.flush();assert.equal(x.trafficCleared,3);assert.equal(x.trafficStars[0],3);
+  const z={trafficCleared:1,parkingCleared:2};await c.attach(z);await c.api.flush();assert.equal(z.trafficCleared,3);assert.equal(z.parkingCleared,5);
+ }finally{a.api.detach();b.api.detach();c.api.detach()}
+});
+test('independent puzzle achievements, race best times and drift records merge without losing progress',()=>{
+ const {api}=client(),merge=(id,a,b)=>JSON.parse(api.mergeProgress(id,JSON.stringify(a),JSON.stringify(b)));
+ const atlas=merge('atlas',{puzzleAtlas:{solved:{a:true},drafts:{a:{board:[1]},c:{board:[2]}}}},{puzzleAtlas:{solved:{b:true},drafts:{d:{board:[3]}}}}).puzzleAtlas;
+ assert.deepEqual(atlas.solved,{a:true,b:true});assert.deepEqual(atlas.drafts,{c:{board:[2]},d:{board:[3]}});
+ const race=merge('race',{driftRace:{tour:3,school:[15000,0],free:[14000]}},{driftRace:{tour:1,school:[12000,19000],free:[16000]}}).driftRace;
+ assert.equal(race.tour,3);assert.equal(race.school[0],12000);assert.equal(race.school[1],19000);assert.equal(race.free[0],14000);
+ const drift=merge('drift',{driftJourney:{banks:20,biomes:['coast'],biomeBest:{coast:200}}},{driftJourney:{banks:10,biomes:['forest'],biomeBest:{coast:180}}}).driftJourney;
+ assert.equal(drift.banks,20);assert.deepEqual(drift.biomes,['coast','forest']);assert.equal(drift.biomeBest.coast,200);
+});
