@@ -316,6 +316,232 @@
     return {spin:state.spin,braking:M.clamp((-state.accel-2.7)/7,0,1)};
   }
 
+  // GP architecture is anchored once in geographic world space. Unlike the
+  // fictional tracks' roadside props, it is visible from every surrounding sector.
+  // Distances, offsets and dimensions are visual estimates from the site map.
+  const GP_ARCHITECTURE=[
+    {id:'pit-building',kind:'pit',d:125,side:1,length:285,depth:22,offset:19,height:13.6,bays:33},
+    {id:'race-control',kind:'tower',d:310,side:1,length:19,depth:17,offset:19,height:26},
+    {id:'T3',kind:'main',d:68,side:-1,length:205,depth:28,offset:21,height:15.5,rows:18},
+    {id:'T4',kind:'roofed',d:310,side:-1,length:145,depth:22,offset:25,height:12.2,rows:15},
+    {id:'T4a',kind:'canopy',d:452,side:-1,length:50,depth:24,offset:24,height:15.1,rows:14},
+    {id:'T11',kind:'open',d:3525,side:-1,length:90,depth:16,offset:36,height:7.8,rows:12},
+    {id:'T12',kind:'open',d:4255,side:1,length:145,depth:19,offset:16,height:8.7,rows:14},
+    {id:'T12a',kind:'open',d:4395,side:1,length:85,depth:13,offset:24,height:6.5,rows:10}
+  ];
+  const gpArchitectureCache=new WeakMap();
+  function gpArchitecture(track){
+    if(!track.geoReference||track.drag)return [];
+    if(gpArchitectureCache.has(track))return gpArchitectureCache.get(track);
+    const buildings=[];
+    for(const spec of GP_ARCHITECTURE){
+      const {id,kind,d,side,length,depth,offset,height}=spec;
+      const p=track.at(d),first=track.at(d-length/2),last=track.at(d+length/2);
+      const heading=Math.atan2(last.x-first.x,last.z-first.z),s=Math.sin(heading),co=Math.cos(heading);
+      const base=Math.max(first.y,last.y,p.y)+.08;
+      const world=(u,v,h)=>[p.x+u*s+(offset+v)*side*co,base+h,p.z+u*co-(offset+v)*side*s];
+      const footprint=[world(-length/2,0,0),world(length/2,0,0),world(length/2,depth,0),world(-length/2,depth,0)];
+      const building={...spec,base,heading,footprint,chunks:[]};
+      function chunk(start,end){
+        const faces=[];
+        const face=(points,color,lod=0)=>{faces.push({points:points.map(p=>world(...p)),color,lod});};
+        const flat=(x0,x1,y0,y1,z,color,lod=0)=>face([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,lod);
+        const front=(x0,x1,v,z0,z1,color,lod=0)=>face([[x0,v,z0],[x1,v,z0],[x1,v,z1],[x0,v,z1]],color,lod);
+        const sideFace=(u,v0,v1,z0,z1,color,lod=0)=>face([[u,v0,z0],[u,v1,z0],[u,v1,z1],[u,v0,z1]],color,lod);
+        const box=(u0,u1,v0,v1,h0,h1,colors,lod=0)=>{
+          const [top,frontCol,backCol=frontCol,edge=frontCol]=colors;
+          front(u0,u1,v0,h0,h1,frontCol,lod);front(u0,u1,v1,h0,h1,backCol,lod);
+          sideFace(u0,v0,v1,h0,h1,edge,lod);sideFace(u1,v0,v1,h0,h1,edge,lod);
+          flat(u0,u1,v0,v1,h1,top,lod);
+        };
+        // Closed-volume structures use fixed levels; deep foundations prevent
+        // floating modules where the road changes height.
+        const end0=Math.abs(start+length*.5)<.01,end1=Math.abs(end-length*.5)<.01;
+        const span=end-start;
+        if(kind==='pit'){
+          // Continuous multi-storey garage: pale concrete, recessed roller
+          // doors, overhanging balcony and blue-grey glazed upper VIP level.
+          box(start,end,0,depth,-6,4.6,['#9a9d97','#d5d6cd','#b2b5ae','#a4aaa4']);
+          front(start,end,-.015,.15,3.8,'#465156');
+          const spacing=length/spec.bays;
+          const i0=Math.max(0,Math.floor((start+length/2)/spacing));
+          const i1=Math.min(spec.bays,Math.ceil((end+length/2)/spacing));
+          for(let i=i0;i<i1;i++){
+            const l=Math.max(start,-length/2+i*spacing),h=Math.min(end,-length/2+(i+1)*spacing);
+            if(h-l<.2)continue;
+            front(l+.22,h-.22,-.035,.25,3.55,'#727b7d',1);
+            front(l+.22,h-.22,-.055,3.13,3.45,'#c4c9c4',1);
+            for(let j=1;j<=7;j++)front(l+.30,h-.30,-.064,.28+j*.36,.31+j*.36,'#49575d',2);
+            front(l+.06,l+.25,-.08,0,4.28,'#bfc4bf',1);
+            if(h-l>3)front(l+1,h-1,-.09,3.86,4.14,'#56656c',1);
+          }
+          box(start,end,-.15,depth,4.1,5.05,['#d7d9d4','#c0c6c4','#9da7a7','#a1aaab']);
+          box(start,end,1.3,depth-1.0,5.05,10.75,['#8f9b9d','#4b626e','#aab5b4','#75898e']);
+          front(start,end,1.28,5.5,9.95,'#526b77');
+          // Glass modules and aluminum mullions remain geometric at oblique views.
+          for(let x=start+.18;x<end-.1;x+=2.35){
+            const x1=Math.min(end,x+2.18);
+            front(x,x1,1.255,5.8,7.58,'#68838d',1);
+            front(x,x1,1.253,7.92,9.7,'#57717f',1);
+            front(x,x+.09,1.23,5.6,10.03,'#a4b3b5',1);
+            front(x,x1,1.23,9.5,9.58,'#b2c2c1',2);
+            if((Math.floor((x+length/2)/2.35)%3)===0)front(x+.12,x1-.1,1.24,6.12,6.33,'#c5c6ae',2);
+          }
+          box(start,end,-.75,depth+.2,10.7,11.38,['#d9dcd5','#aeb6b4','#bac1ba','#aeb5b4']);
+          // Slightly sloping pale roof, raised skylight and mechanical vents.
+          face([[start,-.65,11.38],[end,-.65,11.38],[end,depth+.15,12.85],[start,depth+.15,12.85]],'#dce0db');
+          front(start,end,-.76,11.18,11.52,'#d7dbd5');
+          front(start,end,depth+.16,11.25,12.85,'#aeb6b5');
+          if(end0||end1)face([[end0?start:end,-.65,11.38],[end0?start:end,depth+.15,12.85],[end0?start:end,depth+.15,11.2],[end0?start:end,-.65,11.2]],'#c5cbc6');
+          for(let x=start+2;x<end-2;x+=7)box(x,x+1.6,depth*.62,depth*.62+2.8,12.15,12.75,['#b7bebe','#858f90'],2);
+          // Pit-apron outside doors. This is part of the building, not a raceable lane.
+          flat(start,end,-1.05,0,.03,'#8a8e8a',1);
+        }else if(kind==='tower'){
+          const u0=start,u1=end;
+          box(u0,u1,0,depth,-5,2.1,['#c2c6c1','#bfc4bf','#a4ada8','#a6b2b3']);
+          box(u0+1.25,u1-1.25,1.4,depth-1.6,2.1,22.0,['#bfc8c7','#abb7b8','#819698','#9babaf']);
+          // Horizontal control-floor bands with a tall glazed circulation spine.
+          for(let j=0;j<6;j++){
+            const y=2.5+j*3.1;
+            front(u0+1.30,u1-1.30,1.37,y+.45,y+2.45,'#415d6b');
+            sideFace(u1-1.22,1.45,depth-1.65,y+.45,y+2.45,'#4c6875',1);
+            sideFace(u0+1.22,1.45,depth-1.65,y+.45,y+2.45,'#3b5560',1);
+            front(u0+1.24,u1-1.24,1.23,y+2.45,y+2.88,'#d8dcd4');
+            for(let x=u0+2.1;x<u1-1.8;x+=1.9)front(x,x+.13,1.32,y+.46,y+2.45,'#a3b3b6',1);
+          }
+          box(u0-.25,u1+.25,.4,depth-.5,21.8,25.0,['#dae1dc','#b9c9c9','#83979a','#9baeb0']);
+          front(u0+.2,u1-.2,.37,22.3,24.45,'#344e5c');
+          for(let x=u0+.5;x<u1-.4;x+=2.25)front(x,x+.15,.32,22.3,24.5,'#c2d0d0',1);
+          box(u0-.55,u1+.55,.05,depth+.15,25,25.75,['#d5dcd5','#bbc4c0','#a4b1b1','#b7c1bc']);
+          box(-.17,.17,depth*.65,depth*.65+.3,25.75,29,['#dce1dc','#657f87'],1);
+          box(u0+3,u0+5.3,depth-4,depth-2,25.72,26.75,['#c7cecb','#8b9b9c'],1);
+          // Small external staircase and equipment volume.
+          box(u1-.95,u1-.2,depth-5,depth-1.5,0,21.4,['#b0bdbc','#84969a','#8e9b9e','#97a9aa']);
+          for(let j=0;j<7;j++)sideFace(u1-.17,depth-4.9,depth-1.55,j*3+.4,j*3+.62,'#d4d8d3',1);
+        }else{
+          // Grandstands: actual stepped terrace geometry, seat bands and aisle
+          // stairs, with independent roof forms for the principal structures.
+          const rows=spec.rows,frontDepth=kind==='main'?2.5:1.75,seatDepth=(depth-frontDepth-2.0)/rows;
+          const terraceHeight=kind==='main'?height*.60:kind==='roofed'?height*.62:kind==='canopy'?height*.52:height*.80;
+          const rise=terraceHeight/rows;
+          box(start,end,0,depth,-6,.62,['#b0b1a6','#9a9e97','#9ca49a','#92988f']);
+          // Build solid stepped risers across the whole bay. Seat colors and
+          // stair treads are separate surfaces, avoiding painted flat stands.
+          for(let j=0;j<rows;j++){
+            const z=.64+j*rise, v=frontDepth+j*seatDepth,v1=v+seatDepth;
+            flat(start,end,v,v1,z,'#a7ada7');
+            front(start,end,v,z-rise,z,'#858d89');
+            const left=start+.24,right=end-.24,aisle=span>7?1.15:.55;
+            if(right-left>aisle+1){
+              const seatLeft=left+aisle,seatRight=right;
+              const seatColor=kind==='main'?['#365e77','#426c85','#547d92'][j%3]:kind==='canopy'?'#557d99':kind==='roofed'?(j%3===0?'#889da8':'#536d7f'):j%3===0?'#758e9d':'#526e7f';
+              flat(seatLeft,seatRight,v+.16*seatDepth,v1-.11*seatDepth,z+.045,seatColor);
+              front(seatLeft,seatRight,v1-.12*seatDepth,z+.045,z+.28,seatColor,1);
+              for(let u=seatLeft+.46;u<seatRight-.1;u+=.49)flat(u,u+.06,v+.2*seatDepth,v1-.14*seatDepth,z+.052,'#293f4f55',2);
+              // Aisle step stripes and handrails.
+              front(left,seatLeft-.12,v,z-.06,z+.035,'#c7c9bd',1);
+              if(j%3===0)box(seatLeft-.17,seatLeft-.10,v+.25*seatDepth,v+.31*seatDepth,z+.01,z+.93,['#dce1d8','#9daaa8'],2);
+            }
+          }
+          const high=.64+terraceHeight;
+          front(start,end,depth-1.95,high-.16,high+.65,'#bec6c0');
+          front(start,end,depth,-5,high+.6,'#aeb7af');
+          flat(start,end,depth-2,depth,high+.6,'#bec3b8');
+          if(end0||end1){
+            const u=end0?start:end;
+            face([[u,0,-6],[u,depth,-6],[u,depth,high+.6],[u,frontDepth,.64],[u,0,.62]],'#8f9e98');
+          }
+          if(kind==='main'||kind==='roofed'){
+            // White/silver cantilever roof, visibly higher toward the back.
+            const frontH=height-1.0,backH=height+.12,frontV=-.6,backV=depth+.35;
+            face([[start,frontV,frontH],[end,frontV,frontH],[end,backV,backH],[start,backV,backH]],'#dce0da');
+            front(start,end,frontV,frontH-.34,frontH,'#adb9b8');
+            front(start,end,backV,backH-.33,backH,'#aab5b2');
+            if(end0||end1){
+              const u=end0?start:end;
+              face([[u,frontV,frontH-.34],[u,backV,backH-.33],[u,backV,backH],[u,frontV,frontH]],'#a6b5b6');
+            }
+            const colX=start+.5;
+            box(colX-.18,colX+.18,depth-1.1,depth-.55,high,backH,['#d8dcd5','#b4c0c0','#a2b3b3'],1);
+            face([[colX-.14,depth-.78,backH-.42],[colX+.14,depth-.78,backH-.42],[colX+.14,frontV+1,frontH-.32],[colX-.14,frontV+1,frontH-.32]],'#93a5a9',1);
+            face([[colX-.12,depth-.82,high+1.15],[colX+.12,depth-.82,high+1.15],[colX+.12,depth*.48,(frontH+backH)*.5-.25],[colX-.12,depth*.48,(frontH+backH)*.5-.25]],'#8c9fa3',1);
+            for(let x=start+.2;x<end-.05;x+=2.1){
+              face([[x,frontV,frontH+.012],[x+.07,frontV,frontH+.012],[x+.07,backV,backH+.012],[x,backV,backH+.012]],'#9aabaa55',1);
+            }
+            if(kind==='main'){
+              // Rear promenade and glass band below the covered terrace.
+              front(start,end,depth+.015,2.15,4.2,'#59717a',1);
+              for(let u=start+.4;u<end-.05;u+=2.8)front(u,u+.13,depth+.03,2.14,4.2,'#c3cdca',1);
+            }
+          }else if(kind==='canopy'){
+            // T4a: recognizable shallow oval tensile canopy. This roof is
+            // modelled separately from the stepped base, not a billboard.
+            const centerV=depth*.51,rx=length*.51,rz=depth*.64;
+            const dome=(u,v)=>height-2.15+1.95*Math.sqrt(Math.max(0,1-(u/rx)**2-((v-centerV)/rz)**2));
+            const angular=24;
+            for(let j=0;j<angular;j++){
+              const a=j/angular*Math.PI*2,b=(j+1)/angular*Math.PI*2;
+              const x=rx*Math.cos((a+b)*.5);
+              if(x<start-.01||x>end+.01)continue;
+              for(let ring=0;ring<4;ring++){
+                const r0=ring/4,r1=(ring+1)/4,point=(r,t)=>{const u=rx*r*Math.cos(t),v=centerV+rz*r*Math.sin(t);return [u,v,dome(u,v)]};
+                face([point(r0,a),point(r1,a),point(r1,b),point(r0,b)],j%3===0?'#d4deda':'#e5e9e3');
+              }
+              const u=rx*Math.cos(a),v=centerV+rz*Math.sin(a);
+              if(j%4===0){
+                const cu=rx*.69*Math.cos(a),cv=centerV+rz*.75*Math.sin(a);
+                const foot=Math.max(.65,((cv-frontDepth)/seatDepth)*rise);
+                face([[cu-.16,cv,foot],[cu+.16,cv,foot],[u+.11,v,dome(u,v)-.15],[u-.11,v,dome(u,v)-.15]],'#95a8ae',1);
+              }
+            }
+          }
+          // Fencing / access railing along the front terrace.
+          front(start,end,.15,.82,1.68,'#90a4a177',1);
+          for(let x=start+.35;x<end;x+=3.0)box(x,x+.08,.08,.17,.62,1.85,['#d2d7cf','#8e9d98'],2);
+        }
+        // Depth sort small chunks, not one monolithic structure. World-space
+        // face positions are static; only projection and LOD change per frame.
+        const center=world((start+end)*.5,depth*.5,height*.4);
+        const radius=Math.hypot((end-start)*.5+3,depth*.65+3,height*.65+6);
+        building.chunks.push({center,radius,faces});
+      }
+      const parts=kind==='tower'?1:kind==='canopy'?1:Math.ceil(length/(kind==='pit'?17:12));
+      for(let i=0;i<parts;i++)chunk(-length/2+i*length/parts,-length/2+(i+1)*length/parts);
+      buildings.push(building);
+    }
+    gpArchitectureCache.set(track,buildings);
+    return buildings;
+  }
+  function queueGPArchitecture(c,track,pose,layers){
+    const buildings=gpArchitecture(track),sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
+    const projectPoint=([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};};
+    const screen=p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z];
+    for(const building of buildings)for(const chunk of building.chunks){
+      const p=projectPoint(chunk.center),r=chunk.radius;
+      if(p.z+r<PIX_NEAR||p.z-r>530||Math.abs(p.x)-r>Math.max(1,p.z+r)*1.12)continue;
+      const distance=Math.hypot(chunk.center[0]-pose.x,chunk.center[2]-pose.z);
+      if(distance-r>570)continue;
+      const maxLod=distance<88?2:distance<230?1:0;
+      const faces=[];
+      for(const face of chunk.faces){
+        if(face.lod>maxLod)continue;
+        const raw=face.points.map(projectPoint),points=clipped(raw);
+        if(points.length<3)continue;
+        const xy=points.map(screen);
+        if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
+        const area=xy.reduce((a,p,i)=>{const q=xy[(i+1)%xy.length];return a+p[0]*q[1]-p[1]*q[0]},0);
+        if(Math.abs(area)<.22)continue;
+        const depth=raw.reduce((a,p)=>a+p.z,0)/raw.length;
+        faces.push({depth,xy,color:face.color});
+      }
+      if(faces.length)layers.push({depth:p.z,paint(){
+        // Render opaque geometry far-to-near, then the closer rail/car layers.
+        faces.sort((a,b)=>b.depth-a.depth);
+        for(const face of faces)poly(c,face.xy,face.color);
+      }});
+    }
+  }
+
   function road(c,race,seat,view,options={}){
     const track=race.track,car=race.cars[seat], skin=skins[track.scene];
     const dt=options.dt??1/60,reducedMotion=options.reducedMotion;
@@ -496,6 +722,7 @@
     }
     D.grain(c,'concrete',-65,horizon+22,W+130,H-horizon+65,.10);
     c.save();c.clip(roadPath);D.grain(c,track.scene===2?'concrete':'asphalt',-80,horizon,W+160,H-horizon+95,.26);c.restore();
+    if(track.geoReference&&!track.drag)queueGPArchitecture(c,track,pose,layers);
     if(!options.poster)paintMotion(c,project,track,car.d,car.v,reducedMotion);
     for(const driver of race.cars){
       const local=driver.id===seat;
@@ -556,7 +783,7 @@
   function posterRace(index){
     const profile={model:index<2?3:4,color:2,upgrades:[],wear:0,setup:'balance'};
     const race=R.create(index,[profile]);
-    const at=[139,477,598,615,716,410,590,810,470][index]??race.track.length*.22;
+    const at=[139,477,598,615,716,410,590,810,45][index]??race.track.length*.22;
     race.countdown=0;race.elapsed=16;race.cars[0].d=at;race.cars[0].x=-1.85;race.cars[0].v=38;
     for(let i=1;i<race.cars.length;i++){
       const other=race.cars[i];
@@ -585,5 +812,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture};
 })(globalThis);

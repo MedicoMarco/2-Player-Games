@@ -599,3 +599,38 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert(roadGrip>runoffGrip&&runoffGrip>gravelGrip);
  console.log('GP corridor: asymmetric curbs, gravel and asphalt, continuous collision boundaries and surface-dependent physics verified.');
 }
+
+/* GP architecture uses stable world-space meshes and clears the race corridor. */
+{
+ const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,buildings=Road.gpArchitecture(gp);
+ assert.equal(buildings.length,8);
+ assert.deepEqual(buildings.map(b=>b.id),['pit-building','race-control','T3','T4','T4a','T11','T12','T12a']);
+ assert.equal(Road.gpArchitecture(gp),buildings);
+ assert.equal(Road.gpArchitecture(R.tracks[0]).length,0);
+ assert.equal(Road.gpArchitecture(R.create(8,[driver(8),driver(11)],true,'drag').track).length,0);
+ const samples=Array.from({length:Math.ceil(gp.length/2)},(_,i)=>({d:i*2,...gp.at(i*2)}));
+ let modules=0,faces=0;
+ for(const building of buildings){
+  assert(building.footprint.length===4&&building.chunks.length>0);
+  assert(building.length>0&&building.depth>0&&building.height>0);
+  const c=building.footprint;
+  for(let i=0;i<=Math.ceil(building.length/4);i++)for(let j=0;j<=Math.ceil(building.depth/4);j++){
+   const u=i/Math.ceil(building.length/4),v=j/Math.ceil(building.depth/4);
+   const x=c[0][0]+u*(c[1][0]-c[0][0])+v*(c[3][0]-c[0][0]);
+   const z=c[0][2]+u*(c[1][2]-c[0][2])+v*(c[3][2]-c[0][2]);
+   let nearest=null,dist=Infinity;
+   for(const p of samples){const q=(p.x-x)**2+(p.z-z)**2;if(q<dist){dist=q;nearest=p;}}
+   const side=Math.sign((x-nearest.x)*Math.cos(nearest.heading)-(z-nearest.z)*Math.sin(nearest.heading));
+   assert(Math.sqrt(dist)>R.barrier(gp,nearest.d,side)+1,'Building footprint must clear track corridor: '+building.id);
+  }
+  for(const chunk of building.chunks){
+   modules++;assert(chunk.center.every(Number.isFinite)&&chunk.radius>0);
+   for(const face of chunk.faces){
+    faces++;assert(face.points.length>=3&&face.points.every(p=>p.length===3&&p.every(Number.isFinite)));
+    assert(face.lod===0||face.lod===1||face.lod===2);
+   }
+  }
+ }
+ assert(modules>=70&&faces>=25000);
+ console.log('GP architecture: eight landmarks, '+modules+' cached modules, '+faces+' finite world-space faces and clear race corridor verified.');
+}
