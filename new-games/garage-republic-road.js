@@ -118,17 +118,48 @@
     return {...rig};
   }
 
+  // Static chunk index; query only nearby world cells. Large chunks keep
+  // their true bounding radius, so no geometry is lost at a cell boundary.
+  const gpSpatialCache=new WeakMap();
+  function gpNearby(chunks,x,z,range){
+    let index=gpSpatialCache.get(chunks);
+    if(!index){
+      const size=96,cells=new Map();let radius=0;
+      for(const chunk of chunks){
+        const [cx,,cz]=chunk.center,key=Math.floor(cx/size)+':'+Math.floor(cz/size);
+        if(!cells.has(key))cells.set(key,[]);
+        cells.get(key).push(chunk);radius=Math.max(radius,chunk.radius);
+      }
+      index={size,cells,radius};gpSpatialCache.set(chunks,index);
+    }
+    const {size,cells,radius}=index,reach=range+radius,found=[];
+    for(let j=Math.floor((z-reach)/size);j<=Math.floor((z+reach)/size);j++)
+      for(let i=Math.floor((x-reach)/size);i<=Math.floor((x+reach)/size);i++){
+        const cell=cells.get(i+':'+j);if(!cell)continue;
+        for(const chunk of cell){
+          if(Math.abs(chunk.center[0]-x)<=range+chunk.radius&&Math.abs(chunk.center[2]-z)<=range+chunk.radius)found.push(chunk);
+        }
+      }
+    return found;
+  }
   function space(race,car,view,cameraState,dt,reducedMotion) {
     const track=race.track;
     const pose=camera(track,car,view,cameraState,dt,reducedMotion),{yaw,horizon,focal}=pose;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
+    const cache=track.geoReference?new Map():null;
     function project(d,side=0,height=0) {
-      const t=track.at(d),dx=t.x+Math.cos(t.heading)*side-pose.x,dz=t.z-Math.sin(t.heading)*side-pose.z;
+      let t=cache?.get(d);
+      if(!t){
+        const p=track.at(d);
+        t={...p,co:Math.cos(p.heading),si:Math.sin(p.heading),nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading),w:track.geoReference?R.widthAt(track,d):0};
+        cache?.set(d,t);
+      }
+      const dx=t.x+t.co*side-pose.x,dz=t.z-t.si*side-pose.z;
       const forward=sin*dx+cos*dz;
       const scale=focal/Math.max(PIX_NEAR,forward);
       const horizontal=cos*dx-sin*dz, vertical=pose.y-t.y-height;
       return {x:W*.5+horizontal*scale,y:horizon+vertical*scale,z:forward,s:scale,dx:horizontal,dy:vertical,
-        h:horizon,nx:Math.cos(t.heading-yaw),dz:Math.sin(yaw-t.heading),focal,trackWidth:track.geoReference?R.widthAt(track,d):0};
+        h:horizon,nx:t.nx,dz:t.dz,focal,trackWidth:t.w};
     }
     return {project,horizon,yaw,pose};
   }
@@ -1023,20 +1054,51 @@
       const n=nearest(x,z);
       return n.distance<=n.edge+9?n.p.y:mesh;
     }
-    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,spacing};
+    // Whole-lap low-detail race ribbon, built once in world coordinates.
+    // Nearby high-detail sections are excluded at draw time; the opposite
+    // side of the circuit remains visible instead of disappearing.
+    const distantRoad=[];
+    const step=12;
+    const roadPoint=(d,side)=>{const p=track.at(d);return [p.x+Math.cos(p.heading)*side,p.y+.015,p.z-Math.sin(p.heading)*side];};
+    for(let d=0;d<track.length;d+=step){
+      const next=Math.min(track.length,d+step),mid=track.at((d+next)/2),faces=[];
+      const band=(l,r,nl,nr,col)=>faces.push(face([roadPoint(d,l),roadPoint(d,r),roadPoint(next,nr),roadPoint(next,nl)],col));
+      const a=R.widthAt(track,d),b=R.widthAt(track,next);
+      for(const side of [-1,1]){
+        const u=R.gpEdge(track,d,side),v=R.gpEdge(track,next,side);
+        band(side*u.road,side*u.asphalt,side*v.road,side*v.asphalt,'#777e78');
+        if(u.gravel>u.asphalt||v.gravel>v.asphalt)band(side*u.asphalt,side*u.gravel,side*v.asphalt,side*v.gravel,'#b4a387');
+        band(side*u.gravel,side*u.barrier,side*v.gravel,side*v.barrier,'#657c4d');
+        if(u.kerb>.05||v.kerb>.05)band(side*u.road,side*(u.road+u.kerb),side*v.road,side*(v.road+v.kerb),Math.floor(d/step)%2?'#b84d42':'#e3ded1');
+        band(side*(a-.23),side*(a-.17),side*(b-.23),side*(b-.17),'#e2dfd3');
+      }
+      // Asphalt must precede the inner white edge lines.
+      const edges=faces.splice(0);band(-a,a,-b,b,'#555d62');faces.push(...edges);
+      distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:Math.max(R.barrier(track,d,-1),R.barrier(track,d,1),R.barrier(track,next,-1),R.barrier(track,next,1))+step,faces});
+    }
+    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,distantRoad,spacing};
     environment.vegetation=gpVegetation(track,environment,buildings);
     gpEnvironmentCache.set(track,environment);
     return environment;
   }
-  function gpEnvironmentDraw(c,track,pose,layers){
+  function gpRemoteSection(chunk,length,start,end){
+    // Closed circuit: test all equivalent copies around the lap boundary.
+    const lap=Math.floor(start/length);
+    for(let i=lap-1;i<=lap+2;i++){
+      if(chunk.next+i*length>start&&chunk.d+i*length<end)return false;
+    }
+    return true;
+  }
+  function gpEnvironmentDraw(c,track,pose,layers,localStart,localEnd){
     const env=gpEnvironment(track);
     if(!env)return;
     const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
     const project=([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};};
     const screen=p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z];
-    function collect(chunks,limit){
+    function collect(chunks,limit,filter=null){
       const visible=[];
-      for(const chunk of chunks){
+      for(const chunk of gpNearby(chunks,pose.x,pose.z,limit)){
+        if(filter&&!filter(chunk))continue;
         const dx=chunk.center[0]-pose.x,dz=chunk.center[2]-pose.z;
         if(Math.abs(dx)>limit+chunk.radius||Math.abs(dz)>limit+chunk.radius)continue;
         const p=project(chunk.center),r=chunk.radius;
@@ -1057,6 +1119,7 @@
     // parked cars share the same sorted world layers as the architecture.
     for(const item of collect(env.terrain,680))poly(c,item.xy,item.color);
     for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
+    for(const item of collect(env.distantRoad,530,chunk=>gpRemoteSection(chunk,track.length,localStart,localEnd)))poly(c,item.xy,item.color);
     for(const item of collect(env.elevated,440))layers.push({depth:item.depth,paint:()=>poly(c,item.xy,item.color)});
     queueGPVegetation(c,env,pose,layers);
   }
@@ -1265,9 +1328,10 @@
     if(Math.abs(d-base)>180)return;
     // White timing stripe and staggered, open-ended starting boxes.
     const w=R.widthAt(track,base);
-    draw(base,-w,w,-.20,.20,'#edece1');
+    for(let i=0;i<20;i++){const a=-w+i*w/10,b=a+w/10;draw(base,a,b,-.55,0,i%2?'#31383b':'#e8e7dd');draw(base,a,b,0,.55,i%2?'#e8e7dd':'#31383b');}
     for(let i=0;i<20;i++){
       const at=base-i*10,s=i%2?1:-1,x=s*1.9;
+      if(project(at).z<PIX_NEAR||project(at).z>200)continue;
       draw(at,x-1.18,x+1.18,-3.9,-3.76,'#e1e4dc');
       draw(at,x-1.18,x-1.07,-3.76,.18,'#e1e4dc');
       draw(at,x+1.07,x+1.18,-3.76,.18,'#e1e4dc');
@@ -1294,21 +1358,23 @@
     S.skyOverlay(c,track.scene,horizon,yaw);
     if(track.geoReference&&!track.drag)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     S.horizonTheme(c,theme,horizon,yaw);
-    if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers);
-
-    const start=Math.floor((car.d-(chase?24:12))/3.5)*3.5;
+    const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=[];
     let d=start;
-    while(d<car.d+414){distances.push(d);d+=d-car.d<93?3.5:d-car.d<229?7:14;}
+    const end=track.geoReference?Math.ceil((car.d+414)/12)*12:car.d+414;
+    while(d<end){distances.push(d);d=track.geoReference?Math.min(end,d+(d-car.d<93?3:d-car.d<229?6:12)):d+(d-car.d<93?3.5:d-car.d<229?7:14);}
     distances.push(d);
+    if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers,start,d);
     let far=project(distances.at(-1));
     const rail=track.scene===2?false:true;
-    for(let i=distances.length-2;i>=0;i--){
-      const dist=distances[i],near=project(dist),next=distances[i+1];
-      if((near.z<PIX_NEAR&&far.z<PIX_NEAR)||(near.z>8&&near.y<far.y-1.6)){far=near;continue;}
+    const sections=distances.slice(0,-1).map((dist,i)=>({dist,next:distances[i+1],near:project(dist),far:project(distances[i+1])}));
+    if(track.geoReference)sections.sort((a,b)=>(b.near.z+b.far.z)-(a.near.z+a.far.z));else sections.reverse();
+    for(const section of sections){
+      const {dist,next,near}=section;far=section.far;
+      if((near.z<PIX_NEAR&&far.z<PIX_NEAR)||(!track.geoReference&&near.z>8&&near.y<far.y-1.6))continue;
       const alternating=Math.floor(dist/14)&1, strip=Math.floor(dist/7)&1;
-      if(near.y>=-35&&far.y<H+63) {
-        const w=R.widthAt(track,dist);
+      if(track.geoReference||near.y>=-35&&far.y<H+63) {
+        const w=track.geoReference?near.trackWidth:R.widthAt(track,dist);
         const fog=M.clamp((near.z-142)/310,0,.62);
         const vergeColor=ground[alternating]+(near.z>96?'62':'8a');
         if(track.geoReference)gpMargins(c,track,near,far,dist,next);
@@ -1356,10 +1422,10 @@
             quad(c,near,far,Math.min(shoulder,outer),Math.max(shoulder,outer),theme==='desert'?'#d7ad77':'#a9aca5');
             if(track.scene!==2&&Math.floor(dist/5)%3===0){const edge=side*(w-.47);quad(c,near,far,edge-.025,edge+.025,'#131d2350');}
           }
-          for(let j=0;j<12;j++){
+          for(let j=0;j<(track.geoReference?(near.z<85?6:2):12);j++){
             const rand=seeded(Math.floor(dist)*17+j), lane=(rand-.5)*w*(j<7?1.87:4.85);
             const p=project(dist+Math.max(0,next-dist)*D.hash(j,Math.floor(dist),5),lane);
-            if(p.z<1.6)continue;
+            if(p.z<1.6||track.geoReference&&(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30))continue;
             const width=Math.min(j<7?13:29,p.s*(.022+rand*.18));
             const color=j<7?(track.scene===2?'#3229238a':'#2230396b'):(track.scene===0?'#9f957660':'#99aa7c69');
             rect(c,p.x,p.y,width,.60+rand*1.25,color);
@@ -1438,7 +1504,7 @@
     }
     D.grain(c,'concrete',-65,horizon+22,W+130,H-horizon+65,.10);
     c.save();c.clip(roadPath);D.grain(c,track.scene===2?'concrete':'asphalt',-80,horizon,W+160,H-horizon+95,.26);c.restore();
-    if(track.geoReference&&!track.drag){gpGrid(c,track,project,car.d);queueGPArchitecture(c,track,pose,layers);queueGPFurniture(c,race,pose,layers);}
+    if(track.geoReference&&!track.drag){c.save();c.clip(roadPath);gpGrid(c,track,project,car.d);c.restore();queueGPArchitecture(c,track,pose,layers);queueGPFurniture(c,race,pose,layers);}
     if(!options.poster)paintMotion(c,project,track,car.d,car.v,reducedMotion);
     for(const driver of race.cars){
       const local=driver.id===seat;
@@ -1528,5 +1594,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection};
 })(globalThis);

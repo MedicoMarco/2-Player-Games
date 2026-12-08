@@ -783,3 +783,36 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert.equal(counts.panel,9);assert.equal(counts.light,9);assert.equal(counts['pit-signal'],2);
  console.log('GP furniture: '+F.objects.length+' fixed objects, race countdown signal and clear asphalt verified.');
 }
+
+/* Spatial queries match full scans, including large and boundary chunks. */
+{
+ const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,E=Road.gpEnvironment(gp);
+ assert.equal(E.distantRoad.length,Math.ceil(gp.length/12));
+ assert.equal(E.distantRoad[0].d,0);
+ assert.equal(E.distantRoad.at(-1).next,gp.length);
+ for(let i=0;i<E.distantRoad.length;i++){
+  const p=E.distantRoad[i];
+  assert(p.next>p.d&&p.faces.length>=5&&p.center.every(Number.isFinite));
+  assert(p.faces.every(f=>f.points.every(v=>v.every(Number.isFinite))));
+  if(i)assert.equal(p.d,E.distantRoad[i-1].next);
+ }
+ for(const chunks of [E.terrain,E.ground,E.elevated,E.distantRoad]){
+  for(let at=0;at<gp.length;at+=157){
+   const {x,z}=gp.at(at),range=at%2?340:680;
+   const expected=chunks.filter(o=>Math.abs(o.center[0]-x)<=range+o.radius&&Math.abs(o.center[2]-z)<=range+o.radius);
+   const found=Road.gpNearby(chunks,x,z,range),set=new Set(found);
+   assert.equal(set.size,found.length);
+   assert.equal(found.length,expected.length);
+   assert(expected.every(o=>set.has(o)));
+  }
+ }
+ for(const at of [-20,0,20,1300,2450,5000,5148,5200]){
+  const start=Math.floor((at-24)/12)*12,end=Math.ceil((at+420)/12)*12;
+  const remote=E.distantRoad.filter(o=>Road.gpRemoteSection(o,gp.length,start,end));
+  assert(remote.length>0&&remote.length<E.distantRoad.length);
+  for(const o of remote)for(const shift of [-gp.length,0,gp.length,2*gp.length])
+    assert(o.next+shift<=start||o.d+shift>=end);
+  assert.equal(remote.length*12+(end-start),gp.length);
+ }
+ console.log('GP renderer: '+E.distantRoad.length+' whole-lap sections, gap-free wrap-aware exclusion and conservative spatial queries verified.');
+}
