@@ -1169,7 +1169,8 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   for(const car of [a,b]){
     let v=car.v;
     for(let d=red(car);d<450;d+=.25)v=Math.sqrt(Math.max(0,v*v-2*R.brakingDeceleration(car.stats,v)*.25));
-    assert(v<=R.apexSpeed(car.stats,.035)+1,'Braking from red must reach apex speed');
+    const apex=R.apexSpeed(car.stats,.035);
+    assert(v<=apex+1&&v>=apex*.85,'Braking from red must reach apex speed without excessive early braking: '+v+' / '+apex);
   }
   assert(R.brakingDeceleration(base,60,1,-.08)<R.brakingDeceleration(base,60,1,.08));
   console.log('Physics-based brake warning passed: stock '+weak+' m, upgraded '+strong+' m');

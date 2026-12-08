@@ -1698,11 +1698,11 @@
     function sweep(){
       for(let i=count-1;i>=0;i--){
         const node=nodes[i],exit=v[i+1];
-        // Integrate braking work over this short cell. The 6% reserve
-        // covers keyboard steering variation without an excessively early warning.
+        // Integrate braking work over this short cell. The apex limit
+        // already includes grip reserve; don't add a second broad margin.
         let entry=exit;
         for(let j=0;j<4;j++){
-          const decel=R.brakingDeceleration(s,(entry+exit)*.5,surface,node.slope,node.k)*.94;
+          const decel=R.brakingDeceleration(s,(entry+exit)*.5,surface,node.slope,node.k);
           entry=Math.min(node.limit,Math.sqrt(exit*exit+2*decel*step));
         }
         v[i]=Math.min(v[i],entry);
@@ -1721,7 +1721,7 @@
     if(track.drag)return car.stats.speed;
     // A small input-response allowance, not a fixed extra braking zone.
     const plan=racingBrakingPlan(track,car.stats);
-    return Math.min(plan.at(d),plan.at(d+car.v*.12));
+    return Math.min(plan.at(d),plan.at(d+car.v*.02));
   }
   function racingLineColor(speed,allowed,top=Infinity){
     if(allowed>=top-.05)return '#42ce83';
@@ -1758,7 +1758,9 @@
         return {x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t,z:u.z+(v.z-u.z)*t};
       });
       const screen=clipped(world).map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
-      if(screen.length>=3)poly(c,screen,racingLineColor(car.v,racingLineSpeed(track,car,center),car.stats.speed));
+      // Sample half an arrow interval ahead so the discrete markers
+      // don't hide the continuous braking boundary until the next arrow.
+      if(screen.length>=3)poly(c,screen,racingLineColor(car.v,racingLineSpeed(track,car,center+3.5),car.stats.speed));
     }
   }
   // Project the mesh in the SAME world camera as the road, not a second
