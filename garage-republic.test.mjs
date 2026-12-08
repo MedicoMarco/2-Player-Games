@@ -212,9 +212,9 @@ assert.equal(M.capacity({...warehouse,garage:2}),12);
 for(let model=0;model<M.MODELS.length;model++)assert(M.validSpec({model,color:model%M.COLORS.length,wear:0,setup:'balance',upgrades:[]}));
 console.log('Garage inventory: stock, reserved kits, cancellation, resume, salvage and new vehicles passed.');
 
-assert.equal(M.COURSES.length,8);
+assert.equal(M.COURSES.length,9);
 assert.equal(M.load({version:4,results:M.COURSES.slice(0,5).map(c=>({qualified:c.required,place:1,time:40}))}).results[5].qualified,0);
-for(let i=5;i<M.COURSES.length;i++){
+for(let i=5;i<8;i++){
   const track=R.tracks[i],profile={...driver(8),upgrades:Object.keys(M.UPGRADES)};
   const race=R.create(i,[profile]);
   for(let d=0;d<=track.length;d+=4){const p=track.at(d);assert([p.x,p.y,p.z,p.heading,p.k].every(Number.isFinite));}
@@ -511,4 +511,53 @@ console.log('Free steering: both straight directions, corner entry/apex and road
     assert(rendered>=2000&&transfers>=100&&variants===32);
     console.log('Detailed workshop: '+variants+' distinct component variants, '+transfers+' transfers and '+rendered+' simulated render states passed.');
   }finally{if(savedDocument===undefined)delete globalThis.document;else globalThis.document=savedDocument;}
+}
+
+/* Geographic GP course: centreline, continuous terrain, career and online mode. */
+{
+ const gp=R.tracks[8],length=5148;
+ assert.equal(gp.name,'Nürburgring GP');assert.equal(gp.length,length);
+ assert(gp.circuit.length>=130&&gp.sampleCount>=3400);
+ assert(Math.abs(gp.sourceLength-length)<15);
+ assert.equal(gp.cornerMarkers.length,15);
+ assert(gp.cornerMarkers.every((p,i)=>p.d>0&&p.d<length&&(!i||p.d>gp.cornerMarkers[i-1].d)));
+ assert(Math.hypot(gp.at(0).x-gp.at(length).x,gp.at(0).z-gp.at(length).z)<1e-8);
+ assert(Math.abs(R.roundAngle(gp.at(-.001).heading-gp.at(.001).heading))<.001);
+ let distance=0,low=Infinity,high=-Infinity,grade=0;
+ for(let i=0;i<length;i++){
+   const p=gp.at(i),q=gp.at(i+1),width=R.widthAt(gp,i);
+   assert([p.x,p.z,p.y,p.heading,p.k,width].every(Number.isFinite));
+   assert(width>=5&&width<=12.5&&R.barrier(gp,i,1)>width);
+   distance+=Math.hypot(q.x-p.x,q.z-p.z);
+   low=Math.min(low,p.y);high=Math.max(high,p.y);grade=Math.max(grade,Math.abs(q.y-p.y));
+   assert(Math.abs(p.k)<.15);
+ }
+ assert(Math.abs(distance-length)<.5);
+ assert(Math.abs(high-low-55)<.01&&grade<.09);
+ const previous=M.load({version:4,results:M.COURSES.slice(0,8).map(c=>({qualified:c.required,place:1,time:40}))});
+ assert.equal(M.unlocked(previous),8);
+ assert.equal(previous.results[8].qualified,0);
+ for(const mode of ['sprint','time','drag']){
+   const race=R.create(8,[driver(8),driver(11)],true,mode);
+   assert.equal(race.track.length,mode==='drag'?402.336:5148);
+   assert.equal(Boolean(race.track.geoReference),mode!=='drag');
+   assert(R.receive(R.create(8,[driver(8),driver(11)],true,mode),R.frame(race)));
+ }
+ for(const online of [true,false]){
+   const profile={...driver(8),upgrades:online?[]:Object.keys(M.UPGRADES)};
+   const race=R.create(8,[profile,profile],online,'time');
+   race.countdown=0;const car=race.cars[0];let outside=0,hits=0;
+   while(!race.done&&!car.finish&&race.elapsed<200){
+     const v=car.v,k=race.track.at(car.d+Math.min(8,v*.15)).k;
+     const targetYaw=Math.atan2(-car.x*1.2,Math.max(10,v));
+     const error=k*v+(targetYaw-car.yaw)*3.8,slow=v>R.cornerSpeed(car,race.track)-1.5;
+     R.step(race,.05,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.025?R.FLAG.right:error<-.025?R.FLAG.left:0),0]);
+     outside+=Number(Math.abs(car.x)>R.widthAt(race.track,car.d)-.8);
+     hits+=Number(car.hit>0);
+   }
+   assert(car.finish>0&&car.finish<160);
+   assert.equal(outside,0);assert.equal(hits,0);
+   if(!online)assert(M.qualifies(gp,R.verdict(race,0)));
+ }
+ console.log('Nürburgring GP: geographic lap, height and width profiles, legacy save unlock, all online modes and clean solo/duel runs verified.');
 }

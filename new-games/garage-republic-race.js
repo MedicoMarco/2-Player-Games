@@ -12,10 +12,12 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=10;
+  const VERSION=11;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
+  const widthAt=(track,d)=>track.widthAt?track.widthAt(d):track.width;
   function barrier(track,d,side){
+    if(track.geoReference&&!track.drag)return widthAt(track,d)+4.2;
     if(track.scene===2)return track.width+2.35;
     return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:.94);
   }
@@ -23,7 +25,15 @@
   function curve(course,d){
     return course.turns.reduce((sum,[from,len,k])=>sum+(d>from&&d<from+len?Math.sin((d-from)/len*Math.PI)**1.35*k:0),0);
   }
+  function profileValue(rows,length,d){
+    const t=((d%length)+length)%length;
+    let i=0;while(i<rows.length-2&&rows[i+1][0]<t)i++;
+    const [a,y]=rows[i],[b,z]=rows[i+1],f=clamp((t-a)/(b-a),0,1);
+    // Smooth interpolation with continuous first derivatives at all anchors.
+    return y+(z-y)*f*f*(3-2*f);
+  }
   function elevation(course,d){
+    if(course.elevationProfile)return profileValue(course.elevationProfile,course.length,d);
     const t=course.circuit?((d%course.length)+course.length)%course.length:d;
     return course.hills.reduce((sum,[from,len,h])=>sum+(t>from&&t<from+len?Math.sin((t-from)/len*Math.PI)**2*h:0),0);
   }
@@ -31,7 +41,30 @@
     return b.map((n,i)=>.5*(2*n+(c[i]-a[i])*t+(2*a[i]-5*n+4*c[i]-d[i])*t*t+(3*n-a[i]-3*c[i]+d[i])*t*t*t));
   }
 
+  function geographicCircuit(course){
+    const corners=course.circuit,count=corners.length,p=[];
+    const at=i=>corners[(i%count+count)%count];
+    // Tangents weighted by neighbouring chord lengths. Long straights remain
+    // straight; the 100+ actual GPS vertices constrain the entire lap.
+    const tangent=i=>{const a=at(i-1),b=at(i),c=at(i+1),ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]);
+      const x=(b[0]-a[0])/ab+(c[0]-b[0])/bc,z=(b[1]-a[1])/ab+(c[1]-b[1])/bc,l=Math.hypot(x,z)||1;return [x/l,z/l];};
+    for(let i=0;i<count;i++){
+      const a=at(i),b=at(i+1),dist=Math.hypot(b[0]-a[0],b[1]-a[1]),v=tangent(i),w=tangent(i+1),steps=Math.max(4,Math.ceil(dist/1.5));
+      // Limit handle lengths near tight corners to avoid spline overshoot.
+      const l0=Math.min(dist,Math.hypot(a[0]-at(i-1)[0],a[1]-at(i-1)[1])*2.5),l1=Math.min(dist,Math.hypot(b[0]-at(i+2)[0],b[1]-at(i+2)[1])*2.5);
+      for(let j=0;j<steps;j++){const t=j/steps,t2=t*t,t3=t2*t;p.push(a.map((x,k)=>(2*t3-3*t2+1)*x+(t3-2*t2+t)*v[k]*l0+(-2*t3+3*t2)*b[k]+(t3-t2)*w[k]*l1));}
+    }
+    let distance=0;
+    const samples=p.map(([x,z],i)=>{const [nx,nz]=p[(i+1)%p.length],dx=nx-x,dz=nz-z,length=Math.hypot(dx,dz),offset=distance;distance+=length;return {x,z,dx,dz,length,offset};});
+    const scale=course.length/distance;
+    function center(d){const offset=(((d/scale)%distance)+distance)%distance;let lo=0,hi=samples.length-1;
+      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(samples[mid].offset<=offset)lo=mid;else hi=mid-1;}
+      const s=samples[lo],f=(offset-s.offset)/s.length;return {x:(s.x+s.dx*f)*scale,z:(s.z+s.dz*f)*scale};}
+    function heading(d){const a=center(d-2.5),b=center(d+2.5);return Math.atan2(b.x-a.x,b.z-a.z);}
+    return {...course,sourceLength:distance,sampleCount:samples.length,widthAt:d=>profileValue(course.widthProfile,course.length,d),at(d){const pos=center(d);return {...pos,heading:heading(d),y:elevation(course,d),k:roundAngle(heading(d+5)-heading(d-5))/10};}};
+  }
   function circuit(course){
+    if(course.geoReference)return geographicCircuit(course);
     const corners=course.circuit,p=[];
     for(let i=0;i<corners.length;i++){
       const at=n=>corners[(i+n+corners.length)%corners.length];
@@ -82,7 +115,7 @@
   }
 
   const tracks=M.COURSES.map(roadTrack);
-  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,name:course.name+' · Drag Strip',
+  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,name:course.name+' · Drag Strip',
     series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,theme:'drag',drag:true}));
 
   function create(index,profiles,online=false,mode='sprint'){
@@ -165,7 +198,7 @@
     if(reset&&!car.resetHeld&&car.resetFor<=0)recoverCar(car,track);
     car.resetHeld=reset;
     if(car.resetFor>0){car.resetFor=Math.max(0,car.resetFor-dt);return;}
-    const road=track.at(car.d),edge=track.width-.77;
+    const road=track.at(car.d),edge=widthAt(track,car.d)-.77;
     const off=Math.abs(car.x)>edge, dirt=track.scene===2&&!track.drag;
     const transmissionState=transmission(car,gas,Boolean(mask&FLAG.shift),track,dt);
     const p=stats.physics,phys=dynamics(car,track,off,dirt,gas,brake);
@@ -263,7 +296,7 @@
     const lead=cars.find(other=>other!==car&&!other.finish&&other.d>car.d&&other.d<car.d+5+car.v*.27&&
       Math.abs(other.x-target)<1.9&&other.v+1<car.v);
     if(lead){
-      const pass=clamp(lead.x+(lead.x<=0?2.45:-2.45),-track.width+1.25,track.width-1.25);
+      const pass=clamp(lead.x+(lead.x<=0?2.45:-2.45),-widthAt(track,car.d)+1.25,widthAt(track,car.d)-1.25);
       if(!cars.some(other=>other!==car&&Math.abs(other.d-car.d)<6&&Math.abs(other.x-pass)<1.9))target=pass;
       if(Math.abs(car.x-lead.x)<1.85)desired=Math.min(desired,lead.v+Math.max(0,lead.d-car.d-4.9)*.95);
     }
@@ -388,5 +421,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt};
 })(globalThis);

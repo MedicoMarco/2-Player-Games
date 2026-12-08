@@ -29,7 +29,8 @@
     return result;
   }
   function stripPoints(p,q,left,right){
-    return clipped([xyz(p,left),xyz(p,right),xyz(q,right),xyz(q,left)]).map(point=>
+    const adjust=side=>p.trackWidth&&q.trackWidth&&Math.abs(side)>p.trackWidth-.7?side+Math.sign(side)*(q.trackWidth-p.trackWidth):side;
+    return clipped([xyz(p,left),xyz(p,right),xyz(q,adjust(right)),xyz(q,adjust(left))]).map(point=>
       [W*.5+point.x*p.focal/point.z,p.h+point.y*p.focal/point.z]);
   }
   const quad=(c,p,q,left,right,color)=>{
@@ -39,7 +40,7 @@
   };
   function verge(c,p,q,edge,side,color){
     const bank=(section,span)=>{
-      const point=xyz(section,side*(edge+span));
+      const point=xyz(section,side*(edge+span+(section.trackWidth&&p.trackWidth?section.trackWidth-p.trackWidth:0)));
       point.y+=vergeDrop(span);
       return point;
     };
@@ -89,7 +90,7 @@
       const scale=focal/Math.max(PIX_NEAR,forward);
       const horizontal=cos*dx-sin*dz, vertical=pose.y-t.y-height;
       return {x:W*.5+horizontal*scale,y:horizon+vertical*scale,z:forward,s:scale,dx:horizontal,dy:vertical,
-        h:horizon,nx:Math.cos(t.heading-yaw),dz:Math.sin(yaw-t.heading),focal};
+        h:horizon,nx:Math.cos(t.heading-yaw),dz:Math.sin(yaw-t.heading),focal,trackWidth:track.geoReference?R.widthAt(track,d):0};
     }
     return {project,horizon,yaw,pose};
   }
@@ -150,7 +151,7 @@
   }
 
   function gantry(c,project,d,track) {
-    const width=track.width+1.6;
+    const width=R.widthAt(track,d)+1.6;
     const a=project(d,-width),b=project(d,width);
     if(a.z<8||Math.min(a.s,b.s)<1.9)return;
     const left=project(d,-width,5.25),right=project(d,width,5.25);
@@ -311,7 +312,7 @@
       if((near.z<PIX_NEAR&&far.z<PIX_NEAR)||(near.z>8&&near.y<far.y-1.6)){far=near;continue;}
       const alternating=Math.floor(dist/14)&1, strip=Math.floor(dist/7)&1;
       if(near.y>=-35&&far.y<H+63) {
-        const w=track.width;
+        const w=R.widthAt(track,dist);
         const fog=M.clamp((near.z-142)/310,0,.62);
         const vergeColor=ground[alternating]+(near.z>96?'62':'8a');
         verge(c,near,far,w+.67,-1,vergeColor);
@@ -327,10 +328,11 @@
         if(track.scene>=3){
           const curbColor=strip?'#c7473b':'#f2eee0';
           quad(c,near,far,-w-.56,-w+.08,curbColor);quad(c,near,far,w-.08,w+.56,curbColor);
-          const runoff=track.scene===4?'#466579':'#426d69';
-          quad(c,near,far,-w-2.31,-w-.59,runoff);
-          if(dist>226&&dist<track.length-240)quad(c,near,far,w+.59,w+1.62,runoff);
-          if(dist<220||dist>track.length-240){
+          const runoff=track.geoReference?'#79817c':track.scene===4?'#466579':'#426d69';
+          quad(c,near,far,-w-(track.geoReference?4.05:2.31),-w-.59,runoff);
+          if(track.geoReference)quad(c,near,far,w+.59,w+4.05,runoff);
+          else if(dist>226&&dist<track.length-240)quad(c,near,far,w+.59,w+1.62,runoff);
+          if(!track.geoReference&&(dist<220||dist>track.length-240)){
             quad(c,near,far,w+.67,w+4.0,alternating?'#59666a':'#5a6668');
             quad(c,near,far,w+.8,w+.88,skin.line);
           }
@@ -397,11 +399,11 @@
         if(fog>.01)quad(c,near,far,-w-.63,w+.63,skin.fog+Math.round(fog*149).toString(16).padStart(2,'0'));
       }
       if(track.scene>=3){
-        if(dist<=60&&next>60)layers.push({depth:project(60).z,paint:()=>gantry(c,project,60,track)});
+        if(!track.geoReference&&dist<=60&&next>60)layers.push({depth:project(60).z,paint:()=>gantry(c,project,60,track)});
         if(dist<=track.length&&next>track.length)layers.push({depth:project(track.length).z,paint:()=>gantry(c,project,track.length,track)});
       }
       const group=Math.floor(next/28);
-      if(Math.floor(dist/28)!==group&&near.z<335)for(const side of [-1,1]){
+      if(!track.geoReference&&Math.floor(dist/28)!==group&&near.z<335)for(const side of [-1,1]){
         const place=track.width+(track.scene===2?3.2:6.7)+seeded(group+side*2)*4.3;
         const p=project(group*28,place*side,-vergeDrop(place-track.width-.67));
         if(p.z<PIX_NEAR)continue;
@@ -420,7 +422,7 @@
         }});
       }
       const foliage=Math.floor(next/12);
-      if(Math.floor(dist/12)!==foliage&&near.z<210)for(const side of [-1,1]){
+      if(!track.geoReference&&Math.floor(dist/12)!==foliage&&near.z<210)for(const side of [-1,1]){
         const place=track.width+2.0+seeded(foliage*3+side)*2.6;
         const p=project(foliage*12,side*place,-vergeDrop(place-track.width-.67));
         if(p.z>PIX_NEAR)layers.push({depth:p.z,paint:()=>S.vergeDetail(c,p,theme,foliage,side)});
@@ -467,6 +469,10 @@
       const [px,py]=map.at(car.d);ellipse(c,px,py,4.2,4.2,'#102029');ellipse(c,px,py,3.2,3.2,'#8ef0c8');
       c.restore();
       const ahead=Math.max(18,Math.min(85,car.v*1.35)),turn=R.roundAngle(track.at(car.d+ahead).heading-track.at(car.d).heading);
+      if(track.cornerMarkers){
+        const nextCorner=track.cornerMarkers.find(p=>p.d>=car.d-15);
+        if(nextCorner&&nextCorner.d-car.d<260){round(c,116,65,215,34,8,'#172632d9','#899c9e6d');lettering(c,'T'+nextCorner.n+' · '+nextCorner.name,125,79,10,'#e4ede6',750);lettering(c,Math.max(0,Math.round(nextCorner.d-car.d))+' m',125,93,10,'#f8d59a',750);}
+      }
       if(Math.abs(turn)>.115){
         const label=Math.abs(turn)>.43?'ENGE KURVE':'KURVE';
         round(c,116,22,121,34,8,'#172632d9','#899c9e6d');
@@ -485,7 +491,7 @@
   function posterRace(index){
     const profile={model:index<2?3:4,color:2,upgrades:[],wear:0,setup:'balance'};
     const race=R.create(index,[profile]);
-    const at=[139,477,598,615,716,410,590,810][index]??race.track.length*.22;
+    const at=[139,477,598,615,716,410,590,810,470][index]??race.track.length*.22;
     race.countdown=0;race.elapsed=16;race.cars[0].d=at;race.cars[0].x=-1.85;race.cars[0].v=38;
     for(let i=1;i<race.cars.length;i++){
       const other=race.cars[i];
