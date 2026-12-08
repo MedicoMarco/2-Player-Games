@@ -1069,7 +1069,7 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   const car=R.create(8,[driver(8)]).cars[0];
   const depth=Road.carGroundDepth(18,car,[{kind:'road',from:-3,to:3,depth:12},{kind:'road',from:100,to:103,depth:4}]);
   assert(depth<12&&depth>11);
-  assert.deepEqual([.8,1,1.1,1.3].map(v=>Road.racingLineColor(v*50,50)),['#42ce83','#e1cf45','#f2913f','#e94b4c']);
+  assert.deepEqual([.8,.92,.97,1].map(v=>Road.racingLineColor(v*50,50)),['#42ce83','#e1cf45','#f2913f','#e94b4c']);
   for(const track of R.tracks)for(let d=0;d<track.length;d+=31){
     assert(Math.abs(Road.racingLineOffset(track,d))<=R.widthAt(track,d)*.58+.00001);
     car.v=55;
@@ -1152,4 +1152,25 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   assert(!M.orderJob(poor,M.carOf(poor),id,undefined,true));
   assert.equal(poor.inventory.new.gearbox,1);
   console.log('Vehicle affordability, upgrade scaling, stock surcharge, save and refund passed.');
+}
+
+/* Braking warning is the latest usable brake point, not an overspeed threshold. */
+{
+  const Road=globalThis.GarageRepublicRoad;
+  const track={length:650,scene:0,at:d=>({k:d>=450&&d<=550?.035:0})};
+  const base=M.tune(driver(8),track),tuned=M.tune({...driver(8),upgrades:['brakes']},track);
+  const a={stats:base,v:60},b={stats:tuned,v:60};
+  assert(R.brakingDeceleration(tuned,60)>R.brakingDeceleration(base,60));
+  const red=car=>{for(let d=0;d<450;d++)if(Road.racingLineColor(car.v,Road.racingLineSpeed(track,car,d),car.stats.speed)==='#e94b4c')return d;return 450;};
+  const weak=red(a),strong=red(b);
+  assert(strong>weak+3,'Sport brakes must delay red: '+weak+' / '+strong);
+  assert.equal(Road.racingLineColor(60,60), '#e94b4c','Red at the braking envelope, not 14% beyond it');
+  assert.equal(Road.racingLineColor(85,85,85), '#42ce83','Top speed on a straight is not a brake warning');
+  for(const car of [a,b]){
+    let v=car.v;
+    for(let d=red(car);d<450;d+=.25)v=Math.sqrt(Math.max(0,v*v-2*R.brakingDeceleration(car.stats,v)*.25));
+    assert(v<=R.apexSpeed(car.stats,.035)+1,'Braking from red must reach apex speed');
+  }
+  assert(R.brakingDeceleration(base,60,1,-.08)<R.brakingDeceleration(base,60,1,.08));
+  console.log('Physics-based brake warning passed: stock '+weak+' m, upgraded '+strong+' m');
 }

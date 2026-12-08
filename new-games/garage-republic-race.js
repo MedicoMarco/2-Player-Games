@@ -252,6 +252,18 @@
     const capped=Math.sqrt(a0*(1+c*.72)/k);
     return Math.min(s.speed,uncapped,capped);
   }
+  // Shared by the actual brake pedal and the visual braking forecast.
+  function brakeForceFor(s,v,surface=1,reserve=1){
+    const p=s.physics,massFactor=clamp((1450/p.mass)**.10,.93,1.08);
+    const grip=surface*s.turn*(1+.30*p.aero*clamp((v/65)**2,0,1.65));
+    return Math.min(s.brake*massFactor,9.81*grip*(.80+s.brake*.012)*reserve);
+  }
+  function brakingDeceleration(s,v,surface=1,slope=0,curvature=0){
+    const lateralUse=v*v*Math.abs(curvature)/Math.max(1,lateralLimit(s,v,surface)*.95);
+    const reserve=Math.sqrt(1-Math.min(.80,lateralUse*lateralUse*.36));
+    const drag=.65+v*.018+v*v*(.00014+aeroLoad(s.physics,v)*.000025);
+    return Math.max(.5,brakeForceFor(s,v,surface,reserve)+drag+9.81*slope);
+  }
   function dynamics(car,track,off,dirt,gas,brake){
     const s=car.stats,p=s.physics,v=car.v;
     const material=track.geoReference?surfaceAt(track,car.d,car.x):null;
@@ -340,7 +352,7 @@
     const assist=track.drag||recommended>=stats.speed-.5?0:clamp((car.v-recommended*1.12-2)*.9,0,4);
     const throttle=track.drag||recommended>=stats.speed-.5?1:clamp(1-Math.max(0,car.v-recommended*1.10-1)*.07,.40,1);
     const engine=gas&&!brake?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve)*throttle:0;
-    const brakeForce=Math.max(assist,brake?Math.min(stats.brake*massFactor,9.81*longitudinalGrip*(.80+stats.brake*.012)*reserve):0);
+    const brakeForce=Math.max(assist,brake?brakeForceFor(stats,car.v,grip/tyreGrip(stats,car.v),reserve):0);
     const previous=car.v;
     const slope=track.geoReference?clamp(track.gradeAt?track.gradeAt(car.d):(track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
     // Static rolling resistance must stay below available traction, even
@@ -514,5 +526,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,makeElevationProfile};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,brakeForceFor,brakingDeceleration,makeElevationProfile};
 })(globalThis);

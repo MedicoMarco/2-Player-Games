@@ -1678,21 +1678,55 @@
     const plan={at,step,offset};racingLines.set(track,plan);return plan;
   }
   function racingLineOffset(track,d){return racingLinePlan(track).at(d);}
-  function racingLineSpeed(track,car,d){
-    const s=car.stats,surface=track.scene===2?.80*s.physics.gravel:1;
-    const brake=6.8*M.clamp(s.turn*surface,.72,1.50);
-    let allowed=s.speed;
-    const look=M.clamp(car.v*car.v/(2*brake)+car.v*.42,45,210);
-    for(let delta=0;delta<=look;delta+=8){
-      if(!track.circuit&&d+delta>track.length)break;
-      const apex=R.apexSpeed(s,Math.abs(track.at(d+delta).k),surface);
-      allowed=Math.min(allowed,Math.sqrt(apex*apex+2*brake*Math.max(0,delta-car.v*.30-7)));
+  // Backward braking envelope. Uses the same brake force, tyre grip,
+  // aero, mass, rolling drag and GP gradient as the game's driving model.
+  // Cache by track and tuned stats; the curve is independent of frame rate.
+  const brakingPlans=new WeakMap();
+  function racingBrakingPlan(track,s){
+    let cache=brakingPlans.get(track);
+    if(!cache){cache=new WeakMap();brakingPlans.set(track,cache);}
+    if(cache.has(s))return cache.get(s);
+    const closed=Boolean(track.circuit),count=Math.ceil(track.length/3),step=track.length/count;
+    const surface=track.scene===2?.80*s.physics.gravel:1;
+    const nodes=Array.from({length:count+1},(_,i)=>{
+      const d=i*step;
+      const k=Math.max(...[-step/2,0,step/2].map(j=>Math.abs(track.at(d+j).k)));
+      const slope=track.geoReference?M.clamp(track.gradeAt?track.gradeAt(d):(track.at(d+4).y-track.at(d-4).y)/8,-.12,.12):0;
+      return {k,slope,limit:R.apexSpeed(s,k,surface)};
+    });
+    const v=nodes.map(p=>p.limit);
+    function sweep(){
+      for(let i=count-1;i>=0;i--){
+        const node=nodes[i],exit=v[i+1];
+        // Integrate braking work over this short cell. The 6% reserve
+        // covers keyboard steering variation without an excessively early warning.
+        let entry=exit;
+        for(let j=0;j<4;j++){
+          const decel=R.brakingDeceleration(s,(entry+exit)*.5,surface,node.slope,node.k)*.94;
+          entry=Math.min(node.limit,Math.sqrt(exit*exit+2*decel*step));
+        }
+        v[i]=Math.min(v[i],entry);
+      }
     }
-    return allowed;
+    sweep();
+    if(closed){v[count]=Math.min(v[count],v[0]);sweep();v[count]=v[0];}
+    function at(d){
+      const offset=closed?((d%track.length)+track.length)%track.length:M.clamp(d,0,track.length);
+      const n=offset/step,i=Math.min(count-1,Math.floor(n)),f=n-i;
+      return Math.sqrt(v[i]*v[i]*(1-f)+v[i+1]*v[i+1]*f);
+    }
+    const plan={at};cache.set(s,plan);return plan;
   }
-  function racingLineColor(speed,allowed){
+  function racingLineSpeed(track,car,d){
+    if(track.drag)return car.stats.speed;
+    // A small input-response allowance, not a fixed extra braking zone.
+    const plan=racingBrakingPlan(track,car.stats);
+    return Math.min(plan.at(d),plan.at(d+car.v*.12));
+  }
+  function racingLineColor(speed,allowed,top=Infinity){
+    if(allowed>=top-.05)return '#42ce83';
     const ratio=speed/Math.max(1,allowed);
-    return ratio<.96?'#42ce83':ratio<1.035?'#e1cf45':ratio<1.14?'#f2913f':'#e94b4c';
+    return ratio<.90?'#42ce83':ratio<.95?'#e1cf45':ratio<1?'#f2913f':'#e94b4c';
   }
   // Ground-painted chevrons. Clip each arrow against the exact road cell
   // so another cell cannot paint over a piece of it; no screen-space icons.
@@ -1712,7 +1746,7 @@
   function paintRacingLine(c,track,car,p,q,d,next){
     if(track.drag||next<car.d-8||d>car.d+215||next<0||d>=track.length)return;
     const a=racingLineOffset(track,d),b=racingLineOffset(track,next);
-    const color=racingLineColor(car.v,racingLineSpeed(track,car,(d+next)*.5));
+    const color=racingLineColor(car.v,racingLineSpeed(track,car,(d+next)*.5),car.stats.speed);
     variableStrip(c,p,q,a-.10,a+.10,b-.10,b+.10,color+'75');
     for(let center=Math.ceil((d-1.9)/7)*7;center<=next+2.25;center+=7){
       if(center<2.25||center>track.length-2.25)continue;
@@ -1724,7 +1758,7 @@
         return {x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t,z:u.z+(v.z-u.z)*t};
       });
       const screen=clipped(world).map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
-      if(screen.length>=3)poly(c,screen,racingLineColor(car.v,racingLineSpeed(track,car,center)));
+      if(screen.length>=3)poly(c,screen,racingLineColor(car.v,racingLineSpeed(track,car,center),car.stats.speed));
     }
   }
   // Project the mesh in the SAME world camera as the road, not a second
