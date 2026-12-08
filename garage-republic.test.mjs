@@ -840,3 +840,30 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert(Math.abs(gp.gradeAt(0)-gp.gradeAt(gp.length))<1e-12);
  console.log('GP elevation: '+rows.length+' preserved anchors; '+nonzero+' continuous nonzero knot gradients; peak grade '+(maxGrade*100).toFixed(2)+'%.');
 }
+
+/* GP daylight: stable face shading, monotonic distance haze, alpha preservation,
+   and finite ground-contact shadow geometry. */
+{
+ const Road=globalThis.GarageRepublicRoad,gp=R.tracks[8],env=Road.gpEnvironment(gp);
+ const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ const distance=s=>Math.hypot(...rgb(s).map((v,i)=>v-[184,201,198][i]));
+ for(const color of ['#555b5d','#eee9d9','#3a573c','#afac9d80']){
+   let last=Infinity;
+   for(let d=0;d<=700;d+=25){
+     const result=Road.gpTone(color,d,1);
+     assert(/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(result));
+     assert(result.slice(7)===color.slice(7));
+     assert(distance(result)<=last+.001);last=distance(result);
+   }
+ }
+ assert.equal(Road.gpTone('#555b5d',0,1),'#555b5d');
+ const roof={points:[[0,1,0],[1,1,0],[1,1,1]]},wall={points:[[0,0,0],[1,0,0],[1,1,0]]};
+ assert(Road.gpLight(roof)>Road.gpLight(wall));
+ assert.equal(Road.gpLight(wall),Road.gpLight({points:[...wall.points].reverse()}));
+ assert(env.buildingShadows.length>=20&&env.buildingShadows.length<26);
+ for(const chunk of env.buildingShadows){
+   assert(chunk.center.every(Number.isFinite)&&chunk.radius>0);
+   for(const f of chunk.faces)for(const [x,y,z] of f.points)assert(Math.abs(y-env.groundHeight(x,z)-.04)<1e-8);
+ }
+ console.log('GP daylight: distance haze, material face contrast and grounded architecture shadows verified.');
+}

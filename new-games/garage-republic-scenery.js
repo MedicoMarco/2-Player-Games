@@ -320,7 +320,23 @@
       }
       g.restore();cache.set(key,sheet);
     }
-    c.drawImage(cache.get(key),x-w*.5,y-h,w,h);
+    // Apply distance haze inside the cached transparent sprite, never by
+    // laying a translucent rectangle across the scene behind it.
+    const fog=Math.round(Math.max(0,Math.min(1,(distance-55)/625))*5);
+    let sprite=cache.get(key);
+    if(fog>0){
+      const tinted=key+':haze:'+fog;
+      if(!cache.has(tinted)){
+        const [sheet,g]=make(sprite.width,sprite.height);
+        g.drawImage(sprite,0,0);
+        g.globalCompositeOperation='source-atop';
+        g.fillStyle='rgba(184,201,198,'+(1-Math.exp(-1.65*fog/5))*.58+')';
+        g.fillRect(0,0,sprite.width,sprite.height);
+        g.globalCompositeOperation='source-over';cache.set(tinted,sheet);
+      }
+      sprite=cache.get(tinted);
+    }
+    c.drawImage(sprite,x-w*.5,y-h*(kind==='shrub'?1:215/220),w,h);
   }
   // 360 degree, yaw-indexed woodland skyline. No generic city silhouettes.
   function gpHorizon(c,pose){

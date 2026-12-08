@@ -13,6 +13,31 @@
   ];
 
   function seeded(n){const k=Math.sin(n*127.1+31.7)*43758.5453;return k-Math.floor(k);}
+  // Shared GP daylight palette: quantized distance haze and cached surface
+  // lighting. Keep opacity of decals/fences; leave UI and other tracks alone.
+  const GP_HAZE=[184,201,198],gpPalette=new Map(),gpFaceLight=new WeakMap();
+  function gpTone(color,depth=0,light=1){
+    if(typeof color!=='string'||!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color))return color;
+    const distance=M.clamp((depth-55)/625,0,1);
+    const fog=Math.round((1-Math.exp(-1.65*distance))*14)/24;
+    const l=Math.round(M.clamp(light,.72,1.12)*25)/25;
+    const key=color+':'+fog+':'+l;
+    if(gpPalette.has(key))return gpPalette.get(key);
+    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    const result='#'+rgb.map((v,i)=>Math.round(M.clamp(v*l*(1-fog)+GP_HAZE[i]*fog,0,255)).toString(16).padStart(2,'0')).join('')+color.slice(7);
+    gpPalette.set(key,result);return result;
+  }
+  function gpLight(face){
+    if(gpFaceLight.has(face))return gpFaceLight.get(face);
+    const p=face.points,a=p[0],b=p[1],c=p[2];
+    const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
+    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],length=Math.hypot(...n)||1;
+    // Some original procedural meshes have mixed winding. Axis shading
+    // provides stable roof/wall contrast without depending on winding.
+    const vertical=Math.abs(n[1])/length,axis=Math.abs(n[0])/length;
+    const light=.84+.18*vertical+.06*axis;
+    gpFaceLight.set(face,light);return light;
+  }
   const xyz=(p,side)=>({x:p.dx+p.nx*side,y:p.dy,z:p.z+p.dz*side});
   const PIX_NEAR=1.18;
   const vergeDrop=span=>M.clamp(span*.21,0,2.4);
@@ -50,11 +75,11 @@
   function gpMargins(c,track,p,q,d,next){
     for(const side of [-1,1]){
       const a=R.gpEdge(track,d,side),b=R.gpEdge(track,next,side),alt=Math.floor(d/5)%2;
-      const band=(from,to,col)=>gpStrip(c,p,q,[from(a),to(a)],[from(b),to(b)],side,col);
-      band(e=>e.road,e=>e.barrier+9,alt?'#678251':'#647e4f');
+      const band=(from,to,col)=>gpStrip(c,p,q,[from(a),to(a)],[from(b),to(b)],side,gpTone(col,(p.z+q.z)*.5));
+      band(e=>e.road,e=>e.barrier+9,alt?'#73854f':'#70824e');
       band(e=>e.road,e=>e.asphalt,alt?'#777e7a':'#747b77');
       band(e=>e.asphalt,e=>e.gravel,alt?'#b8a78a':'#b2a183');
-      band(e=>e.gravel,e=>e.barrier,alt?'#657d4c':'#62794b');
+      band(e=>e.gravel,e=>e.barrier,alt?'#71824f':'#6e804e');
       if(a.kerb>.04||b.kerb>.04){
         band(e=>e.road-.045,e=>e.road+e.kerb,Math.floor(d/3.5)%2?'#b63c32':'#eee9d9');
         band(e=>e.road+e.kerb,e=>Math.min(e.asphalt,e.road+e.kerb+.42),'#547d55');
@@ -725,7 +750,7 @@
         const area=xy.reduce((a,p,i)=>{const q=xy[(i+1)%xy.length];return a+p[0]*q[1]-p[1]*q[0]},0);
         if(Math.abs(area)<.22)continue;
         const depth=raw.reduce((a,p)=>a+p.z,0)/raw.length;
-        faces.push({depth,xy,color:face.color});
+        faces.push({depth,xy,color:gpTone(face.color,depth,gpLight(face))});
       }
       if(faces.length)layers.push({depth:p.z,paint(){
         // Render opaque geometry far-to-near, then the closer rail/car layers.
@@ -850,6 +875,18 @@
     }
     return {trees,shrubs,cells,cellSize,clearance,woodlands:GP_WOODLANDS,meadows:GP_MEADOWS};
   }
+  const gpShadowCache=new WeakMap();
+  function gpShadow(t,env){
+    if(gpShadowCache.has(t))return gpShadowCache.get(t);
+    const reach=t.h*.64,dx=.81,dz=.586,rx=-dz,rz=dx;
+    const points=[];
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,u=reach*.43+Math.cos(a)*(reach*.46+t.r*.32),v=Math.sin(a)*t.r*.69;
+      const x=t.x+u*dx+v*rx,z=t.z+u*dz+v*rz;
+      points.push([x,env.groundHeight(x,z)+.035,z]);
+    }
+    gpShadowCache.set(t,points);return points;
+  }
   function queueGPVegetation(c,env,pose,layers){
     const v=env.vegetation,sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
     const range=640,cx=Math.floor(pose.x/v.cellSize),cz=Math.floor(pose.z/v.cellSize),r=Math.ceil(range/v.cellSize);
@@ -868,11 +905,17 @@
         candidates.push({t,z,sx,sy,h,w,scale});
       }
     }
-    for(const q of candidates)layers.push({depth:q.z,paint(){
-      const {t,sx,sy,h,w,scale,z}=q;
-      if(z<130)ellipse(c,sx+scale*.4,sy,Math.max(1,w*.43),Math.max(.5,w*.10),'#233b2860');
-      S.gpPlant(c,t.kind,t.variant,sx,sy,w,h,z);
-    }});
+    // Ground-contact shadows use actual terrain heights, not flat screen
+    // ellipses which floated in front of trees on slopes.
+    for(const q of candidates){
+      const {t,sx,sy,h,w,z}=q;
+      if(z<115&&w>5){
+        const raw=gpShadow(t,env).map(([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};});
+        const shadow=clipped(raw).map(p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z]);
+        if(shadow.length>=3)poly(c,shadow,'#283b303b');
+      }
+      layers.push({depth:z,paint(){S.gpPlant(c,t.kind,t.variant,sx,sy,w,h,z);}});
+    }
   }
 
   const gpEnvironmentCache=new WeakMap();
@@ -1088,7 +1131,21 @@
       const edges=faces.splice(0);band(-a,a,-b,b,'#555d62');faces.push(...edges);
       distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:Math.max(R.barrier(track,d,-1),R.barrier(track,d,1),R.barrier(track,next,-1),R.barrier(track,next,1))+step,faces});
     }
-    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,distantRoad,spacing};
+    // Cached projected footprints for broad architectural contact shadows.
+    // These are soft daylight approximations, not a ray-traced light map.
+    const buildingShadows=[];
+    for(const building of buildings){
+      if(building.kind==='paddock')continue;
+      const a=building.footprint,dx=building.height*.55,dz=building.height*.40;
+      const cloud=a.flatMap(([x,y,z])=>[[x,z],[x+dx,z+dz]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+      const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      const hull=pts=>{const s=[];for(const p of pts){while(s.length>1&&cross(s.at(-2),s.at(-1),p)<=0)s.pop();s.push(p);}return s;};
+      const shape=[...hull(cloud).slice(0,-1),...hull([...cloud].reverse()).slice(0,-1)];
+      const points=shape.map(([x,z])=>[x,groundHeight(x,z)+.04,z]);
+      const center=points[0].map((v,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
+      buildingShadows.push({center,radius:Math.max(...points.map(p=>Math.hypot(p[0]-center[0],p[2]-center[2])))+2,faces:[face(points,'#34413b40')]});
+    }
+    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,distantRoad,buildingShadows,spacing};
     environment.vegetation=gpVegetation(track,environment,buildings);
     gpEnvironmentCache.set(track,environment);
     return environment;
@@ -1122,7 +1179,8 @@
           if(points.length<3)continue;
           const xy=points.map(screen);
           if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
-          visible.push({depth:raw.reduce((s,p)=>s+p.z,0)/raw.length,xy,color:face.color});
+          const depth=raw.reduce((s,p)=>s+p.z,0)/raw.length;
+          visible.push({depth,xy,color:gpTone(face.color,depth,chunks===env.elevated?gpLight(face):1)});
         }
       }
       visible.sort((a,b)=>b.depth-a.depth);return visible;
@@ -1131,6 +1189,7 @@
     // parked cars share the same sorted world layers as the architecture.
     for(const item of collect(env.terrain,680))poly(c,item.xy,item.color);
     for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
+    for(const item of collect(env.buildingShadows,210))poly(c,item.xy,item.color);
     for(const item of collect(env.distantRoad,530,chunk=>gpRemoteSection(chunk,track.length,localStart,localEnd)))poly(c,item.xy,item.color);
     for(const item of collect(env.elevated,440))layers.push({depth:item.depth,paint:()=>poly(c,item.xy,item.color)});
     queueGPVegetation(c,env,pose,layers);
@@ -1312,7 +1371,8 @@
         const raw=face.points.map(project),cl=clipped(raw);if(cl.length<3)continue;
         const xy=cl.map(screen);
         if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
-        faces.push({depth:raw.reduce((s,p)=>s+p.z,0)/raw.length,xy,color:face.color});
+        const depth=raw.reduce((s,p)=>s+p.z,0)/raw.length;
+        faces.push({depth,xy,color:gpTone(face.color,depth,gpLight(face))});
       }
       if(!faces.length)continue;
       faces.sort((a,b)=>b.depth-a.depth);
@@ -1321,7 +1381,7 @@
         for(const l of obj.labels){
           const q=project(l.point);if(q.z<PIX_NEAR||q.z>150)continue;
           const [x,y]=screen(q),size=l.size*f/q.z;
-          if(size>=4)lettering(c,l.text,x,y+size*.32,M.clamp(size,4,50),l.color,850,'center');
+          if(size>=4)lettering(c,l.text,x,y+size*.32,M.clamp(size,4,50),gpTone(l.color,q.z),850,'center');
         }
         for(const l of obj.signals){
           const q=project(l.point);if(q.z<PIX_NEAR)continue;
@@ -1369,7 +1429,7 @@
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
     S.skyOverlay(c,track.scene,horizon,yaw);
     if(track.geoReference&&!track.drag)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
-    S.horizonTheme(c,theme,horizon,yaw);
+    if(!track.geoReference)S.horizonTheme(c,theme,horizon,yaw);
     const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=[];
     let d=start;
@@ -1398,7 +1458,10 @@
         if(theme==='coast'){quad(c,near,far,w+3,w+44,alternating?'#4689a0':'#5096ad');quad(c,near,far,w+2.6,w+3.1,'#e1caa4');}
         if(theme==='desert'){quad(c,near,far,-w-11,-w-.69,alternating?'#b98a5b':'#b38a62');quad(c,near,far,w+.69,w+11,alternating?'#bb9067':'#aa8055');}
         if(theme==='city'||theme==='port')for(const side of [-1,1]){const a=side*(w+1.25),b=side*(w+6.6);quad(c,near,far,Math.min(a,b),Math.max(a,b),strip?'#747f83':'#707b80');}
-        const points=quad(c,near,far,-w,w,theme==='desert'?(alternating?'#a5805d':'#a17a57'):skin.road[alternating]);
+        // Subtle, non-repeating asphalt patches replace the strong alternating
+        // strips on the GP. Haze is applied consistently to road and margins.
+        const asphalt=track.geoReference?gpTone('#555b5d',(near.z+far.z)*.5,.98+seeded(Math.floor(dist/36))*.04):theme==='desert'?(alternating?'#a5805d':'#a17a57'):skin.road[alternating];
+        const points=quad(c,near,far,-w,w,asphalt);
         if(points.length>=3){
           roadPath.moveTo(...points[0]);points.slice(1).forEach(point=>roadPath.lineTo(...point));roadPath.closePath();
         }
@@ -1416,7 +1479,8 @@
         }
         if(track.scene<2&&Math.floor(dist/8)%2===0)quad(c,near,far,-.052,.052,skin.line);
         if(track.scene!==2){
-          quad(c,near,far,-w+.23,-w+.17,skin.line);quad(c,near,far,w-.23,w-.17,skin.line);
+          const edgeColor=track.geoReference?gpTone(skin.line,(near.z+far.z)*.5):skin.line;
+          quad(c,near,far,-w+.23,-w+.17,edgeColor);quad(c,near,far,w-.23,w-.17,edgeColor);
         }
         if(!track.geoReference&&((dist<=track.length&&next>=track.length-4)||(track.circuit&&dist<=0&&next>=-4))){
           for(let k=0;k<14;k++) {
@@ -1481,7 +1545,7 @@
             }});
           }
         }
-        if(fog>.01)quad(c,near,far,-w-.63,w+.63,skin.fog+Math.round(fog*149).toString(16).padStart(2,'0'));
+        if(!track.geoReference&&fog>.01)quad(c,near,far,-w-.63,w+.63,skin.fog+Math.round(fog*149).toString(16).padStart(2,'0'));
       }
       if(!track.geoReference&&track.scene>=3){
         if(!track.geoReference&&dist<=60&&next>60)layers.push({depth:project(60).z,paint:()=>gantry(c,project,60,track)});
@@ -1606,5 +1670,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight};
 })(globalThis);
