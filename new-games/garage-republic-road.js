@@ -702,6 +702,225 @@
     }
   }
 
+  // Fixed, original scene geometry. Coordinates in the game's local metric
+  // frame, not surveyed geographic features. The race physics is untouched.
+  const GP_ROADS=[
+    {id:'B258',width:8.4,main:true,points:[[-1120,-730],[-920,-720],[-800,-704],[-720,-698],[-695,-693],[-600,-643],[-515,-603],[-450,-520],[-350,-457],[-220,-382],[-130,-390],[-45,-345],[70,-275],[205,-155],[340,-30]]},
+    {id:'west-service',width:5.8,points:[[-920,-720],[-850,-690],[-835,-550],[-845,-380],[-860,-220],[-792,-95],[-660,65],[-525,148],[-370,182],[-202,196],[-90,332],[80,370],[250,305],[270,165],[240,40],[340,-30]]},
+    {id:'east-service',width:6.4,points:[[-220,-382],[-220,-477],[-310,-590],[-340,-710],[-342,-820],[-362,-1000],[-460,-1125],[-605,-1240],[-745,-1390],[-1010,-1430],[-1150,-1320]]},
+    {id:'C-parking-access',width:5.2,points:[[-835,-550],[-890,-690],[-900,-825],[-975,-1010],[-1100,-1180],[-1150,-1320]]},
+    {id:'infield-service',width:4.7,points:[[-405,-344],[-380,-320],[-335,-255],[-295,-185],[-292,-126],[-298,-64],[-310,-34],[-290,-15],[-264,-11],[-240,10]]}
+  ];
+  const GP_PARKING=[
+    ['B1',-183,-420,75,45],['B2',-465,-563,66,60],
+    ['B2a',-422,-668,100,58],['B3',-250,-515,120,65],
+    ['B5',-345,-820,110,75],['C4',-881,-850,92,65],
+    ['C8',-855,-538,105,66],['D5',-850,-168,100,64],
+    ['D7',-487,130,70,44],['A1',228,-25,92,68],['A6',44,-207,60,55]
+  ];
+  const gpEnvironmentCache=new WeakMap();
+  function gpEnvironment(track){
+    if(!track.geoReference||track.drag)return null;
+    if(gpEnvironmentCache.has(track))return gpEnvironmentCache.get(track);
+    const buildings=gpArchitecture(track),samples=[];
+    for(let d=0;d<track.length;d+=8){
+      const p=track.at(d);
+      samples.push({...p,d,left:R.barrier(track,d,-1),right:R.barrier(track,d,1)});
+    }
+    const clamp=M.clamp,lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    function nearest(x,z){
+      let p=null,sq=Infinity;
+      for(const q of samples){const ds=(x-q.x)**2+(z-q.z)**2;if(ds<sq){sq=ds;p=q;}}
+      const side=(x-p.x)*Math.cos(p.heading)-(z-p.z)*Math.sin(p.heading);
+      return {p,distance:Math.sqrt(sq),edge:side<0?p.left:p.right,side};
+    }
+    function rawHeight(x,z,n=nearest(x,z)){
+      // Nearby race elevations dominate; a smooth weighted regional slope
+      // fills unsurveyed ground. Small broad undulations away from asphalt.
+      let sum=0,weights=0;
+      for(let i=0;i<samples.length;i+=6){
+        const p=samples[i],d2=(p.x-x)**2+(p.z-z)**2,w=1/(2500+d2)**1.55;
+        sum+=p.y*w;weights+=w;
+      }
+      const hill=3.1*Math.sin(x*.0064+z*.0025)+2.2*Math.cos(z*.008-x*.002)+1.4*Math.sin((x-z)*.013);
+      const far=sum/weights+hill;
+      const t=smooth((n.distance-n.edge-4)/110);
+      return lerp(n.p.y-.09,far,t);
+    }
+    const pads=buildings.map(b=>{
+      const a=b.footprint,dx=a[1][0]-a[0][0],dz=a[1][2]-a[0][2],ex=a[3][0]-a[0][0],ez=a[3][2]-a[0][2];
+      return {x:a[0][0],z:a[0][2],dx,dz,ex,ez,l:b.length,w:b.depth,y:b.base-.08};
+    });
+    const lots=GP_PARKING.map(([id,x,z,w,h])=>({id,x,z,w,h,y:rawHeight(x,z)}));
+    function height(x,z){
+      const n=nearest(x,z);let y=rawHeight(x,z,n);
+      if(n.distance<n.edge+2.0)return n.p.y-.09;
+      let blend=0,target=y;
+      for(const p of pads){
+        const rx=x-p.x,rz=z-p.z,u=(rx*p.dx+rz*p.dz)/p.l,v=(rx*p.ex+rz*p.ez)/p.w;
+        const outside=Math.hypot(Math.max(-u,0,u-p.l),Math.max(-v,0,v-p.w));
+        const w=1-smooth(outside/17);
+        if(w>blend){blend=w;target=p.y;}
+      }
+      for(const p of lots){
+        const outside=Math.hypot(Math.max(0,Math.abs(x-p.x)-p.w/2),Math.max(0,Math.abs(z-p.z)-p.h/2));
+        const w=1-smooth(outside/19);
+        if(w>blend){blend=w;target=p.y;}
+      }
+      return lerp(y,target,blend*smooth((n.distance-n.edge-2)/7));
+    }
+    // A regular connected mesh, shared vertices and triangle-level lighting.
+    // 24 metre sampling is sufficient for the distant surroundings; the
+    // existing road ribbon remains the high-resolution near-field geometry.
+    const spacing=24,x0=-1512,z0=-1680,nx=89,nz=101,vertices=[],terrain=[];
+    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+      const x=x0+i*spacing,z=z0+j*spacing;vertices.push([x,height(x,z),z]);
+    }
+    const face=(points,color,lod=0)=>({points,color,lod});
+    const terrainShade=(a,b,c,i,j)=>{
+      const dx=(b[1]-a[1])/spacing,dz=(c[1]-a[1])/spacing;
+      const shade=clamp(Math.round(5+10*dx-7*dz+seeded(i*311+j*71)*8),-5,17);
+      const base=[91,119,72];return '#'+base.map(v=>clamp(v+shade,0,255).toString(16).padStart(2,'0')).join('');
+    };
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+      const k=j*(nx+1)+i,a=vertices[k],b=vertices[k+1],c=vertices[k+nx+1],d=vertices[k+nx+2];
+      terrain.push({center:[a[0]+spacing/2,(a[1]+b[1]+c[1]+d[1])/4,a[2]+spacing/2],radius:spacing*.83,
+        faces:[face([a,b,c],terrainShade(a,b,c,i,j)),face([b,d,c],terrainShade(d,c,b,i,j))]});
+    }
+    const roads=[],ground=[],elevated=[];
+    function makeChunk(faces,center,radius,bridge=false){
+      (bridge?elevated:ground).push({faces,center,radius});
+    }
+    function stripRoad(spec){
+      const pts=[];
+      for(let i=0;i<spec.points.length-1;i++){
+        const a=spec.points[i],b=spec.points[i+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6);
+        for(let j=0;j<n;j++){const f=j/n;pts.push([lerp(a[0],b[0],f),lerp(a[1],b[1],f)]);}
+      }
+      pts.push(spec.points.at(-1));
+      let distance=0;
+      const rows=pts.map(([x,z],i)=>{
+        if(i)distance+=Math.hypot(x-pts[i-1][0],z-pts[i-1][1]);
+        const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        const n=nearest(x,z);return {x,z,distance,normal:[(b[1]-a[1])/l,-(b[0]-a[0])/l],y:height(x,z)+.12,margin:n.distance-n.edge,trackY:n.p.y,trackD:n.p.d,bridge:false};
+      });
+      // Only B258 crosses the race surface. The two road crossings are
+      // connected by a raised, graded deck; never paint a road across asphalt.
+      if(spec.main){
+        const crossings=rows.filter(p=>p.margin<spec.width/2+3);
+        if(crossings.length){
+          const from=crossings[0].distance-8,to=crossings.at(-1).distance+8;
+          const deck=Math.max(...crossings.map(p=>p.trackY))+6.7;
+          for(const row of rows){
+            const w=smooth(Math.min((row.distance-from+72)/72,(to+72-row.distance)/72));
+            row.y=lerp(row.y,Math.max(row.y,deck),w);
+            row.bridge=row.distance>=from&&row.distance<=to;
+          }
+        }
+      }
+      const half=spec.width/2;
+      for(let i=0;i<rows.length-1;i++){
+        const a=rows[i],b=rows[i+1],bridge=a.bridge||b.bridge;
+        if(!spec.main&&Math.min(a.margin,b.margin)<half+2)continue;
+        const f=[];
+        const point=(p,s,h=0)=>[p.x+p.normal[0]*s,p.y+h,p.z+p.normal[1]*s];
+        const band=(l,r,h,col,lod=0)=>f.push(face([point(a,l,h),point(a,r,h),point(b,r,h),point(b,l,h)],col,lod));
+        band(-half-.55,half+.55,-.03,'#a5a99d');
+        band(-half,half,0,spec.main?'#60696c':'#777e7b');
+        band(-half+.16,-half+.23,.018,'#dedfd4',1);band(half-.23,half-.16,.018,'#dedfd4',1);
+        if(spec.main&&Math.floor(a.distance/9)%2===0)band(-.055,.055,.022,'#e1e2d7',1);
+        if(bridge){
+          // Deck edge and underside, solid parapets on both sides.
+          f.push(face([point(a,-half,-.85),point(a,half,-.85),point(b,half,-.85),point(b,-half,-.85)],'#a5aaa3'));
+          for(const s of [-1,1]){
+            f.push(face([point(a,s*half,-.85),point(b,s*half,-.85),point(b,s*half,.82),point(a,s*half,.82)],'#b9c3be'));
+            band(s*(half-.25),s*half,.82,'#e0e1d8');
+          }
+          // Abutments are located outside the race corridor, never on a lane.
+          if(i%5===0&&a.margin>half+3){
+            for(const sign of [-1,1]){
+              const x=a.x+a.normal[0]*sign*(half-.8),z=a.z+a.normal[1]*sign*(half-.8),y=height(x,z),h=a.y-.85;
+              if(h-y<.5)continue;
+              for(const [dx,dz,ex,ez] of [[-.6,-.6,.6,-.6],[.6,-.6,.6,.6],[.6,.6,-.6,.6],[-.6,.6,-.6,-.6]])
+                f.push(face([[x+dx,y,z+dz],[x+ex,y,z+ez],[x+ex,h,z+ez],[x+dx,h,z+dz]],'#a4ada8'));
+            }
+          }
+        }
+        makeChunk(f,[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2],Math.hypot(b.x-a.x,b.z-a.z)/2+half+4,bridge);
+      }
+      roads.push({...spec,rows});
+    }
+    for(const spec of GP_ROADS)stripRoad(spec);
+    // Parking surfaces have travel aisles, line-marked spaces and a few
+    // low-poly parked cars, with fixed positions rather than repeating props.
+    for(const lot of lots){
+      const {x,z,w,h,y}=lot,top=y+.14;
+      for(let a=-w/2;a<w/2;a+=12)for(let b=-h/2;b<h/2;b+=12){
+        const a1=Math.min(w/2,a+12),b1=Math.min(h/2,b+12);
+        const f=[face([[x+a,top,z+b],[x+a1,top,z+b],[x+a1,top,z+b1],[x+a,top,z+b1]],'#858b86')];
+        makeChunk(f,[x+(a+a1)/2,top,z+(b+b1)/2],10);
+      }
+      const parkingFaces=[];
+      const flat=(a,b,c,d,col,dy=.024,lod=1)=>parkingFaces.push(face([[x+a,top+dy,z+b],[x+c,top+dy,z+b],[x+c,top+dy,z+d],[x+a,top+dy,z+d]],col,lod));
+      for(let row=-h/2+3;row+5<h/2-2;row+=13){
+        flat(-w/2+3,row,w/2-3,row+.10,'#deddd0');
+        for(let a=-w/2+3;a+2.65<w/2-2;a+=2.65){
+          flat(a,row,a+.09,row+5,'#deddd0');
+          if(seeded(Math.round(a*13+row*19+x))<.12){
+            const xx=x+a+1.32,zz=z+row+2.5,col=['#bac7c7','#526675','#e2dfd3','#58635c'][Math.floor(seeded(a*73+row)*4)];
+            const p=(u,v,k)=>[xx+u,top+k,zz+v];
+            const fs=[face([p(-.87,-2.05,.48),p(.87,-2.05,.48),p(.87,2.05,.48),p(-.87,2.05,.48)],col),
+              face([p(-.87,-2.05,.12),p(.87,-2.05,.12),p(.87,-2.05,.48),p(-.87,-2.05,.48)],'#455158'),
+              face([p(-.87,2.05,.12),p(.87,2.05,.12),p(.87,2.05,.48),p(-.87,2.05,.48)],col),
+              face([p(-.87,-2.05,.12),p(-.87,2.05,.12),p(-.87,2.05,.48),p(-.87,-2.05,.48)],col),
+              face([p(.87,-2.05,.12),p(.87,2.05,.12),p(.87,2.05,.48),p(.87,-2.05,.48)],col),
+              face([p(-.64,-.88,1.18),p(.64,-.88,1.18),p(.64,.92,1.18),p(-.64,.92,1.18)],col),
+              face([p(-.87,-1.45,.48),p(.87,-1.45,.48),p(.64,-.88,1.18),p(-.64,-.88,1.18)],'#4c646f'),
+              face([p(-.87,1.48,.48),p(.87,1.48,.48),p(.64,.92,1.18),p(-.64,.92,1.18)],'#536b74'),
+              face([p(-.87,-1.45,.48),p(-.87,1.48,.48),p(-.64,.92,1.18),p(-.64,-.88,1.18)],'#516772'),
+              face([p(.87,-1.45,.48),p(.87,1.48,.48),p(.64,.92,1.18),p(.64,-.88,1.18)],'#516772')];
+            makeChunk(fs,[xx,top+.65,zz],2.7,true);
+          }
+        }
+      }
+      makeChunk(parkingFaces,[x,top,z],Math.hypot(w,h)/2);
+    }
+    const environment={height,nearest,terrain,roads,lots,ground,elevated,spacing};
+    gpEnvironmentCache.set(track,environment);
+    return environment;
+  }
+  function gpEnvironmentDraw(c,track,pose,layers){
+    const env=gpEnvironment(track);
+    if(!env)return;
+    const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
+    const project=([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};};
+    const screen=p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z];
+    function collect(chunks,limit){
+      const visible=[];
+      for(const chunk of chunks){
+        const dx=chunk.center[0]-pose.x,dz=chunk.center[2]-pose.z;
+        if(Math.abs(dx)>limit+chunk.radius||Math.abs(dz)>limit+chunk.radius)continue;
+        const p=project(chunk.center),r=chunk.radius;
+        if(p.z+r<PIX_NEAR||p.z-r>limit||Math.abs(p.x)-r>Math.max(1,p.z+r)*1.12)continue;
+        const distance=Math.hypot(dx,dz),maxLod=distance<100?2:distance<260?1:0;
+        for(const face of chunk.faces){
+          if(face.lod>maxLod)continue;
+          const raw=face.points.map(project),points=clipped(raw);
+          if(points.length<3)continue;
+          const xy=points.map(screen);
+          if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
+          visible.push({depth:raw.reduce((s,p)=>s+p.z,0)/raw.length,xy,color:face.color});
+        }
+      }
+      visible.sort((a,b)=>b.depth-a.depth);return visible;
+    }
+    // Ground before the high-resolution race ribbon; bridge volume and
+    // parked cars share the same sorted world layers as the architecture.
+    for(const item of collect(env.terrain,680))poly(c,item.xy,item.color);
+    for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
+    for(const item of collect(env.elevated,440))layers.push({depth:item.depth,paint:()=>poly(c,item.xy,item.color)});
+  }
+
   function road(c,race,seat,view,options={}){
     const track=race.track,car=race.cars[seat], skin=skins[track.scene];
     const dt=options.dt??1/60,reducedMotion=options.reducedMotion;
@@ -721,6 +940,7 @@
     S.skyOverlay(c,track.scene,horizon,yaw);
     S.ridge(c,track.scene,horizon,yaw);
     S.horizonTheme(c,theme,horizon,yaw);
+    if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers);
 
     const start=Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=[];
@@ -972,5 +1192,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment};
 })(globalThis);

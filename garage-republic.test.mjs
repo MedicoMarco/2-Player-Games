@@ -678,3 +678,46 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert(R.apexSpeed(upgraded,.006)>R.apexSpeed(stock(3),.006));
  console.log('Direct steering: persistent world heading, countersteering and speed-dependent aero verified.');
 }
+
+/* GP environment: shared terrain mesh, parking areas and grade-separated roads. */
+{
+ const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,E=Road.gpEnvironment(gp);
+ assert.equal(E,Road.gpEnvironment(gp));
+ assert.equal(Road.gpEnvironment(R.tracks[0]),null);
+ assert.equal(Road.gpEnvironment(R.create(8,[driver(8),driver(11)],true,'drag').track),null);
+ assert.equal(E.lots.length,11);assert.equal(E.roads.length,5);
+ assert.equal(E.terrain.length,89*101);assert.equal(E.spacing,24);
+ const buildings=Road.gpArchitecture(gp);
+ function inside(b,x,z){
+  const a=b.footprint,dx=a[1][0]-a[0][0],dz=a[1][2]-a[0][2],ex=a[3][0]-a[0][0],ez=a[3][2]-a[0][2];
+  const u=((x-a[0][0])*dx+(z-a[0][2])*dz)/(dx*dx+dz*dz),v=((x-a[0][0])*ex+(z-a[0][2])*ez)/(ex*ex+ez*ez);
+  return u>0&&u<1&&v>0&&v<1;
+ }
+ let crossA=0,crossB=0;
+ for(const road of E.roads)for(const row of road.rows){
+  assert([row.x,row.y,row.z,row.distance,...row.normal].every(Number.isFinite));
+  for(const offset of [-road.width/2,0,road.width/2]){
+   const x=row.x+row.normal[0]*offset,z=row.z+row.normal[1]*offset,n=E.nearest(x,z);
+   assert(!buildings.some(b=>inside(b,x,z)),'Road intersects a structure: '+road.id);
+   if(n.distance<n.edge){
+    assert(road.id==='B258'&&row.bridge,'Only the grade-separated road may cross the race corridor');
+    assert(row.y-n.p.y>5.4,'Bridge deck must clear race corridor');
+    if(n.p.d<2000)crossA++;else crossB++;
+   }
+  }
+ }
+ assert(crossA>0&&crossB>0);
+ for(const lot of E.lots)for(let a=-lot.w/2;a<=lot.w/2;a+=4)for(let b=-lot.h/2;b<=lot.h/2;b+=4){
+  const x=lot.x+a,z=lot.z+b,n=E.nearest(x,z);
+  assert(n.distance>n.edge+2&&!buildings.some(b=>inside(b,x,z)),'Parking surface overlaps track/building');
+ }
+ for(const chunks of [E.terrain,E.ground,E.elevated])for(const chunk of chunks){
+  assert(chunk.center.every(Number.isFinite)&&chunk.radius>0);
+  assert(chunk.faces.every(f=>f.points.length>=3&&f.points.every(p=>p.length===3&&p.every(Number.isFinite))));
+ }
+ for(let d=0;d<gp.length;d+=17){
+  const p=gp.at(d);
+  assert(Math.abs(E.height(p.x,p.z)-p.y)<1.0,'Terrain must align with the existing race elevation');
+ }
+ console.log('GP environment: '+E.terrain.length+' connected cells, '+E.lots.length+' parking areas, '+E.roads.length+' roads and two grade-separated crossings verified.');
+}
