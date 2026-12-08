@@ -380,3 +380,30 @@ for(const i of [2,9]){
 }
 assert.notEqual(CR2.blueprint(M.MODELS[2]).kit,CR2.blueprint(M.MODELS[9]).kit);
 console.log('Rally widebody, gravel clearance, tyre sidewalls, suspension and lean passed.');
+
+const beginnerResults=[];
+for(const [track,model] of [[0,0],[1,1],[2,2],[3,3],[4,4],[5,8],[6,9],[7,11]]){
+ const profile=driver(model),sim=R.create(track,[profile,profile],true,'time');
+ sim.countdown=0;const car=sim.cars[0];let outside=0,hits=0,maxX=0;
+ // No manual braking, racing-line controller or precise correction:
+ // hold throttle and the direction of the upcoming corner at 10Hz.
+ while(!sim.done&&sim.elapsed<200&&!car.finish){
+  const k=sim.track.at(car.d+Math.min(12,car.v*.27)).k;
+  R.step(sim,.1,[R.FLAG.gas|(k>.001?R.FLAG.right:k<-.001?R.FLAG.left:0),0]);
+  outside+=Number(Math.abs(car.x)>sim.track.width-.8);
+  hits+=Number(car.hit>0);maxX=Math.max(maxX,Math.abs(car.x));
+ }
+ assert(car.finish>0,sim.track.name+' must finish with simple inputs');
+ assert.equal(outside,0,sim.track.name+' must stay on the road');
+ assert.equal(hits,0,sim.track.name+' must not hit a barrier');
+ beginnerResults.push({track:sim.track.name,time:Math.round(car.finish*10)/10,maxX:Math.round(maxX*100)/100});
+}
+const curveAid=R.create(1,[driver(11),driver(11)],true,'time');
+curveAid.countdown=0;Object.assign(curveAid.cars[0],{d:460,v:65,x:0});
+assert(R.cornerSpeed(curveAid.cars[0],curveAid.track)<65);
+const beforeAid=curveAid.cars[0].v;
+R.step(curveAid,.1,[R.FLAG.gas|R.FLAG.right,0]);
+assert(curveAid.cars[0].v<beforeAid,'Predictive assistance must slow overspeed despite full throttle');
+const dragAid=R.create(1,[driver(11),driver(11)],true,'drag');
+assert.equal(R.cornerSpeed(dragAid.cars[0],dragAid.track),dragAid.cars[0].stats.speed);
+console.log('Accessible steering: eight clean full-throttle races and predictive braking verified.',JSON.stringify(beginnerResults));

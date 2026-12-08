@@ -414,7 +414,7 @@
         '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button><button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
         <section class="gr-race-card" aria-label="Rennansicht">
           <div class="gr-race-hud">
-            <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong></div>
+            <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong>${race.mode==='drag'?'':'<small class="gr-corner-assist" data-corner-assist>Kurvenhilfe aktiv</small>'}</div>
             <div><span>Zeit</span><strong data-hud-time></strong></div><div><span>Distanz</span><strong data-hud-distance></strong></div>
           </div>
           <div class="gr-race-view">${artCanvas('Straße in Fahrerperspektive')}</div>
@@ -422,7 +422,7 @@
           ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
           <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
-            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':''}</small>
+            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · In Kurven Richtung halten'}</small>
           </div>
         </section>`);
       paintRaceHud();sound?.(310,.10);
@@ -432,6 +432,10 @@
       const car=race.cars[seat],course=race.track;
       panel.querySelector('[data-hud-place]').textContent=(R.order(race).indexOf(car)+1)+' / '+race.cars.length;
       panel.querySelector('[data-hud-speed]').textContent=Math.round(car.v*3.6)+' km/h';
+      const aid=panel.querySelector('[data-corner-assist]');
+      if(aid){const speed=R.cornerSpeed(car,course),active=speed<car.stats.speed-.5,braking=active&&car.v>speed-.45;
+        aid.textContent=active?(braking?'Bremshilfe · ':'Kurve · ')+Math.round(speed*3.6)+' km/h':'Kurvenhilfe aktiv';
+        aid.classList.toggle('is-braking',braking);}
       panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
       panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
       const target=panel.querySelector('[data-hud-target]');

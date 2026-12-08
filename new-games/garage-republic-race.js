@@ -4,6 +4,7 @@
   const {clamp}=M;
   const STEP=1/120, GAP=3;
   const TAU=Math.PI*2;
+  const mixYaw=(a,b,t)=>a+(b-a)*t;
   const FLAG={left:1,right:2,gas:4,brake:8,shift:16,recover:32};
   const MODES=[{id:'sprint',name:'Streckenduell',value:3},{id:'drag',name:'Drag Race · ¼ Meile',value:5},{id:'time',name:'Zeitduell',value:7}];
   const findMode=id=>MODES.find(mode=>mode.id===id)??MODES[0];
@@ -11,7 +12,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=7;
+  const VERSION=8;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   function barrier(track,d,side){
@@ -131,6 +132,27 @@
     return {grip,front,driveGrip,massFactor,lowAgility,gripBias,downforce};
   }
 
+  // Simcade aid: scan the road ahead and choose a braking envelope, rather than
+  // requiring keyboard players to estimate a corner radius from a 2D perspective.
+  function cornerSpeed(car,track){
+    if(track.drag)return car.stats.speed;
+    const v=car.v,p=car.stats.physics,s=car.stats;
+    const dirt=track.scene===2;
+    const grip=s.turn*(dirt?.80*p.gravel:1)*(1+p.aero*clamp((v/65)**2,0,1.65)*.30);
+    const lateral=9.4*grip*1.22;
+    const braking=6.8*clamp(grip,.72,1.25);
+    const look=clamp(v*v/(2*braking)+v*.42,45,210);
+    let allowed=s.speed;
+    for(let d=0;d<=look;d+=8){
+      const k=Math.abs(track.at(car.d+d).k);
+      if(k<.0008)continue;
+      const apex=Math.sqrt(lateral*.91/Math.max(.0008,k));
+      const distance=Math.max(0,d-v*.30-7);
+      allowed=Math.min(allowed,Math.sqrt(apex*apex+2*braking*distance));
+    }
+    return allowed;
+  }
+
   function recoverCar(car,track){
     car.x=track.drag?(car.id?1.8:-1.8):0;
     car.yaw=0;car.steering=0;car.slip=0;car.roll=0;car.pitch=0;car.load=0;car.vx=0;car.v=0;car.gear=1;car.resetFor=1.5;car.impactX=0;car.hit=0;
@@ -150,9 +172,9 @@
     const {grip,driveGrip,massFactor,lowAgility,gripBias,downforce}=phys;
     const wheelbase=p.wheelbase;
     // An acceleration-rated game model, with load-sensitive tyres and speed-dependent aero.
-    const maxG=9.4*grip*(brake?.90:1)*(1+(lowAgility-1)*clamp(1-car.v/45,0,1));
+    const maxG=9.4*grip*(track.drag?1:1.28)*(brake?.95:1)*(1+(lowAgility-1)*clamp(1-car.v/45,0,1));
     const physical=Math.atan(wheelbase*maxG/Math.max(18,car.v*car.v));
-    const lock=clamp(physical*1.72,.016,.43*lowAgility);
+    const lock=clamp(physical*1.85,.018,.43*lowAgility);
     const preferred=input*lock;
     const reversing=input&&Math.sign(car.steering)!==input;
     const response=(input?(reversing?13:8.4-clamp(car.v/28,0,1)*2):12)*p.steer/Math.sqrt(p.inertia);
@@ -164,23 +186,50 @@
     const under=p.drive==='FWD'?(gas?.105:.055):p.drive==='AWD'?.035:.016;
     const over=p.drive==='RWD'&&gas?.075*(1-.55*p.diff)*(1-.32*p.gripSetup):0;
     const yawLimit=maxG/Math.max(5,car.v);
-    const yawRate=clamp(requested,-yawLimit,yawLimit)*(1-under*saturation+over*saturation);
+    let yawRate=clamp(requested,-yawLimit,yawLimit)*(1-under*saturation+over*saturation);
+    if(!track.drag&&car.v>4){
+      const bend=road.k*car.v/Math.max(.65,1-road.k*car.x),ahead=track.at(car.d+Math.min(14,car.v*.28)).k;
+      const curveWeight=clamp((Math.max(Math.abs(road.k),Math.abs(ahead))-.00020)/.00075,0,1);
+      const correct=input&&((Math.abs(road.k)>.0005&&Math.sign(road.k)===input)||(Math.abs(ahead)>.0005&&Math.sign(ahead)===input));
+      if(correct&&curveWeight>0){
+        const targetX=input*Math.min(1.05,edge*.22);
+        const targetYaw=Math.atan2((targetX-car.x)*1.35,Math.max(8,car.v));
+        const guided=clamp(bend+(targetYaw-car.yaw)*4.5,-yawLimit,yawLimit);
+        yawRate=yawRate+(guided-yawRate)*curveWeight*.995;
+      }else if(!input){
+        // Partial tangent assistance only: release straightens the vehicle, but
+        // the player must still steer to make a sustained corner.
+        yawRate=clamp(bend*.32-car.yaw*(2.5+.6*p.damper),-yawLimit,yawLimit);
+      }else{
+        const targetYaw=input*clamp(3.2/Math.max(12,car.v),.045,.22);
+        const guided=clamp(bend*.60+(targetYaw-car.yaw)*3.8,-yawLimit,yawLimit);
+        yawRate=yawRate+(guided-yawRate)*.85;
+      }
+      if(input&&Math.abs(car.x)>edge*.65){
+        const protection=clamp((Math.abs(car.x)-edge*.65)/(edge*.35),0,1);
+        const recoverYaw=Math.atan2(-car.x*1.6,Math.max(8,car.v));
+        const safe=clamp(bend+(recoverYaw-car.yaw)*4.5,-yawLimit,yawLimit);
+        yawRate=mixYaw(yawRate,safe,protection*.98);
+      }
+    }
     const scrub=Math.max(0,slide-maxG)*(.14+.035*p.inertia);
     const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
     const drag=.65+car.v*.018+car.v*car.v*(.00014+downforce*.000025);
     const driveLoss=clamp(1-saturation*(p.drive==='FWD'?.12:p.drive==='RWD'?.07:.025)*(1-.55*p.diff),.78,1);
     const longitudinal=9.81*grip*(1+downforce*.12),axle=p.drive==='AWD'?.96:p.drive==='FWD'?clamp(phys.front+.12,.54,.79):clamp(1-phys.front+.19,.57,.88);
     const reserve=Math.sqrt(1-Math.min(.80,(slide/maxG)**2*.36));
-    const engine=gas?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve*1):0;
-    const brakeForce=brake?Math.min(stats.brake*massFactor,9.81*grip*(.80+stats.brake*.012)*reserve*1):0;
+    const recommended=cornerSpeed(car,track),assist=track.drag||recommended>=stats.speed-.5?0:clamp((car.v-recommended+.45)*2.1,0,8.5);
+    const throttle=track.drag||recommended>=stats.speed-.5?1:clamp((recommended-car.v)/2.8,0,1);
+    const engine=gas&&!brake?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve)*throttle:0;
+    const brakeForce=Math.max(assist,brake?Math.min(stats.brake*massFactor,9.81*grip*(.80+stats.brake*.012)*reserve):0);
     const previous=car.v;
     car.v=clamp(car.v+(engine-drag-scrub-brakeForce-(off?4.7:0))*dt,0,speedLimit+10);
     const a=(car.v-previous)/dt;
     const desiredLoad=clamp(a*p.cg/(9.81*wheelbase),-.30,.30);
     car.load+=(desiredLoad-car.load)*(1-Math.exp(-dt*(4+5*p.damper)));
     const tendency=p.drive==='RWD'?1.18:p.drive==='FWD'?.78:.67;
-    const slideCap=(dirt?.16:.085)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
-    const targetSlip=clamp((slide-maxG)*.005+over*saturation*.045,0,slideCap)*Math.sign(car.steering)*gripBias;
+    const slideCap=(dirt?.085:.045)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
+    const targetSlip=clamp((slide-maxG)*.003+over*saturation*.030,0,slideCap)*Math.sign(car.steering)*gripBias;
     car.slip+=(targetSlip-car.slip)*(1-Math.exp(-dt*(dirt?5.5:9)*p.damper));
     const roughness=dirt&&p.travel?Math.sin(car.d*1.1)*Math.sin(car.d*.37)*.009*clamp(car.v/24,0,1):0;
     const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25)+roughness,-.095,.095);
@@ -335,5 +384,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed};
 })(globalThis);

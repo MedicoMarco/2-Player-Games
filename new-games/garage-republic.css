@@ -791,3 +791,6 @@ body.playing.gr-playing #game > .stage.gr-active{container-type:inline-size}
  .gr .gr-market-entry canvas,.gr .gr-upgrade-visual img{width:58px}
  .gr .gr-item{gap:4px;flex-wrap:wrap}
 }
+
+.gr .gr-corner-assist{display:block;color:#a6d9c4;font-size:clamp(9px,1.05vw,12px);line-height:1.15;overflow-wrap:anywhere;min-height:1.15em}
+.gr .gr-corner-assist.is-braking{color:#ffd18b;font-weight:700}
