@@ -604,8 +604,8 @@ console.log('Free steering: both straight directions, corner entry/apex and road
 /* GP architecture uses stable world-space meshes and clears the race corridor. */
 {
  const gp=R.tracks[8],Road=globalThis.GarageRepublicRoad,buildings=Road.gpArchitecture(gp);
- assert.equal(buildings.length,8);
- assert.deepEqual(buildings.map(b=>b.id),['pit-building','race-control','T3','T4','T4a','T11','T12','T12a']);
+ assert.equal(buildings.length,25);
+ assert.deepEqual(buildings.map(b=>b.id),['pit-building','race-control','T3','T4','T4a','T11','T12','T12a','T5a','T5b','T6','T7','T8','T9','T10a','T10b','T13','T14','ring-boulevard','ring-arena','dorint-hotel','congress-hotel','historic-paddock','medical-centre','gp-paddock']);
  assert.equal(Road.gpArchitecture(gp),buildings);
  assert.equal(Road.gpArchitecture(R.tracks[0]).length,0);
  assert.equal(Road.gpArchitecture(R.create(8,[driver(8),driver(11)],true,'drag').track).length,0);
@@ -632,8 +632,20 @@ console.log('Free steering: both straight directions, corner entry/apex and road
    }
   }
  }
- assert(modules>=70&&faces>=25000);
- console.log('GP architecture: eight landmarks, '+modules+' cached modules, '+faces+' finite world-space faces and clear race corridor verified.');
+ // Separating-axis test: no two building footprints intersect.
+ for(let i=0;i<buildings.length;i++)for(let j=i+1;j<buildings.length;j++){
+  const a=buildings[i].footprint.map(([x,y,z])=>[x,z]),b=buildings[j].footprint.map(([x,y,z])=>[x,z]);
+  const separated=[a,b].some(p=>[0,1].some(n=>{
+   const q=p[n],r=p[n+1],axis=[r[1]-q[1],q[0]-r[0]],dot=q=>q[0]*axis[0]+q[1]*axis[1];
+   const x=a.map(dot),y=b.map(dot);
+   return Math.max(...x)<=Math.min(...y)||Math.max(...y)<=Math.min(...x);
+  }));
+  assert(separated,'Overlapping GP buildings: '+buildings[i].id+' / '+buildings[j].id);
+ }
+ const paddock=buildings.find(b=>b.id==='gp-paddock');
+ assert(paddock.chunks.length>=12&&paddock.chunks.some(c=>c.faces.length>150));
+ assert(modules>=200&&faces>=58000);
+ console.log('GP architecture: '+buildings.length+' distinct models, '+modules+' cached modules, '+faces+' finite world-space faces and clear race corridor verified.');
 }
 
 /* Direct steering: road geometry cannot steer the car or restore its heading. */

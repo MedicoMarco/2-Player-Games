@@ -1,0 +1,9 @@
+# Nürburgring GP – Phase 4: spectator terraces and venue complex
+
+Reference basis (layout and visual appearance): [venue plan](https://www.24hrennen-paddock-shop.de/dokumente/downloads/383/nuerburgring_gelaendeplan.pdf), [official grandstand guide](https://nuerburgring.de/news/ring-guide-24h-nuerburgring-2026?locale=de), [ring boulevard](https://nuerburgring.de/experience/at-the-ring/ring-boulevard?locale=en), [oblique aerial reference](https://gedlich-racing.com/racetracks-europa/), [Eifel aerial reference](https://www.blick-aktuell.de/Berichte/Ein-Jubilaeum-mit-Weitblick-Geschichte-und-Vielfalt-590269.html). No photographic textures or logos copied.
+
+- Adds all eight remaining stands T5a, T5b, T6–T9, T10a and T10b plus T13/T14 to the existing six stands. Their seating, stair access, retaining walls and front railings are built from world-space geometry.
+- Adds the ring boulevard and ring arena, two recognizable hotel masses, traditional historic paddock garage rows, medical-centre model and a fixed GP paddock scene with paved parking bays, trailers, truck cabs, hospitality pavilions and tents.
+- Structures are individually located and sized using the site plan / aerial visual estimates. Setbacks have been checked against the game road corridor; they are not actual survey coordinates. Event vehicles represent a generic event setup, not an actual event inventory. Hotel/arena architectural forms are approximate. Paddock is still a scenery-only area; no functional pit stops.
+- Maintains existing geographic centreline, height profile, physics, career and online state. Three distance LODs, cached geometry, no external asset download at runtime.
+- Next: unified terrain mesh, actual landscape/forest boundaries, access roads, crossing bridges and parking areas, detailed landscape surfaces, exact elevation data and visual browser quality check.
