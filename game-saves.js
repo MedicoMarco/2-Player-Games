@@ -61,7 +61,7 @@ function persistHub(s){try{localStorage.setItem('2pg',JSON.stringify(s))}catch(_
 const alive=q=>session===q&&q.active();
 function warning(q,id,message){if(!q.warned.has(id)){q.warned.add(id);q.notify(message)}}
 const bounded=(p,ms=7000)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Save request timed out')),ms);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
-async function remember(q,id,r,raw){const m={r,h:await fingerprint(raw)};await put(key(q.uid,id)+':meta',m);q.meta.set(id,m)}
+async function remember(q,id,r,raw){const m={r,h:await fingerprint(raw)};await put(key(q.uid,id)+':meta',m);q.meta.set(id,m);if(mergeable.has(id))q.baseline.set(id,raw)}
 async function snapshot(q,id,raw){const d=await pack(raw);if(alive(q))await put(key(q.uid,id)+':local',d)}
 async function recover(q,id){
  const v=await get(key(q.uid,id)+':local');
@@ -106,9 +106,20 @@ function mergeProgress(id,local,remote){
   const x=a.driftRace,y=b.driftRace;
   return JSON.stringify({driftRace:{...x,...y,tour:max(x.tour,y.tour),school:Array.from({length:6},(_,i)=>best(x.school?.[i],y.school?.[i])),free:Array.from({length:3},(_,i)=>best(x.free?.[i],y.free?.[i]))}});
  }
+ if(id==='spot')return JSON.stringify({sdn:[...new Set([...(a.sdn||[]),...(b.sdn||[])])].sort()});
+ if(id==='drift'){
+  const x=a.driftJourney,y=b.driftJourney,ga=a.driftGhost,gb=b.driftGhost;
+  const out={};
+  if(x&&y)out.driftJourney={...x,...y,banks:max(x.banks,y.banks),chain:max(x.chain,y.chain),best:max(x.best,y.best),distance:max(x.distance,y.distance),score:max(x.score,y.score),biomes:[...new Set([...(x.biomes||[]),...(y.biomes||[])])].sort(),biomeBest:maps(x.biomeBest,y.biomeBest,max)};
+  else if(x||y)out.driftJourney=x||y;
+  if(ga&&gb)out.driftGhost=ga.seed===gb.seed&&ga.target===gb.target&&(ga.score>gb.score||ga.score===gb.score&&ga.time<gb.time)?ga:gb;
+  else if(ga||gb)out.driftGhost=ga||gb;
+  return JSON.stringify(out);
+ }
  return null;
 }
-const mergeable=new Set(['traffic','parking','atlas','race']);
+const mergeable=new Set(['traffic','parking','atlas','race','drift','spot']);
+
 async function load(q,id){
  if(loading)await recover(q,id);
  if(!alive(q))return;
@@ -143,11 +154,15 @@ async function push(q,id){
  await snapshot(q,id,raw);
  if(!alive(q)||(q.blocked.has(id)&&!mergeable.has(id)))return;
  if(!q.ready.has(id)){if(!q.canApply())return;await load(q,id);if(!alive(q)||q.blocked.has(id)||!q.ready.has(id))return;raw=capture(q.s,id,q.uid)}
+ if(mergeable.has(id)&&q.baseline.has(id)){
+  const merged=mergeProgress(id,raw,q.baseline.get(id));
+  if(merged!==raw){if(!q.canApply())return;apply(q.s,id,q.uid,merged);persistHub(q.s);raw=merged;await snapshot(q,id,raw)}
+ }
  const m=q.meta.get(id),h=await fingerprint(raw);
  if(m?.h===h||(!m&&raw==='{}')){q.last.set(id,raw);q.retry.delete(id);return}
  const d=await pack(raw);
  if(byteSize(d)>8000000)throw Error('Save exceeds safe RTDB string size; local backup retained');
- if(!alive(q))return;
+ if(!alive(q)||capture(q.s,id,q.uid)!==raw){q.again=true;return}
  const r=revision(),expected=m?.r||null;
  const result=await q.ref.child(id).transaction(current=>{
   if(!alive(q)||(current?.r||null)!==expected)return;
@@ -177,7 +192,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
