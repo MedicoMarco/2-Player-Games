@@ -27,6 +27,15 @@
     const result='#'+rgb.map((v,i)=>Math.round(M.clamp(v*l*(1-fog)+GP_HAZE[i]*fog,0,255)).toString(16).padStart(2,'0')).join('')+color.slice(7);
     gpPalette.set(key,result);return result;
   }
+  const gpFaceLists=new WeakMap();
+  function gpFaces(chunk,level){
+    let lists=gpFaceLists.get(chunk);
+    if(!lists){
+      lists=[chunk.faces.filter(f=>f.lod===0),chunk.faces.filter(f=>f.lod<=1),chunk.faces];
+      gpFaceLists.set(chunk,lists);
+    }
+    return lists[level];
+  }
   function gpLight(face){
     if(gpFaceLight.has(face))return gpFaceLight.get(face);
     const p=face.points,a=p[0],b=p[1],c=p[2];
@@ -421,7 +430,7 @@
       const footprint=[world(-length/2,0,0),world(length/2,0,0),world(length/2,depth,0),world(-length/2,depth,0)];
       const building={...spec,base,heading,footprint,chunks:[]};
       function chunk(start,end){
-        const faces=[];
+        const faces=[],coarseTerrace=[];
         const face=(points,color,lod=0)=>{faces.push({points:points.map(p=>world(...p)),color,lod});};
         const flat=(x0,x1,y0,y1,z,color,lod=0)=>face([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],color,lod);
         const front=(x0,x1,v,z0,z1,color,lod=0)=>face([[x0,v,z0],[x1,v,z0],[x1,v,z1],[x0,v,z1]],color,lod);
@@ -645,6 +654,7 @@
           box(start,end,0,depth,-6,.62,['#b0b1a6','#9a9e97','#9ca49a','#92988f']);
           // Build solid stepped risers across the whole bay. Seat colors and
           // stair treads are separate surfaces, avoiding painted flat stands.
+          const firstSeatFace=faces.length;
           for(let j=0;j<rows;j++){
             const z=.64+j*rise, v=frontDepth+j*seatDepth,v1=v+seatDepth;
             flat(start,end,v,v1,z,'#a7ada7');
@@ -661,6 +671,22 @@
               if(j%3===0)box(seatLeft-.17,seatLeft-.10,v+.25*seatDepth,v+.31*seatDepth,z+.01,z+.93,['#dce1d8','#9daaa8'],2);
             }
           }
+          // Four wide bands replace individual rows at long distances.
+          // Preserve the outer profile, base, rear wall and distinctive roof.
+          const lastSeatFace=faces.length;
+          const bands=Math.min(4,rows);
+          for(let j=0;j<bands;j++){
+            const a=Math.floor(j*rows/bands),b=Math.floor((j+1)*rows/bands);
+            const v=frontDepth+a*seatDepth,v1=frontDepth+b*seatDepth;
+            const y=.64+a*rise,y1=.64+(b-1)*rise;
+            const color=kind==='main'?'#426c85':kind==='canopy'?'#557d99':'#627d8c';
+            const put=(p,color)=>coarseTerrace.push({points:p.map(q=>world(...q)),color,lod:0});
+            put([[start,v,y],[end,v,y],[end,v1,y1],[start,v1,y1]],color);
+            put([[start,v,y-rise],[end,v,y-rise],[end,v,y],[start,v,y]],'#858d89');
+            put([[start+.25,v,y+.018],[start+1.15,v,y+.018],[start+1.15,v1,y1+.018],[start+.25,v1,y1+.018]],'#a7ada7');
+          }
+          // Store the exact original detail separately from its far proxy.
+          coarseTerrace.start=firstSeatFace;coarseTerrace.end=lastSeatFace;
           const high=.64+terraceHeight;
           front(start,end,depth-1.95,high-.16,high+.65,'#bec6c0');
           front(start,end,depth,-5,high+.6,'#aeb7af');
@@ -721,7 +747,8 @@
         // face positions are static; only projection and LOD change per frame.
         const center=world((start+end)*.5,depth*.5,height*.4);
         const radius=Math.hypot((end-start)*.5+3,depth*.65+3,height*.65+6);
-        building.chunks.push({center,radius,faces});
+        const farFaces=coarseTerrace.length?[...faces.slice(0,coarseTerrace.start).filter(f=>f.lod===0),...coarseTerrace,...faces.slice(coarseTerrace.end).filter(f=>f.lod===0)]:null;
+        building.chunks.push({center,radius,faces,farFaces});
       }
       const parts=kind==='tower'||kind==='canopy'?1:Math.ceil(length/(kind==='paddock'?20:kind==='pit'||kind==='boulevard'?17:12));
       for(let i=0;i<parts;i++)chunk(-length/2+i*length/parts,-length/2+(i+1)*length/parts);
@@ -741,14 +768,14 @@
       if(distance-r>570)continue;
       const maxLod=distance<88?2:distance<230?1:0;
       const faces=[];
-      for(const face of chunk.faces){
+      for(const face of maxLod===0&&chunk.farFaces?chunk.farFaces:gpFaces(chunk,maxLod)){
         if(face.lod>maxLod)continue;
         const raw=face.points.map(projectPoint),points=clipped(raw);
         if(points.length<3)continue;
         const xy=points.map(screen);
         if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
         const area=xy.reduce((a,p,i)=>{const q=xy[(i+1)%xy.length];return a+p[0]*q[1]-p[1]*q[0]},0);
-        if(Math.abs(area)<.22)continue;
+        if(Math.abs(area)<(face.lod===2?1.2:face.lod===1?.60:.22))continue;
         const depth=raw.reduce((a,p)=>a+p.z,0)/raw.length;
         faces.push({depth,xy,color:gpTone(face.color,depth,gpLight(face))});
       }
@@ -1000,6 +1027,56 @@
       terrain.push({center:[a[0]+spacing/2,(a[1]+b[1]+c[1]+d[1])/4,a[2]+spacing/2],radius:spacing*.83,
         faces:[face([a,b,c],terrainShade(a,b,c,i,j)),face([b,d,c],terrainShade(d,c,b,i,j))]});
     }
+    // Coarsen smooth 4x4 terrain blocks only at a distance. All original
+    // boundary vertices remain in the fan, so adjacent levels share edges.
+    // Reject heterogeneous land cover and blocks with large vertical error.
+    const terrainFar=[],blockSize=4;
+    for(let j=0;j+blockSize<=nz;j+=blockSize)for(let i=0;i+blockSize<=nx;i+=blockSize){
+      const size=blockSize,at=(u,v)=>vertices[(j+v)*(nx+1)+i+u];
+      const border=[];
+      for(let u=0;u<size;u++)border.push(at(u,0));
+      for(let v=0;v<size;v++)border.push(at(size,v));
+      for(let u=size;u>0;u--)border.push(at(u,size));
+      for(let v=size;v>0;v--)border.push(at(0,v));
+      const center=at(2,2),cover=gpLandCover(center[0],center[2]),fine=[];
+      for(let v=0;v<size;v++)for(let u=0;u<size;u++)fine.push(terrain[(j+v)*nx+i+u]);
+      // Conservative: the whole block must be uniform land cover, and
+      // approximate fan surface must differ little from each fine vertex.
+      const fan=border.map((p,k)=>[center,p,border[(k+1)%border.length]]);
+      const sample=(x,z)=>{
+        for(const [a,b,c] of fan){
+          const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2],dx=x-a[0],dz=z-a[2],det=ux*vz-uz*vx;
+          const u=(dx*vz-dz*vx)/det,v=(ux*dz-uz*dx)/det;
+          if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8)return a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]);
+        }
+        return NaN;
+      };
+      let maxError=0,uniform=true;
+      for(let v=0;v<=size;v++)for(let u=0;u<=size;u++){
+        const p=at(u,v);
+        if(gpLandCover(p[0],p[2])!==cover)uniform=false;
+        maxError=Math.max(maxError,Math.abs(sample(p[0],p[2])-p[1]));
+      }
+      if(!uniform||!Number.isFinite(maxError)||maxError>1.1)continue;
+      // Do not change ground under the track, buildings or other paved areas.
+      if(fine.some(c=>{const [x,,z]=c.center,n=nearest(x,z);return n.distance<n.edge+35;}))continue;
+      // Preserve exact fine geometry under road infrastructure. Conservative
+      // block AABB checks also cover building foundations and parking corners.
+      const [x0,,z0]=at(0,0),[x1,,z1]=at(size,size);
+      const overlaps=(ax,az,bx,bz)=>x0<=bx&&x1>=ax&&z0<=bz&&z1>=az;
+      if(buildings.some(b=>{
+        const xs=b.footprint.map(p=>p[0]),zs=b.footprint.map(p=>p[2]);
+        return overlaps(Math.min(...xs)-4,Math.min(...zs)-4,Math.max(...xs)+4,Math.max(...zs)+4);
+      })||lots.some(p=>overlaps(p.x-p.w/2-4,p.z-p.h/2-4,p.x+p.w/2+4,p.z+p.h/2+4))||
+      GP_ROADS.some(r=>r.points.slice(1).some((b,k)=>{
+        const a=r.points[k],m=r.width/2+4;
+        return overlaps(Math.min(a[0],b[0])-m,Math.min(a[1],b[1])-m,Math.max(a[0],b[0])+m,Math.max(a[1],b[1])+m);
+      })))continue;
+      const chunk={center,radius:Math.hypot(size*spacing/2,size*spacing/2)+4,
+        faces:fan.map(([a,b,c],k)=>face([a,b,c],terrainShade(a,b,c,i+k,j))),fine,border,maxError};
+      for(const cell of fine)cell.coarse=chunk;
+      terrainFar.push(chunk);
+    }
     const roads=[],ground=[],elevated=[];
     function makeChunk(faces,center,radius,bridge=false){
       (bridge?elevated:ground).push({faces,center,radius});
@@ -1145,7 +1222,7 @@
       const center=points[0].map((v,i)=>points.reduce((sum,p)=>sum+p[i],0)/points.length);
       buildingShadows.push({center,radius:Math.max(...points.map(p=>Math.hypot(p[0]-center[0],p[2]-center[2])))+2,faces:[face(points,'#34413b40')]});
     }
-    const environment={height,groundHeight,nearest,terrain,roads,lots,ground,elevated,distantRoad,buildingShadows,spacing};
+    const environment={height,groundHeight,nearest,terrain,terrainFar,roads,lots,ground,elevated,distantRoad,buildingShadows,spacing};
     environment.vegetation=gpVegetation(track,environment,buildings);
     gpEnvironmentCache.set(track,environment);
     return environment;
@@ -1158,12 +1235,21 @@
     }
     return true;
   }
+  function gpTerrainCoarse(chunk,pose){
+    return Math.hypot(chunk.center[0]-pose.x,chunk.center[2]-pose.z)-chunk.radius>270;
+  }
   function gpEnvironmentDraw(c,track,pose,layers,localStart,localEnd){
     const env=gpEnvironment(track);
     if(!env)return;
     const sin=Math.sin(pose.yaw),cos=Math.cos(pose.yaw),f=pose.focal;
     const project=([x,y,z])=>{const dx=x-pose.x,dz=z-pose.z;return {x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};};
     const screen=p=>[W*.5+p.x*f/p.z,pose.horizon+p.y*f/p.z];
+    // Shared terrain vertices are projected at most once per frame.
+    const vertexCache=new Map();
+    function projectTerrain(p){
+      if(vertexCache.has(p))return vertexCache.get(p);
+      const q=project(p);vertexCache.set(p,q);return q;
+    }
     function collect(chunks,limit,filter=null){
       const visible=[];
       for(const chunk of gpNearby(chunks,pose.x,pose.z,limit)){
@@ -1173,9 +1259,8 @@
         const p=project(chunk.center),r=chunk.radius;
         if(p.z+r<PIX_NEAR||p.z-r>limit||Math.abs(p.x)-r>Math.max(1,p.z+r)*1.12)continue;
         const distance=Math.hypot(dx,dz),maxLod=distance<100?2:distance<260?1:0;
-        for(const face of chunk.faces){
-          if(face.lod>maxLod)continue;
-          const raw=face.points.map(project),points=clipped(raw);
+        for(const face of gpFaces(chunk,maxLod)){
+          const raw=face.points.map(chunks===env.terrain||chunks===env.terrainFar?projectTerrain:project),points=clipped(raw);
           if(points.length<3)continue;
           const xy=points.map(screen);
           if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
@@ -1187,7 +1272,11 @@
     }
     // Ground before the high-resolution race ribbon; bridge volume and
     // parked cars share the same sorted world layers as the architecture.
-    for(const item of collect(env.terrain,680))poly(c,item.xy,item.color);
+    const coarse=chunk=>gpTerrainCoarse(chunk,pose);
+    const terrainFaces=collect(env.terrain,680,chunk=>!chunk.coarse||!coarse(chunk.coarse));
+    terrainFaces.push(...collect(env.terrainFar,680,coarse));
+    terrainFaces.sort((a,b)=>b.depth-a.depth);
+    for(const item of terrainFaces)poly(c,item.xy,item.color);
     for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
     for(const item of collect(env.buildingShadows,210))poly(c,item.xy,item.color);
     for(const item of collect(env.distantRoad,530,chunk=>gpRemoteSection(chunk,track.length,localStart,localEnd)))poly(c,item.xy,item.color);
@@ -1366,8 +1455,7 @@
       const p=project(obj.center),r=obj.radius;
       if(p.z+r<PIX_NEAR||p.z-r>340||Math.abs(p.x)-r>Math.max(1,p.z+r)*1.12)continue;
       const detail=p.z<85?1:0,faces=[];
-      for(const face of obj.faces){
-        if(face.lod>detail)continue;
+      for(const face of gpFaces(obj,detail)){
         const raw=face.points.map(project),cl=clipped(raw);if(cl.length<3)continue;
         const xy=cl.map(screen);
         if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
@@ -1670,5 +1758,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse};
 })(globalThis);

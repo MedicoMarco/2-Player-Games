@@ -867,3 +867,46 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('GP daylight: distance haze, material face contrast and grounded architecture shadows verified.');
 }
+
+/* GP render LODs preserve all fine geometry, coarse terrain boundary vertices,
+   and stable transitions without selecting fine and coarse simultaneously. */
+{
+ const Road=globalThis.GarageRepublicRoad,gp=R.tracks[8],E=Road.gpEnvironment(gp);
+ assert(E.terrainFar.length>50);
+ const claimed=new Set();
+ for(const coarse of E.terrainFar){
+   assert(coarse.faces.length===16&&coarse.fine.length===16&&coarse.border.length===16);
+   assert(coarse.maxError<=1.1);
+   const xs=coarse.border.map(p=>p[0]),zs=coarse.border.map(p=>p[2]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+   const overlaps=(a,b,c,d)=>x0<=c&&x1>=a&&z0<=d&&z1>=b;
+   assert(E.lots.every(p=>!overlaps(p.x-p.w/2-4,p.z-p.h/2-4,p.x+p.w/2+4,p.z+p.h/2+4)));
+   assert(Road.gpArchitecture(gp).every(b=>{
+      const xs=b.footprint.map(p=>p[0]),zs=b.footprint.map(p=>p[2]);
+      return !overlaps(Math.min(...xs)-4,Math.min(...zs)-4,Math.max(...xs)+4,Math.max(...zs)+4);
+   }));
+   assert(E.roads.every(r=>r.points.slice(1).every((b,k)=>{
+     const a=r.points[k],m=r.width/2+4;
+     return !overlaps(Math.min(a[0],b[0])-m,Math.min(a[1],b[1])-m,Math.max(a[0],b[0])+m,Math.max(a[1],b[1])+m);
+   })));
+   assert(coarse.border.every(p=>coarse.faces.some(f=>f.points.includes(p))));
+   for(const cell of coarse.fine){assert(cell.coarse===coarse&&!claimed.has(cell));claimed.add(cell);}
+   const p={x:coarse.center[0],z:coarse.center[2]};
+   assert(!Road.gpTerrainCoarse(coarse,p));
+   assert(Road.gpTerrainCoarse(coarse,{x:p.x+1000,z:p.z}));
+ }
+ let full=0,far=0;
+ for(const building of Road.gpArchitecture(gp))for(const chunk of building.chunks){
+   assert(Road.gpFaces(chunk,2)===chunk.faces);
+   assert(Road.gpFaces(chunk,0).every(f=>f.lod===0));
+   assert(Road.gpFaces(chunk,1).every(f=>f.lod<=1));
+   assert(Road.gpFaces(chunk,1)===Road.gpFaces(chunk,1));
+   if(chunk.farFaces){
+     const n=Road.gpFaces(chunk,0).length;
+     assert(chunk.farFaces.length<n);
+     assert(chunk.farFaces.every(f=>f.points.every(p=>p.every(Number.isFinite))));
+     full+=n;far+=chunk.farFaces.length;
+   }
+ }
+ assert(full>0&&far<full*.75);
+ console.log('GP performance: '+E.terrainFar.length+' seam-preserving terrain blocks; far grandstand faces '+full+' -> '+far+'.');
+}
