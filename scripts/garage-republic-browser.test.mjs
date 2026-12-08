@@ -31,6 +31,17 @@ async function setup(viewport){
 const sections=[['start',0],['pit',160],['arena',804],['ford',1684],['dunlop',2476],['schumacher',2860],['bit',3635],['advan',4065],['ngk',4525],['finish',5100]];
 try{
  const page=await setup({width:1280,height:800});
+ // Pixel-level occlusion regression using the actual world painter.
+ const pixelTest=await page.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=32;c.height=32;
+   const ctx=c.getContext('2d'),square=[[0,0],[32,0],[32,32],[0,32]];
+   const Road=window.GarageRepublicRoad;
+   Road.gpPaintLayers(ctx,[{kind:'road',depth:10,xy:square,color:'#555555'},
+     {kind:'vegetation',depth:30,xy:square,color:'#00ff00'},
+     {kind:'furniture',depth:5,xy:[[0,0],[16,0],[16,16],[0,16]],color:'#ff0000'}]);
+   return [Array.from(ctx.getImageData(24,24,1,1).data),Array.from(ctx.getImageData(8,8,1,1).data)];
+ });
+ assert.deepEqual(pixelTest,[[85,85,85,255],[255,0,0,255]],'Road must hide distant scenery but not nearer furniture');
  await page.evaluate(()=>{
    const R=window.GarageRepublicRace,profile={model:8,color:1,upgrades:[],wear:0,setup:'balance'};
    const race=R.create(8,[profile],false);
@@ -49,39 +60,46 @@ try{
      for(let i=1;i<race.cars.length;i++)race.cars[i].d=d+22*i;
      const before=JSON.stringify(R.frame({...race}));
      const start=performance.now();
-     Road.road(ctx,race,0,camera,{quality,reducedMotion:true});
+     const layerAudit={counts:{},invalid:0};
+     Road.road(ctx,race,0,camera,{quality,reducedMotion:true,layerAudit});
      const ms=performance.now()-start;
      const after=JSON.stringify(R.frame({...race}));
      const sample=ctx.getImageData(0,0,cv.width,cv.height).data;
      const colors=new Set();let opaque=0,n=0;
      for(let i=0;i<sample.length;i+=4*97){colors.add((sample[i]<<16)|(sample[i+1]<<8)|sample[i+2]);opaque+=sample[i+3]===255?1:0;n++;}
-     return {width:cv.width,height:cv.height,ms,colors:colors.size,opaque:opaque/n,unchanged:before===after};
+     return {width:cv.width,height:cv.height,ms,colors:colors.size,opaque:opaque/n,unchanged:before===after,layerAudit};
    },{quality,camera,d});
    report.scenes.push({quality,camera,name,d,...info});
    assert(info.unchanged,'Rendering changed network state');
+   assert.equal(info.layerAudit.invalid,0,'Invalid world depth order');
+   assert(info.layerAudit.counts.road>0,'Missing local road layer '+name+' '+camera);
+   assert(info.layerAudit.counts.margin>0,'Missing road margins '+name+' '+camera);
    assert(info.colors>80&&info.opaque>.99,'Blank or incomplete frame: '+name+' '+quality+' '+camera);
    if(quality==='high'||(camera==='chase'&&['start','dunlop','ngk'].includes(name))){
       await page.locator('#gp-capture').screenshot({path:path.join(output,quality+'-'+camera+'-'+name+'.png'),timeout:30000});
    }
  }
  // Render moving views through segment boundaries and close to barriers.
- for(const quality of ['high','low'])for(const camera of ['chase','hood'])for(const d of [158,803,2476,2860,4525,5147]){
+ for(const quality of ['high','low'])for(const camera of ['chase','hood','cockpit'])for(const d of [158,803,2476,2860,4525,5147]){
    const result=await page.evaluate(({quality,camera,d})=>{
      const Road=window.GarageRepublicRoad,{race,cv}=window.gpCapture;
      const scale=Road.gpQuality(quality).scale;cv.width=960*scale;cv.height=540*scale;
      const ctx=cv.getContext('2d',{alpha:false});ctx.setTransform(scale,0,0,scale,0,0);
      race.cars[0].v=25;race.cars[0].yaw=0;race.countdown=0;
-     const rig={},frames=[];
+     const rig={},frames=[],audits=[];
      for(let i=0;i<5;i++){
-       race.cars[0].d=d+i*.35;race.cars[0].x=0;
-       Road.road(ctx,race,0,camera,{quality,rig,dt:1/60,reducedMotion:true});
+       race.cars[0].d=d+i*.35;race.cars[0].x=(i-2)*1.15;race.cars[0].yaw=(i-2)*.045;
+       const layerAudit={counts:{},invalid:0};
+       Road.road(ctx,race,0,camera,{quality,rig,dt:1/60,reducedMotion:true,layerAudit});
+       audits.push(layerAudit);
        const data=ctx.getImageData(0,0,cv.width,cv.height).data;
        const colors=new Set();for(let j=0;j<data.length;j+=4*131)colors.add((data[j]<<16)|(data[j+1]<<8)|data[j+2]);
        frames.push(colors.size);
      }
-     return {quality,camera,d,frames};
+     return {quality,camera,d,frames,audits};
    },{quality,camera,d});
    assert(result.frames.every(n=>n>80),'Incomplete moving frame at '+d);
+   assert(result.audits.every(a=>a.invalid===0&&a.counts.road>0),'Invalid moving view depth at '+camera+' '+d);
    report.motion.push(result);
  }
  await page.close();

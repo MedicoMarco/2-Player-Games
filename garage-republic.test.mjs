@@ -968,3 +968,17 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   assert(Road.gpClipSegment({x:1,y:2,z:5},b).every(p=>Number.isFinite(p.z)));
   console.log('GP rendering: stable 3 m road lattice, shared remote boundaries and near-plane rail clipping verified.');
 }
+
+/* GP road and scenery now share one depth order, even at near-plane crossings. */
+{
+  const Road=globalThis.GarageRepublicRoad;
+  const p={dx:0,dy:1,z:-1,nx:1,dz:0},q={dx:0,dy:1,z:5,nx:1,dz:0};
+  assert(Math.abs(Road.gpSurfaceDepth(p,q,-2,2,-2,2)-3.09)<1e-10);
+  assert.equal(Road.gpSurfaceDepth(p,p,-2,2,-2,2),null);
+  const drawn=[],audit={counts:{},invalid:0};
+  const items=[['road',10],['vegetation',40],['architecture',5],['remote-road',20],['furniture',10],['margin',30]];
+  Road.gpPaintLayers(null,items.map(([kind,depth])=>({kind,depth,paint:()=>drawn.push(kind)})),audit);
+  assert.deepEqual(drawn,['vegetation','margin','remote-road','road','furniture','architecture']);
+  assert.equal(audit.invalid,0);assert.equal(audit.counts.road,1);
+  console.log('GP shared depth queue: clipped road depth, distant scenery occlusion and equal-depth markings verified.');
+}
