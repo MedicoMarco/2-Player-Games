@@ -381,29 +381,40 @@ for(const i of [2,9]){
 assert.notEqual(CR2.blueprint(M.MODELS[2]).kit,CR2.blueprint(M.MODELS[9]).kit);
 console.log('Rally widebody, gravel clearance, tyre sidewalls, suspension and lean passed.');
 
-const beginnerResults=[];
-for(const [track,model] of [[0,0],[1,1],[2,2],[3,3],[4,4],[5,8],[6,9],[7,11]]){
+
+const balancedResults=[];
+function simpleDriver(track,model,braking){
  const profile=driver(model),sim=R.create(track,[profile,profile],true,'time');
  sim.countdown=0;const car=sim.cars[0];let outside=0,hits=0,maxX=0;
- // No manual braking, racing-line controller or precise correction:
- // hold throttle and the direction of the upcoming corner at 10Hz.
  while(!sim.done&&sim.elapsed<200&&!car.finish){
   const k=sim.track.at(car.d+Math.min(12,car.v*.27)).k;
-  R.step(sim,.1,[R.FLAG.gas|(k>.001?R.FLAG.right:k<-.001?R.FLAG.left:0),0]);
+  const slow=braking&&car.v>R.cornerSpeed(car,sim.track)-1;
+  R.step(sim,.1,[(slow?R.FLAG.brake:R.FLAG.gas)|(k>.001?R.FLAG.right:k<-.001?R.FLAG.left:0),0]);
   outside+=Number(Math.abs(car.x)>sim.track.width-.8);
   hits+=Number(car.hit>0);maxX=Math.max(maxX,Math.abs(car.x));
  }
- assert(car.finish>0,sim.track.name+' must finish with simple inputs');
- assert.equal(outside,0,sim.track.name+' must stay on the road');
- assert.equal(hits,0,sim.track.name+' must not hit a barrier');
- beginnerResults.push({track:sim.track.name,time:Math.round(car.finish*10)/10,maxX:Math.round(maxX*100)/100});
+ return {finished:car.finish>0,time:Math.round(car.finish*10)/10,outside,hits,maxX};
 }
-const curveAid=R.create(1,[driver(11),driver(11)],true,'time');
-curveAid.countdown=0;Object.assign(curveAid.cars[0],{d:460,v:65,x:0});
-assert(R.cornerSpeed(curveAid.cars[0],curveAid.track)<65);
-const beforeAid=curveAid.cars[0].v;
-R.step(curveAid,.1,[R.FLAG.gas|R.FLAG.right,0]);
-assert(curveAid.cars[0].v<beforeAid,'Predictive assistance must slow overspeed despite full throttle');
+for(const [track,model] of [[0,0],[1,1],[2,2],[3,3],[4,4],[5,8],[6,9],[7,11]]){
+ const safe=simpleDriver(track,model,true);
+ assert(safe.finished,R.tracks[track].name+' finish with ordinary brake and direction inputs');
+ assert.equal(safe.outside,0,R.tracks[track].name+' braking avoids running wide');
+ assert.equal(safe.hits,0,R.tracks[track].name+' braking avoids collisions');
+ balancedResults.push({track:R.tracks[track].name,...safe});
+}
+const careless=simpleDriver(2,2,false);
+assert(careless.outside>0&&careless.hits>0,'Full throttle is no longer sufficient on every corner');
+function powerCorner(model,gas){
+ const profile=driver(model),sim=R.create(0,[profile,profile],true,'time');
+ sim.track={...sim.track,at:d=>({heading:d*.013,k:.013,x:0,z:d,y:0})};
+ sim.countdown=0;const car=sim.cars[0];Object.assign(car,{x:0,v:30,steering:.065,yaw:0});
+ for(let i=0;i<4;i++)R.step(sim,.1,[(gas?R.FLAG.gas:0)|R.FLAG.right,0]);
+ return car;
+}
+const fwdCoast=powerCorner(0,false),fwdPower=powerCorner(0,true);
+assert(fwdPower.yaw<fwdCoast.yaw&&fwdPower.x<fwdCoast.x,'Front drive washes wide under power');
+const rwdCoast=powerCorner(1,false),rwdPower=powerCorner(1,true);
+assert(rwdPower.yaw>rwdCoast.yaw&&rwdPower.slip>rwdCoast.slip,'Rear drive rotates and slides under power');
 const dragAid=R.create(1,[driver(11),driver(11)],true,'drag');
 assert.equal(R.cornerSpeed(dragAid.cars[0],dragAid.track),dragAid.cars[0].stats.speed);
-console.log('Accessible steering: eight clean full-throttle races and predictive braking verified.',JSON.stringify(beginnerResults));
+console.log('Balanced cornering, brake-dependent skill and front/rear drive differences verified.',JSON.stringify({balancedResults,careless,fwdYaw:fwdPower.yaw-fwdCoast.yaw,rwdYaw:rwdPower.yaw-rwdCoast.yaw,rwdSlip:rwdPower.slip}));

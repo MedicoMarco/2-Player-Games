@@ -422,7 +422,7 @@
           ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
           <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
-            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · In Kurven Richtung halten'}</small>
+            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · Vor Kurven bremsen'}</small>
           </div>
         </section>`);
       paintRaceHud();sound?.(310,.10);
@@ -433,8 +433,8 @@
       panel.querySelector('[data-hud-place]').textContent=(R.order(race).indexOf(car)+1)+' / '+race.cars.length;
       panel.querySelector('[data-hud-speed]').textContent=Math.round(car.v*3.6)+' km/h';
       const aid=panel.querySelector('[data-corner-assist]');
-      if(aid){const speed=R.cornerSpeed(car,course),active=speed<car.stats.speed-.5,braking=active&&car.v>speed-.45;
-        aid.textContent=active?(braking?'Bremshilfe · ':'Kurve · ')+Math.round(speed*3.6)+' km/h':'Kurvenhilfe aktiv';
+      if(aid){const speed=R.cornerSpeed(car,course),active=speed<car.stats.speed-.5,braking=active&&car.v>speed*1.12+2;
+        aid.textContent=active?(braking?'Bremshilfe · ':car.v>speed?'Bremsen · ':'Kurve · ')+Math.round(speed*3.6)+' km/h':'Kurvenhilfe aktiv';
         aid.classList.toggle('is-braking',braking);}
       panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
       panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
