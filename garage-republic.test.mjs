@@ -73,7 +73,7 @@ const slowWinner=M.load();
 assert(M.settle(slowWinner,0,'car-0',{place:1,time:opening.limit+30})>0);
 assert.equal(M.unlocked(slowWinner),1,'A win counts regardless of the previous time target');
 assert(M.COURSES.every(c=>c.target===1));
-assert(M.COURSES.every((c,i)=>!i||c.purse>M.COURSES[i-1].purse));
+assert(M.CAREER_ORDER.every((id,i)=>!i||M.COURSES[id].purse>M.COURSES[M.CAREER_ORDER[i-1]].purse));
 assert(M.MODELS[11].cost>100*opening.purse,'Early-race farming cannot cheaply buy the top car');
 assert(M.MODELS[11].cost<=8*M.COURSES[7].purse,'Late-career purchases remain attainable');
 const tenWins=M.load();
@@ -546,7 +546,7 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert(Math.abs(distance-length)<.5);
  assert(Math.abs(high-low-55)<.01&&grade<.09);
  const previous=M.load({version:4,results:M.COURSES.slice(0,8).map(c=>({qualified:c.required,place:1,time:40}))});
- assert.equal(M.unlocked(previous),8);
+ assert.equal(M.unlocked(previous),9);
  assert.equal(previous.results[8].qualified,0);
  for(const mode of ['sprint','time','drag']){
    const race=R.create(8,[driver(8),driver(11)],true,mode);
@@ -1199,4 +1199,34 @@ console.log('Free steering: both straight directions, corner entry/apex and road
    }
  }
  console.log('Both new GP venues, career migration, bots, online races and GP scenery passed.');
+}
+
+/* Stable venue IDs with new career sequence and camera translation smoothing. */
+{
+ assert.deepEqual(M.CAREER_ORDER.slice(-3),[9,10,8]);
+ const old=M.load({version:4,results:M.COURSES.slice(0,8).map(c=>({qualified:c.required,place:1,time:40}))});
+ assert.equal(M.unlocked(old),9);
+ assert(!M.courseUnlocked(old,8));
+ assert(M.courseUnlocked(old,9));
+ for(const id of [9,10]){
+   for(let i=0;i<M.COURSES[id].required;i++)M.settle(old,id,'car-0',{place:1,time:90});
+   assert(M.careerAdvanced(old,id));
+ }
+ assert.equal(M.unlocked(old),8);
+ const existing=M.load({version:4,results:M.COURSES.slice(0,9).map(c=>({qualified:c.required,place:1,time:77}))});
+ assert.equal(existing.results[8].time,77);
+ assert(M.courseUnlocked(existing,8));
+ assert.equal(M.unlocked(existing),9);
+ const Road=globalThis.GarageRepublicRoad;
+ for(const view of ['chase','hood','cockpit'])for(const fps of [30,60,120]){
+   const track={at:d=>({x:0,z:d,y:0,heading:0,k:0})},car={d:0,x:0,v:80,yaw:0,steering:0,roll:0},rig={};
+   let prior=Road.camera(track,car,view,rig,1/fps);
+   for(let i=1;i<=fps;i++){
+     car.d=80*i/fps;
+     const pose=Road.camera(track,car,view,rig,1/fps);
+     assert(Math.abs(pose.z-prior.z-80/fps)<1e-8,'Camera must not lag behind high-speed forward movement');
+     prior=pose;
+   }
+ }
+ console.log('Stable career ordering and smooth camera at 30/60/120 fps passed.');
 }

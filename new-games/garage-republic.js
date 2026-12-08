@@ -86,10 +86,10 @@
         <div class="gr-items">${Object.entries(M.UPGRADES).filter(([,p])=>group==='Alle'||p.group===group).map(([id,p])=>{
           const price=M.jobPrice(state,car,id);
           const stock=state.inventory.new[id]||0,surcharge=M.stockSurcharge(car,id);
-          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'× · '+(surcharge?credits(surcharge)+' Anpassung':'gratis'):credits(M.partPrice(car,id));
+          const title=car.parts[id]?'Montiert':!price&&p.tier>M.careerRank(M.unlocked(state))?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'× · '+(surcharge?credits(surcharge)+' Anpassung':'gratis'):credits(M.partPrice(car,id));
           const before=M.tune(M.spec(car),M.COURSES[activeTrack]),after=M.tune({...M.spec(car),upgrades:[...new Set([...M.spec(car).upgrades,id])]},M.COURSES[activeTrack]);
           const delta=[['Tempo',(after.speed-before.speed)*3.6,' km/h'],['Antritt',after.power-before.power,''],['Kurvengrip',(after.turn-before.turn)*100,' Punkte'],['Bremskraft',after.brake-before.brake,''],['Traktion',(after.traction-before.traction)*100,' Punkte'],['Kühlung',after.fluids-before.fluids,'']].filter(([,v])=>v>.001).map(([label,v,unit])=>'+'+nf.format(v)+unit+' '+label).join(' · ');
-          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><div class="gr-upgrade-pair"><figure><img src="'+A.partIcon(kitIcon(id),false)+'" alt=""><figcaption>Serie</figcaption></figure><figure><img src="'+A.partIcon(kitIcon(id),true)+'" alt=""><figcaption>Upgrade</figcaption></figure></div>'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(stock?surcharge:price)>state.cash)+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Basis-Kit ins Lager · '+credits(p.cost)+'</button></div>';
+          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><div class="gr-upgrade-pair"><figure><img src="'+A.partIcon(kitIcon(id),false)+'" alt=""><figcaption>Serie</figcaption></figure><figure><img src="'+A.partIcon(kitIcon(id),true)+'" alt=""><figcaption>Upgrade</figcaption></figure></div>'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(stock?surcharge:price)>state.cash)+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.careerRank(M.unlocked(state))||stock>=99?'disabled':'')+'>Basis-Kit ins Lager · '+credits(p.cost)+'</button></div>';
         }).join('')}
         ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
           M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
@@ -97,7 +97,7 @@
     }
     function market() {
       return `<div class="gr-items">${M.MODELS.map((model,i)=>{
-        const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.unlocked(state), full=state.cars.length>=M.capacity(state);
+        const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.careerRank(M.unlocked(state)), full=state.cars.length>=M.capacity(state);
         return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h · '+model.physics.mass+' kg · '+model.physics.gears.length+' Gänge',owned?'Im Fuhrpark':locked?M.COURSES[model.tier].series:full?'Garage voll':credits(model.cost),
           owned||locked||full||model.cost>state.cash||!!state.job)+'</div>';
       }).join('')}
@@ -184,8 +184,8 @@
 
     function events() {
       const last=M.unlocked(state), car=stateCore(), blocked=state.job?.car===car.id;
-      const rows=M.COURSES.map((course,i)=>{
-        const result=state.results[i], unlocked=i<=last, active=i===activeTrack;
+      const rows=M.CAREER_ORDER.map(i=>{
+        const course=M.COURSES[i],result=state.results[i], unlocked=M.courseUnlocked(state,i), active=i===activeTrack;
         return `<button type="button" class="gr-event gr-event-${i}" data-course="${i}" aria-pressed="${active}">
           <img alt="" src="${Road.preview(i)}">
           <span><small>${course.series}</small><strong>${course.name}</strong><span>${course.surface} · ${nf.format(course.length/1000)} km</span></span>
@@ -206,11 +206,11 @@
                 
                 <div><dt>Benötigte Siege</dt><dd>${licenseCount(course,result)}</dd></div></dl>
                 <progress value="${result.qualified}" max="${course.required}" aria-label="Qualifikationsfortschritt"></progress>
-                <p>${activeTrack>last?'Training frei verfügbar. Karrierewertung und Preisgeld gibt es nach der regulären Freischaltung.':'Gewinne das Rennen. Die Fahrzeit beeinflusst die Qualifikation nicht.'}</p>
+                <p>${!M.courseUnlocked(state,activeTrack)?'Training frei verfügbar. Karrierewertung und Preisgeld gibt es nach der regulären Freischaltung.':'Gewinne das Rennen. Die Fahrzeit beeinflusst die Qualifikation nicht.'}</p>
               </div>
               <dl class="gr-metrics"><div><dt>Bestzeit</dt><dd>${time(result.time)}</dd></div><div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
               <div class="gr-grid-start"><label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
-              <button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>${activeTrack>last?'Training gegen Bots':'Gegen Bots fahren'} <span aria-hidden="true">→</span></button></div>
+              <button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>${!M.courseUnlocked(state,activeTrack)?'Training gegen Bots':'Gegen Bots fahren'} <span aria-hidden="true">→</span></button></div>
               ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
             </div>
           </section>
@@ -403,7 +403,7 @@
     }
     function loadRace(next,profiles,duel) {
       race=R.create(next,profiles,duel,mode);
-      race.practice=!duel&&next>M.unlocked(state);
+      race.practice=!duel&&!M.courseUnlocked(state,next);
       adaptive=Road.gpQualityController();drawAt=0;graphicsApplied=null;
       camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'chase';
       raceRig={};raceMotion=race.cars.map(car=>({spin:0,speed:car.v,accel:0}));paintDt=1/60;
@@ -451,12 +451,12 @@
       const course=M.COURSES[index], runsBefore=state.results[index].qualified;
       const ranked=!peer&&!race.practice;
       const amount=ranked?M.settle(state,index,car.id,score):0;
-      if(ranked&&score){saveState();if(M.unlocked(state)>before)activeTrack=M.unlocked(state);}
+      if(ranked&&score){saveState();if(M.careerAdvanced(state,before))activeTrack=M.unlocked(state);}
       const fastest=ranked&&state.results[index].time;
       const title=score?score.place===1?'Rennsieg':'Platz '+score.place:'Rennen beendet';
-      const advance=score&&ranked&&M.unlocked(state)>before;
+      const advance=score&&ranked&&M.careerAdvanced(state,before);
       const hit=ranked&&M.qualifies(course,score), runs=state.results[index].qualified;
-      const champ=ranked&&index===M.COURSES.length-1&&hit&&runs>=course.required;
+      const champ=ranked&&index===M.CAREER_ORDER.at(-1)&&hit&&runs>=course.required;
       const qualification=peer?'':race.practice?'<div class="gr-finish-license"><strong>Trainingslauf</strong><span>Keine Karrierewertung und kein Preisgeld. Schalte diese Serie regulär frei.</span></div>':`<div class="gr-finish-license ${hit?'earned':''}">
         <strong>${runs>runsBefore?'Qualifikationslauf gewertet':hit?'Qualifikation erfüllt':'Qualifikationsziel verfehlt'}</strong>
         <span>${goalPlace(course)} · ${licenseCount(course,state.results[index])} Siege</span>
@@ -512,7 +512,7 @@
           <h2>Dein Startplatz</h2><p>Beide fahren mit ihrem eigenen Wagen. Online-Rennen verändern die Karrierewertung und Kasse nicht.</p>
           <label class="gr-label">Dein Fahrzeug<select data-car>${carSelect(state,car.id,state.job?.car)}</select></label>
           ${seat===0?`<label class="gr-label">Strecke<select data-track>
-            ${M.COURSES.map((course,i)=>`<option value="${i}" ${i===activeTrack?'selected':''}>${course.series} · ${course.name}</option>`).join('')}</select></label>`:
+            ${M.CAREER_ORDER.map(i=>`<option value="${i}" ${i===activeTrack?'selected':''}>${M.COURSES[i].series} · ${M.COURSES[i].name}</option>`).join('')}</select></label>`:
             '<p data-online-course>Der Gastgeber wählt die Strecke.</p>'}
           ${blocked?'<p>Dieser Wagen ist noch auf der Werkstattbühne.</p>':''}
           <div class="gr-online-status"><strong data-status-local>Nicht startbereit</strong><span data-status-remote>Gegner wartet</span></div>
@@ -804,7 +804,7 @@
         if(gp&&graphicsApplied!==renderQuality())updateGraphics();
         const start=performance.now(),interval=drawAt?start-drawAt:0;
         drawAt=start;
-        Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches,quality:gp?renderQuality():'high',racingLine});
+        Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:interval>0?Math.min(.15,interval/1000):paintDt,reducedMotion:motionPreference.matches,quality:gp?renderQuality():'high',racingLine});
         if(auto){
           if(document.hidden){adaptive.resetSamples();drawAt=0;return;}
           adaptive.sample(performance.now()-start,interval);

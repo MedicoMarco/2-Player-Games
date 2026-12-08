@@ -215,35 +215,47 @@
     if(points.length>=3)poly(c,points,color);
   }
 
-  function camera(track,car,view,rig,dt,reducedMotion=false){
-    const at=track.at(car.d),chase=view==='chase';
-    const heading=at.heading+car.yaw;
-    const speed=Math.max(0,car.v), curve=track.at(car.d+Math.min(65,13+speed*.79));
+  function camera(track,car,view,rig,dt=1/60,reducedMotion=false){
+    const at=track.at(car.d),chase=view==='chase',speed=Math.max(0,car.v);
+    // Filter the road tangent across several metres, avoiding camera kicks
+    // at discrete GPS/spline vertices without changing driving physics.
+    const tangent=track.at(car.d-4),future=track.at(car.d+4);
+    const heading=Math.atan2(future.x-tangent.x,future.z-tangent.z)+car.yaw;
     const px=at.x+Math.cos(at.heading)*car.x,pz=at.z-Math.sin(at.heading)*car.x;
-    const lead=R.roundAngle(curve.heading-heading);
-    const ls=M.clamp(car.steering*7+Math.sin(lead)*1.3,-1.55,1.55);
-    const speedMix=M.clamp(speed/64,0,1);
-    const behind=chase?7.1+3.1*speedMix: view==='hood'?-.75:.49;
-    const ahead=track.at(car.d+18);
-    const pitch=M.clamp((ahead.y-at.y)/18,-.21,.21);
+    const curve=track.at(car.d+Math.min(65,13+speed*.79));
+    const lead=R.roundAngle(curve.heading-heading),speedMix=M.clamp(speed/64,0,1);
+    const ls=M.clamp(car.steering*5.5+Math.sin(lead)*1.1,-1.25,1.25);
+    const behind=chase?7.1+3.1*speedMix:view==='hood'?-.75:.49;
+    const ahead=track.at(car.d+18),back=track.at(car.d-8);
+    const pitch=M.clamp((ahead.y-back.y)/26,-.21,.21);
     const desired={
       x:px-Math.sin(heading)*behind+Math.cos(heading)*(chase?ls:0),
       y:at.y+(chase?2.75+Math.min(1.09,speed*.024):view==='hood'?1.09:1.55),
       z:pz-Math.cos(heading)*behind-Math.sin(heading)*(chase?ls:0),
-      yaw:heading+(chase?M.clamp(lead*.48,-.32,.32):M.clamp(lead*.075,-.09,.09)),
-      horizon:(chase?224:view==='hood'?232:238)+pitch*83-(chase?Math.abs(ls)*1.3:0),
+      yaw:heading+(chase?M.clamp(lead*.40,-.28,.28):M.clamp(lead*.065,-.075,.075)),
+      horizon:(chase?224:view==='hood'?232:238)+pitch*75-(chase?Math.abs(ls):0),
       focal:(chase?555:536)-speedMix*(reducedMotion?31:chase?102:88),
-      roll:reducedMotion?0:M.clamp((car.steering*.070+lead*.018+(car.roll||0)*.21)*M.clamp(speed/16,0,1),-.033,.033)*(chase?1:.64)
+      roll:reducedMotion?0:M.clamp((car.steering*.050+lead*.014+(car.roll||0)*.15)*M.clamp(speed/16,0,1),-.025,.025)*(chase?1:.50)
     };
     if(!rig)return {...desired};
-    if(rig.view!==view||Math.hypot((rig.x??desired.x)-desired.x,(rig.z??desired.z)-desired.z)>32){
-      Object.assign(rig,desired);rig.view=view;
-    }else{
-      const follow=1-Math.exp(-dt*(chase?6.6:18));
-      for(const field of ['x','y','z','horizon','focal','roll'])rig[field]+=(desired[field]-rig[field])*follow;
-      rig.yaw+=R.roundAngle(desired.yaw-rig.yaw)*(1-Math.exp(-dt*(chase?7.2:16)));
+    const origin=[at.x,at.y,at.z],previous=rig.origin;
+    const teleport=previous&&Math.hypot(origin[0]-previous[0],origin[2]-previous[2])>Math.max(28,speed*Math.min(.2,dt)*3+8);
+    if(rig.view!==view||!previous||teleport)Object.assign(rig,desired);
+    else{
+      // Advance with the road origin first, then damp the relative camera
+      // offset. This prevents a world-space lag of many metres at high speed.
+      rig.x+=origin[0]-previous[0];rig.y+=origin[1]-previous[1];rig.z+=origin[2]-previous[2];
+      const time=M.clamp(dt,0,.2),smooth=rate=>1-Math.exp(-time*rate);
+      const position=smooth(chase?8:28);
+      for(const field of ['x','y','z'])rig[field]+=(desired[field]-rig[field])*position;
+      rig.yaw+=R.roundAngle(desired.yaw-rig.yaw)*smooth(chase?7:13);
+      rig.horizon+=(desired.horizon-rig.horizon)*smooth(4.5);
+      rig.focal+=(desired.focal-rig.focal)*smooth(3.8);
+      rig.roll+=(desired.roll-rig.roll)*smooth(4.2);
+      if(reducedMotion)rig.roll=0;
     }
-    return {...rig};
+    rig.view=view;rig.origin=origin;
+    return Object.fromEntries([...Object.keys(desired),'view'].map(key=>[key,rig[key]]));
   }
 
   // Static chunk index; query only nearby world cells. Large chunks keep
@@ -1879,9 +1891,9 @@
     const theme=track.theme||'drag';
     c.save();
     const hit=options.poster||reducedMotion?0:car.hit;
-    const bump=options.poster||reducedMotion?0:Math.min(1,car.v/62);
-    c.translate(W*.5+Math.sin(race.elapsed*36)*hit*6,H*.5+Math.sin(car.d*1.9)*bump*.85);
-    c.rotate(pose.roll+Math.sin(race.elapsed*32)*hit*.026);
+    const bump=0; // No artificial high-frequency road shake.
+    c.translate(W*.5+Math.sin(race.elapsed*20)*hit*2.5,H*.5+Math.sin(car.d*1.9)*bump*.85);
+    c.rotate(pose.roll+Math.sin(race.elapsed*18)*hit*.011);
     c.scale(1.045,1.045);
     c.translate(-W*.5,-H*.5);
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
