@@ -12,7 +12,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=9;
+  const VERSION=10;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   function barrier(track,d,side){
@@ -183,8 +183,8 @@
     const slide=car.v*Math.abs(requested);
     const saturation=clamp((slide/maxG-.63)/.85,0,1);
     // FWD loses front-axle response under power; RWD rotates more under power.
-    const under=p.drive==='FWD'?(gas?.18:.09):p.drive==='AWD'?.065:.025;
-    const over=p.drive==='RWD'&&gas?.18*(1-.55*p.diff)*(1-.32*p.gripSetup):0;
+    const under=p.drive==='FWD'?(gas?.23:.12):p.drive==='AWD'?.085:.035;
+    const over=p.drive==='RWD'&&gas?.23*(1-.55*p.diff)*(1-.32*p.gripSetup):0;
     const yawLimit=maxG/Math.max(5,car.v);
     const recommended=cornerSpeed(car,track);
     const curveLoad=track.drag?0:Math.abs(road.k)*car.v*car.v/maxG;
@@ -192,34 +192,29 @@
     const loss=overload*0.55;
     let yawRate=clamp(requested,-yawLimit,yawLimit)*(1-under*saturation+over*saturation);
     if(!track.drag&&car.v>4){
-      const bend=road.k*car.v/Math.max(.65,1-road.k*car.x),ahead=track.at(car.d+Math.min(14,car.v*.28)).k;
+      const bend=road.k*car.v/Math.max(.65,1-road.k*car.x);
+      const ahead=track.at(car.d+Math.min(14,car.v*.28)).k;
       const curveWeight=clamp((Math.max(Math.abs(road.k),Math.abs(ahead))-.00020)/.00075,0,1);
       const correct=input&&((Math.abs(road.k)>.0005&&Math.sign(road.k)===input)||(Math.abs(ahead)>.0005&&Math.sign(ahead)===input));
+      // Steering assistance controls angular response, not a lane or position.
+      // Holding a direction always allows crossing the road, including the apex.
       if(correct&&curveWeight>0){
-        const targetX=input*Math.min(1.05,edge*.22);
-        const targetYaw=Math.atan2((targetX-car.x)*1.35,Math.max(8,car.v));
+        const lateralRequest=input*2.1;
+        const targetYaw=Math.atan2(lateralRequest,Math.max(8,car.v));
         const guided=clamp(bend+(targetYaw-car.yaw)*4.5,-yawLimit,yawLimit);
-        yawRate=yawRate+(guided-yawRate)*curveWeight*0.95*(1-loss);
+        yawRate=mixYaw(yawRate,guided,curveWeight*.95*(1-loss));
       }else if(!input){
-        // Partial tangent assistance only: release straightens the vehicle, but
-        // the player must still steer to make a sustained corner.
         yawRate=clamp(bend*.32-car.yaw*(2.5+.6*p.damper),-yawLimit,yawLimit);
       }else{
-        const targetYaw=input*clamp(3.2/Math.max(12,car.v),.045,.22);
+        const targetYaw=input*clamp(5.5/Math.max(12,car.v),.08,.32);
         const guided=clamp(bend*.60+(targetYaw-car.yaw)*3.8,-yawLimit,yawLimit);
-        yawRate=yawRate+(guided-yawRate)*.65;
-      }
-      if(input&&Math.abs(car.x)>edge*.65){
-        const protection=clamp((Math.abs(car.x)-edge*.65)/(edge*.35),0,1);
-        const recoverYaw=Math.atan2(-car.x*1.6,Math.max(8,car.v));
-        const safe=clamp(bend+(recoverYaw-car.yaw)*4.5,-yawLimit,yawLimit);
-        yawRate=mixYaw(yawRate,safe,protection*.40*(1-overload*.65));
+        yawRate=mixYaw(yawRate,guided,.38);
       }
     }
     if(!track.drag){
       // Near the grip limit, front-heavy cars wash wide; powered RWD cars rotate.
       const steerSign=Math.sign(car.steering);
-      yawRate=clamp(yawRate*(1-under*overload)+steerSign*yawLimit*over*overload*1.35,-yawLimit*1.10,yawLimit*1.10);
+      yawRate=clamp(yawRate*(1-under*overload)+steerSign*yawLimit*over*overload*1.45,-yawLimit*1.10,yawLimit*1.10);
     }
     const scrub=Math.max(0,slide-maxG)*(.14+.035*p.inertia);
     const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
@@ -237,8 +232,8 @@
     const desiredLoad=clamp(a*p.cg/(9.81*wheelbase),-.30,.30);
     car.load+=(desiredLoad-car.load)*(1-Math.exp(-dt*(4+5*p.damper)));
     const tendency=p.drive==='RWD'?1.18:p.drive==='FWD'?.78:.67;
-    const slideCap=(dirt?.14:.085)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
-    const targetSlip=clamp((slide-maxG)*.003+over*overload*.34+under*overload*.065,0,slideCap)*Math.sign(car.steering)*gripBias;
+    const slideCap=(dirt?.17:.105)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
+    const targetSlip=clamp((slide-maxG)*.003+over*overload*.39+under*overload*.075,0,slideCap)*Math.sign(car.steering)*gripBias;
     car.slip+=(targetSlip-car.slip)*(1-Math.exp(-dt*(dirt?5.5:9)*p.damper));
     const roughness=dirt&&p.travel?Math.sin(car.d*1.1)*Math.sin(car.d*.37)*.009*clamp(car.v/24,0,1):0;
     const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25)+roughness,-.095,.095);

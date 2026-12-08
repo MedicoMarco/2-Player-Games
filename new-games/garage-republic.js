@@ -399,7 +399,7 @@
           ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
           <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
-            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · Vor Kurven bremsen'}</small>
+            <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · Vor Kurven bremsen · Linie selbst wählen'}</small>
           </div>
         </section>`);
       paintRaceHud();sound?.(310,.10);

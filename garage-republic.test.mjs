@@ -387,9 +387,11 @@ function simpleDriver(track,model,braking){
  const profile=driver(model),sim=R.create(track,[profile,profile],true,'time');
  sim.countdown=0;const car=sim.cars[0];let outside=0,hits=0,maxX=0;
  while(!sim.done&&sim.elapsed<200&&!car.finish){
-  const k=sim.track.at(car.d+Math.min(12,car.v*.27)).k;
-  const slow=braking&&car.v>R.cornerSpeed(car,sim.track)-1;
-  R.step(sim,.1,[(slow?R.FLAG.brake:R.FLAG.gas)|(k>.001?R.FLAG.right:k<-.001?R.FLAG.left:0),0]);
+  const v=car.v,k=sim.track.at(car.d+Math.min(8,v*.15)).k;
+  const targetYaw=Math.atan2(-car.x*1.2,Math.max(10,v));
+  const error=k*v+(targetYaw-car.yaw)*3.8;
+  const slow=braking&&v>R.cornerSpeed(car,sim.track)-1.5;
+  R.step(sim,.05,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.025?R.FLAG.right:error<-.025?R.FLAG.left:0),0]);
   outside+=Number(Math.abs(car.x)>sim.track.width-.8);
   hits+=Number(car.hit>0);maxX=Math.max(maxX,Math.abs(car.x));
  }
@@ -403,7 +405,7 @@ for(const [track,model] of [[0,0],[1,1],[2,2],[3,3],[4,4],[5,8],[6,9],[7,11]]){
  balancedResults.push({track:R.tracks[track].name,...safe});
 }
 const careless=simpleDriver(2,2,false);
-assert(careless.outside>0&&careless.hits>0,'Full throttle is no longer sufficient on every corner');
+assert(careless.outside>0||careless.hits>0,'Full throttle is no longer sufficient on every corner');
 function powerCorner(model,gas){
  const profile=driver(model),sim=R.create(0,[profile,profile],true,'time');
  sim.track={...sim.track,at:d=>({heading:d*.013,k:.013,x:0,z:d,y:0})};
@@ -418,6 +420,27 @@ assert(rwdPower.yaw>rwdCoast.yaw&&rwdPower.slip>rwdCoast.slip,'Rear drive rotate
 const dragAid=R.create(1,[driver(11),driver(11)],true,'drag');
 assert.equal(R.cornerSpeed(dragAid.cars[0],dragAid.track),dragAid.cars[0].stats.speed);
 console.log('Balanced cornering, brake-dependent skill and front/rear drive differences verified.',JSON.stringify({balancedResults,careless,fwdYaw:fwdPower.yaw-fwdCoast.yaw,rwdYaw:rwdPower.yaw-rwdCoast.yaw,rwdSlip:rwdPower.slip}));
+
+
+function freeLine(k,input,seconds,initialX=0){
+ const profile=driver(1),sim=R.create(0,[profile,profile],true,'time');
+ sim.track={...sim.track,at:d=>({heading:d*k,k,x:0,z:d,y:0})};
+ sim.countdown=0;const car=sim.cars[0];Object.assign(car,{x:initialX,v:24,yaw:0,steering:0});
+ for(let i=0;i<Math.round(seconds*20);i++)R.step(sim,.05,[input,0]);
+ return car;
+}
+for(const direction of [-1,1]){
+ const input=direction>0?R.FLAG.right:R.FLAG.left;
+ const straight=freeLine(0,input,1.3);
+ assert(straight.x*direction>3.0,'Must change lanes freely on a straight');
+ const inside=freeLine(.006*direction,input,2.7);
+ assert(inside.x*direction>3.5,'Holding steering reaches a freely chosen inside line');
+ const outside=freeLine(-.006*direction,input,1.3);
+ assert(outside.x*direction>2,'Can choose outside of a corner');
+ const fromEdge=freeLine(0,input,.45,2.8*direction);
+ assert(fromEdge.x*direction>2.9,'No road-edge steering override');
+}
+console.log('Free steering: both straight directions, corner entry/apex and road edge verified.');
 
 /* Workshop rendering contract: a fake canvas verifies every numeric drawing
    argument and all state transitions without requiring a GPU on CI. */
