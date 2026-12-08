@@ -515,7 +515,16 @@
     if(!track.geoReference||track.drag)return [];
     if(gpArchitectureCache.has(track))return gpArchitectureCache.get(track);
     const buildings=[];
-    for(const spec of GP_ARCHITECTURE){
+    const generic=track.fictionalGP;
+    const specs=generic?[
+      {id:'pit-building',kind:'pit',d:140,side:1,length:230,depth:20,offset:21,height:12,bays:26},
+      {id:'race-control',kind:'tower',d:292,side:1,length:18,depth:16,offset:22,height:23},
+      {id:'main-grandstand',kind:'main',d:110,side:-1,length:210,depth:25,offset:19,height:14,rows:18},
+      {id:'straight-grandstand',kind:'roofed',d:410,side:-1,length:138,depth:21,offset:24,height:11,rows:13},
+      {id:'paddock',kind:'paddock',d:140,side:1,length:215,depth:55,offset:46,height:6.8},
+      ...track.cornerMarkers.filter((_,i)=>i%3===0).map(({d},i)=>({id:'terrace-'+i,kind:'open',d:d-110,side:i%2?1:-1,length:55,depth:15,offset:39,height:7.2,rows:9}))
+    ]:GP_ARCHITECTURE;
+    for(const spec of specs){
       const {id,kind,d,side,length,depth,offset,height}=spec;
       const p=track.at(d),first=track.at(d-length/2),last=track.at(d+length/2);
       const heading=Math.atan2(last.x-first.x,last.z-first.z),s=Math.sin(heading),co=Math.cos(heading);
@@ -964,7 +973,7 @@
     };
     for(let j=-146;j<=72;j++)for(let i=-135;i<=58;i++){
       const x=i*10.8+(rand(i,j,1)-.5)*7.3,z=j*10.8+(rand(i,j,2)-.5)*7.3;
-      const zone=GP_WOODLANDS.find(p=>polygonContains(p.p,x,z));
+      const zone=track.fictionalGP?null:GP_WOODLANDS.find(p=>polygonContains(p.p,x,z));
       if(!zone||gpLandCover(x,z)==='meadow'||rand(i,j,3)>zone.density)continue;
       // Fir stands remain narrow and tall; deciduous stands have broad crowns.
       const fir=rand(i,j,4)<zone.mix,h=fir?12+rand(i,j,5)*11:8.5+rand(i,j,5)*9.5,r=h*(fir?.19:.31)*( .86+rand(i,j,6)*.28);
@@ -972,10 +981,10 @@
     }
     // Sparse roadside copse and scrub. Start/finish and the infield remain
     // deliberately open; the low hairpin is framed by denser forest.
-    const belts=[[1350,1750,-1,22],[1900,2370,1,18],[2310,2650,-1,12],[2630,3070,-1,18],[3060,3500,1,14],[3660,4100,-1,22],[4300,4470,-1,34]];
+    const belts=track.fictionalGP?track.cornerMarkers.filter((_,i)=>i%2===0).flatMap(({d},i)=>[[Math.max(500,d-160),Math.min(track.length-220,d+100),i%2?-1:1,20],[Math.max(500,d-100),Math.min(track.length-220,d+100),i%2?1:-1,45]]):[[1350,1750,-1,22],[1900,2370,1,18],[2310,2650,-1,12],[2630,3070,-1,18],[3060,3500,1,14],[3660,4100,-1,22],[4300,4470,-1,34]];
     for(const [from,to,side,offset] of belts)for(let d=from;d<to;d+=13){
       const p=track.at(d),edge=R.barrier(track,d,side),dist=edge+offset+seeded(d*.91)*14,x=p.x+Math.cos(p.heading)*dist*side,z=p.z-Math.sin(p.heading)*dist*side;
-      if(gpLandCover(x,z)!=='grass'||seeded(d*.44)<.30||trees.some(q=>(q.x-x)**2+(q.z-z)**2<72))continue;
+      if((!track.fictionalGP&&gpLandCover(x,z)!=='grass')||seeded(d*.44)<.30||trees.some(q=>(q.x-x)**2+(q.z-z)**2<72))continue;
       const h=7+seeded(d*.3)*7,r=h*.29;
       add(trees,x,z,h,r,'oak',Math.floor(seeded(d*4.1)*8),'copse');
     }
@@ -984,13 +993,13 @@
       for(const side of [-1,1]){
         const edge=R.barrier(track,d,side),distance=edge+5.0+seeded(d+side*7)*4.5;
         const x=p.x+Math.cos(p.heading)*distance*side,z=p.z-Math.sin(p.heading)*distance*side;
-        if(gpLandCover(x,z)==='meadow'||seeded(d*side*.17)<.36)continue;
+        if((!track.fictionalGP&&gpLandCover(x,z)==='meadow')||seeded(d*side*.17)<.36)continue;
         if(trees.some(q=>(q.x-x)**2+(q.z-z)**2<q.r*q.r))continue;
         const h=.55+seeded(d+side)*1.25;
         add(shrubs,x,z,h,h*.73,'shrub',Math.floor(seeded(d*side)*8),'verge');
       }
     }
-    return {trees,shrubs,cells,cellSize,clearance,woodlands:GP_WOODLANDS,meadows:GP_MEADOWS};
+    return {trees,shrubs,cells,cellSize,clearance,woodlands:track.fictionalGP?[]:GP_WOODLANDS,meadows:track.fictionalGP?[]:GP_MEADOWS};
   }
   const gpShadowCache=new WeakMap();
   function gpShadow(t,env){
@@ -1081,7 +1090,10 @@
       const a=b.footprint,dx=a[1][0]-a[0][0],dz=a[1][2]-a[0][2],ex=a[3][0]-a[0][0],ez=a[3][2]-a[0][2];
       return {x:a[0][0],z:a[0][2],dx,dz,ex,ez,l:b.length,w:b.depth,y:b.base-.08};
     });
-    const lots=GP_PARKING.map(([id,x,z,w,h])=>({id,x,z,w,h,y:rawHeight(x,z)}));
+    const localPoint=(d,side)=>{const p=track.at(d);return [p.x+Math.cos(p.heading)*side,p.z-Math.sin(p.heading)*side];};
+    const venueParking=track.fictionalGP?[['paddock-parking',...localPoint(140,126),70,85],['spectator-parking',...localPoint(170,-85),80,85]]:GP_PARKING;
+    const lots=venueParking.map(([id,x,z,w,h])=>({id,x,z,w,h,y:rawHeight(x,z)}));
+    const venueRoads=track.fictionalGP?[{id:'paddock-access',width:5.8,points:[localPoint(10,110),localPoint(140,110),localPoint(300,110)]},{id:'spectator-access',width:5.2,points:[localPoint(10,-65),localPoint(170,-65),localPoint(300,-65)]}]:GP_ROADS;
     function height(x,z){
       const n=nearest(x,z);let y=rawHeight(x,z,n);
       if(n.distance<n.edge+2.0)return trackGround(x,z,n)-.09;
@@ -1102,7 +1114,13 @@
     // A regular connected mesh, shared vertices and triangle-level lighting.
     // 24 metre sampling is sufficient for the distant surroundings; the
     // existing road ribbon remains the high-resolution near-field geometry.
-    const spacing=24,x0=-1512,z0=-1680,nx=89,nz=101,vertices=[],terrain=[];
+    const spacing=24;
+    const x0=track.fictionalGP?Math.floor((Math.min(...samples.map(p=>p.x))-420)/spacing)*spacing:-1512;
+    const z0=track.fictionalGP?Math.floor((Math.min(...samples.map(p=>p.z))-420)/spacing)*spacing:-1680;
+    const nx=track.fictionalGP?Math.ceil((Math.max(...samples.map(p=>p.x))+420-x0)/spacing):89;
+    const nz=track.fictionalGP?Math.ceil((Math.max(...samples.map(p=>p.z))+420-z0)/spacing):101;
+    const coverAt=(x,z)=>track.fictionalGP?(Math.sin(x*.017+z*.007)+Math.cos(z*.012-x*.005)>.5?'meadow':'grass'):gpLandCover(x,z);
+    const vertices=[],terrain=[];
     for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
       const x=x0+i*spacing,z=z0+j*spacing;vertices.push([x,height(x,z),z]);
     }
@@ -1110,8 +1128,8 @@
     const terrainShade=(a,b,c,i,j)=>{
       const dx=(b[1]-a[1])/spacing,dz=(c[1]-a[1])/spacing;
       const shade=clamp(Math.round(5+10*dx-7*dz+seeded(i*311+j*71)*8),-5,17);
-      const cover=gpLandCover((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3);
-      const base=cover==='meadow'?[108,134,74]:cover==='grass'?[91,119,72]:[65,90,54];return '#'+base.map(v=>clamp(v+shade,0,255).toString(16).padStart(2,'0')).join('');
+      const cover=coverAt((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3);
+      const base=track.theme==='solara-gp'?(cover==='meadow'?[149,146,91]:[116,132,76]):cover==='meadow'?[108,134,74]:cover==='grass'?[91,119,72]:[65,90,54];return '#'+base.map(v=>clamp(v+shade,0,255).toString(16).padStart(2,'0')).join('');
     };
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
       const k=j*(nx+1)+i,a=vertices[k],b=vertices[k+1],c=vertices[k+nx+1],d=vertices[k+nx+2];
@@ -1129,7 +1147,7 @@
       for(let v=0;v<size;v++)border.push(at(size,v));
       for(let u=size;u>0;u--)border.push(at(u,size));
       for(let v=size;v>0;v--)border.push(at(0,v));
-      const center=at(2,2),cover=gpLandCover(center[0],center[2]),fine=[];
+      const center=at(2,2),cover=coverAt(center[0],center[2]),fine=[];
       for(let v=0;v<size;v++)for(let u=0;u<size;u++)fine.push(terrain[(j+v)*nx+i+u]);
       // Conservative: the whole block must be uniform land cover, and
       // approximate fan surface must differ little from each fine vertex.
@@ -1145,7 +1163,7 @@
       let maxError=0,uniform=true;
       for(let v=0;v<=size;v++)for(let u=0;u<=size;u++){
         const p=at(u,v);
-        if(gpLandCover(p[0],p[2])!==cover)uniform=false;
+        if(coverAt(p[0],p[2])!==cover)uniform=false;
         maxError=Math.max(maxError,Math.abs(sample(p[0],p[2])-p[1]));
       }
       if(!uniform||!Number.isFinite(maxError)||maxError>1.1)continue;
@@ -1159,7 +1177,7 @@
         const xs=b.footprint.map(p=>p[0]),zs=b.footprint.map(p=>p[2]);
         return overlaps(Math.min(...xs)-4,Math.min(...zs)-4,Math.max(...xs)+4,Math.max(...zs)+4);
       })||lots.some(p=>overlaps(p.x-p.w/2-4,p.z-p.h/2-4,p.x+p.w/2+4,p.z+p.h/2+4))||
-      GP_ROADS.some(r=>r.points.slice(1).some((b,k)=>{
+      venueRoads.some(r=>r.points.slice(1).some((b,k)=>{
         const a=r.points[k],m=r.width/2+4;
         return overlaps(Math.min(a[0],b[0])-m,Math.min(a[1],b[1])-m,Math.max(a[0],b[0])+m,Math.max(a[1],b[1])+m);
       })))continue;
@@ -1231,7 +1249,7 @@
       }
       roads.push({...spec,rows});
     }
-    for(const spec of GP_ROADS)stripRoad(spec);
+    for(const spec of venueRoads)stripRoad(spec);
     // Parking surfaces have travel aisles, line-marked spaces and a few
     // low-poly parked cars, with fixed positions rather than repeating props.
     for(const lot of lots){
@@ -1402,6 +1420,9 @@
     if(!track.geoReference||track.drag)return null;
     if(gpFurnitureCache.has(track))return gpFurnitureCache.get(track);
     const env=gpEnvironment(track),objects=[];
+    const brakeZones=track.fictionalGP?track.cornerMarkers.map(({d})=>({d,side:track.at(d).k>0?-1:1,offsets:[150,100,50]})):GP_BRAKE_ZONES;
+    const posts=track.fictionalGP?track.cornerMarkers.map(({d},i)=>[d+75,i%2?1:-1]):GP_POSTS;
+    const tyreZones=track.fictionalGP?track.runoffZones.filter(z=>z[4]>2).map(([a,b,s])=>[a+15,b-15,s]):GP_TYRE_ZONES;
     const wrap=d=>((d%track.length)+track.length)%track.length;
     const point=(d,side,h=0)=>{const p=track.at(d);return [p.x+Math.cos(p.heading)*side,p.y+h,p.z-Math.sin(p.heading)*side];};
     function siteClear(x,z,r){
@@ -1446,7 +1467,7 @@
       box(-.72,.72,left-.8,right+.8,6.02,6.84,['#d9dfdc','#e3e5df','#80949b']);
       box(-.77,.77,left-.8,right+.8,5.86,6.03,['#63767e','#3b505a']);
       for(const v of [left+1.3,right-4.1])box(-.75,-.73,v,v+2.7,6.09,6.77,['#426e88','#426e88']);
-      label(-.77,0,6.45,'NÜRBURGRING GP',.43,'#253841');
+      label(-.77,0,6.45,track.name.toUpperCase(),.43,'#253841');
       // Four vertical signal housings with three race-controlled lamps.
       for(let j=0;j<4;j++){
         const v=(j-1.5)*.49;
@@ -1456,7 +1477,7 @@
       }
     },{span:[left,right],clearance:5.05});
     // Pit exit signal is scenery-only; pit lane remains non-playable.
-    for(const [id,d,side] of [['pit-entry',5052,1],['pit-exit',345,1]]){
+    for(const [id,d,side] of [['pit-entry',track.pit.start+27,1],['pit-exit',track.pit.end-20,1]]){
       const e=R.gpEdge(track,d,side),v=(e.pitOuter??e.barrier)+.35;
       make('pit-signal',id,d,v,.45,2.4,({box,signal,label})=>{
         box(-.055,.055,-.055,.055,-.25,2.3,['#a6b0ae','#7b8d8e']);
@@ -1465,7 +1486,7 @@
         label(-.135,0,1.43,'PIT',.25,'#edece1');
       });
     }
-    for(const zone of GP_BRAKE_ZONES)for(const number of zone.offsets){
+    for(const zone of brakeZones)for(const number of zone.offsets){
       const d=wrap(zone.d-number),e=R.gpEdge(track,d,zone.side);
       // Distance boards attach to the fence behind the racing collision edge.
       const v=zone.side*(Math.max(e.barrier,e.pitOuter||0)+.7);
@@ -1477,8 +1498,8 @@
     }
     // Marshal huts are deliberately smaller than grandstands and are moved
     // outside the corridor until their complete footprint is clear.
-    for(let i=0;i<GP_POSTS.length;i++){
-      const [d,side]=GP_POSTS[i],e=R.gpEdge(track,d,side);
+    for(let i=0;i<posts.length;i++){
+      const [d,side]=posts[i],e=R.gpEdge(track,d,side);
       let offset=Math.max(e.barrier,e.pitOuter||0)+5.5;
       for(let attempt=0;attempt<7;attempt++,offset+=2.8){
         const p=point(d,offset*side);
@@ -1498,7 +1519,7 @@
     // Tyre stacks follow the actual outer collision boundary. Short modules
     // avoid a monolithic curved billboard; their visible inner face begins
     // outside the drivable corridor. Existing guardrails remain behind them.
-    for(const [from,to,side] of GP_TYRE_ZONES)for(let d=from;d<to;d+=4.5){
+    for(const [from,to,side] of tyreZones)for(let d=from;d<to;d+=4.5){
       const e=R.gpEdge(track,d,side);
       if(e.pit>.05||e.gravel-e.asphalt<2.2)continue;
       const v=side*(e.barrier+1.02);
@@ -1519,7 +1540,7 @@
       });
     }
     // Local neutral advertising boards and numbered sector identifiers.
-    const panels=[[295,-1,'GRAND PRIX'],[518,-1,'EIFEL'],[1380,-1,'GARAGE REPUBLIC'],[2190,-1,'MÜLLENBACH'],[2605,-1,'EIFEL'],[3220,1,'GRAND PRIX'],[3820,-1,'NÜRBURGRING'],[4380,-1,'GARAGE REPUBLIC'],[4730,-1,'GP CIRCUIT']];
+    const panels=track.fictionalGP?[[295,-1,track.name.toUpperCase()],...track.cornerMarkers.filter((_,i)=>i%3===1).map(({d},i)=>[d+45,i%2?1:-1,'GARAGE REPUBLIC'])]:[[295,-1,'GRAND PRIX'],[518,-1,'EIFEL'],[1380,-1,'GARAGE REPUBLIC'],[2190,-1,'MÜLLENBACH'],[2605,-1,'EIFEL'],[3220,1,'GRAND PRIX'],[3820,-1,'NÜRBURGRING'],[4380,-1,'GARAGE REPUBLIC'],[4730,-1,'GP CIRCUIT']];
     for(const [d,side,text] of panels){
       const e=R.gpEdge(track,d,side),v=side*(Math.max(e.barrier,e.pitOuter||0)+2.2);
       make('panel','panel-'+d,d,v,3,2.05,({box,label})=>{
@@ -1538,7 +1559,7 @@
         box(-.32,.32,1.05,1.55,8.43,8.64,['#bdc9c4','#d9dfd4','#a2b3b0']);
       });
     }
-    const result={objects,brakeZones:GP_BRAKE_ZONES,tyreZones:GP_TYRE_ZONES};
+    const result={objects,brakeZones,tyreZones};
     gpFurnitureCache.set(track,result);return result;
   }
   function queueGPFurniture(c,race,pose,layers,quality){
@@ -1817,6 +1838,36 @@
       c.restore();
     }});
   }
+  // A continuous terrain ribbon underneath the old road renderer. Wide
+  // world-space shoulders join the road elevation, then fall gently into
+  // broad terrain rather than ending at the narrow decorative verge.
+  function legacyTerrain(c,track,project,sections,ground,theme){
+    const palette=theme==='desert'?['#b28c63','#b68e64','#ac855e']:theme==='coast'?['#6e8058','#64764e','#557b82']:theme==='port'||theme==='city'?['#626b69','#5e6868','#566264']:[ground[0],ground[1],ground[0]];
+    const cells=[];
+    for(const {dist,next,near:p,far:q} of sections){
+      for(const side of [-1,1]){
+        const w=R.widthAt(track,dist),nw=R.widthAt(track,next),offsets=[0,5,14,32,70,150,290];
+        for(let j=0;j<offsets.length-1;j++){
+          const a=offsets[j],b=offsets[j+1];
+          const drop=s=>.035+Math.min(5.5,s*.06);
+          const z=(point,width,span)=>{const v=xyz(point,side*(width+span));v.y+=drop(span);return v;};
+          const clippedFace=clipped([z(p,w,a),z(p,w,b),z(q,nw,b),z(q,nw,a)]);
+          if(clippedFace.length<3)continue;
+          const depth=clippedFace.reduce((sum,v)=>sum+v.z,0)/clippedFace.length;
+          const xy=clippedFace.map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
+          if(xy.every(v=>v[0]<-70)||xy.every(v=>v[0]>W+70)||xy.every(v=>v[1]<-60)||xy.every(v=>v[1]>H+70))continue;
+          const color=theme==='coast'&&side>0&&j>=2?palette[2]:palette[(Math.floor(dist/35)+j)%2];
+          cells.push({depth,xy,color});
+        }
+      }
+      // A solid foundation directly under the road spans the complete width.
+      const points=clipped([xyz(p,-R.widthAt(track,dist)),xyz(p,R.widthAt(track,dist)),xyz(q,R.widthAt(track,next)),xyz(q,-R.widthAt(track,next))].map(v=>({...v,y:v.y+.08})));
+      if(points.length>=3)cells.push({depth:points.reduce((s,v)=>s+v.z,0)/points.length,xy:points.map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]),color:palette[0]});
+    }
+    cells.sort((a,b)=>b.depth-a.depth);
+    for(const cell of cells)poly(c,cell.xy,cell.color);
+    return cells.length;
+  }
   function road(c,race,seat,view,options={}){
     const track=race.track,car=race.cars[seat], skin=skins[track.scene];
     const quality=gpQuality(options.poster?'high':options.quality);
@@ -1835,7 +1886,7 @@
     c.translate(-W*.5,-H*.5);
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
     S.skyOverlay(c,track.scene,horizon,yaw);
-    if(track.geoReference&&!track.drag)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
+    if(track.geoReference&&!track.drag&&!track.fictionalGP)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     if(!track.geoReference)S.horizonTheme(c,theme,horizon,yaw);
     const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=track.geoReference?gpRoadDistances(car.d,chase):[];
@@ -1850,6 +1901,7 @@
     let far=project(distances.at(-1));
     const rail=track.scene===2?false:true;
     const sections=distances.slice(0,-1).map((dist,i)=>({dist,next:distances[i+1],near:project(dist),far:project(distances[i+1])}));
+    if(!track.geoReference)legacyTerrain(c,track,project,sections,ground,theme);
     if(track.geoReference){
       sections.sort((a,b)=>(b.near.z+b.far.z)-(a.near.z+a.far.z));
       // Shared opaque asphalt underlay prevents hairline terrain-colored
@@ -2079,7 +2131,7 @@
   function posterRace(index){
     const profile={model:index<2?3:4,color:2,upgrades:[],wear:0,setup:'balance'};
     const race=R.create(index,[profile]);
-    const at=[139,477,598,615,716,410,590,810,45][index]??race.track.length*.22;
+    const at=[139,477,598,615,716,410,590,810,45,42,36][index]??race.track.length*.22;
     race.countdown=0;race.elapsed=16;race.cars[0].d=at;race.cars[0].x=-1.85;race.cars[0].v=38;
     for(let i=1;i<race.cars.length;i++){
       const other=race.cars[i];
@@ -2108,5 +2160,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor,racingArrowPolygon};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor,racingArrowPolygon,legacyTerrain};
 })(globalThis);

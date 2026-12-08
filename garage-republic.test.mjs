@@ -223,7 +223,7 @@ assert.equal(M.capacity({...warehouse,garage:2}),12);
 for(let model=0;model<M.MODELS.length;model++)assert(M.validSpec({model,color:model%M.COLORS.length,wear:0,setup:'balance',upgrades:[]}));
 console.log('Garage inventory: stock, reserved kits, cancellation, resume, salvage and new vehicles passed.');
 
-assert.equal(M.COURSES.length,9);
+assert.equal(M.COURSES.length,11);
 assert.equal(M.load({version:4,results:M.COURSES.slice(0,5).map(c=>({qualified:c.required,place:1,time:40}))}).results[5].qualified,0);
 for(let i=5;i<8;i++){
   const track=R.tracks[i],profile={...driver(i===6?9:8),upgrades:Object.keys(M.UPGRADES)};
@@ -1113,7 +1113,7 @@ console.log('Free steering: both straight directions, corner entry/apex and road
     const p=Road.racingArrowPolygon(14,d,next);
     assert(p.length>=3&&p.every(v=>v[0]>=d-1e-9&&v[0]<=next+1e-9&&Math.abs(v[1])<=.49));
   }
-  console.log('Smooth racing line and world-space chevrons passed on all nine tracks.');
+  console.log('Smooth racing line and world-space chevrons passed on all tracks.');
 }
 
 /* Vehicle economy and model-specific upgrade prices. */
@@ -1174,4 +1174,29 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   }
   assert(R.brakingDeceleration(base,60,1,-.08)<R.brakingDeceleration(base,60,1,.08));
   console.log('Physics-based brake warning passed: stock '+weak+' m, upgraded '+strong+' m');
+}
+
+/* Two original venues use the complete GP environment, and preserve old saves. */
+{
+ const Road=globalThis.GarageRepublicRoad;
+ const saved=M.load({version:4,results:M.COURSES.slice(0,9).map(c=>({qualified:c.required,place:1,time:60}))});
+ assert.equal(M.unlocked(saved),9);
+ for(const index of [9,10]){
+   const track=R.tracks[index],p=track.at(0),q=track.at(track.length);
+   assert(track.fictionalGP&&track.geoReference&&track.cornerMarkers.length>=7);
+   assert(Math.hypot(p.x-q.x,p.z-q.z)<1e-8);
+   assert(R.create(index,[driver(11)]).cars.filter(c=>c.bot).length===4);
+   assert.equal(R.create(index,[driver(11),driver(11)],true,'sprint').track,track);
+   assert(!R.create(index,[driver(11),driver(11)],true,'drag').track.geoReference);
+   const env=Road.gpEnvironment(track),buildings=Road.gpArchitecture(track),furniture=Road.gpFurniture(track);
+   assert(buildings.some(b=>b.kind==='pit')&&buildings.some(b=>b.kind==='main'));
+   assert(env.terrain.length>1000&&env.distantRoad.length>300&&env.lots.length===2);
+   assert(furniture.objects.some(b=>b.kind==='gantry')&&furniture.objects.some(b=>b.kind==='board'));
+   for(let d=0;d<track.length;d+=13){
+     const p=track.at(d);
+     assert([p.x,p.y,p.z,p.heading,p.k,R.widthAt(track,d)].every(Number.isFinite));
+     assert(Math.abs(Road.racingLineOffset(track,d))<=R.widthAt(track,d)*.58+1e-8);
+   }
+ }
+ console.log('Both new GP venues, career migration, bots, online races and GP scenery passed.');
 }

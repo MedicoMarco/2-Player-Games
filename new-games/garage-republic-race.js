@@ -136,7 +136,26 @@
       at(d){const pos=center(d);return {...pos,heading:heading(d),y:vertical.at(d),k:roundAngle(heading(d+5)-heading(d-5))/10};}};
   }
   function circuit(course){
-    if(course.geoReference)return geographicCircuit(course);
+    if(course.geoReference){
+      const track=geographicCircuit(course);
+      if(!course.fictionalGP)return track;
+      // Find separated significant curvature peaks along the authored route.
+      // Use the outside of each corner for the gravel trap and brake boards.
+      const peaks=[];
+      for(let d=50;d<track.length-50;d+=8){
+        const k=track.at(d).k;
+        if(Math.abs(k)<.0045||[-24,-16,-8,8,16,24].some(x=>Math.abs(track.at(d+x).k)>Math.abs(k)))continue;
+        if(peaks.length&&d-peaks.at(-1).d<95){
+          if(Math.abs(k)>Math.abs(peaks.at(-1).k))peaks[peaks.length-1]={d,k};
+        }else peaks.push({d,k});
+      }
+      track.cornerMarkers=peaks.map(({d,k},i)=>({d,n:i+1,name:(k>0?'Rechts':'Links')+'kurve '+(i+1)}));
+      track.runoffZones=peaks.flatMap(({d,k})=>{
+        const out=k>0?-1:1,from=Math.max(0,d-82),to=Math.min(track.length,d+76);
+        return [[from,to,out,5.4,Math.min(18,8+Math.abs(k)*230),4,.85],[from,to,-out,1.9,0,3,.8]];
+      });
+      return track;
+    }
     const corners=course.circuit,p=[];
     for(let i=0;i<corners.length;i++){
       const at=n=>corners[(i+n+corners.length)%corners.length];
@@ -187,7 +206,7 @@
   }
 
   const tracks=M.COURSES.map(roadTrack);
-  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,runoffZones:null,pit:null,name:course.name+' · Drag Strip',
+  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,fictionalGP:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,runoffZones:null,pit:null,name:course.name+' · Drag Strip',
     series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,theme:'drag',drag:true}));
 
   // Fixed, course-specific opposition. No rubber-banding against the
@@ -201,7 +220,9 @@
     {models:[7,10,6,8],parts:['tires','chassis','engine','brakes'],pace:63,corner:.90},
     {models:[2,9,2,9],parts:['tires','chassis','diff','engine','brakes','weight'],pace:46,corner:.88},
     {models:[8,10,7,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff'],pace:65,corner:.91},
-    {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:47,corner:.85}
+    {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:47,corner:.85},
+    {models:[11,8,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:49,corner:.86},
+    {models:[11,8,11,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight','gearbox'],pace:50,corner:.87}
   ];
   function create(index,profiles,online=false,mode='sprint'){
     mode=online?findMode(mode).id:'sprint';
