@@ -31,7 +31,7 @@
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
     let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
     let lastFrame=performance.now();
-    let steps,baseSteps,jobLayout,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint;
+    let steps,baseSteps,jobLayout,tool='hand',pointer=null,progress=0,keyboardJob=false,accessiblePoint,inspectParts=false;
     let resizeFrame=0,jobDisplayWidth=0;
     const chooseLayout=()=>W.jobLayout(stage.clientWidth||window.innerWidth,stage.clientHeight||window.innerHeight);
     const pressed=new Set(), held=new Map();
@@ -85,7 +85,7 @@
           const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'×':credits(p.cost);
           const before=M.tune(M.spec(car),M.COURSES[activeTrack]),after=M.tune({...M.spec(car),upgrades:[...new Set([...M.spec(car).upgrades,id])]},M.COURSES[activeTrack]);
           const delta=[['Tempo',(after.speed-before.speed)*3.6,' km/h'],['Antritt',after.power-before.power,''],['Kurvengrip',(after.turn-before.turn)*100,' Punkte'],['Bremskraft',after.brake-before.brake,''],['Traktion',(after.traction-before.traction)*100,' Punkte'],['Kühlung',after.fluids-before.fluids,'']].filter(([,v])=>v>.001).map(([label,v,unit])=>'+'+nf.format(v)+unit+' '+label).join(' · ');
-          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><img src="'+A.partIcon(kitIcon(id),true)+'" alt="">'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
+          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><div class="gr-upgrade-pair"><figure><img src="'+A.partIcon(kitIcon(id),false)+'" alt=""><figcaption>Serie</figcaption></figure><figure><img src="'+A.partIcon(kitIcon(id),true)+'" alt=""><figcaption>Upgrade</figcaption></figure></div>'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
         }).join('')}
         ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
           M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
@@ -214,33 +214,9 @@
     }
 
     function stageState() {
-      const job=state.job, step=steps[job.step];
-      const car=M.carOf(state,job.car);
-      const previous=steps.slice(0,job.step).filter(x=>x.area===step.area);
-      const boltsNow=W.bolts.map(at=>{
-        const same=[...previous].reverse().find(p=>p.at===at||p.visual==='bolt-kit');
-        return !same||!same.title.includes('lösen');
-      });
-      const lastWheel=[...previous].reverse().find(p=>['wheel-out','wheel-in'].includes(p.visual));
-      const drawWheel=(!lastWheel||lastWheel.visual==='wheel-in')&&!(step.visual==='wheel-out'&&pointer);
-      const last = (removal,installation) => {
-        const action = [...previous].reverse().find(p=>p.title.includes(removal)||p.title.includes(installation));
-        return Boolean(action?.title.includes(removal));
-      };
-      const assembly = {
-        refitted:car.parts.tires||last('Neues Rad auf','Rad gerade von'),
-        hose:last('Ansaugschlauch aus','Neuen Schlauch zwischen'),
-        filter:last('Filterkasten aus','Sportluftfilter in'),
-        filterFresh:car.parts.engine||last('Sportluftfilter in','Filterkasten aus'),
-        turbo:last('Serienlader vom','Turbolader auf den Flansch'),
-        cooler:last('Alten Kühler aus','Aluminiumkühler in'),
-        caliper:last('Bremssattel an den Halter','Bremssattel über die Scheibe'),
-        rotor:last('alte Bremsscheibe abnehmen','neue Bremsscheibe auf'),rotorFresh:car.parts.brakes||last('neue Bremsscheibe auf','alte Bremsscheibe abnehmen'),strutFresh:car.parts.chassis||last('Neues Federbein in','Altes Federbein aus'),turboFresh:car.parts.turbo||last('Turbolader auf den Flansch','Serienlader vom'),coolerFresh:car.parts.cooling||last('Aluminiumkühler in','Alten Kühler aus'),
-        strut:last('Altes Federbein aus','Neues Federbein in'),
-        drive:last('mit der Getriebestütze absenken','auf den Träger heben'),
-        seat:last('Seriensitz ausbauen','Leichten Sitz auf die Schienen')
-      };
-      return {job,step,profile:M.spec(car),boltsNow,drawWheel,assembly};
+      const job=state.job,step=steps[job.step],profile=M.spec(M.carOf(state,job.car));
+      const assembly=W.assemblyState(profile,job,steps,!!pointer&&step.move==='drag');
+      return {job,step,profile,boltsNow:assembly.boltsNow,drawWheel:assembly.drawWheel,assembly};
     }
 
     function showJob(focus=true) {
@@ -266,7 +242,7 @@
               <h2>${step.title}</h2><p>${instructions}</p>
               <progress max="1" value="0" aria-label="Fortschritt am aktuellen Schritt"></progress></div>
             <div class="gr-required-tool"><img src="${A.toolIcon(step.tool)}" alt=""><div><small>Benötigt</small><strong>${W.tools[step.tool]}</strong></div></div>
-            <div class="gr-job-actions"><button type="button" data-action="pause-job">Pause</button><button type="button" data-action="cancel-job">Stornieren</button></div>
+            <div class="gr-job-actions"><button type="button" data-action="inspect-parts" aria-pressed="${inspectParts}">${inspectParts?'Beschriftung aus':'Bauteile anzeigen'}</button><button type="button" data-action="pause-job">Pause</button><button type="button" data-action="cancel-job">Stornieren</button></div>
           </div>
           <div class="gr-job-surface"><canvas width="${jobLayout.width*stageSize}" height="${jobLayout.height*stageSize}" aria-label="Bearbeitungsfläche. Mit Leertaste greifen und mit den Pfeiltasten bewegen."></canvas></div>
           <div class="gr-job-dock"><div class="gr-job-status"><p data-job-note role="status">Fortschritt wird gespeichert.</p>${wheels}</div>
@@ -306,7 +282,7 @@
       const s=stageState();
       ctx.save();ctx.fillStyle='#111d26';ctx.fillRect(0,0,jobLayout.width,jobLayout.height);
       A.work(ctx,{profile:s.profile,stage:s.step,job:s.job,drawWheel:s.drawWheel,boltsNow:s.boltsNow,
-        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),layout:jobLayout,pointer:pointer?.point,progress});ctx.restore();
+        assembly:s.assembly,inventory:W.supply(s.job,s.step),bins:W.inventory(s.job,steps),layout:jobLayout,pointer:pointer?.point,progress,inspectParts});ctx.restore();
       panel.querySelector('progress').value=progress;
     }
 
@@ -336,6 +312,7 @@
       if(tool!==step.tool){note('Werkzeug wählen: '+W.tools[step.tool]+'.');return false;}
       const slop=W.hitSlop(jobLayout,canvas.getBoundingClientRect().width,pointerType);
       if(!W.accepts(step,point,slop)){note('Setze am gelb markierten Punkt an.');return false;}
+      if(inspectParts){inspectParts=false;const btn=panel.querySelector('[data-action=inspect-parts]');if(btn){btn.setAttribute('aria-pressed','false');btn.textContent='Bauteile anzeigen';}}
       const now=performance.now();
       pointer={id,point,slop,elapsed:0,path:0,started:now,validSince:now,soundAt:now,sweep:0,sweepAt:now};
       lastFrame=pointer.started;
@@ -749,6 +726,7 @@
       }
       switch(d.action){
         case 'resume':showJob();break;
+        case 'inspect-parts':inspectParts=!inspectParts;button.setAttribute('aria-pressed',String(inspectParts));button.textContent=inspectParts?'Beschriftung aus':'Bauteile anzeigen';drawJob();break;
         case 'pause-job':garage();break;
         case 'cancel-job':{
           button.textContent=scene==='job'?'Bestätigen':'Bestätigen und Teil zurückgeben';

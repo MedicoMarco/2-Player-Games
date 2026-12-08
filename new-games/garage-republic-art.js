@@ -333,16 +333,17 @@
     ellipse(c,x,y,r,r,fresh?steel(c,x,y,r):gradient(c,x-r,y-r,x+r,y+r,[[0,'#675d52'],[.5,'#a18c72'],[1,'#464845']]));
     for(let i=0;i<8;i++)arc(c,x,y,r*(.66+i*.04),0,TAU,i%2?'#e1e9d54a':'#242d3448',Math.max(1,r*.012));
     ellipse(c,x,y,r*.58,r*.58,'#494c4b');
-    for(let i=0;i<29;i++){
+    if(fresh)for(let i=0;i<29;i++){
       const a=i/29*TAU;
       ellipse(c,x+Math.sin(a)*r*.77,y+Math.cos(a)*r*.77,2.4,2.4,'#333839');
       line(c,x+Math.sin(a)*r*.81,y+Math.cos(a)*r*.81,x+Math.sin(a+.07)*r*.93,y+Math.cos(a+.07)*r*.93,'#424e51',1);
     }
-    ellipse(c,x,y,r*.31,r*.31,steel(c,x,y,29));
+    if(!fresh)for(let i=0;i<24;i++){const a=i/24*TAU;ellipse(c,x+Math.sin(a)*r*.60,y+Math.cos(a)*r*.60,r*.024,r*.019,'#a97e4a77');}
+    ellipse(c,x,y,r*.31,r*.31,fresh?steel(c,x,y,29):'#70695c');
     ellipse(c,x,y,r*.127,r*.127,'#343c3e');
     for(let i=0;i<6;i++)D.fastener(c,x+Math.sin(i/6*TAU)*r*.39,y+Math.cos(i/6*TAU)*r*.39,Math.max(1.7,r*.041),fresh,i);
   }
-  function wheel(c,x,y,r,hue,phase=0,sport=false) {
+  function wheel(c,x,y,r,hue,phase=0,sport=false,brakeFresh=null) {
     ellipse(c,x+8,y+13,r+4,r+4,'#03070965');
     ellipse(c,x,y,r,r,gradient(c,x-r,y-r,x+r,y+r,[[0,'#383d3d'],[.35,'#171c1e'],[.68,'#282d30'],[1,'#0c1012']]));
     for(let i=0;i<74;i++){
@@ -354,7 +355,7 @@
     arc(c,x,y,r*.82,0,TAU,'#4e585a',2);
     ellipse(c,x,y,r*(sport?.82:.70),r*(sport?.82:.70),steel(c,x,y,r));
     ellipse(c,x,y,r*(sport?.77:.64),r*(sport?.77:.64),'#141c20');
-    rotor(c,x,y,r*.601);
+    if(brakeFresh!==null)rotor(c,x,y,r*(brakeFresh?.64:.52),brakeFresh);
     const at=(d,a)=>[x+Math.sin(a)*d,y+Math.cos(a)*d];
     const spokes=sport?5:10;
     for(let i=0;i<spokes;i++){const a=i/spokes*TAU+phase;
@@ -365,49 +366,94 @@
     ellipse(c,x,y,r*.166,r*.166,'#252d30');
   }
 
-  function wheelBay(c,profile,stage,drawWheel,boltsNow,assembly) {
-    const body=M.COLORS[profile.color];
-    poly(c,[[0,158],[80,85],[853,82],[960,169],[960,340],[685,368],[617,453],[283,459],[193,367],[0,341]],
-      gradient(c,0,81,0,458,[[0,tint(body,.53)],[.25,tint(body,1.23)],[.48,body],[.75,tint(body,.7)],[1,'#192a2d']]));
-    line(c,0,189,960,176,'#edefd077',3);
-    line(c,10,353,940,343,'#050e11bd',7);
-    const front=(stage.corner??0)<2;
-    const opposite=(stage.corner??0)%2===1;
-    const side=opposite?180:768;
-    if(front){
-      round(c,side-78,188,140,30,9,'#354346','#8a998e');
-      round(c,side-70,191,126,17,5,gradient(c,side-73,191,side+57,208,[[0,'#a8b8b0'],[.56,'#636d69'],[1,'#c4c6a9']]));
-      line(c,side-67,202,side+48,200,'#edf0df92',2);
+  const installed=(assembly,id)=>assembly.parts?.[id]||{present:true,fresh:false};
+  function mountedPart(c,assembly,id,x,y,sx=1,sy=sx){
+    const p=installed(assembly,id);if(p.present)drawPart(c,id,p.fresh,x,y,sx,sy);
+    return p;
+  }
+  function socket(c,x,y,rx,ry){
+    ellipse(c,x+3,y+5,rx+4,ry+4,'#080e13');
+    ellipse(c,x,y,rx,ry,gradient(c,x-rx,y-ry,x+rx,y+ry,[[0,'#73868d'],[.25,'#253943'],[.8,'#111c24'],[1,'#70868a']]));
+    ellipse(c,x,y,rx*.74,ry*.70,'#101b23');
+    for(let i=0;i<4;i++){const a=i/4*TAU+.5;D.fastener(c,x+Math.cos(a)*rx*.86,y+Math.sin(a)*ry*.84,4.7,false,i);}
+  }
+  function fan(c,x,y,r,fresh=false){
+    ellipse(c,x+5,y+7,r+5,r+5,'#080f14ac');
+    ellipse(c,x,y,r,r,'#15222a');arc(c,x,y,r-2,0,TAU,'#687a81',3);
+    for(let j=0;j<7;j++){
+      const a=j/7*TAU,at=(rad,angle)=>[x+rad*Math.cos(angle),y+rad*Math.sin(angle)];
+      poly(c,[at(r*.23,a),at(r*.74,a+.17),at(r*.88,a+.57),at(r*.75,a+.75),at(r*.28,a+.40)],fresh?'#6e8991':'#46545a');
+    }
+    ellipse(c,x,y,r*.25,r*.25,'#829196');ellipse(c,x,y,r*.15,r*.15,'#2b363d');
+  }
+  function wheelBay(c,profile,stage,drawWheel,boltsNow,assembly,inspection=false){
+    const body=M.COLORS[profile.color],front=(stage.corner??0)<2,opposite=(stage.corner??0)%2===1;
+    // Outer wing panel and folded inner shell. The rear plane is deliberately dark.
+    poly(c,[[30,140],[125,74],[829,74],[930,145],[930,362],[672,403],[614,451],[313,451],[246,395],[30,362]],
+      gradient(c,30,74,910,456,[[0,tint(body,.53)],[.18,tint(body,1.14)],[.48,body],[.78,tint(body,.59)],[1,'#192a35']]));
+    poly(c,[[244,191],[292,127],[395,101],[584,101],[671,151],[710,279],[654,405],[591,453],[350,453],[277,404],[227,302]],
+      gradient(c,270,120,680,451,[[0,'#19272e'],[.43,'#35434a'],[1,'#0c161e']]));
+    c.save();c.beginPath();c.ellipse(477,291,211,179,0,0,TAU);c.clip();D.grain(c,'steel',252,110,450,360,.32);c.restore();
+    for(let j=0;j<6;j++)arc(c,477,291,185+j*5,Math.PI*1.03,Math.PI*1.96,'#71818b25',2.4);
+    for(const [x,y] of [[292,212],[320,145],[629,145],[668,205],[660,382],[288,370]])D.fastener(c,x,y,5,false);
+    line(c,35,176,242,170,'#d7e5df75',3);line(c,707,170,924,176,'#d7e5df75',3);
+    line(c,52,349,240,359,'#121d24',6);line(c,709,359,921,349,'#121d24',6);
+    // Chassis and suspension are behind the wheel, not painted over the hub.
+    metalBox(c,295,390,360,35,10,false,'dark');
+    tube(c,[[300,413],[390,383],[477,346]],23,'#65757b');
+    tube(c,[[645,412],[557,381],[477,346]],20,'#627279');
+    for(const [x,y] of [[315,411],[638,410],[477,350]]){ring(c,x,y,16,12,false);D.fastener(c,x,y,7,false);}
+    tube(c,[[278,282],[360,282],[427,285]],29,'#7c8b8a');
+    for(let j=0;j<7;j++)round(c,356+j*9,265,6,33,3,'#222c32','#69757a');
+    tube(c,[[638,352],[591,338],[524,315]],12,'#8e9b9e');
+    ring(c,638,352,11,11,false);ring(c,524,315,9,9,false);
+    tube(c,[[300,355],[366,344],[545,350],[650,380]],10,'#4e646d');
+    socket(c,483,133,30,21);
+    metalBox(c,471,302,63,61,9,false);
+    tube(c,[[553,244],[535,300],[556,367]],10,'#a2afb0');
+    for(const p of [[553,244],[556,367],[508,328]])D.fastener(c,...p,7,false);
+    if(installed(assembly,'strut').present){
+      c.save();c.translate(500,233);c.rotate(-.11);
+      drawPart(c,'strut',installed(assembly,'strut').fresh,0,0,1.45,2.0);c.restore();
     }else{
-      round(c,side-44,153,84,53,8,tint(body,.80),'#e0dbba64');
-      line(c,side-6,157,side-6,194,'#ecddc15b',2);
+      socket(c,500,231,25,46);
+      tube(c,[[482,134],[471,172]],9,'#66777d');
     }
-    ellipse(c,477,291,190,181,'#0e191b');
-    ellipse(c,477,296,173,165,gradient(c,300,125,630,437,[[0,'#26383c'],[.4,'#151e23'],[1,'#080e10']]));
+    tube(c,[[664,147],[645,176],[653,198],[621,220],[586,245]],9,'#53666b');
+    for(const xy of [[645,176],[621,220]])hoseClamp(c,...xy,14,.60,false);
+    // Knuckle, hub, studs and brake dust shield remain visible after disassembly.
+    ellipse(c,477,285,112,112,'#111b24');arc(c,477,285,108,0,TAU,'#526169',4);
+    ellipse(c,477,285,70,70,steel(c,477,285,72));
+    for(let i=0;i<5;i++){const ang=i*TAU/5;D.fastener(c,477+Math.sin(ang)*51,285-Math.cos(ang)*51,7,false);}
+    ring(c,477,285,35,35,false);D.fastener(c,477,285,15,false);
+    if(installed(assembly,'rotor').present)drawPart(c,'rotor',installed(assembly,'rotor').fresh,477,285,2.62);
+    else{ellipse(c,477,285,54,54,'#798488');ring(c,477,285,25,25,false);for(let i=0;i<5;i++)D.fastener(c,...W.bolts[i],7,false);}
+    if(installed(assembly,'pads').present)drawPart(c,'pads',installed(assembly,'pads').fresh,555,271,.56,.83);
+    function caliper(x,y,scale){
+      c.save();c.translate(x,y);c.scale(scale,scale);
+      metalBox(c,-30,-57,61,112,8,false);
+      round(c,-29,-56,61,112,16,gradient(c,-30,-57,30,54,[[0,'#a97562'],[.4,'#86594b'],[1,'#503c36']]),'#c58b77');
+      round(c,-15,-38,30,76,8,'#25272a');
+      for(const yy of [-37,-8,21])round(c,17,yy,12,17,3,'#a57665');
+      for(const yy of [-37,37])D.fastener(c,12,yy,6,false);
+      c.restore();
+    }
+    if(assembly.caliper){tube(c,[[586,245],[624,189],[703,140]],7,'#556568');caliper(703,140,.63);}
+    else caliper(586,280,1);
+    // The fitted tyre correctly occludes the surrounding brake and hub assembly.
     if(drawWheel){
-      wheel(c,477,285,156,assembly.refitted?'#c2e0d0':null,0,assembly.refitted);
-      boltsNow.forEach((v,i)=>{if(v)D.fastener(c,...W.bolts[i],10,assembly.refitted,i*.7);else{
-        ellipse(c,...W.bolts[i],9,9,'#131d23');arc(c,...W.bolts[i],9,0,TAU,'#b4baa776',1.8);
-      }});
-    } else {
-      if(stage.visual.startsWith('strut')&&!assembly.strut){
-        line(c,489,135,509,329,'#657678',32);
-        for(let i=0;i<8;i++)arc(c,492+i*1.5,169+i*17,23,0,Math.PI,i%2?(assembly.strutFresh?'#f7ca55':'#be8375'):(assembly.strutFresh?'#b27619':'#8c4d48'),5);
-        round(c,459,119,53,21,5,'#5c6870','#979a8d');
-      }
-      if(stage.visual==='hub'||assembly.rotor) {
-        ellipse(c,477,285,52,52,'#626b69');ellipse(c,477,285,26,26,'#2c3437');
-      }else rotor(c,477,285,assembly.rotorFresh?123:104,!!assembly.rotorFresh);
-      if(assembly.caliper){
-        tube(c,[[556,232],[600,198],[665,167],[695,149]],7,'#3f504f');
-        round(c,681,114,49,53,12,'#9b5244','#cf8570');
-      }else if(!['hub','strut','strut-out'].includes(stage.visual)) {
-        round(c,551,229,64,112,19,'#9b5244','#cf8570');
-        [247,276,305].forEach(y=>line(c,563,y,600,y,'#c7816d',5));
-      }
-      if(stage.kit!=='tires')wheel(c,772,389,60,'#a2b3ad',0,profile.upgrades?.includes('tires'));
-      if((stage.visual==='hub'||stage.visual==='rotor')&&!stage.transfer)rotor(c,771,371,56,!!assembly.rotorFresh);
+      wheel(c,477,285,156,installed(assembly,'wheel').fresh?'#dce7e6':'#9b9889',0,installed(assembly,'wheel').fresh,installed(assembly,'rotor').fresh);
+      boltsNow.forEach((v,i)=>{if(v)D.fastener(c,...W.bolts[i],10,installed(assembly,'wheel').fresh,i*.7);else{ellipse(c,...W.bolts[i],9,9,'#131d23');arc(c,...W.bolts[i],9,0,TAU,'#b4baa776',1.8);}});
+    }else if((inspection&&installed(assembly,'wheel').present)||(stage.kit!=='tires'&&!assembly.carryWheel)){
+      wheel(c,774,387,61,installed(assembly,'wheel').fresh?'#d9ebec':'#969382',.12,installed(assembly,'wheel').fresh);
+      lettering(c,inspection&&installed(assembly,'wheel').present?'RAD · SCHNITTANSICHT':'ABGENOMMENES RAD',774,461,12,'#bdc9c7',700,'center');
     }
+    // Corner-specific hardware remains readable beyond the wheel arch.
+    const side=opposite?180:768;
+    metalBox(c,side-62,front?184:151,124,front?28:54,7,false,'dark');
+    if(front){tube(c,[[side-55,193],[side+55,193]],13,'#93a2a3');}
+    else{for(let j=0;j<5;j++)line(c,side-50+j*22,161,side-50+j*22,196,'#77898d',2);}
+    round(c,742,291,112,35,7,'#16262e','#718489');lettering(c,front?'VORDERACHSE':'HINTERACHSE',798,313,12,'#b7c8c9',800,'center');
   }
 
   function tube(c,points,width,color) {
@@ -418,100 +464,214 @@
     draw(width+8,'#0a1114',3,5);draw(width,color);draw(width*.21,'#c5d3c450',-3,-3);
   }
 
-  function engine(c,profile,stage,assembly) {
-    const body=M.COLORS[profile.color], y0=stage.visual==='open'?235:84;
-    round(c,116,y0,728,363,40,gradient(c,140,100,825,423,[[0,tint(body,.8)],[.49,tint(body,1.1)],[1,tint(body,.48)]]),'#a2aaa075');
-    round(c,162,y0+27,637,305,46,'#121c20','#657779');
-    if(stage.visual==='open'||stage.visual==='closed'){
+  function engine(c,profile,stage,assembly){
+    const body=M.COLORS[profile.color];
+    // Service-view cutaway: bodywork lip, inner wings, dark floor, lower
+    // mechanical layer, accessories, then upper connections and trim.
+    poly(c,[[78,170],[132,76],[825,76],[882,170],[904,362],[841,454],[118,454],[55,362]],
+      gradient(c,90,75,865,454,[[0,tint(body,.65)],[.20,tint(body,1.24)],[.56,body],[1,tint(body,.48)]]));
+    poly(c,[[158,132],[804,132],[836,208],[810,407],[758,435],[205,435],[145,407],[124,208]],
+      gradient(c,130,125,832,434,[[0,'#40535b'],[.26,'#1b2b34'],[.66,'#101c24'],[1,'#263941']]));
+    poly(c,[[198,156],[760,156],[790,219],[754,387],[207,387],[170,219]],'#0c151d');
+    // Hood / latch view stays tied to the actual existing drag positions.
+    if(assembly.hoodOpen===false){
       round(c,175,236,610,175,43,gradient(c,200,220,720,415,[[0,tint(body,1.25)],[.58,body],[1,tint(body,.7)]]),'#c4cbb65a');
       for(const x of [234,708])line(c,x,259,x-3,382,'#dadcc653',2);
-      round(c,429,370,102,24,7,'#252e32');
-      return;
+      round(c,429,370,102,24,7,'#252e32');return;
     }
-    round(c,385,141,214,220,31,steel(c,490,245,148),'#95a2a3');
-    c.save();c.beginPath();c.roundRect(385,141,214,220,31);c.clip();D.grain(c,'steel',385,141,214,220,.61);c.restore();
-    round(c,410,154,161,142,24,'#2c3435','#788784');
-    for(let i=0;i<9;i++)round(c,429+i*14,166,7,96,3,gradient(c,429+i*14,166,436+i*14,166,
-      [[0,'#1b2428'],[.56,'#667470'],[1,'#9b9d8e']]));
-    for(let i=0;i<5;i++){
-      const x=420+i*32;
-      round(c,x,305,26,41,4,'#394441','#717e7e');
-      D.fastener(c,x+12,322,6,true,i);
-    }
-    tube(c,[[526,142],[505,125],[325,131],[288,166]],12,'#47565a');
-    tube(c,[[587,169],[681,180],[713,222],[713,363],[663,387]],17,'#48575a');
-    tube(c,[[408,295],[367,335],[259,331],[230,278]],12,'#607575');
+    // Raised bonnet and insulation: stay out of working coordinates.
+    poly(c,[[190,57],[770,57],[820,105],[140,105]],tint(body,.62));
+    round(c,205,64,550,33,10,'#26333b','#758b91');
+    for(let i=0;i<7;i++)line(c,245+i*72,69,245+i*72,94,'#50656b',2);
+    metalBox(c,181,106,596,25,6,false,'dark');
+    for(let j=0;j<16;j++)line(c,211+j*35,112,225+j*35,122,'#83979e',2);
     for(const [x,y] of [[189,162],[762,161],[191,345],[773,364]]){
-      ellipse(c,x,y,25,25,'#1b282b');ellipse(c,x,y,22,22,steel(c,x,y,22));
-      for(let i=0;i<3;i++)D.fastener(c,x+Math.sin(i*TAU/3)*14,y+Math.cos(i*TAU/3)*14,4,true,i);
+      socket(c,x,y,32,28);ellipse(c,x,y,19,17,steel(c,x,y,21));D.fastener(c,x,y,9,false);
     }
-    round(c,663,131,94,58,8,'#2b3636','#758886');
-    round(c,673,139,36,13,3,'#593e39','#ac7370');
-    round(c,715,139,30,13,3,'#3f504e','#81a29f');
-    D.fastener(c,686,143,4.5);D.fastener(c,729,143,4.5);
-    if(!assembly.filter){
-      if(assembly.filterFresh){
-        round(c,211,213,94,75,10,gradient(c,211,217,306,287,[[0,'#a6c4b8'],[.22,'#345e60'],[.65,'#497d75'],[1,'#29393e']]),'#c6d6c6');
-        for(let j=0;j<14;j++)line(c,220+j*5.2,223,220+j*5.2,282,j%2?'#253f42':'#bdcfb6',1.8);
-      }else{
-        round(c,214,205,108,96,12,'#343d3d','#808d89');
-        for(let j=0;j<11;j++)rect(c,229+j*7.5,216,3,72,'#80908161');
-      }
+    for(const x of [148,812]){metalBox(c,x-13,217,26,145,9,false,'dark');for(let j=0;j<5;j++)D.fastener(c,x,230+j*28,4,false);}
+    // Lower engine sump, gearbox bellhousing, exhaust manifold and chassis crossmember.
+    metalBox(c,361,190,228,190,14,false,'dark');
+    metalBox(c,418,342,153,49,9,false);
+    for(let j=0;j<7;j++)line(c,430+j*19,350,429+j*19,381,'#65727a',3);
+    for(let j=0;j<4;j++)tube(c,[[514+j*16,213],[577+j*6,229],[618,274+j*8]],13,'#8c8172');
+    poly(c,[[550,194],[624,208],[646,251],[624,276],[578,241]],'#859191');
+    for(let j=0;j<7;j++)line(c,558+j*9,205+j*3,582+j*7,237+j*4,'#52616a',2);
+    // Engine block and shaped valve cover. The lower cast block has its own depth.
+    const coolingView=stage.visual==='cooling';
+    const blockY=coolingView?143:151,blockH=coolingView?75:157;
+    metalBox(c,379,blockY,196,blockH,14,false);
+    round(c,393,blockY+8,170,blockH-15,13,gradient(c,393,blockY,563,blockY+blockH,[[0,'#56646c'],[.28,'#2c363d'],[.7,'#18262e'],[1,'#465962']]),'#9eb0b6');
+    for(let j=0;j<10;j++)round(c,404+j*15,blockY+16,7,blockH-33,3,'#647881');
+    for(const x of [390,568])for(const y of [blockY+11,blockY+blockH-10])D.fastener(c,x,y,5,false);
+    // Ignition coils, fuel rail and sensor harness.
+    for(let j=0;j<4;j++){
+      const x=400+j*39,y=coolingView?199:292;
+      metalBox(c,x,y,29,25,4,false,'dark');connector(c,x+14,y+3,false);
     }
-    if(!assembly.hose){
-      tube(c,[[311,248],[361,248],[395,268],[424,267]],31,assembly.filterFresh?'#367aa1':'#4c5758');
-      for(let i=0;i<9;i++)line(c,320+i*9,237+(i>4?9:0),320+i*9,261+(i>4?9:0),'#222b2c',2);
-      for(const x of [298,417])line(c,x,230+(x>300?24:0),x,264+(x>300?24:0),'#c7cdbc',4);
+    tube(c,[[396,coolingView?210:321],[557,coolingView?210:321]],7,'#9b9c84');
+    tube(c,[[410,145],[411,134],[560,134],[585,161]],8,'#354952');
+    // Belt, alternator and pulleys, visible below the block.
+    for(const [x,y,r] of [[438,365,22],[486,369,27],[529,361,16]])ring(c,x,y,r,r*.75,false);
+    tube(c,[[438,344],[486,341],[544,358],[529,377],[486,391],[437,382],[438,344]],8,'#303a3e');
+    metalBox(c,390,336,37,44,7,false);for(let j=0;j<4;j++)line(c,397+j*7,341,397+j*7,373,'#5b6d74',2);
+    // Airbox mounting recess and intake (each drawn even during other jobs).
+    socket(c,268,264,61,54);
+    const filter=installed(assembly,'intake');
+    if(filter.present)drawPart(c,'intake',filter.fresh,268,253,1.24,1.23);
+    for(const [x,y] of [[248,197],[264,328]])D.fastener(c,x,y,5,false);
+    const h=installed(assembly,'hose');
+    if(h.present){
+      tube(c,[[305,245],[345,245],[382,261],[421,265]],h.fresh?32:27,h.fresh?'#367fb0':'#525e60');
+      if(!h.fresh)for(let j=0;j<7;j++)line(c,315+j*7,233+(j>4?8:0),315+j*7,257+(j>4?8:0),'#29363b',2);
+      else for(let j=0;j<3;j++)line(c,320+j*17,233+j*3,330+j*17,237+j*4,'#85c5ea60',2);
+      hoseClamp(c,296,243,37,0,h.fresh);hoseClamp(c,419,265,37,-.13,h.fresh);
     }
-    ellipse(c,505,193,17,17,'#92846a');
-    ellipse(c,505,193,11,11,'#252b2a');
-    if(stage.visual==='turbo'&&!assembly.turbo){
-      rotor(c,597,270,assembly.turboFresh?64:49,!!assembly.turboFresh);
-      arc(c,597,270,37,-.7,5.3,assembly.turboFresh?'#dce4e7':'#9a8d7a',13);
-      tube(c,[[633,278],[670,284],[697,260]],23,'#829187');
+    tube(c,[[432,204],[458,204],[463,188],[505,181]],6,'#52656d');
+    connector(c,assembly.plug?504:428,assembly.plug?181:221,filter.fresh);
+    // Real neighbouring systems: battery, fuse box, coolant and brake fluid.
+    metalBox(c,656,126,106,66,8,false,'dark');
+    round(c,661,130,96,55,5,'#293a42','#819196');
+    for(let j=0;j<5;j++)line(c,671+j*17,150,671+j*17,178,'#61747b',2);
+    for(const [x,col,mark] of [[674,'#b6594b','+'],[744,'#405962','−']]){
+      round(c,x-9,133,19,16,4,col);D.fastener(c,x,142,4,false);lettering(c,mark,x,161,10,'#e5e9e1',800,'center');
     }
-    if(stage.visual==='cooling'&&!assembly.cooler){
-      round(c,351,219,251,127,11,assembly.coolerFresh?steel(c,480,280,130):'#555b58',assembly.coolerFresh?'#d4e5e3':'#858279');
-      for(let i=0;i<35;i++)rect(c,363+i*6.4,230,2,104,i%2?'#424f50':'#aeb4ac');
+    tube(c,[[674,142],[645,130],[615,129]],8,'#753e37');
+    tube(c,[[744,142],[777,207],[782,238]],9,'#202a30');
+    metalBox(c,734,292,70,46,6,false,'dark');for(let j=0;j<6;j++)round(c,741+j*9,300,6,17,2,j%2?'#b18c57':'#557a83');
+    metalBox(c,596,140,51,55,5,false,'dark');
+    round(c,596,140,51,44,12,gradient(c,596,140,647,184,[[0,'#d1ddd0'],[.52,'#b0c1b6'],[1,'#697c76']]),'#bacabc');
+    rect(c,602,169,39,12,'#ad9767a6');ellipse(c,619,155,15,12,'#34434a');arc(c,619,155,10,0,TAU,'#9eac9d',2);
+    round(c,238,135,58,27,9,'#b5c6b8','#dce3d0');round(c,248,129,32,13,4,'#3f5054');tube(c,[[265,161],[270,180],[240,195]],9,'#53676d');
+    // Turbo remains installed outside the turbo job; flange exposed on removal.
+    socket(c,591,270,49,42);
+    if(installed(assembly,'seal').fresh&&stage.visual==='turbo'&&!installed(assembly,'turbo').present)drawPart(c,'seal',true,591,270,1.1);
+    mountedPart(c,assembly,'turbo',591,270,stage.visual==='turbo'?1.28:.97);
+    if(!assembly.pressurePipe){tube(c,[[634,278],[670,284],[697,262]],installed(assembly,'turbo').fresh?23:19,installed(assembly,'turbo').fresh?'#5c9db8':'#7a8a8b');hoseClamp(c,696,262,25,.75,installed(assembly,'turbo').fresh);}
+    else tube(c,[[757,334],[787,338],[803,315]],19,'#75868c');
+    if(!assembly.oilReturn){tube(c,[[595,308],[595,337],[627,360],[663,387]],8,'#829394');hoseClamp(c,595,337,12,0,false);}
+    else tube(c,[[637,361],[677,379],[705,365]],8,'#7d8c8d');
+    tube(c,[[616,191],[608,219],[614,232]],7,'#a6b0a7');D.fastener(c,616,191,5,false);
+    // Oil filter stays mounted and changes during the service job.
+    socket(c,581,324,20,18);mountedPart(c,assembly,'motor',581,324,.62,.65);
+    ellipse(c,505,193,17,14,'#96846b');ellipse(c,505,193,11,10,'#273238');line(c,498,193,512,193,'#a7b3a5',2);
+    // Cooling module is shown at the front for normal work, in a raised
+    // service cutaway for cooling work, aligned to the original interaction points.
+    const cooling=installed(assembly,'cooling'),cx=480,cy=coolingView?277:414;
+    const rx=coolingView?2.45:3.05,ry=coolingView?1.86:.56;
+    metalBox(c,336,cy-(coolingView?67:29),288,coolingView?132:51,8,false,'dark');
+    fan(c,416,cy,coolingView?45:24,cooling.fresh);fan(c,544,cy,coolingView?45:24,cooling.fresh);
+    if(cooling.present){
+      drawPart(c,'cooling',cooling.fresh,cx,cy,rx,ry);
+      if(coolingView){fan(c,416,cy,40,cooling.fresh);fan(c,544,cy,40,cooling.fresh);}
     }
-    round(c,731,293,76,45,6,'#152328','#7d8f85');
-    rect(c,740,299,58,25,'#53716a');
-    line(c,746,314,789,307,'#b6d6ad',2);
+    if(coolingView){
+      if(!assembly.upperHose){tube(c,[[339,219],[326,195],[360,177]],19,'#586b6c');hoseClamp(c,339,219,24,.25,cooling.fresh);}
+      else tube(c,[[234,198],[264,185],[297,190]],19,'#586b6c');
+      if(!assembly.lowerHose){tube(c,[[597,348],[655,362],[679,327]],19,'#586b6c');hoseClamp(c,597,348,24,0,cooling.fresh);}
+      else tube(c,[[655,397],[681,375],[679,327]],19,'#586b6c');
+      for(const p of [[371,219],[584,221]])D.fastener(c,...p,6,false);
+    }else{
+      tube(c,[[351,411],[327,380],[327,332]],17,'#485b61');tube(c,[[612,414],[670,393],[697,345]],17,'#485b61');
+      hoseClamp(c,350,411,21,.35,cooling.fresh);hoseClamp(c,612,414,21,-.35,cooling.fresh);
+    }
+    // Front crash member, latch, fixings, and wiring clips.
+    metalBox(c,196,445,568,13,4,false,'dark');
+    for(let j=0;j<9;j++)D.fastener(c,222+j*64,451,4,false);
+    round(c,439,434,81,20,6,'#42565c','#8c9c9b');
+    lettering(c,'SERVICE BAY',80,112,11,'#d3dfde',800);
   }
 
-  function bench(c,stage,profile,assembly) {
+  function bench(c,stage,profile,assembly){
     const body=M.COLORS[profile.color];
     if(stage.view==='side'||stage.view==='paint'){
-      round(c,126,97,710,346,26,'#243636','#536a69');
-      for(let i=0;i<7;i++)line(c,122+i*120,115,133+i*117,415,'#a7c3bb3d',3);
-      rect(c,171,384,600,38,'#0c1619');
-      vehicle(c,profile,[479,320],116,{view:stage.view==='paint'?[6,1.45,-1.4]:[-7,1.2,-1.9]});
-      if(stage.view==='side'){round(c,399,420,154,35,5,'#9a7354');poly(c,[[431,423],[498,382],[505,401],[479,438]],'#b19a71');}
+      round(c,105,82,750,361,25,'#283840','#687f85');
+      for(let j=0;j<8;j++)line(c,110+j*103,94,130+j*99,423,'#9ab2b22e',3);
+      rect(c,142,409,676,24,'#0e1920');
+      if(stage.view==='side'){
+        for(const x of [150,793]){metalBox(c,x,129,29,279,9,false,'dark');round(c,x-12,407,55,19,5,'#596c73');}
+        metalBox(c,183,376,593,18,8,false,'dark');
+        metalBox(c,405,420,137,19,7,false);poly(c,[[433,420],[479,382],[505,395],[481,435]],'#aa8662');
+        ring(c,448,426,12,10,false);ring(c,518,426,12,10,false);
+      }
+      const upgrades=new Set(profile.upgrades||[]);
+      if(installed(assembly,'wheel').fresh)upgrades.add('tires');
+      if(installed(assembly,'rotor').fresh)upgrades.add('brakes');
+      if(installed(assembly,'wing').fresh||installed(assembly,'splitter').fresh)upgrades.add('aero');
+      vehicle(c,{...profile,upgrades:[...upgrades]},[479,314],116,{view:stage.view==='paint'?[6,1.45,-1.4]:[-7,1.2,-1.9]});
       return;
     }
-    round(c,167,133,630,303,50,gradient(c,170,133,730,390,[[0,'#475a5a'],[.55,'#26383a'],[1,'#172327']]),'#7b8d85');
+    // Shared cutaway shell, floor recess and folded sill structure.
+    poly(c,[[128,168],[188,98],[766,98],[835,168],[826,397],[769,453],[187,453],[133,397]],
+      gradient(c,150,100,820,454,[[0,tint(body,.70)],[.37,tint(body,1.07)],[1,tint(body,.52)]]));
+    round(c,166,123,630,319,45,gradient(c,170,133,730,421,[[0,'#50636b'],[.27,'#273941'],[.72,'#18252d'],[1,'#33464d']]),'#9aafb0');
+    D.grain(c,'steel',191,143,578,276,.15);
     if(stage.view==='interior'){
-      for(const x of [298,505]) round(c,x,198,62,173,21,'#141d22','#596b6a');
-      if(!assembly.seat){
-        round(c,357,204,205,124,39,'#535651','#a1b1a3');
-        round(c,379,190,178,132,34,'#343f3e','#87978d');
-        round(c,393,210,136,90,25,'#252d2f','#626f69');
-        for(const y of [231,250,269,288])line(c,408,y,513,y,'#606d62',2);
+      // Open roof/cutaway cabin: dashboard, pedals, console, both seats and doors.
+      round(c,232,92,496,80,25,gradient(c,230,92,722,172,[[0,'#4d5e66'],[.45,'#283741'],[1,'#17242c']]),'#899aa1');
+      round(c,286,105,112,38,10,'#101c25','#667e86');
+      for(const x of [313,369]){ring(c,x,124,17,15,true);line(c,x,124,x+8,116,'#d9b473',2);}
+      round(c,525,107,122,39,6,'#15252d','#718b94');rect(c,533,113,106,24,'#416879');
+      for(let j=0;j<4;j++)line(c,541+j*23,128,554+j*23,128,'#8ec1cb',2);
+      ring(c,320,160,40,36,false);tube(c,[[320,160],[320,126]],7,'#7c9196');tube(c,[[320,160],[289,171]],7,'#7c9196');tube(c,[[320,160],[351,171]],7,'#7c9196');round(c,304,147,32,26,7,'#3c4a52','#9aabb0');
+      for(const x of [185,737]){metalBox(c,x,186,40,189,8,false,'dark');round(c,x+4,199,32,80,12,'#41535c');round(c,x+8,221,24,8,4,'#a3b6b9');}
+      for(const x of [346,535]){metalBox(c,x-8,207,18,143,5,false);for(let j=0;j<8;j++)line(c,x-4,212+j*17,x+5,212+j*17,'#394c55',2);}
+      for(const p of [[364,335],[537,337],[339,226],[511,223]])D.fastener(c,...p,7,false);
+      if(installed(assembly,'seat').present)mountedPart(c,assembly,'seat',441,270,1.85,1.38);
+      else{round(c,366,232,154,89,10,'#18252e','#586d77');for(let j=0;j<3;j++)line(c,377,249+j*25,507,249+j*25,'#6b7b82',3);}
+      drawPart(c,'seat',false,681,267,1.48,1.43);
+      for(const [x,y] of [[346,205],[712,203]]){tube(c,[[x,y],[x-8,246],[x-21,298]],8,'#77858a');round(c,x-28,289,18,19,4,'#444e55');}
+      metalBox(c,560,181,60,158,9,false,'dark');round(c,570,194,41,38,6,'#2c3a42','#72868a');ring(c,590,216,12,12,false);cylinder(c,590,239,14,30,false);ellipse(c,590,225,12,10,'#879b9f');round(c,570,270,39,13,5,'#939c97');
+      for(const x of [426,475,524]){metalBox(c,x-15,345,29,47,5,false);for(let j=0;j<4;j++)line(c,x-10,352+j*9,x+10,352+j*9,'#465a62',2);}
+      if(assembly.seatPlug)connector(c,631,305,false);else{tube(c,[[513,305],[543,326],[565,317]],6,'#576d76');connector(c,513,305,false);}
+      // Rear bulkhead, rails, belt buckles and sound insulation.
+      metalBox(c,237,411,483,18,7,false,'dark');
+      for(let i=0;i<6;i++)D.fastener(c,261+i*85,418,4,false);
+    }else if(stage.view==='drive'){
+      // Underside shown as a service cutaway, with the selected unit enlarged at
+      // the same mounting location used by the original job sequence.
+      for(const x of [225,715]){metalBox(c,x-17,155,34,252,11,false,'dark');for(let j=0;j<6;j++)D.fastener(c,x,171+j*40,5,false);}
+      metalBox(c,250,156,123,72,8,false,'dark');for(let j=0;j<5;j++)line(c,265+j*21,167,265+j*21,215,'#697b82',2);
+      metalBox(c,250,325,123,77,8,false,'dark');for(let j=0;j<5;j++)line(c,265+j*21,336,265+j*21,390,'#697b82',2);
+      for(const yy of [182,281,390])tube(c,[[267,yy],[401,yy],[555,yy],[690,yy]],23,'#52666f');
+      tube(c,[[659,155],[636,213],[643,280],[671,335],[661,415]],20,'#9aa3a0');
+      metalBox(c,638,314,62,81,9,false);
+      for(let j=0;j<8;j++)line(c,645+j*6,322,645+j*6,386,'#63757c',2);
+      metalBox(c,594,190,43,110,5,false);
+      for(let j=0;j<11;j++)line(c,598,198+j*8,631,198+j*8,'#53636b',2);
+      // The untouched transmission/differential remains visible on its own axle.
+      const id=stage.kit==='gearbox'?'gearbox':'diff',other=id==='gearbox'?'diff':'gearbox';
+      mountedPart(c,assembly,other,482,id==='gearbox'?391:166,.95,.72);
+      if(!assembly.shaft){tube(c,[[497,179],[490,219],[482,272]],22,'#85979d');ring(c,497,179,15,12,false);}
+      else{tube(c,[[621,182],[663,184]],20,'#84999e');ring(c,663,184,14,12,false);}
+      tube(c,[[285,281],[403,278],[528,278],[680,284]],17,'#657d83');
+      for(const x of [344,608]){ring(c,x,280,21,17,false);for(let j=0;j<4;j++)line(c,x-12+j*8,263,x-12+j*8,297,'#303f46',3);}
+      socket(c,482,273,72,61);mountedPart(c,assembly,id,482,273,1.53,1.53);
+      for(const p of [[432,241],[510,235],[441,305],[531,309]])D.fastener(c,...p,7,installed(assembly,id).fresh);
+      metalBox(c,267,418,426,20,7,false,'dark');
+      for(const x of [305,654])ring(c,x,419,24,14,false);
+    }else{
+      const rear=stage.visual!=='splitter';
+      // Body-panel close-up is oriented to the selected end; stock and upgraded
+      // aerodynamic parts remain visible in both views.
+      round(c,221,169,520,233,46,gradient(c,225,171,732,399,[[0,tint(body,.67)],[.35,tint(body,1.23)],[1,tint(body,.58)]]),'#b2c2bf');
+      round(c,272,205,416,78,19,'#2c3e48','#738a93');
+      round(c,252,292,456,66,16,'#202e37','#647b84');
+      for(const x of [299,661]){round(c,x-45,232,90,24,7,rear?'#9e473a':'#d7e4dc','#a6b9ba');for(let j=0;j<4;j++)line(c,x-34+j*19,239,x-34+j*19,249,rear?'#f09a72':'#ffffff',3);}
+      for(let j=0;j<15;j++)line(c,295+j*26,308,295+j*26,343,'#52646b',4);
+      if(rear){
+        if(assembly.mountCount>0)drawPart(c,'mount',true,356,274,.75);
+        if(assembly.mountCount>1)drawPart(c,'mount',true,590,274,.75);
+        mountedPart(c,assembly,'wing',473,256,3.2,1.3);
+        for(const x of [331,386,564,617])D.fastener(c,x,273,6,assembly.mountCount>0);
+        drawPart(c,'splitter',installed(assembly,'splitter').fresh,474,373,2.55,.65);
+        for(const x of [357,415,475,535,593])poly(c,[[x-6,372],[x+5,371],[x+10,397],[x-6,397]],'#17232c');
+      }else{
+        mountedPart(c,assembly,'splitter',474,351,3.3,1.1);
+        for(const x of [323,413,527,617])D.fastener(c,x,350,6,installed(assembly,'splitter').fresh);
+        // Existing rear wing is visible in the separate upper reference inset.
+        round(c,298,107,364,55,8,'#12212a','#6b7f86');
+        drawPart(c,'wing',installed(assembly,'wing').fresh,480,127,1.65,.50);
       }
-      if(stage.visual==='pedal'){round(c,451,342,58,47,9,'#b9bda9');for(let y=350;y<380;y+=8)line(c,458,y,501,y,'#343e38',3);}
-    } else if(stage.view==='drive'){
-      tube(c,[[481,145],[490,219],[478,311],[494,380]],45,'#758886');
-      if(!assembly.drive){
-        round(c,418,224,137,113,35,steel(c,480,286,95),'#a5ada6');
-        for(let i=0;i<5;i++)round(c,428+i*24,243,9,65,4,'#627373');
-        for(const [x,y] of [[432,241],[510,235],[441,305],[531,309]])hex(c,x,y,8,'#b2b4a9');
-      }
-      tube(c,[[285,281],[403,278],[528,278],[680,284]],16,'#516668');
-    } else {
-      round(c,224,177,518,217,53,gradient(c,225,171,732,399,[[0,tint(body,.71)],[.42,tint(body,1.25)],[1,tint(body,.51)]]),'#97aaa399');
-      round(c,253,283,452,70,17,'#253130','#657872');
-      tube(c,[[287,262],[337,249],[621,249],[677,268]],22,'#1e2b2f');
-      rect(c,333,268,16,36,'#a4aaa2');rect(c,584,268,16,36,'#a4aaa2');
     }
   }
 
@@ -543,7 +703,178 @@
     c.restore();
   }
 
+  function metalBox(c,x,y,w,h,depth,fresh=true,kind='metal'){
+    const face=kind==='dark'?gradient(c,x,y,x+w,y+h,[[0,'#55646c'],[.35,'#303a43'],[1,'#19232c']]):
+      kind==='carbon'?gradient(c,x,y,x+w,y+h,[[0,'#35424c'],[.45,'#17202a'],[1,'#3b4e59']]):
+      fresh?gradient(c,x,y,x+w,y+h,[[0,'#edf5f2'],[.23,'#9fb5bd'],[.47,'#dce8e7'],[.72,'#7c909a'],[1,'#bacdd0']]):
+      gradient(c,x,y,x+w,y+h,[[0,'#929087'],[.35,'#666960'],[.7,'#8b7e67'],[1,'#454a47']]);
+    round(c,x+5,y+depth+5,w,h,6,'#050b10a0');
+    poly(c,[[x,y+h],[x+depth,y+h+depth],[x+w+depth,y+h+depth],[x+w,y+h]],fresh?'#455b66':'#514c44');
+    poly(c,[[x+w,y],[x+w+depth,y+depth],[x+w+depth,y+h+depth],[x+w,y+h]],fresh?'#647782':'#55594f');
+    round(c,x,y,w,h,5,face,fresh?'#d3e2e5':'#a19a82');
+    line(c,x+5,y+2,x+w-5,y+2,fresh?'#ffffff8a':'#d7c8a05a',1.5);
+    c.save();c.beginPath();c.roundRect(x+1,y+1,w-2,h-2,4);c.clip();D.grain(c,kind==='carbon'?'steel':'steel',x,y,w,h,fresh?.15:.34);c.restore();
+  }
+  function connector(c,x,y,fresh=true){
+    metalBox(c,x-12,y-8,24,16,4,fresh,'dark');
+    for(let i=0;i<4;i++)rect(c,x-8+i*5,y-4,2,8,fresh?'#d9b66f':'#9a8059');
+    round(c,x-7,y-12,14,6,2,fresh?'#64b5b0':'#686960');
+  }
+  function ring(c,x,y,rx,ry,fresh=true){
+    ellipse(c,x+3,y+4,rx,ry,'#0b151b');
+    ellipse(c,x,y,rx,ry,fresh?steel(c,x,y,rx):'#7c7261');
+    ellipse(c,x,y,rx*.71,ry*.68,'#151e23');
+    ellipse(c,x-1,y-1,rx*.48,ry*.44,'#29383f');
+  }
+  function hoseClamp(c,x,y,w,angle=0,fresh=true){
+    c.save();c.translate(x,y);c.rotate(angle);
+    round(c,-4,-w/2,8,w,3,fresh?'#d7e5df':'#8c8d77','#b1b8ab');
+    D.fastener(c,1,-w/2+3,3.8,fresh);c.restore();
+  }
+  function cylinder(c,x,y,w,h,fresh,fill){
+    ellipse(c,x+4,y+h/2+6,w/2,h*.12,'#07121999');
+    round(c,x-w/2,y-h/2,w,h,w*.14,fill||(fresh?gradient(c,x-w/2,y,x+w/2,y,[[0,'#526976'],[.27,'#dae7e8'],[.47,'#99afb6'],[.79,'#4e6770'],[1,'#8299a0']]):'#777469'),fresh?'#aabfc5':'#929081');
+    ellipse(c,x,y-h/2,w/2,w*.16,fresh?'#c3d6d9':'#8b806e');
+    ellipse(c,x,y-h/2,w*.32,w*.095,'#28343a');
+  }
+  function grime(c,x,y,w,h){
+    for(let i=0;i<38;i++){
+      const dx=D.hash(i,17,3)*w,dy=D.hash(i,41,7)*h;
+      ellipse(c,x+dx,y+dy,.8+D.hash(i,11)*2.1,.6+D.hash(i,6)*1.3,i%3?'#ac835031':'#171a1a48');
+    }
+  }
+  function drawPart(c,id,fresh,x=0,y=0,sx=1,sy=sx){
+    c.save();c.translate(x,y);c.scale(sx,sy);
+    const f=!!fresh,metal=f?'#b9d1da':'#85806e',dark=f?'#25353f':'#4a4941',accent=f?'#48a8c1':'#766b56';
+    switch(id){
+      case 'wheel':wheel(c,0,0,f?46:43,f?'#dbe9eb':'#8f8b79',f?.08:.18,f);break;
+      case 'rotor':rotor(c,0,0,f?47:38,f);break;
+      case 'pads':{
+        for(const s of [-1,1]){
+          c.save();c.translate(s*(f?25:22),0);c.rotate(s*.12);
+          const ww=f?35:28,hh=f?63:48;
+          metalBox(c,-ww/2,-hh/2,ww,hh,5,f,'dark');
+          round(c,-ww/2+3,-hh/2+6,ww-6,hh-12,6,f?'#a87a38':'#74624d');
+          round(c,-ww/2+7,-hh/2+11,ww-14,hh-22,5,'#303a40');
+          for(const k of f?[-9,9]:[0])line(c,k,-hh*.27,k,hh*.27,'#11191d',2);
+          for(const q of [-1,1])round(c,q*ww*.37-4,-hh/2-3,8,7,2,metal);
+          c.restore();
+        }break;
+      }
+      case 'strut':{
+        const h=f?92:84,r=f?19:15;
+        cylinder(c,0,18,f?23:19,57,f,f?'#4487b3':'#66665a');
+        cylinder(c,0,-18,10,57,f);
+        for(let i=0;i<8;i++){const y=-36+i*8.6;ellipse(c,0,y,r,5,f?'#e7b247':'#6d665c');ellipse(c,0,y-1,r-4,3.1,'#28333a');line(c,-r,y,r,y,f?'#fff0ac88':'#bcb09a55',1.8);}
+        ellipse(c,0,-h/2,24,8,metal);ellipse(c,0,-h/2-2,17,5,dark);D.fastener(c,0,-h/2-4,6,f);
+        metalBox(c,-12,h/2-5,24,13,3,f);ellipse(c,0,h/2+1,6,5,'#161f25');
+        if(f){for(let j=0;j<7;j++)line(c,-12,18+j*3,12,18+j*3,'#cfdfdf',1);round(c,-17,33,34,8,3,'#e1ac38');}
+        break;
+      }
+      case 'intake':{
+        if(!f){metalBox(c,-43,-35,83,67,9,false,'dark');for(let j=0;j<9;j++)round(c,-34+j*8,-29,4,50,2,'#77766b');ring(c,42,4,12,15,false);for(const q of [-1,1])D.fastener(c,q*33,-28,4,false);}
+        else{
+          poly(c,[[-45,-25],[25,-35],[45,-20],[45,20],[25,35],[-45,25]],gradient(c,-45,-35,35,35,[[0,'#a9c5cc'],[.24,'#477b8a'],[.65,'#27515f'],[1,'#182a36']]));
+          for(let j=0;j<16;j++){let x=-40+j*4.5,h=25+Math.min(j,10)*.9;line(c,x,-h,x,h,'#bed6db',1.8);line(c,x+2,-h,x+2,h,'#1b3842',1);}
+          ring(c,-45,0,8,27,true);ring(c,39,0,15,30,true);ring(c,48,0,13,19,true);hoseClamp(c,39,0,39,0,true);
+        }break;
+      }
+      case 'hose':{
+        const p=[[-42,20],[-22,20],[-4,-3],[17,-20],[43,-20]];
+        tube(c,p,f?24:20,f?'#347baf':'#62625a');
+        if(f)for(let i=0;i<3;i++){line(c,-15+i*8,-12-i*5,-1+i*8,3-i*5,'#a5dbf054',2);}
+        else for(let j=0;j<5;j++)line(c,-38+j*4,11,-38+j*4,28,'#393c37',2);
+        hoseClamp(c,-37,20,f?27:23,0,f);hoseClamp(c,37,-20,f?27:23,0,f);break;
+      }
+      case 'turbo':{
+        const rad=f?40:32;
+        ellipse(c,4,5,rad+8,rad+5,'#071014a8');
+        ellipse(c,0,0,rad,rad,gradient(c,-rad,-rad,rad,rad,[[0,f?'#e9f4f4':'#b8a285'],[.38,metal],[.77,f?'#516a75':'#665b48'],[1,metal]]));
+        arc(c,0,0,rad*.76,-1.7,4.7,f?'#dcebea':'#8d7f68',rad*.38);
+        tube(c,[[rad*.65,rad*.40],[rad*.96,rad*.55],[rad*1.16,rad*.31]],f?21:15,metal);
+        ring(c,0,0,rad*.51,rad*.51,f);
+        for(let j=0;j<(f?13:8);j++){const ang=j/(f?13:8)*TAU;poly(c,[[Math.cos(ang)*5,Math.sin(ang)*5],[Math.cos(ang+.24)*rad*.36,Math.sin(ang+.24)*rad*.36],[Math.cos(ang+.45)*rad*.32,Math.sin(ang+.45)*rad*.32]],f?'#d8e6e5':'#8d8978');}
+        ellipse(c,0,0,5,5,accent);for(let j=0;j<4;j++)D.fastener(c,Math.cos(j*TAU/4+.4)*rad*.85,Math.sin(j*TAU/4+.4)*rad*.85,3.2,f);
+        if(f)metalBox(c,-44,-12,13,27,3,true);break;
+      }
+      case 'seal':{
+        const col=f?'#d4c38e':'#8d7050';ellipse(c,0,2,39,32,'#09141a');ellipse(c,0,0,38,31,col);ellipse(c,0,0,25,20,'#1b282e');
+        for(const x of [-29,29])for(const y of [-20,20]){ellipse(c,x,y,5,5,'#162027');if(f)arc(c,x,y,6,0,TAU,'#f1e0b1',1);}
+        if(!f){line(c,-23,-15,-7,-24,'#4c4134',3);grime(c,-32,-21,64,42);}break;
+      }
+      case 'cooling':{
+        const ww=f?105:88,hh=f?67:54;
+        metalBox(c,-ww/2,-hh/2,ww,hh,7,f,f?'metal':'dark');
+        round(c,-ww/2+10,-hh/2+7,ww-20,hh-14,3,'#18282f');
+        for(let i=0;i<(f?29:19);i++){const x=-ww/2+12+i*(ww-24)/(f?29:19);line(c,x,-hh/2+8,x,hh/2-8,f?'#adc8ce':'#6f756a',1.4);}
+        for(let y=-hh/2+10;y<hh/2-7;y+=5)line(c,-ww/2+10,y,ww/2-10,y,'#151f2685',1);
+        for(const s of [-1,1])metalBox(c,s*ww/2-(s>0?10:0),-hh/2+2,10,hh-4,3,f,f?'metal':'dark');
+        ring(c,-ww/2+9,-hh/2+2,8,5,f);ring(c,ww/2-5,hh/2-6,8,5,f);
+        if(f)for(const y of [-1,1])round(c,-ww*.44,y*hh/2-3,ww*.88,5,2,'#6d9cae');
+        else grime(c,-ww/2+6,-hh/2+6,ww-12,hh-12);
+        break;
+      }
+      case 'diff':case 'gearbox':{
+        const gear=id==='gearbox',ww=gear?(f?103:88):(f?84:70),hh=gear?48:64;
+        metalBox(c,-ww/2,-hh/2,ww,hh,9,f);
+        for(let i=0;i<(f?9:5);i++){const x=-ww/2+12+i*(ww-22)/(f?9:5);poly(c,[[x,-hh/2+3],[x+4,-hh/2+3],[x+8,hh/2-2],[x+2,hh/2-2]],f?'#d2e0e1':'#76776a');}
+        ring(c,-ww/2,0,gear?22:14,gear?25:19,f);ring(c,ww/2+3,0,12,17,f);
+        if(!gear){ring(c,0,-hh/2,17,10,f);ring(c,0,hh/2,17,10,f);}
+        for(const x of [-ww*.30,ww*.30])for(const y of [-hh*.34,hh*.34])D.fastener(c,x,y,4,f);
+        if(f){round(c,-16,-7,31,14,3,'#305769');line(c,-12,-2,11,-2,'#dce8e7',2);}else grime(c,-ww/2+8,-hh/2+8,ww-16,hh-16);
+        break;
+      }
+      case 'seat':{
+        const ww=f?76:65;
+        poly(c,[[-ww/2,-31],[-ww*.35,-53],[ww*.35,-53],[ww/2,-31],[ww*.42,43],[-ww*.42,43]],f?'#101c24':'#625c50');
+        round(c,-ww*.33,-49,ww*.66,52,14,f?gradient(c,-30,-49,30,4,[[0,'#364c5c'],[.55,'#1e2c36'],[1,'#0e171c']]):'#827966',f?'#8aa5ae':'#a3977e');
+        poly(c,[[-ww*.35,-9],[-ww*.48,37],[-ww*.32,49],[ww*.32,49],[ww*.48,37],[ww*.35,-9]],f?'#243943':'#7b7160');
+        round(c,-ww*.29,5,ww*.58,35,8,f?'#31424c':'#928572');
+        for(let j=0;j<5;j++)line(c,-ww*.23,10+j*5,ww*.23,10+j*5,f?'#71909d':'#5f5548',1);
+        if(f){for(const x of [-18,18])round(c,x-6,-37,12,17,4,'#10191f','#aec0c5');for(const s of [-1,1]){poly(c,[[s*21,-12],[s*37,-8],[s*33,35],[s*24,23]],'#12232e');line(c,s*23,-12,s*26,23,'#d5654a',2.2);}}
+        else round(c,-19,-57,38,17,7,'#8f836d','#aba08b');
+        break;
+      }
+      case 'wing':{
+        const ww=f?144:104;
+        const p=[[-ww/2,-16],[ww/2-5,-23],[ww/2,6],[-ww/2+4,15]];
+        poly(c,p,f?gradient(c,-ww/2,-18,ww/2,12,[[0,'#516675'],[.34,'#1f2c37'],[.7,'#111b24'],[1,'#485c66']]):'#666a63');
+        poly(c,[p[3],p[2],[p[2][0],p[2][1]+6],[p[3][0],p[3][1]+6]],'#101b23');
+        for(const s of [-1,1]){
+          const x=s*ww*.27,foot=f?39:19;poly(c,[[x-5,10],[x+5,9],[x+12,foot],[x-11,foot]],f?metal:'#696e65');metalBox(c,x-13,foot-4,26,6,3,f);
+          if(f)poly(c,[[s*ww*.47,-28],[s*ww*.5,-26],[s*ww*.5,19],[s*ww*.47,21]],'#283944');
+        }
+        if(f){for(let j=-60;j<60;j+=7)line(c,j,-9,j+6,3,'#7896a23c',1);line(c,-65,-13,64,-19,'#9bb2bf',1.8);}
+        break;
+      }
+      case 'splitter':{
+        const ww=f?142:108;poly(c,[[-ww/2,-12],[ww/2,-12],[ww/2-7,17],[ww*.28,24],[-ww*.28,24],[-ww/2+7,17]],f?'#273b48':'#65675e');
+        poly(c,[[-ww/2,-12],[ww/2,-12],[ww/2,-6],[-ww/2,-6]],f?'#a2b8c2':'#9e9d8b');
+        for(let j=-ww*.36;j<ww*.4;j+=13){line(c,j,1,j+6,17,f?'#59727d':'#444b47',1.7);if(f)D.fastener(c,j,-7,2.6,true);}
+        break;
+      }
+      case 'mount':{
+        metalBox(c,-30,18,60,11,5,f);poly(c,[[-18,18],[-18,-35],[-5,-35],[-5,5],[22,18]],f?metal:'#716f62');
+        if(f){poly(c,[[-12,12],[-12,-20],[10,12]],'#435763');ring(c,-12,-25,6,6,true);}
+        for(const x of [-22,22])D.fastener(c,x,23,4,f);break;
+      }
+      case 'motor':{
+        cylinder(c,0,1,f?50:43,f?77:62,f,f?gradient(c,-26,0,26,0,[[0,'#264e60'],[.38,'#5aa1ba'],[.62,'#326b85'],[1,'#193648']]):'#645b48');
+        for(let j=0;j<8;j++)line(c,-(f?20:17),-25+j*6,f?20:17,-25+j*6,f?'#c0dbe64f':'#a792625e',1);
+        ellipse(c,0,-36,21,7,metal);ellipse(c,0,-36,9,4,'#15262e');
+        for(let j=0;j<6;j++)ellipse(c,Math.cos(j*TAU/6)*14,-36+Math.sin(j*TAU/6)*4,2.6,1.4,'#1a2a30');
+        if(f)lettering(c,'FILTER',0,7,8,'#e1f4ef',800,'center');
+        else grime(c,-17,-24,34,50);break;
+      }
+      default:metalBox(c,-31,-20,62,40,5,f);break;
+    }
+    c.restore();
+  }
+
   function partInHand(c,stage,profile,pointer) {
+    const id=stage.kitPart||stage.part;
+    if(Object.hasOwn(M.PART_LABELS,id)){cachedPart(c,id,stage.newPart,...pointer);return;}
+    if(id==='plug'){c.save();c.translate(...pointer);c.scale(1.5,1.5);connector(c,0,0,false);c.restore();return;}
     c.save();c.translate(...pointer);c.rotate(-.08);
     const alloy=stage.newPart?steel(c,0,0,43):gradient(c,-42,-37,43,33,[[0,'#a8977f'],[.41,'#706c59'],[1,'#42443f']]);
     if(stage.kitPart==='pads'){
@@ -596,21 +927,28 @@
   }
 
   function inventoryObject(c,stage,profile,at,fresh,part){
-    if(part.startsWith('wheel')){
-      wheel(c,...at,43,fresh?'#d1e5d7':'#6c6a5a',fresh?.02:.14,fresh);
-      if(fresh)arc(c,...at,39,2.1,3.8,'#96cbb1',3);
-    }else partInHand(c,{...stage,kitPart:part,visual:part,part,newPart:fresh},profile,at);
+    if(Object.hasOwn(M.PART_LABELS,part)){cachedPart(c,part,fresh,...at);return;}
+    partInHand(c,{...stage,kitPart:part,visual:part,part,newPart:fresh},profile,at);
   }
 
   const JOB_WIDTH=1200,JOB_HEIGHT=700,JOB_TOP=80;
-  const iconCache=new Map();
+  const iconCache=new Map(),partCanvasCache=new Map();
+  function partCanvas(part,fresh){
+    const key=part+':'+!!fresh;
+    if(partCanvasCache.has(key))return partCanvasCache.get(key);
+    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=180;
+    const c=canvas.getContext('2d');c.save();c.translate(120,90);c.scale(1.5,1.5);
+    if(Object.hasOwn(M.PART_LABELS,part))drawPart(c,part,fresh);
+    else partInHand(c,{kitPart:part,visual:part,part,newPart:fresh},{color:0},[0,0]);
+    c.restore();partCanvasCache.set(key,canvas);return canvas;
+  }
+  function cachedPart(c,part,fresh,x=0,y=0){
+    c.drawImage(partCanvas(part,fresh),x-80,y-60,160,120);
+  }
   function partIcon(part,fresh){
-    const key='part:'+part+':'+fresh;
-    if(iconCache.has(key))return iconCache.get(key);
-    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=120;
-    const c=canvas.getContext('2d');c.save();c.translate(80,60);c.scale(1.0,1.0);
-    inventoryObject(c,{kitPart:part},{color:0},[0,0],fresh,part);c.restore();
-    const url=canvas.toDataURL();iconCache.set(key,url);return url;
+    const key='part:'+part+':'+!!fresh;
+    if(!iconCache.has(key))iconCache.set(key,partCanvas(part,fresh).toDataURL());
+    return iconCache.get(key);
   }
   function toolIcon(id){
     const key='tool:'+id;if(iconCache.has(key))return iconCache.get(key);
@@ -723,23 +1061,75 @@
     D.avatar(c,data.avatar,p[0],p[1]+28,.37,t*9*Math.PI);
   }
 
+  let lastWorkshopScene=null;
+  function workshopScene(c,data){
+    const {profile,stage,assembly,drawWheel,boltsNow,job}=data;
+    const inspect=!!data.inspectParts&&!data.pointer;
+    const sceneStage=inspect&&stage.view==='engine'&&stage.visual==='cooling'?{...stage,visual:'intake'}:stage;
+    const key=JSON.stringify([profile,sceneStage.view,sceneStage.visual,stage.corner,stage.kit,assembly,drawWheel,boltsNow,job.paint,job.id,inspect]);
+    if(!lastWorkshopScene||lastWorkshopScene.key!==key){
+      const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=810;
+      const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);
+      rect(ctx,0,0,VW,VH,gradient(ctx,0,30,900,520,[[0,'#314651'],[.53,'#1e303a'],[1,'#111f28']]));
+      for(let i=0;i<23;i++)line(ctx,i*46,48,i*46,457,'#91aaa215');
+      rect(ctx,0,443,960,97,gradient(ctx,0,443,0,540,[[0,'#33444a'],[1,'#15232b']]));
+      D.grain(ctx,'concrete',0,0,VW,VH,.28);
+      if(stage.view==='wheel')wheelBay(ctx,profile,stage,drawWheel&&!inspect,boltsNow,assembly,inspect);
+      else if(stage.view==='engine')engine(ctx,profile,sceneStage,assembly);
+      else bench(ctx,stage,job.id==='paint'&&stage.visual==='finish'?{...profile,color:job.paint}:profile,assembly);
+      lastWorkshopScene={key,canvas};
+    }
+    c.drawImage(lastWorkshopScene.canvas,0,0,VW,VH);
+  }
+  function comparisonStrip(c,stage,profile,assembly){
+    const id=W.comparisonPart(stage),names=id&&M.PART_LABELS[id];
+    if(!names)return;
+    const p=installed(assembly,id);
+    round(c,9,463,942,70,9,'#0e1c25f2','#687f85');
+    for(const [fresh,x,color] of [[false,15,'#e5b184'],[true,330,'#b1e6d3']]){
+      round(c,x,468,309,59,7,fresh?'#1e3937':'#392f29',color);
+      c.save();c.translate(x+37,497);c.scale(.49,.49);cachedPart(c,id,fresh);c.restore();
+      lettering(c,fresh?'NEU / UPGRADE':'ALT / SERIE',x+76,486,12,color,850);
+      const name=names[fresh?1:0];
+      wrapPartLabel(c,name,x+192,495,222,'#edf3ee',14);
+    }
+    lettering(c,p.present?(p.fresh?'MONTIERT: UPGRADE':'MONTIERT: SERIE'):'AUSGEBAUT',652,483,14,p.fresh?'#a1e2ca':'#e7d5b6',850);
+    wrapPartLabel(c,W.partBenefits[id],800,493,285,'#bacdd0',14);
+  }
+  function inspectScene(c,data){
+    const {stage,assembly}=data,sceneStage=stage.view==='engine'&&stage.visual==='cooling'?{...stage,visual:'intake'}:stage;
+    const parts=W.sceneParts(sceneStage).map(([name,point,id])=>stage.view==='wheel'&&id==='wheel'&&installed(assembly,'wheel').present?[name,[774,387],id]:[name,point,id]);
+    if(stage.view==='engine'&&assembly.hoodOpen===false){round(c,250,12,460,42,8,'#12242e','#d1be92');lettering(c,'Motorhaube zuerst öffnen',480,40,23,'#f1dfb6',800,'center');return;}
+    // Inspection is opt-in. Leader lines and labels stay outside the active
+    // components, preserving the normal work view during dragging.
+    const placements=parts.map(([name,point,id],i)=>{
+      const top=i<Math.ceil(parts.length/2),j=top?i:i-Math.ceil(parts.length/2);
+      const column=j%3,row=Math.floor(j/3),x=12+column*313,y=top?8+row*36:464+row*36;
+      const state=id?installed(assembly,id):null;
+      return {name,point,id,state,x,y,w:302,top};
+    });
+    c.save();c.globalAlpha=.88;
+    for(const item of placements){
+      const color=item.state&&!item.state.present?'#c5a180':item.state?.fresh?'#9ae0c6':'#b4c8ce';
+      line(c,item.x+151,item.y+(item.top?32:0),...item.point,color,1.2);
+      ellipse(c,...item.point,6,6,'#102029');arc(c,...item.point,6,0,TAU,color,2);
+    }c.restore();
+    for(const item of placements){
+      const color=item.state&&!item.state.present?'#e1b58b':item.state?.fresh?'#a5e5ce':'#d1e4e6';
+      round(c,item.x,item.y,item.w,32,5,'#10222af3',color);
+      const name=item.name+(item.state&&!item.state.present?' · ausgebaut':item.state?.fresh?' · Upgrade':'');
+      lettering(c,name,item.x+9,item.y+21,name.length>27?13:16,color,720);
+    }
+  }
   function work(c,data) {
     const {profile,stage,drawWheel,boltsNow,assembly,pointer,progress,job,inventory,bins}=data;
-    rect(c,0,0,VW,VH,gradient(c,0,30,900,520,[[0,'#243c40'],[.53,'#172b2c'],[1,'#101c22']]));
-    for(let i=0;i<23;i++){
-      const x=i*46;
-      line(c,x,48,x,457,'#91aaa215');
-    }
-    rect(c,0,443,960,97,gradient(c,0,443,0,540,[[0,'#2c3a3b'],[1,'#162224']]));
-    D.grain(c,'concrete',0,0,VW,VH,.48);
-    if(stage.view==='wheel')wheelBay(c,profile,stage,drawWheel,boltsNow,assembly);
-    else if(stage.view==='engine')engine(c,profile,stage,assembly);
-    else bench(c,stage,job.id==='paint'&&stage.visual==='finish'?{...profile,color:job.paint}:profile,assembly);
-
+    workshopScene(c,data);
     if (stage.view==='paint' && ['coat','finish'].includes(stage.visual)) {
       c.save();c.globalAlpha=.18+progress*.27;round(c,238,238,486,103,34,M.COLORS[job.paint]);c.restore();
     }
     inventoryHud(c,data);
+    if(!data.inspectParts)comparisonStrip(c,stage,profile,assembly);
+    if(data.inspectParts&&!pointer){inspectScene(c,data);return;}
     if(!stage.transfer&&stage.to&&(stage.newPart||stage.oldPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit')){
       const fresh=stage.newPart||stage.visual==='wheel-in'||stage.visual==='bolt-kit',spot=fresh?stage.at:stage.to;
       const ax=M.clamp(spot[0]-60,8,832),ay=M.clamp(spot[1]-59,60,388);
@@ -779,7 +1169,8 @@
     }
     if(pointer) {
       if(stage.move==='drag'&&stage.view==='wheel'&&stage.visual.startsWith('wheel')){
-        c.save();c.globalAlpha=.93;wheel(c,...pointer,stage.visual==='wheel-out'?65:60,stage.visual==='wheel-in'?'#d7e9dd':'#807a66',0,stage.transfer==='new'||stage.kit!=='tires'&&profile.upgrades?.includes('tires'));c.restore();
+        const fresh=stage.transfer==='new'||installed(assembly,'wheel').fresh||profile.upgrades?.includes('tires');
+        c.save();c.globalAlpha=.93;wheel(c,...pointer,stage.visual==='wheel-out'?65:60,fresh?'#d7e9dd':'#807a66',0,fresh);c.restore();
       }else if(stage.move==='drag')partInHand(c,stage,profile,pointer);
       else drawTool(c,stage.tool,...pointer,true,progress);
     }
@@ -796,5 +1187,5 @@
     return studio(c,{garage:2,tools:1,avatar:card},{model:card.m,color:card.c,upgrades:[]},true);
   }
 
-  root.GarageRepublicArt={VW,VH,JOB_WIDTH,JOB_HEIGHT,JOB_TOP,partIcon,toolIcon,gradient,rect,poly,ellipse,round,line,radial,lettering,vehicle,studio,work,transition,showroom,cover};
+  root.GarageRepublicArt={VW,VH,JOB_WIDTH,JOB_HEIGHT,JOB_TOP,partIcon,toolIcon,drawPart,gradient,rect,poly,ellipse,round,line,radial,lettering,vehicle,studio,work,transition,showroom,cover};
 })(globalThis);

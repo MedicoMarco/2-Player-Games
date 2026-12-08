@@ -794,3 +794,14 @@ body.playing.gr-playing #game > .stage.gr-active{container-type:inline-size}
 
 .gr .gr-corner-assist{display:block;color:#a6d9c4;font-size:clamp(9px,1.05vw,12px);line-height:1.15;overflow-wrap:anywhere;min-height:1.15em}
 .gr .gr-corner-assist.is-braking{color:#ffd18b;font-weight:700}
+
+/* Direct old/new material comparison, shared with the workshop inventory. */
+.gr .gr-upgrade-visual{grid-template-columns:clamp(110px,22%,184px) minmax(0,1fr)}
+.gr .gr-upgrade-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-items:end}
+.gr .gr-upgrade-pair figure{margin:0;border:1px solid #735b49;border-radius:6px;min-width:0;background:#292924;padding:3px}
+.gr .gr-upgrade-pair figure+figure{border-color:#507f74;background:#213630}
+.gr .gr-upgrade-pair img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
+.gr .gr-upgrade-pair figcaption{text-align:center;font-size:10px;font-weight:700;color:#e3b58a}
+.gr .gr-upgrade-pair figure+figure figcaption{color:#a7e4c9}
+.gr .gr-job-actions [data-action=inspect-parts][aria-pressed=true]{background:#356257;color:#eaffef}
+@container(max-width:520px){.gr .gr-upgrade-visual{grid-template-columns:112px minmax(0,1fr)}.gr .gr-upgrade-pair img{width:100%}.gr .gr-job-world[data-job-layout=narrow] .gr-job-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.gr .gr-job-actions [data-action=inspect-parts]{grid-column:1/-1}}

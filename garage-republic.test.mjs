@@ -418,3 +418,74 @@ assert(rwdPower.yaw>rwdCoast.yaw&&rwdPower.slip>rwdCoast.slip,'Rear drive rotate
 const dragAid=R.create(1,[driver(11),driver(11)],true,'drag');
 assert.equal(R.cornerSpeed(dragAid.cars[0],dragAid.track),dragAid.cars[0].stats.speed);
 console.log('Balanced cornering, brake-dependent skill and front/rear drive differences verified.',JSON.stringify({balancedResults,careless,fwdYaw:fwdPower.yaw-fwdCoast.yaw,rwdYaw:rwdPower.yaw-rwdCoast.yaw,rwdSlip:rwdPower.slip}));
+
+/* Workshop rendering contract: a fake canvas verifies every numeric drawing
+   argument and all state transitions without requiring a GPU on CI. */
+{
+  const savedDocument=globalThis.document,drawStats={calls:0,canvas:0},signature={value:0,enabled:false};
+  function record(key,args){
+    drawStats.calls++;
+    for(const arg of args){
+      if(typeof arg==='number'&&!Number.isFinite(arg))throw Error('Invalid '+key+' '+arg);
+      if(signature.enabled){
+        if(typeof arg==='number')signature.value=(Math.imul(signature.value,31)+Math.round(arg*100))|0;
+        else if(typeof arg==='string')for(const ch of arg)signature.value=(Math.imul(signature.value,31)+ch.charCodeAt(0))|0;
+      }
+    }
+  }
+  function mockContext(){
+    const target={globalAlpha:1};
+    return new Proxy(target,{
+      set(o,k,v){record('property',[String(k),v]);o[k]=v;return true;},
+      get(o,k){
+        if(k in o)return o[k];
+        if(k==='createLinearGradient'||k==='createRadialGradient')return (...args)=>{record(k,args);return {addColorStop(...stop){record('color stop',stop);}};};
+        if(k==='measureText')return s=>({width:String(s).length*6});
+        if(k==='createImageData'||k==='getImageData')return (x,y)=>({data:new Uint8ClampedArray(x*y*4)});
+        if(k==='createPattern')return ()=>({});
+        return (...args)=>{record(k,args);if(k==='ellipse'&&(args[2]<0||args[3]<0)||k==='arc'&&args[2]<0)throw Error('Negative radius '+k);};
+      }
+    });
+  }
+  globalThis.document={createElement(type){
+    assert.equal(type,'canvas');drawStats.canvas++;const ctx=mockContext();
+    return {width:0,height:0,getContext:t=>t==='2d'?ctx:null,toDataURL:()=>'data:image/png;base64,test'};
+  }};
+  try{
+    await import('./new-games/garage-republic-detail.js');
+    await import('./new-games/garage-republic-art.js');
+    const A=globalThis.GarageRepublicArt,profile=driver(0);
+    let rendered=0,transfers=0,variants=0;
+    for(const id of Object.keys(M.PART_LABELS)){
+      signature.enabled=true;
+      signature.value=0;A.drawPart(mockContext(),id,false);const old=signature.value;
+      signature.value=0;A.drawPart(mockContext(),id,true);
+      assert.notEqual(signature.value,old,id+' needs distinct old/new drawing');
+      signature.enabled=false;variants+=2;
+      assert(W.partBenefits[id],id+' needs a documented benefit');
+    }
+    for(const layout of [W.jobLayout(1200,540),W.jobLayout(390,844)])for(const id of [...Object.keys(M.UPGRADES),'service','paint']){
+      const plan=W.adaptPlan(W.plan(id),layout);
+      for(let i=0;i<plan.length;i++){
+        const stage=plan[i],job={id,step:i,revision:2,paint:1},bins=W.inventory(job,plan),c=mockContext();
+        const initial=W.assemblyState(profile,job,plan,false);
+        if(stage.transfer){
+          const next=W.assemblyState(profile,{...job,step:i+1},plan,false);
+          assert.equal(next.parts[stage.kitPart].present,stage.transfer==='new',id+' transfer '+i);
+          if(stage.transfer==='new')assert(next.parts[stage.kitPart].fresh,id+' fresh '+i);
+          else assert(!W.assemblyState(profile,job,plan,true).parts[stage.kitPart].present,id+' removal drag '+i);
+          transfers++;
+        }
+        assert(W.sceneParts(stage).length>=4);
+        for(const [pointer,inspectParts] of [[null,false],[stage.at,false],[null,true]]){
+          const assembly=W.assemblyState(profile,job,plan,!!pointer&&stage.move==='drag');
+          A.work(c,{profile,stage,drawWheel:assembly.drawWheel,boltsNow:assembly.boltsNow,assembly,pointer,progress:.4,job,inventory:W.supply(job,stage),bins,layout,inspectParts});rendered++;
+        }
+      }
+    }
+    const fitted=W.assemblyState({...profile,upgrades:['engine','turbo','cooling','chassis','brakes']},{id:'service',step:1,revision:2});
+    for(const id of ['intake','hose','turbo','cooling','strut','rotor','pads'])assert(fitted.parts[id].present&&fitted.parts[id].fresh,'Earlier upgrades must remain visible: '+id);
+    assert(rendered>=2000&&transfers>=100&&variants===32);
+    console.log('Detailed workshop: '+variants+' distinct component variants, '+transfers+' transfers and '+rendered+' simulated render states passed.');
+  }finally{if(savedDocument===undefined)delete globalThis.document;else globalThis.document=savedDocument;}
+}

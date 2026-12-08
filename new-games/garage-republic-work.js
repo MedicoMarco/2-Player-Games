@@ -256,6 +256,74 @@
     });
   }
 
+  // A single visual assembly snapshot, derived from persisted completed steps.
+  // Never infer that a part was installed simply because its job is active.
+  const partUpgrade={wheel:'tires',rotor:'brakes',pads:'brakes',strut:'chassis',intake:'engine',hose:'engine',turbo:'turbo',seal:'turbo',cooling:'cooling',diff:'diff',gearbox:'gearbox',seat:'weight',wing:'aero',mount:'aero',splitter:'aero'};
+  const partBenefits={
+    wheel:'Präzisere Felge · mehr Haftung',rotor:'Größer · belüftet und gelocht',pads:'Sportreibmaterial · temperaturstabil',
+    strut:'Einstellbarer Dämpfer · progressive Feder',intake:'Große Filterfläche · freierer Luftstrom',hose:'Verstärktes Silikon · formstabil',
+    turbo:'Größeres Verdichterrad · besserer Durchsatz',seal:'Neue Dichtflächen · dicht',cooling:'Mehr Kühlfläche · Aluminium',
+    diff:'Verstärktes Sperrdifferenzial',gearbox:'Verstärkte Rippen · kürzere Schaltzeit',seat:'Leichte Schale · Seitenhalt',
+    wing:'Carbonprofil · mehr Abtrieb',mount:'Verstärkte Aluhalter',splitter:'Steifer Carbonboden · Anpressdruck',motor:'Frischer Filter · sauberer Ölkreislauf'
+  };
+  function assemblyState(profile,job,rows=plan(job.id,job.revision),dragging=false){
+    const stage=rows[Math.min(job.step,rows.length-1)],done=rows.slice(0,job.step),up=new Set(profile.upgrades||[]);
+    const relevant=done.filter(p=>stage.corner===undefined||p.corner===stage.corner);
+    const parts=Object.fromEntries(Object.keys(partBenefits).map(id=>[id,{present:true,fresh:up.has(partUpgrade[id])}]));
+    parts.mount.present=up.has('aero');
+    const apply=p=>{
+      if(!p.kitPart||!parts[p.kitPart]||!p.transfer)return;
+      parts[p.kitPart]={present:p.transfer==='new',fresh:p.transfer==='new'};
+    };
+    relevant.forEach(apply);
+    if(dragging&&stage.transfer==='old')apply(stage);
+    const last=(remove,install)=>{
+      const p=[...relevant].reverse().find(p=>p.title.includes(remove)||p.title.includes(install));
+      return !!p?.title.includes(remove);
+    };
+    const temporary=(remove,install)=>last(remove,install)||(dragging&&stage.title.includes(remove));
+    const lastWheel=[...relevant].reverse().find(p=>p.visual==='wheel-out'||p.visual==='wheel-in');
+    const drawWheel=(!lastWheel||lastWheel.visual==='wheel-in')&&!(dragging&&stage.visual==='wheel-out');
+    if(stage.kit!=='tires')parts.wheel.present=drawWheel;
+    const boltsNow=bolts.map(at=>{
+      let mounted=true;
+      for(const p of relevant){
+        if(p.visual==='bolt-kit'||p.visual==='wheel-in')mounted=p.visual==='bolt-kit';
+        if(p.at[0]===at[0]&&p.at[1]===at[1]&&p.visual==='wheel')mounted=!p.title.includes('lösen');
+      }
+      return mounted;
+    });
+    const mountCount=up.has('aero')?2:done.filter(p=>p.transfer==='new'&&p.kitPart==='mount').length;
+    parts.mount.present=mountCount>0;parts.mount.fresh=mountCount>0;
+    return {parts,drawWheel,boltsNow,mountCount,carryWheel:dragging&&['wheel-in','wheel-out'].includes(stage.visual),caliper:temporary('Bremssattel an den Halter','Bremssattel über die Scheibe'),
+      plug:temporary('Stecker vom Luftmengenmesser ab','Sensorstecker wieder'),seatPlug:temporary('Stecker der Sitzerkennung lösen','Stecker der Sitzerkennung verbinden'),
+      pressurePipe:temporary('Druckrohr zur Seite','Druckrohr auf den Lader'),oilReturn:temporary('Öl-Rücklaufleitung aus','Öl-Rücklaufleitung wieder'),
+      upperHose:temporary('Oberen Schlauch vom Kühler','Oberen Schlauch aufstecken'),lowerHose:temporary('Unteren Schlauch vom Kühler','Unteren Schlauch aufstecken'),
+      shaft:temporary('Kardanwelle aus dem Flansch','Kardanwelle zurück')||temporary('Schaltgestänge zur Seite','Schaltgestänge wieder'),
+      hoodOpen:stage.visual!=='open'||dragging,
+      refitted:parts.wheel.fresh,rotor:!parts.rotor.present,rotorFresh:parts.rotor.fresh,strut:!parts.strut.present,strutFresh:parts.strut.fresh,
+      filter:!parts.intake.present,filterFresh:parts.intake.fresh,hose:!parts.hose.present,turbo:!parts.turbo.present,turboFresh:parts.turbo.fresh,
+      cooler:!parts.cooling.present,coolerFresh:parts.cooling.fresh,drive:!parts[job.id==='gearbox'?'gearbox':'diff'].present,seat:!parts.seat.present
+    };
+  }
+  function comparisonPart(stage){
+    if(partBenefits[stage.kitPart])return stage.kitPart;
+    if(partBenefits[stage.part])return stage.part;
+    return ({tires:'wheel',brakes:'rotor',chassis:'strut',engine:'intake',turbo:'turbo',cooling:'cooling',diff:'diff',gearbox:'gearbox',weight:'seat',aero:stage.visual==='splitter'?'splitter':'wing',service:'motor'})[stage.kit]||null;
+  }
+  function sceneParts(stage){
+    if(stage.view==='engine')return [
+      ['Motorblock / Ventildeckel',[475,174]],['Batterie / Sicherung',[708,160]],['Domlager',[190,160]],['Kabel / Sensoren',[426,221]],
+      ['Luftfilter',[268,264],'intake'],['Ansaugschlauch',[352,252],'hose'],['Turbolader',[591,270],'turbo'],['Kühler',[480,stage.visual==='cooling'?277:412],'cooling'],
+      ['Ölfilter',[581,324],'motor'],['Ausgleichsbehälter',[619,164]],['Riementrieb',[469,365]],['Bremsflüssigkeit',[267,148]]
+    ];
+    if(stage.view==='wheel')return [['Reifen / Felge',[477,285],'wheel'],['Federbein',[500,231],'strut'],['Domlager',[483,134]],['Bremsscheibe',[432,280],'rotor'],['Bremssattel',[586,280]],['Bremsbeläge',[555,271],'pads'],['Querlenker',[459,411]],['Spurstange',[632,350]],['Radnabe',[477,285]],['Antriebswelle',[320,285]],['Bremsschlauch',[666,197]],['Radhausschale',[327,158]]];
+    if(stage.view==='interior')return [['Lenkrad',[320,157]],['Instrumente',[326,115]],['Schalthebel',[581,244]],['Mittelkonsole',[580,288]],['Fahrersitz',[441,270],'seat'],['Beifahrersitz',[677,268]],['Sitzschienen',[364,335]],['Pedalerie',[477,369]],['Gurte',[338,272]],['Türverkleidung',[220,265]]];
+    if(stage.view==='drive')return [['Getriebe',[482,stage.kit==='gearbox'?273:173],'gearbox'],['Differenzial',[482,stage.kit==='diff'?273:392],'diff'],['Kardanwelle',[497,179]],['Antriebswellen',[680,284]],['Auspuff',[663,327]],['Hitzeschilde',[608,225]],['Achsträger',[285,281]],['Tank',[301,165]],['Unterboden',[298,370]],['Lager / Gelenke',[432,241]]];
+    if(stage.view==='body')return [['Heckflügel',stage.visual==='splitter'?[480,127]:[473,275],'wing'],['Halter',[356,274],'mount'],['Frontsplitter',[474,351],'splitter'],['Stoßfänger',[477,314]],['Leuchten',[301,238]],['Diffusor',[477,390]],['Karosserie',[482,177]],['Befestigungen',[617,273]]];
+    return [['Karosserie',[477,185]],['Räder',[300,359]],['Schweller',[477,389]],['Wagenheber',[474,427]]];
+  }
+
   function supply(job,stage){
     if(job.id==='tires')return {part:'wheel',old:'Serienrad',fresh:'Sportreifen auf Felge',refill:'Frisches Rad'};
     if(job.id==='brakes')return {part:'rotor',old:'Serienbremsscheibe',fresh:'Belüftete Sportscheibe',refill:'Neue Bremsbeläge'};
@@ -277,5 +345,5 @@
     return seconds >= step.seconds && path >= length(step.at,step.to)*.86;
   }
 
-  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,NEW_SLOT,OLD_SLOT,jobLayout,inventoryCards,adaptPlan,jobPoint,hitSlop,bolts,star,rotorCenter};
+  root.GarageRepublicWork = {tools,plan,supply,title,accepts,transfer,inventory,assemblyState,comparisonPart,sceneParts,partBenefits,NEW_SLOT,OLD_SLOT,jobLayout,inventoryCards,adaptPlan,jobPoint,hitSlop,bolts,star,rotorCenter};
 })(globalThis);
