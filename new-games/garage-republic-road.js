@@ -1624,13 +1624,60 @@
       if(layer.paint)layer.paint();else poly(c,layer.xy,layer.color);
     }
   }
-  // A single continuous game-space line, with outside entry, inside apex and outside exit.
-  // Compute advice for each visible station, using the current car's grip/brakes.
-  function racingLineOffset(track,d){
-    const w=R.widthAt(track,d);
-    const bend=offset=>Math.tanh(track.at(d+offset).k*245);
-    return M.clamp(w*(.82*bend(0)-.30*bend(24)-.30*bend(-24)),-w*.58,w*.58);
+  // Solve the whole route once, in world metres. Smooth curvature first
+  // (GPS vertices can have alternating signs), then minimise bending energy
+  // within the road corridor. Outside/apex/outside is a soft target.
+  const racingLines=new WeakMap();
+  function racingLinePlan(track){
+    if(racingLines.has(track))return racingLines.get(track);
+    const closed=Boolean(track.circuit),count=Math.max(2,Math.ceil(track.length/10)),step=track.length/count,n=closed?count:count+1;
+    const index=i=>closed?(i%n+n)%n:M.clamp(i,0,n-1);
+    const points=Array.from({length:n},(_,i)=>track.at(i*step));
+    const bounds=points.map((_,i)=>Math.min(R.widthAt(track,i*step)*.58,R.widthAt(track,i*step)-1.4));
+    const smooth=(values,sigma)=>values.map((_,i)=>{
+      let sum=0,weight=0;const radius=Math.ceil(sigma*3/step);
+      for(let j=-radius;j<=radius;j++){const w=Math.exp(-.5*(j*step/sigma)**2);sum+=values[index(i+j)]*w;weight+=w;}
+      return sum/weight;
+    });
+    const k=points.map(p=>p.k),local=smooth(k,16),wide=smooth(k,48);
+    const target=points.map((_,i)=>bounds[i]*Math.tanh(190*(local[i]-.90*wide[i]))*.92);
+    const normal=points.map(p=>[Math.cos(p.heading),-Math.sin(p.heading)]);
+    const x=target.slice(),world=i=>[points[i].x+normal[i][0]*x[i],points[i].z+normal[i][1]*x[i]];
+    // Coordinate descent on squared world second differences; the soft
+    // target prevents exaggerated crossings on long straights.
+    const anchor=.055;
+    for(let pass=0;pass<150;pass++){
+      for(let k=0;k<n;k++){
+        const i=pass%2?n-1-k:k;
+        if(!closed&&(i===0||i===n-1)){x[i]=0;continue;}
+        let gradient=anchor*(x[i]-target[i]),hessian=anchor;
+        for(let j=-1;j<=1;j++){
+          const center=index(i+j);
+          if(!closed&&(center===0||center===n-1))continue;
+          const a=world(index(center-1)),b=world(center),c=world(index(center+1)),coef=j===0?-2:1;
+          gradient+=coef*((a[0]-2*b[0]+c[0])*normal[i][0]+(a[1]-2*b[1]+c[1])*normal[i][1]);
+          hessian+=coef*coef;
+        }
+        x[i]=M.clamp(x[i]-gradient/hessian,-bounds[i],bounds[i]);
+      }
+    }
+    const offset=smooth(x,11).map((v,i)=>M.clamp(v,-bounds[i],bounds[i]));
+    if(!closed){offset[0]=0;offset[n-1]=0;}
+    // Shape-preserving Hermite spline: continuous tangent and no overshoot
+    // at extrema. Periodic at start/finish on closed circuits.
+    const slopes=offset.map((v,i)=>{
+      const a=v-offset[index(i-1)],b=offset[index(i+1)]-v;
+      return a*b>0?2*a*b/(a+b):0;
+    });
+    function at(d){
+      const u=(closed?((d%track.length)+track.length)%track.length:M.clamp(d,0,track.length))/step;
+      const i=Math.min(Math.floor(u),count-1),j=index(i+1),t=u-i,t2=t*t,t3=t2*t;
+      const v=(2*t3-3*t2+1)*offset[i]+(t3-2*t2+t)*slopes[i]+(-2*t3+3*t2)*offset[j]+(t3-t2)*slopes[j];
+      return M.clamp(v,-R.widthAt(track,d)*.58,R.widthAt(track,d)*.58);
+    }
+    const plan={at,step,offset};racingLines.set(track,plan);return plan;
   }
+  function racingLineOffset(track,d){return racingLinePlan(track).at(d);}
   function racingLineSpeed(track,car,d){
     const s=car.stats,surface=track.scene===2?.80*s.physics.gravel:1;
     const brake=6.8*M.clamp(s.turn*surface,.72,1.50);
@@ -1647,12 +1694,38 @@
     const ratio=speed/Math.max(1,allowed);
     return ratio<.96?'#42ce83':ratio<1.035?'#e1cf45':ratio<1.14?'#f2913f':'#e94b4c';
   }
+  // Ground-painted chevrons. Clip each arrow against the exact road cell
+  // so another cell cannot paint over a piece of it; no screen-space icons.
+  function racingArrowPolygon(center,d,next){
+    let shape=[[center-2.25,-.49],[center-.65,0],[center-2.25,.49],[center-.75,.49],[center+1.9,0],[center-.75,-.49]];
+    for(const [edge,sign] of [[d,1],[next,-1]]){
+      const output=[];
+      for(let i=0;i<shape.length;i++){
+        const a=shape[i],b=shape[(i+1)%shape.length],inside=(a[0]-edge)*sign>=0,other=(b[0]-edge)*sign>=0;
+        if(inside)output.push(a);
+        if(inside!==other){const f=(edge-a[0])/(b[0]-a[0]);output.push([edge,a[1]+(b[1]-a[1])*f]);}
+      }
+      shape=output;
+    }
+    return shape;
+  }
   function paintRacingLine(c,track,car,p,q,d,next){
     if(track.drag||next<car.d-8||d>car.d+215||next<0||d>=track.length)return;
     const a=racingLineOffset(track,d),b=racingLineOffset(track,next);
     const color=racingLineColor(car.v,racingLineSpeed(track,car,(d+next)*.5));
-    variableStrip(c,p,q,a-.26,a+.26,b-.26,b+.26,'#1c27289c');
-    variableStrip(c,p,q,a-.19,a+.19,b-.19,b+.19,color);
+    variableStrip(c,p,q,a-.10,a+.10,b-.10,b+.10,color+'75');
+    for(let center=Math.ceil((d-1.9)/7)*7;center<=next+2.25;center+=7){
+      if(center<2.25||center>track.length-2.25)continue;
+      const polygon=racingArrowPolygon(center,d,next);
+      if(polygon.length<3)continue;
+      const world=polygon.map(([station,lateral])=>{
+        const t=(station-d)/(next-d),side=a+(b-a)*t+lateral;
+        const u=xyz(p,side),v=xyz(q,side);
+        return {x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t,z:u.z+(v.z-u.z)*t};
+      });
+      const screen=clipped(world).map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
+      if(screen.length>=3)poly(c,screen,racingLineColor(car.v,racingLineSpeed(track,car,center)));
+    }
   }
   // Project the mesh in the SAME world camera as the road, not a second
   // look-at camera. Correct the perspective relative to the projected origin.
@@ -1999,5 +2072,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor,racingArrowPolygon};
 })(globalThis);

@@ -1081,3 +1081,37 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   assert(Road.racingLineSpeed(gp,fast,2476)>Road.racingLineSpeed(gp,stock,2476));
   console.log('Road-space vehicle projection, surface priority, racing line bounds and speed advice passed.');
 }
+
+/* Minimum-bending racing line, bounded spline and world-space chevrons. */
+{
+  const Road=globalThis.GarageRepublicRoad;
+  for(const track of R.tracks){
+    const offset=d=>Road.racingLineOffset(track,d);
+    const pos=(d,line)=>{const p=track.at(d),o=line?offset(d):0;return [p.x+Math.cos(p.heading)*o,p.z-Math.sin(p.heading)*o];};
+    let baseline=0,energy=0,previous=offset(0),lastSlope=0;
+    for(let d=2;d<=track.length;d+=2){
+      const current=offset(d),slope=(current-previous)/2;
+      assert(Math.abs(slope)<.26,track.name+' excessive lateral slope');
+      if(d>2)assert(Math.abs(slope-lastSlope)/2<.04,track.name+' zigzag');
+      assert(Math.abs(current)<=R.widthAt(track,d)*.58+.00001);
+      previous=current;lastSlope=slope;
+      if(d>=10&&d<=track.length-10){
+        for(const line of [false,true]){
+          const a=pos(d-10,line),b=pos(d,line),c=pos(d+10,line);
+          const e=(a[0]-2*b[0]+c[0])**2+(a[1]-2*b[1]+c[1])**2;
+          if(line)energy+=e;else baseline+=e;
+        }
+      }
+    }
+    assert(energy<baseline*.95,track.name+' must improve on the centreline');
+    if(track.circuit)assert(Math.abs(offset(0)-offset(track.length))<1e-8);
+  }
+  const whole=Road.racingArrowPolygon(14,10,20);
+  assert.equal(whole.length,6);
+  assert.equal(Math.max(...whole.map(p=>p[0])),15.9);
+  for(const [d,next] of [[10,13],[13,15],[15,17]]){
+    const p=Road.racingArrowPolygon(14,d,next);
+    assert(p.length>=3&&p.every(v=>v[0]>=d-1e-9&&v[0]<=next+1e-9&&Math.abs(v[1])<=.49));
+  }
+  console.log('Smooth racing line and world-space chevrons passed on all nine tracks.');
+}
