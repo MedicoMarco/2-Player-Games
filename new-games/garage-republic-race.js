@@ -196,7 +196,7 @@
     null,null,null,null,null,
     {models:[7,10,6,8],parts:['tires','chassis','engine','brakes'],pace:60,corner:.89},
     {models:[2,9,2,9],parts:['tires','chassis','diff','engine','brakes','weight'],pace:46,corner:.88},
-    {models:[8,10,7,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff'],pace:68,corner:.91},
+    {models:[8,10,7,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff'],pace:65,corner:.91},
     {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:48,corner:.86}
   ];
   function create(index,profiles,online=false,mode='sprint'){
