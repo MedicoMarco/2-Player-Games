@@ -126,14 +126,20 @@
     let distance=0;
     const samples=p.map(([x,z],i)=>{const [nx,nz]=p[(i+1)%p.length],dx=nx-x,dz=nz-z,length=Math.hypot(dx,dz),offset=distance;distance+=length;return {x,z,dx,dz,length,offset};});
     const scale=course.length/distance;
-    function center(d){const offset=(((d/scale)%distance)+distance)%distance;let lo=0,hi=samples.length-1;
+    // An exact bucket index narrows the binary search to a handful of
+    // adjacent vertices; interpolation and arithmetic remain unchanged.
+    const bucketSize=8,buckets=new Uint32Array(Math.ceil(distance/bucketSize)+1);
+    for(let i=0,j=0;i<buckets.length;i++){while(j+1<samples.length&&samples[j+1].offset<=i*bucketSize)j++;buckets[i]=j;}
+    function center(d){const offset=(((d/scale)%distance)+distance)%distance,bucket=Math.floor(offset/bucketSize);
+      let lo=buckets[bucket],hi=Math.min(samples.length-1,buckets[bucket+1]);
       while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(samples[mid].offset<=offset)lo=mid;else hi=mid-1;}
       const s=samples[lo],f=(offset-s.offset)/s.length;return {x:(s.x+s.dx*f)*scale,z:(s.z+s.dz*f)*scale};}
     function heading(d){const a=center(d-2.5),b=center(d+2.5);return Math.atan2(b.x-a.x,b.z-a.z);}
+    const curvatureAt=d=>roundAngle(heading(d+5)-heading(d-5))/10;
     const vertical=makeElevationProfile(course.elevationProfile,course.length);
     return {...course,sourceLength:distance,sampleCount:samples.length,widthAt:d=>profileValue(course.widthProfile,course.length,d),
-      heightAt:vertical.at,gradeAt:vertical.gradeAt,
-      at(d){const pos=center(d);return {...pos,heading:heading(d),y:vertical.at(d),k:roundAngle(heading(d+5)-heading(d-5))/10};}};
+      heightAt:vertical.at,gradeAt:vertical.gradeAt,curvatureAt,
+      at(d){const pos=center(d);return {...pos,heading:heading(d),y:vertical.at(d),k:curvatureAt(d)};}};
   }
   function circuit(course){
     if(course.geoReference){
@@ -302,6 +308,7 @@
 
   // Simcade aid: scan the road ahead and choose a braking envelope, rather than
   // requiring keyboard players to estimate a corner radius from a 2D perspective.
+  const curvature=(track,d)=>track.curvatureAt?track.curvatureAt(d):track.at(d).k;
   function cornerSpeed(car,track){
     if(track.drag)return car.stats.speed;
     const v=car.v,p=car.stats.physics,s=car.stats;
@@ -312,7 +319,7 @@
     const look=clamp(v*v/(2*braking)+v*.42,45,210);
     let allowed=s.speed;
     for(let d=0;d<=look;d+=8){
-      const k=Math.abs(track.at(car.d+d).k);
+      const k=Math.abs(curvature(track,car.d+d));
       if(k<.0008)continue;
       const apex=apexSpeed(s,k,surface);
       const distance=Math.max(0,d-v*.30-7);
@@ -412,7 +419,7 @@
 
   function botDrive(car,race,dt){
     const {track,elapsed:clock,cars}=race;
-    const curve=Math.max(...[10,30,55].map(d=>Math.abs(track.at(car.d+d).k)));
+    const curve=Math.max(Math.abs(curvature(track,car.d+10)),Math.abs(curvature(track,car.d+30)),Math.abs(curvature(track,car.d+55)));
     const disadvantage=[0,-1.7,-.4,1.2,2.5][car.id];
     const p=car.stats.physics;
     const grid=BOT_GRID[race.index];

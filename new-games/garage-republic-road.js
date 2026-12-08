@@ -83,6 +83,10 @@
   const PIX_NEAR=1.18;
   const vergeDrop=span=>M.clamp(span*.21,0,2.4);
   function clipped(points){
+    let inside=0;
+    for(const point of points)if(point.z>=PIX_NEAR)inside++;
+    if(inside===points.length)return points;
+    if(inside===0)return [];
     const result=[];
     for(let i=0;i<points.length;i++){
       const a=points[i],b=points[(i+1)%points.length],visible=a.z>=PIX_NEAR,next=b.z>=PIX_NEAR;
@@ -112,7 +116,7 @@
     return a.z<PIX_NEAR?[q,b]:[a,q];
   }
   function gpRail(c,track,project,layers,d,next,side){
-    const e=R.gpEdge(track,d,side),n=R.gpEdge(track,next,side);
+    const e=renderEdge(track,d,side),n=renderEdge(track,next,side);
     const a=side*e.barrier,b=side*n.barrier;
     const p=(at,offset,h)=>{const q=project(at,offset,h);return {x:q.dx,y:q.dy,z:q.z};};
     const origin=project(d),screen=q=>[W*.5+q.x*origin.focal/q.z,origin.h+q.y*origin.focal/q.z];
@@ -145,7 +149,7 @@
       const h=.81+(2.9-.81)*j/4;stroke(h,h,'#74847950',.012);
     }
     for(let poleD=Math.ceil(d/8)*8;poleD<next;poleD+=8){
-      const edge=R.gpEdge(track,poleD,side),offset=side*edge.barrier;
+      const edge=renderEdge(track,poleD,side),offset=side*edge.barrier;
       if(edge.pit>.5)continue;
       const foot=project(poleD,offset),head=project(poleD,offset,2.9);
       if(foot.z<PIX_NEAR||foot.x<-60||foot.x>W+60)continue;
@@ -177,7 +181,7 @@
   }
   function gpMargins(c,track,p,q,d,next,sides=[-1,1]){
     for(const side of sides){
-      const a=R.gpEdge(track,d,side),b=R.gpEdge(track,next,side),cell=((d%track.length)+track.length)%track.length,alt=Math.floor(cell/18)%2;
+      const a=renderEdge(track,d,side),b=renderEdge(track,next,side),cell=((d%track.length)+track.length)%track.length,alt=Math.floor(cell/18)%2;
       const band=(from,to,col)=>gpStrip(c,p,q,[from(a),to(a)],[from(b),to(b)],side,gpTone(col,(p.z+q.z)*.5));
       band(e=>e.road,e=>e.barrier+9,alt?'#71834f':'#70824e');
       band(e=>e.road,e=>e.asphalt,alt?'#767d79':'#757c78');
@@ -282,16 +286,38 @@
       }
     return found;
   }
+  // Static lattice stations repeat over thousands of frames. Cache only
+  // integer/half-metre samples, bounded per track; moving cars stay exact.
+  const stationCache=new WeakMap(),edgeCache=new WeakMap();
+  function renderStation(track,d){
+    const fixed=Number.isInteger(d*2),key=d;
+    let cache=stationCache.get(track);
+    if(fixed&&!cache){cache=new Map();stationCache.set(track,cache);}
+    if(fixed&&cache.has(key))return cache.get(key);
+    const p=track.at(d),value={...p,co:Math.cos(p.heading),si:Math.sin(p.heading),w:track.geoReference?R.widthAt(track,d):0};
+    if(fixed){if(cache.size>=16384)cache.clear();cache.set(key,value);}
+    return value;
+  }
+  function renderEdge(track,d,side){
+    if(!Number.isInteger(d*2))return R.gpEdge(track,d,side);
+    let cache=edgeCache.get(track);
+    if(!cache){cache=new Map();edgeCache.set(track,cache);}
+    const key=d*4+(side>0?1:0);
+    if(cache.has(key))return cache.get(key);
+    const edge=R.gpEdge(track,d,side);
+    if(cache.size>=16384)cache.clear();
+    cache.set(key,edge);return edge;
+  }
   function space(race,car,view,cameraState,dt,reducedMotion) {
     const track=race.track;
     const pose=camera(track,car,view,cameraState,dt,reducedMotion),{yaw,horizon,focal}=pose;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
-    const cache=track.geoReference?new Map():null;
+    const cache=new Map();
     function project(d,side=0,height=0) {
       let t=cache?.get(d);
       if(!t){
-        const p=track.at(d);
-        t={...p,co:Math.cos(p.heading),si:Math.sin(p.heading),nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading),w:track.geoReference?R.widthAt(track,d):0};
+        const p=renderStation(track,d);
+        t={...p,nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading)};
         cache?.set(d,t);
       }
       const dx=t.x+t.co*side-pose.x,dz=t.z-t.si*side-pose.z;
@@ -970,7 +996,7 @@
       for(const road of env.roads)for(let i=1;i<road.points.length;i++)
         margin=Math.min(margin,segmentDistance(x,z,road.points[i-1],road.points[i])-road.width/2-2);
       // The pit lane is not part of the racing collision corridor.
-      const e=R.gpEdge(track,n.p.d,n.side<0?-1:1);
+      const e=renderEdge(track,n.p.d,n.side<0?-1:1);
       if(e.pit>0)margin=Math.min(margin,n.distance-(e.pitOuter??e.barrier)-2);
       return margin;
     }
@@ -1057,6 +1083,31 @@
     }
   }
 
+  // Exact nearest-neighbour KD tree, with original source order as the
+  // tie breaker. No terrain positions, heights or vegetation change.
+  function buildNearestIndex(samples){
+    const rows=samples.map((p,i)=>({p,i}));
+    function build(items,axis){
+      if(!items.length)return null;
+      const key=axis?'z':'x';
+      items.sort((a,b)=>a.p[key]-b.p[key]||a.i-b.i);
+      const mid=items.length>>1;
+      return {...items[mid],key,left:build(items.slice(0,mid),1-axis),right:build(items.slice(mid+1),1-axis)};
+    }
+    const root=build(rows,0);
+    return (x,z)=>{
+      let best=null,sq=Infinity,index=Infinity;
+      function visit(node){
+        if(!node)return;
+        const p=node.p,dx=x-p.x,dz=z-p.z,ds=dx*dx+dz*dz;
+        if(ds<sq||ds===sq&&node.i<index){best=p;sq=ds;index=node.i;}
+        const delta=node.key==='x'?dx:dz;
+        visit(delta<0?node.left:node.right);
+        if(delta*delta<=sq)visit(delta<0?node.right:node.left);
+      }
+      visit(root);return best;
+    };
+  }
   const gpEnvironmentCache=new WeakMap();
   function gpEnvironment(track){
     if(!track.geoReference||track.drag)return null;
@@ -1067,9 +1118,9 @@
       samples.push({...p,d,left:R.barrier(track,d,-1),right:R.barrier(track,d,1)});
     }
     const clamp=M.clamp,lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    const nearestPoint=buildNearestIndex(samples);
     function nearest(x,z){
-      let p=null,sq=Infinity;
-      for(const q of samples){const ds=(x-q.x)**2+(z-q.z)**2;if(ds<sq){sq=ds;p=q;}}
+      const p=nearestPoint(x,z),sq=(x-p.x)**2+(z-p.z)**2;
       const side=(x-p.x)*Math.cos(p.heading)-(z-p.z)*Math.sin(p.heading);
       return {p,distance:Math.sqrt(sq),edge:side<0?p.left:p.right,side};
     }
@@ -1086,8 +1137,9 @@
       return track.heightAt?track.heightAt(d):track.at(d).y;
     }
     function rawHeight(x,z,n=nearest(x,z)){
-      // Nearby race elevations dominate; a smooth weighted regional slope
-      // fills unsurveyed ground. Small broad undulations away from asphalt.
+      // The exact weight is zero immediately next to the road. Skip
+      // hundreds of distant elevation samples in this common case.
+      if(n.distance<=n.edge+4)return trackGround(x,z,n)-.09;
       let sum=0,weights=0;
       for(let i=0;i<samples.length;i+=6){
         const p=samples[i],d2=(p.x-x)**2+(p.z-z)**2,w=1/(2500+d2)**1.55;
@@ -1318,7 +1370,7 @@
       const band=(l,r,nl,nr,col)=>faces.push(face([roadPoint(d,l),roadPoint(d,r),roadPoint(next,nr),roadPoint(next,nl)],col));
       const a=R.widthAt(track,d),b=R.widthAt(track,next);
       for(const side of [-1,1]){
-        const u=R.gpEdge(track,d,side),v=R.gpEdge(track,next,side);
+        const u=renderEdge(track,d,side),v=renderEdge(track,next,side);
         band(side*u.road,side*u.asphalt,side*v.road,side*v.asphalt,'#777e78');
         if(u.gravel>u.asphalt||v.gravel>v.asphalt)band(side*u.asphalt,side*u.gravel,side*v.asphalt,side*v.gravel,'#b4a387');
         band(side*u.gravel,side*u.barrier,side*v.gravel,side*v.barrier,'#657c4d');
@@ -1371,7 +1423,7 @@
       if(vertexCache.has(p))return vertexCache.get(p);
       const q=project(p);vertexCache.set(p,q);return q;
     }
-    function collect(chunks,limit,filter=null,grouped=false){
+    function collect(chunks,limit,filter=null,grouped=false,sort=true){
       const visible=[];
       for(const chunk of gpNearby(chunks,pose.x,pose.z,limit)){
         if(filter&&!filter(chunk))continue;
@@ -1394,13 +1446,13 @@
         if(grouped&&group.length)visible.push({depth:group[0].depth,kind:'remote-road',
           paint(){for(const face of group)poly(c,face.xy,face.color);}});
       }
-      visible.sort((a,b)=>b.depth-a.depth);return visible;
+      if(sort)visible.sort((a,b)=>b.depth-a.depth);return visible;
     }
     // Ground before the high-resolution race ribbon; bridge volume and
     // parked cars share the same sorted world layers as the architecture.
     const coarse=chunk=>gpTerrainCoarse(chunk,pose,quality);
-    const terrainFaces=collect(env.terrain,680,chunk=>!chunk.coarse||!coarse(chunk.coarse));
-    terrainFaces.push(...collect(env.terrainFar,680,coarse));
+    const terrainFaces=collect(env.terrain,680,chunk=>!chunk.coarse||!coarse(chunk.coarse),false,false);
+    terrainFaces.push(...collect(env.terrainFar,680,coarse,false,false));
     terrainFaces.sort((a,b)=>b.depth-a.depth);
     for(const item of terrainFaces)poly(c,item.xy,item.color);
     for(const item of collect(env.ground,520))poly(c,item.xy,item.color);
@@ -1462,7 +1514,7 @@
     }
     // A reference-inspired cable-stayed gantry. The game places the signal
     // bridge ahead of the spawn grid so it remains visible from the first row.
-    const d=24,left=-R.barrier(track,d,-1)-1.0,right=R.gpEdge(track,d,1).pitOuter+1.15;
+    const d=24,left=-R.barrier(track,d,-1)-1.0,right=renderEdge(track,d,1).pitOuter+1.15;
     make('gantry','start-gantry',d,0,Math.max(-left,right)+5,15,({face,box,label,signal})=>{
       const steel='#64767e',light='#b8c2c2';
       for(const v of [left,right]){
@@ -1490,7 +1542,7 @@
     },{span:[left,right],clearance:5.05});
     // Pit exit signal is scenery-only; pit lane remains non-playable.
     for(const [id,d,side] of [['pit-entry',track.pit.start+27,1],['pit-exit',track.pit.end-20,1]]){
-      const e=R.gpEdge(track,d,side),v=(e.pitOuter??e.barrier)+.35;
+      const e=renderEdge(track,d,side),v=(e.pitOuter??e.barrier)+.35;
       make('pit-signal',id,d,v,.45,2.4,({box,signal,label})=>{
         box(-.055,.055,-.055,.055,-.25,2.3,['#a6b0ae','#7b8d8e']);
         box(-.12,.12,-.17,.17,1.73,2.28,['#29373d','#2a363a']);
@@ -1499,7 +1551,7 @@
       });
     }
     for(const zone of brakeZones)for(const number of zone.offsets){
-      const d=wrap(zone.d-number),e=R.gpEdge(track,d,zone.side);
+      const d=wrap(zone.d-number),e=renderEdge(track,d,zone.side);
       // Distance boards attach to the fence behind the racing collision edge.
       const v=zone.side*(Math.max(e.barrier,e.pitOuter||0)+.7);
       make('board','board-'+zone.d+'-'+number,d,v,.78,2.35,({box,label})=>{
@@ -1511,7 +1563,7 @@
     // Marshal huts are deliberately smaller than grandstands and are moved
     // outside the corridor until their complete footprint is clear.
     for(let i=0;i<posts.length;i++){
-      const [d,side]=posts[i],e=R.gpEdge(track,d,side);
+      const [d,side]=posts[i],e=renderEdge(track,d,side);
       let offset=Math.max(e.barrier,e.pitOuter||0)+5.5;
       for(let attempt=0;attempt<7;attempt++,offset+=2.8){
         const p=point(d,offset*side);
@@ -1532,7 +1584,7 @@
     // avoid a monolithic curved billboard; their visible inner face begins
     // outside the drivable corridor. Existing guardrails remain behind them.
     for(const [from,to,side] of tyreZones)for(let d=from;d<to;d+=4.5){
-      const e=R.gpEdge(track,d,side);
+      const e=renderEdge(track,d,side);
       if(e.pit>.05||e.gravel-e.asphalt<2.2)continue;
       const v=side*(e.barrier+1.02);
       make('tyres','tyres-'+d+'-'+side,d,v,2.6,1.18,({face,box})=>{
@@ -1554,7 +1606,7 @@
     // Local neutral advertising boards and numbered sector identifiers.
     const panels=track.fictionalGP?[[295,-1,track.name.toUpperCase()],...track.cornerMarkers.filter((_,i)=>i%3===1).map(({d},i)=>[d+45,i%2?1:-1,'GARAGE REPUBLIC'])]:[[295,-1,'GRAND PRIX'],[518,-1,'EIFEL'],[1380,-1,'GARAGE REPUBLIC'],[2190,-1,'MÜLLENBACH'],[2605,-1,'EIFEL'],[3220,1,'GRAND PRIX'],[3820,-1,'NÜRBURGRING'],[4380,-1,'GARAGE REPUBLIC'],[4730,-1,'GP CIRCUIT']];
     for(const [d,side,text] of panels){
-      const e=R.gpEdge(track,d,side),v=side*(Math.max(e.barrier,e.pitOuter||0)+2.2);
+      const e=renderEdge(track,d,side),v=side*(Math.max(e.barrier,e.pitOuter||0)+2.2);
       make('panel','panel-'+d,d,v,3,2.05,({box,label})=>{
         for(const v of [-1.22,1.22])box(-.075,.075,v-.075,v+.075,-.3,.7,['#9ba9a6','#758681']);
         box(-.11,.11,-1.63,1.63,.65,1.97,['#d9dfdc','#f0f0e5','#aebbb8']);
@@ -1564,7 +1616,7 @@
     }
     // Light masts and fixed safety signals along the pit straight only.
     for(let d=54;d<460;d+=48){
-      const e=R.gpEdge(track,d,-1),v=-(e.barrier+2.5);
+      const e=renderEdge(track,d,-1),v=-(e.barrier+2.5);
       make('light','light-'+d,d,v,2.0,9.3,({box,face})=>{
         box(-.12,.12,-.12,.12,-.5,8.75,['#b2bdbb','#7c8e90']);
         box(-.09,.09,-.12,1.33,8.61,8.80,['#c0cbc7','#8f9e9e']);
@@ -1818,7 +1870,7 @@
     // The full footprint can intersect the near plane while its centre is
     // already behind the camera. Never discard such visible corner pieces.
     for(const side of [-1,1]){
-      const e=R.gpEdge(track,dist,side),n=R.gpEdge(track,next,side);
+      const e=renderEdge(track,dist,side),n=renderEdge(track,next,side);
       const depth=gpSurfaceDepth(p,q,side*e.road,side*Math.max(e.barrier+9,e.pitOuter||0),side*n.road,side*Math.max(n.barrier+9,n.pitOuter||0));
       if(depth!==null)layers.push({depth,kind:'margin',from:dist,to:next,paint:()=>gpMargins(c,track,p,q,dist,next,[side])});
     }
@@ -1855,15 +1907,19 @@
   // broad terrain rather than ending at the narrow decorative verge.
   function legacyTerrain(c,track,project,sections,ground,theme){
     const palette=theme==='desert'?['#b28c63','#b68e64','#ac855e']:theme==='coast'?['#6e8058','#64764e','#557b82']:theme==='port'||theme==='city'?['#626b69','#5e6868','#566264']:[ground[0],ground[1],ground[0]];
-    const cells=[];
+    const cells=[],offsets=[0,5,14,32,70,150,290],drops=offsets.map(s=>.035+Math.min(5.5,s*.06));
+    const crossSections=new Map();
+    function vertices(d,point){
+      if(crossSections.has(d))return crossSections.get(d);
+      const w=R.widthAt(track,d),rows=[-1,1].map(side=>offsets.map((span,j)=>{const v=xyz(point,side*(w+span));v.y+=drops[j];return v;}));
+      crossSections.set(d,rows);return rows;
+    }
     for(const {dist,next,near:p,far:q} of sections){
+      const a=vertices(dist,p),b=vertices(next,q);
       for(const side of [-1,1]){
-        const w=R.widthAt(track,dist),nw=R.widthAt(track,next),offsets=[0,5,14,32,70,150,290];
+        const u=a[(side+1)/2],v=b[(side+1)/2];
         for(let j=0;j<offsets.length-1;j++){
-          const a=offsets[j],b=offsets[j+1];
-          const drop=s=>.035+Math.min(5.5,s*.06);
-          const z=(point,width,span)=>{const v=xyz(point,side*(width+span));v.y+=drop(span);return v;};
-          const clippedFace=clipped([z(p,w,a),z(p,w,b),z(q,nw,b),z(q,nw,a)]);
+          const clippedFace=clipped([u[j],u[j+1],v[j+1],v[j]]);
           if(clippedFace.length<3)continue;
           const depth=clippedFace.reduce((sum,v)=>sum+v.z,0)/clippedFace.length;
           const xy=clippedFace.map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
@@ -2012,7 +2068,7 @@
           for(const sgn of [-1,1]){
             const outer=R.barrier(track,dist,sgn)*sgn;
             const nextOuter=R.barrier(track,next,sgn)*sgn;
-            const gp=track.geoReference?R.gpEdge(track,dist,sgn):null;
+            const gp=track.geoReference?renderEdge(track,dist,sgn):null;
             const wall=gp&&gp.pit>.5,railHeight=wall?1.12:.76;
             const a=project(dist,outer,railHeight),b=project(next,nextOuter,railHeight);
             if(a.z<PIX_NEAR||b.z<PIX_NEAR)continue;
@@ -2172,5 +2228,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor,racingArrowPolygon,legacyTerrain};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor,racingArrowPolygon,legacyTerrain,buildNearestIndex};
 })(globalThis);

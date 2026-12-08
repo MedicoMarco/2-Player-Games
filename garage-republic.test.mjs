@@ -1230,3 +1230,21 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('Stable career ordering and smooth camera at 30/60/120 fps passed.');
 }
+
+/* Exact performance optimisations: spatial lookup and curvature shortcut. */
+{
+ const Road=globalThis.GarageRepublicRoad;
+ for(const track of R.tracks.filter(t=>t.geoReference)){
+   const samples=Array.from({length:Math.ceil(track.length/8)},(_,i)=>track.at(i*8));
+   const nearest=Road.buildNearestIndex(samples);
+   for(let i=0;i<1000;i++){
+     const x=Math.sin(i*17.31)*1600,z=Math.cos(i*13.71)*1600;
+     const brute=samples.reduce((a,b)=>(x-b.x)**2+(z-b.z)**2<(x-a.x)**2+(z-a.z)**2?b:a);
+     assert.equal(nearest(x,z),brute);
+     const d=(i-.5)*track.length/997;
+     assert.equal(track.curvatureAt(d),track.at(d).k);
+   }
+ }
+ const tie=[{x:-1,z:0},{x:1,z:0}];assert.equal(Road.buildNearestIndex(tie)(0,0),tie[0]);
+ console.log('Exact spatial index and curvature shortcuts verified.');
+}
