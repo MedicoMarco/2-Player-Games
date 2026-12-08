@@ -175,8 +175,14 @@
     const view=options.view||[-6,3,-7];
     const forward=unit(view.map(n=>-n)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward));
     const camera=3.8;
-    const project=p=>{
-      const depth=dot(p,forward);
+    const project=point=>{
+      const rp=options.roadProjection;
+      if(rp){
+        const p=[point[0],point[1]+point[0]*rp.slope[0]+point[2]*rp.slope[1],point[2]];
+        const depth=dot(p,rp.forward),zoom=scale*rp.depth/Math.max(1.18,rp.depth+depth);
+        return [at[0]+dot(p,rp.right)*zoom,at[1]-dot(p,rp.up)*zoom,depth];
+      }
+      const p=point,depth=dot(p,forward);
       const zoom=scale*camera/(camera+depth*.51);
       return [at[0]+dot(p,right)*zoom,at[1]-dot(p,up)*zoom,depth];
     };

@@ -1624,20 +1624,67 @@
       if(layer.paint)layer.paint();else poly(c,layer.xy,layer.color);
     }
   }
-  function gpQueueLocalRoad(c,track,project,section,car,quality,layers){
+  // A single continuous game-space line, with outside entry, inside apex and outside exit.
+  // Compute advice for each visible station, using the current car's grip/brakes.
+  function racingLineOffset(track,d){
+    const w=R.widthAt(track,d);
+    const bend=offset=>Math.tanh(track.at(d+offset).k*245);
+    return M.clamp(w*(.82*bend(0)-.30*bend(24)-.30*bend(-24)),-w*.58,w*.58);
+  }
+  function racingLineSpeed(track,car,d){
+    const s=car.stats,surface=track.scene===2?.80*s.physics.gravel:1;
+    const brake=6.8*M.clamp(s.turn*surface,.72,1.50);
+    let allowed=s.speed;
+    const look=M.clamp(car.v*car.v/(2*brake)+car.v*.42,45,210);
+    for(let delta=0;delta<=look;delta+=8){
+      if(!track.circuit&&d+delta>track.length)break;
+      const apex=R.apexSpeed(s,Math.abs(track.at(d+delta).k),surface);
+      allowed=Math.min(allowed,Math.sqrt(apex*apex+2*brake*Math.max(0,delta-car.v*.30-7)));
+    }
+    return allowed;
+  }
+  function racingLineColor(speed,allowed){
+    const ratio=speed/Math.max(1,allowed);
+    return ratio<.96?'#42ce83':ratio<1.035?'#e1cf45':ratio<1.14?'#f2913f':'#e94b4c';
+  }
+  function paintRacingLine(c,track,car,p,q,d,next){
+    if(track.drag||next<car.d-8||d>car.d+215||next<0||d>=track.length)return;
+    const a=racingLineOffset(track,d),b=racingLineOffset(track,next);
+    const color=racingLineColor(car.v,racingLineSpeed(track,car,(d+next)*.5));
+    variableStrip(c,p,q,a-.26,a+.26,b-.26,b+.26,'#1c27289c');
+    variableStrip(c,p,q,a-.19,a+.19,b-.19,b+.19,color);
+  }
+  // Project the mesh in the SAME world camera as the road, not a second
+  // look-at camera. Correct the perspective relative to the projected origin.
+  function raceCarProjection(p,heading,yaw,grade,carYaw){
+    const angle=yaw-heading,co=Math.cos(angle),si=Math.sin(angle);
+    const forward=[si,0,-co],horizontal=[co,0,si];
+    return {depth:p.z,right:horizontal.map((v,i)=>v-p.dx/p.z*forward[i]),
+      up:forward.map((v,i)=>(i===1?1:0)+p.dy/p.z*v),forward,
+      slope:[-grade*Math.sin(carYaw),-grade*Math.cos(carYaw)]};
+  }
+  function carGroundDepth(depth,driver,layers){
+    const size=M.MODELS[driver.profile.model].size,reach=Math.hypot(size[0],size[1])*.5+3;
+    for(const layer of layers){
+      if((layer.kind==='road'||layer.kind==='margin')&&Number.isFinite(layer.from)&&
+        layer.from<=driver.d+reach&&layer.to>=driver.d-reach)depth=Math.min(depth,layer.depth-.015);
+    }
+    return Math.max(PIX_NEAR-.04,depth);
+  }
+  function gpQueueLocalRoad(c,track,project,section,car,quality,layers,showLine){
     const {dist,next,near:p,far:q}=section,w=p.trackWidth,nw=q.trackWidth;
     // The full footprint can intersect the near plane while its centre is
     // already behind the camera. Never discard such visible corner pieces.
     for(const side of [-1,1]){
       const e=R.gpEdge(track,dist,side),n=R.gpEdge(track,next,side);
       const depth=gpSurfaceDepth(p,q,side*e.road,side*Math.max(e.barrier+9,e.pitOuter||0),side*n.road,side*Math.max(n.barrier+9,n.pitOuter||0));
-      if(depth!==null)layers.push({depth,kind:'margin',paint:()=>gpMargins(c,track,p,q,dist,next,[side])});
+      if(depth!==null)layers.push({depth,kind:'margin',from:dist,to:next,paint:()=>gpMargins(c,track,p,q,dist,next,[side])});
     }
     const depth=gpSurfaceDepth(p,q,-w,w,-nw,nw);
     if(depth===null)return;
     const points=stripPoints(p,q,-w,w);
     if(points.length<3||points.every(v=>v[0]<-70)||points.every(v=>v[0]>W+70)||points.every(v=>v[1]<-65)||points.every(v=>v[1]>H+70))return;
-    layers.push({depth,kind:'road',paint(){
+    layers.push({depth,kind:'road',from:dist,to:next,paint(){
       poly(c,points,gpTone('#555b5d',depth,.98+seeded(Math.floor(dist/36))*.04));
       const edge=gpTone(skins[track.scene].line,depth);
       variableStrip(c,p,q,-w+.17,-w+.23,-nw+.17,-nw+.23,edge);
@@ -1657,6 +1704,7 @@
           quad(c,p,q,lane-.108,lane+.109,corner>.006?'#18242956':'#24303630');
       }
       gpGrid(c,track,project,car.d,dist,next);
+      if(showLine)paintRacingLine(c,track,car,p,q,dist,next);
       c.restore();
     }});
   }
@@ -1666,7 +1714,7 @@
     const dt=options.dt??1/60,reducedMotion=options.reducedMotion;
     const {project,horizon,yaw,pose}=space(race,car,view,options.rig,dt,reducedMotion);
     const motion=race.cars.map(driver=>motionOf(driver,options.motion,dt));
-    const chase=view==='chase';
+    const chase=view==='chase',showLine=!options.poster&&options.racingLine!==false&&!track.drag;
     const ground=S.ground(race), roadPath=new Path2D(), layers=[];
     const theme=track.theme||'drag';
     c.save();
@@ -1708,7 +1756,7 @@
     for(const section of sections){
       const {dist,next,near}=section;far=section.far;
       if(track.geoReference&&!track.drag){
-        gpQueueLocalRoad(c,track,project,section,car,quality,layers);
+        gpQueueLocalRoad(c,track,project,section,car,quality,layers,showLine);
         if(rail&&Math.min(near.z,far.z)<270)for(const side of [-1,1])gpRail(c,track,project,layers,dist,next,side);
         continue;
       }
@@ -1817,6 +1865,7 @@
           }
         }
         if(!track.geoReference&&fog>.01)quad(c,near,far,-w-.63,w+.63,skin.fog+Math.round(fog*149).toString(16).padStart(2,'0'));
+        if(showLine)paintRacingLine(c,track,car,near,far,dist,next);
       }
       if(!track.geoReference&&track.scene>=3){
         if(!track.geoReference&&dist<=60&&next>60)layers.push({depth:project(60).z,paint:()=>gantry(c,project,60,track)});
@@ -1860,18 +1909,21 @@
     for(const driver of race.cars){
       const local=driver.id===seat;
       if(local&&(!chase||options.poster))continue;
-      const p=project(driver.d,driver.x,.018);
-      if(p.z<2.1||p.s<1.6||p.x<-126||p.x>W+126||(!local&&p.y<horizon-11))continue;
+      const p=project(driver.d,driver.x,.055);
+      if(p.z<2.1||p.s<1.6||p.x<-Math.max(126,p.s*3)||p.x>W+Math.max(126,p.s*3))continue;
       const at=track.at(driver.d),heading=at.heading+driver.yaw;
+      const grade=(track.at(driver.d+2).y-track.at(driver.d-2).y)/4;
+      const roadProjection=raceCarProjection(p,heading,yaw,grade,driver.yaw);
       const wx=at.x+Math.cos(at.heading)*driver.x,wz=at.z-Math.sin(at.heading)*driver.x;
       const dx=pose.x-wx,dz=pose.z-wz;
-      const relative=[Math.cos(heading)*dx-Math.sin(heading)*dz,Math.max(1.1,pose.y-at.y),
+      const relative=[Math.cos(heading)*dx-Math.sin(heading)*dz,pose.y-at.y-.055,
         -(Math.sin(heading)*dx+Math.cos(heading)*dz)];
-      const scale=Math.min(148,p.s*(local?.98:.89));
-      const depth=track.geoReference&&!track.drag?gpCarLayerDepth(p.z,M.MODELS[driver.profile.model].size,heading-yaw):p.z;
+      const scale=p.s;
+      const baseDepth=gpCarLayerDepth(p.z,M.MODELS[driver.profile.model].size,heading-yaw);
+      const depth=track.geoReference&&!track.drag?carGroundDepth(baseDepth,driver,layers):baseDepth;
       layers.push({depth,kind:'car',paint(){
         A.vehicle(c,driver.profile,[p.x,p.y],scale,{view:relative,exposure:track.scene===4?.93:1.19,
-          livery:driver.profile.model>=3,detail:local||scale>=36,...motion[driver.id],steer:driver.steering,roll:driver.roll,pitch:driver.pitch});
+          livery:driver.profile.model>=3,roadProjection,...motion[driver.id],steer:driver.steering,roll:driver.roll,pitch:driver.pitch});
         if(!local&&!options.poster&&p.s>14)lettering(c,race.online?'Gegner':String(driver.id+1),p.x,p.y-p.s*1.52,
           M.clamp(p.s*.49,9,15),'#f4eddd',750,'center');
       }});
@@ -1947,5 +1999,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth,carGroundDepth,raceCarProjection,racingLineOffset,racingLineSpeed,racingLineColor};
 })(globalThis);

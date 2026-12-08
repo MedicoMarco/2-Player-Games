@@ -29,6 +29,7 @@
     let workbench=false,vehicleView='front',raceRig={},raceMotion=[],paintDt=1/60;
     let canvas,ctx,race,score,camera='chase',renderHudAt=0,netAt=0,roundId=0;
     let graphics=Object.hasOwn(graphicNames,settings.garageGraphics)?settings.garageGraphics:'auto';
+    let racingLine=settings.garageRacingLine!==false;
     let adaptive=Road.gpQualityController(),drawAt=0,graphicsApplied=null;
     let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
@@ -409,7 +410,7 @@
       renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
       setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:race.practice?'Training':course.series)+' · '+course.surface,
-        '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button>'+(course.geoReference&&!course.drag?'<button type="button" data-action="graphics">Grafik · '+graphicNames[graphics]+'</button>':'')+'<button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
+        '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button>'+(course.geoReference&&!course.drag?'<button type="button" data-action="graphics">Grafik · '+graphicNames[graphics]+'</button>':'')+(course.drag?'':'<button type="button" data-action="racing-line" aria-pressed="'+racingLine+'">Ideallinie · '+(racingLine?'An':'Aus')+'</button>')+'<button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
         <section class="gr-race-card" aria-label="Rennansicht">
           <div class="gr-race-hud">
             <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong>${race.mode==='drag'?'':'<small class="gr-corner-assist" data-corner-assist>Kurvenhilfe aktiv</small>'}</div>
@@ -779,6 +780,10 @@
           adaptive.resetSamples();drawAt=0;
           button.textContent='Grafik · '+graphicNames[graphics];focusPanel();break;
         }
+        case 'racing-line':{
+          racingLine=!racingLine;settings.garageRacingLine=racingLine;save();
+          button.textContent='Ideallinie · '+(racingLine?'An':'Aus');button.setAttribute('aria-pressed',String(racingLine));focusPanel();break;
+        }
         case 'camera':{
           const options=Object.keys(cameraNames);
           camera=options[(options.indexOf(camera)+1)%options.length];settings.garageCamera=camera;save();
@@ -799,7 +804,7 @@
         if(gp&&graphicsApplied!==renderQuality())updateGraphics();
         const start=performance.now(),interval=drawAt?start-drawAt:0;
         drawAt=start;
-        Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches,quality:gp?renderQuality():'high'});
+        Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches,quality:gp?renderQuality():'high',racingLine});
         if(auto){
           if(document.hidden){adaptive.resetSamples();drawAt=0;return;}
           adaptive.sample(performance.now()-start,interval);

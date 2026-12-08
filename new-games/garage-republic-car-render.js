@@ -551,7 +551,8 @@
     attribute vec4 aWheel;
     uniform vec3 uRight, uUp, uForward;
     uniform mediump vec3 uCam;
-    uniform float uZoom;
+    uniform float uZoom, uDepthOffset;
+    uniform vec2 uDepthRange, uGroundSlope;
     uniform vec4 uWheelTurn;
     uniform vec2 uBodyLean;
     varying mediump vec3 vPos, vNormal;
@@ -569,11 +570,11 @@
     void main() {
       vec3 pos=aWheel.w>0. ? aWheel.xyz+wheelTurn(aPos-aWheel.xyz) : aPos;
       if(aWheel.w==0.)pos=lean(pos-vec3(0.,.36,0.))+vec3(0.,.36,0.);
+      pos.y+=dot(pos.xz,uGroundSlope);
       vPos=pos;
       vNormal=aWheel.w>0. ? wheelTurn(aNormal) : lean(aNormal);
-      vec3 rel = pos-uCam;
-      float z=dot(rel,uForward);
-      gl_Position=vec4(vec2(dot(pos,uRight),dot(pos,uUp))*uZoom, 1.012*z-.48, z);
+      float z=dot(pos,uForward)+uDepthOffset;
+      gl_Position=vec4(vec2(dot(pos,uRight),dot(pos,uUp))*uZoom, uDepthRange.x*z-uDepthRange.y, z);
     }
   `;
   const PIXEL=`
@@ -636,7 +637,7 @@
       gl.attachShader(program,shader(gl.FRAGMENT_SHADER,PIXEL));gl.linkProgram(program);
       if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
       attrib=['aPos','aNormal','aWheel'].map(name=>gl.getAttribLocation(program,name));
-      uni=Object.fromEntries(['uRight','uUp','uForward','uCam','uZoom','uWheelTurn','uBodyLean','uBase','uRough','uMetal','uGlow','uLivery','uExposure']
+      uni=Object.fromEntries(['uRight','uUp','uForward','uCam','uZoom','uDepthOffset','uDepthRange','uGroundSlope','uWheelTurn','uBodyLean','uBase','uRough','uMetal','uGlow','uLivery','uExposure']
         .map(name=>[name,gl.getUniformLocation(program,name)]));
       gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
       models.length=0;
@@ -669,18 +670,28 @@
     return [a,b*Math.cos(t)-z*Math.sin(t)+.36,b*Math.sin(t)+z*Math.cos(t)];
   }
   function render(context,profile,at,scale,options={}){
-    if(scale<32||!init())return false;
+    if((!options.roadProjection&&scale<32)||!init())return false;
     const model=modelOf(profile.model,profile.upgrades??[]);
     let visual=options.view||[-6,3,-7];
     if(Math.hypot(visual[0],visual[2])<.001)visual=[0,visual[1],.004];
-    const axis=unit(visual), camera=mul(axis,7.14);
-    const forward=mul(axis,-1),right=unit(cross(forward,[0,1,0])),up=unit(cross(right,forward));
+    const projection=options.roadProjection,axis=unit(visual),camera=projection?visual:mul(axis,7.14);
+    const forward=projection?projection.forward:mul(axis,-1);
+    const right=projection?projection.right:unit(cross(forward,[0,1,0]));
+    const up=projection?projection.up:unit(cross(right,forward));
+    const depth=projection?projection.depth:7.14;
+    const extent=projection?3.7+Math.min(5,5/Math.max(.7,depth-1.18)):3.30;
+    // Keep the material/shader stable at all distances. Reduce only raster
+    // resolution for small cars instead of switching to the flat mesh.
+    const resolution=Math.min(canvas.width,Math.max(128,2**Math.ceil(Math.log2(Math.max(1,extent*scale*2)))));
     gl.useProgram(program);
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0,0,resolution,resolution);
+    gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,resolution,resolution);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
     gl.uniform3fv(uni.uRight,right);gl.uniform3fv(uni.uUp,up);gl.uniform3fv(uni.uForward,forward);gl.uniform3fv(uni.uCam,camera);
-    const extent=3.30;
-    gl.uniform1f(uni.uZoom,7.14/extent);
+    gl.uniform1f(uni.uDepthOffset,depth);
+    gl.uniform2f(uni.uDepthRange,projection?1.002:1.012,projection?2.36:.48);
+    gl.uniform2fv(uni.uGroundSlope,projection?projection.slope:[0,0]);
+    gl.uniform1f(uni.uZoom,depth/extent);
     gl.uniform1f(uni.uExposure,options.exposure??1.19);
     const spin=options.spin??0,steer=options.steer??0;
     gl.uniform4f(uni.uWheelTurn,Math.cos(spin),Math.sin(spin),Math.cos(steer),Math.sin(steer));
@@ -699,7 +710,7 @@
       gl.vertexAttribPointer(attrib[2],4,gl.FLOAT,false,40,24);
       gl.drawArrays(gl.TRIANGLES,0,count);
     }
-    context.drawImage(canvas,at[0]-extent*scale,at[1]-extent*scale,2*extent*scale,2*extent*scale);
+    context.drawImage(canvas,0,canvas.height-resolution,resolution,resolution,at[0]-extent*scale,at[1]-extent*scale,2*extent*scale,2*extent*scale);
     return true;
   }
   root.GarageRepublicCarRender={render,wheelRadius,blueprint,bodyProfile,bodyStations,build,previewMesh,materialColor,bodyLean,leanPoint};

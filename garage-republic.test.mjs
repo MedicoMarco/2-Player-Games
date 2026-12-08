@@ -1052,3 +1052,32 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   }
   console.log('Loose-surface starts and vehicle footprint depth passed.');
 }
+
+/* Shared projection and dynamic racing line, independent of graphics quality. */
+{
+  const Road=globalThis.GarageRepublicRoad;
+  for(const angle of [0,.5,-1,2.1]) {
+    const p={z:15,dx:3,dy:2};
+    const proj=Road.raceCarProjection(p,angle,0,.06,.2);
+    const q=[.8,.4,-1.7],ground=[q[0],q[1]+q[0]*proj.slope[0]+q[2]*proj.slope[1],q[2]];
+    const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
+    const depth=p.z+dot(ground,proj.forward);
+    const h=Math.cos(angle)*q[0]-Math.sin(angle)*q[2];
+    assert(Math.abs(dot(ground,proj.right)/depth-((p.dx+h)/depth-p.dx/p.z))<1e-10);
+    assert(Math.abs(dot(ground,proj.up)/depth-(p.dy/p.z-(p.dy-ground[1])/depth))<1e-10);
+  }
+  const car=R.create(8,[driver(8)]).cars[0];
+  const depth=Road.carGroundDepth(18,car,[{kind:'road',from:-3,to:3,depth:12},{kind:'road',from:100,to:103,depth:4}]);
+  assert(depth<12&&depth>11);
+  assert.deepEqual([.8,1,1.1,1.3].map(v=>Road.racingLineColor(v*50,50)),['#42ce83','#e1cf45','#f2913f','#e94b4c']);
+  for(const track of R.tracks)for(let d=0;d<track.length;d+=31){
+    assert(Math.abs(Road.racingLineOffset(track,d))<=R.widthAt(track,d)*.58+.00001);
+    car.v=55;
+    const speed=Road.racingLineSpeed(track,car,d);
+    assert(Number.isFinite(speed)&&speed>0&&speed<=car.stats.speed);
+  }
+  const gp=R.tracks[8],stock=R.create(8,[driver(0)]).cars[0],fast=R.create(8,[{...driver(11),upgrades:Object.keys(M.UPGRADES)}]).cars[0];
+  stock.v=fast.v=45;
+  assert(Road.racingLineSpeed(gp,fast,2476)>Road.racingLineSpeed(gp,stock,2476));
+  console.log('Road-space vehicle projection, surface priority, racing line bounds and speed advice passed.');
+}
