@@ -14,6 +14,7 @@
   const keyFor={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',Space:'shift',KeyR:'recover'};
   const cameraNames={cockpit:'Cockpit',chase:'Verfolger',hood:'Motorhaube'};
   const stageSize=2;
+  const graphicNames={auto:'Auto',high:'Hoch',balanced:'Mittel',low:'Niedrig'};
   const artCanvas=label=>`<canvas width="${A.VW*stageSize}" height="${A.VH*stageSize}" aria-label="${label}"></canvas>`;
   const jobScenes={side:'Hebebühne',wheel:'Radhaus',engine:'Motorraum',interior:'Innenraum',drive:'Unterboden',paint:'Lackierkabine',body:'Karosserie'};
   const controlButtons=[['left','←','Links'],['right','→','Rechts'],['brake','↓','Bremse'],['gas','↑','Gas']];
@@ -27,6 +28,8 @@
     let scene,scope='parts',group='Alle',activeTrack=M.unlocked(state), notice='';
     let workbench=false,vehicleView='front',raceRig={},raceMotion=[],paintDt=1/60;
     let canvas,ctx,race,score,camera='chase',renderHudAt=0,netAt=0,roundId=0;
+    let graphics=Object.hasOwn(graphicNames,settings.garageGraphics)?settings.garageGraphics:'auto';
+    let adaptive=Road.gpQualityController(),drawAt=0,graphicsApplied=null;
     let clock=0,remoteLast=-Infinity,remoteMask=0,remoteReady=null,localReady=false,roundTrack=null;
     let mode=R.findMode(peer?.mode).id, remoteVersion=0, showroom=null, showroomAt=0, avatarFrom='garage';
     let publicOpen=settings.garageOpen!==false, momentRecover=0, walk=null;
@@ -381,14 +384,31 @@
       drawJob();
     }
 
+    const renderQuality=()=>graphics==='auto'?adaptive.level:graphics;
+    function updateGraphics(){
+      if(scene!=='race'||!race.track.geoReference||race.track.drag)return;
+      const level=renderQuality();
+      if(level!==graphicsApplied){
+        const scale=Road.gpQuality(level).scale;
+        // Only backing resolution changes: CSS size, controls, aspect
+        // ratio, virtual camera and physics remain exactly the same.
+        canvas.width=Math.round(A.VW*scale);canvas.height=Math.round(A.VH*scale);
+        ctx=canvas.getContext('2d',{alpha:false});ctx.setTransform(scale,0,0,scale,0,0);
+        graphicsApplied=level;
+      }
+      const button=panel.querySelector('[data-action="graphics"]');
+      const label='Grafik · '+graphicNames[graphics]+(graphics==='auto'?' ('+graphicNames[level]+')':'');
+      if(button&&button.textContent!==label)button.textContent=label;
+    }
     function loadRace(next,profiles,duel) {
       race=R.create(next,profiles,duel,mode);
+      adaptive=Road.gpQualityController();drawAt=0;graphicsApplied=null;
       camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'chase';
       raceRig={};raceMotion=race.cars.map(car=>({spin:0,speed:car.v,accel:0}));paintDt=1/60;
       renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
       setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:course.series)+' · '+course.surface,
-        '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button><button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
+        '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button>'+(course.geoReference&&!course.drag?'<button type="button" data-action="graphics">Grafik · '+graphicNames[graphics]+'</button>':'')+'<button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
         <section class="gr-race-card" aria-label="Rennansicht">
           <div class="gr-race-hud">
             <div><span>Position</span><strong data-hud-place></strong></div><div><span>Tempo</span><strong data-hud-speed></strong>${race.mode==='drag'?'':'<small class="gr-corner-assist" data-corner-assist>Kurvenhilfe aktiv</small>'}</div>
@@ -402,7 +422,7 @@
             <small>WASD oder Pfeiltasten${race.mode==='drag'?' · Leertaste schaltet':' · Vor Kurven bremsen · Linie selbst wählen'}</small>
           </div>
         </section>`);
-      paintRaceHud();sound?.(310,.10);
+      updateGraphics();paintRaceHud();sound?.(310,.10);
     }
 
     function paintRaceHud() {
@@ -752,6 +772,13 @@
         case 'exit-drive':releaseInputs();if(peer)leaveOnline?.();else events();break;
         case 'recover':
           momentRecover=.29;focusPanel();break;
+        case 'graphics':{
+          const values=Object.keys(graphicNames);
+          graphics=values[(values.indexOf(graphics)+1)%values.length];
+          settings.garageGraphics=graphics;save();
+          adaptive.resetSamples();drawAt=0;
+          button.textContent='Grafik · '+graphicNames[graphics];focusPanel();break;
+        }
         case 'camera':{
           const options=Object.keys(cameraNames);
           camera=options[(options.indexOf(camera)+1)%options.length];settings.garageCamera=camera;save();
@@ -766,7 +793,18 @@
     }else garage();
     return {
       update,receive,showroomProfile,openShowrooms:gallery,
-      draw(){if(scene==='race')Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches});},
+      draw(){
+        if(scene!=='race')return;
+        const gp=race.track.geoReference&&!race.track.drag,auto=gp&&graphics==='auto';
+        if(gp&&graphicsApplied!==renderQuality())updateGraphics();
+        const start=performance.now(),interval=drawAt?start-drawAt:0;
+        drawAt=start;
+        Road.road(ctx,race,seat,camera,{rig:raceRig,motion:raceMotion,dt:paintDt,reducedMotion:motionPreference.matches,quality:gp?renderQuality():'high'});
+        if(auto){
+          if(document.hidden){adaptive.resetSamples();drawAt=0;return;}
+          adaptive.sample(performance.now()-start,interval);
+        }
+      },
       leave(){
         showroom?.leave();
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);

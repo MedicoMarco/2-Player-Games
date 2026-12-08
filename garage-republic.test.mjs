@@ -910,3 +910,41 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  assert(full>0&&far<full*.75);
  console.log('GP performance: '+E.terrainFar.length+' seam-preserving terrain blocks; far grandstand faces '+full+' -> '+far+'.');
 }
+
+/* Adaptive GP quality: independent visual controls, hysteresis, no reaction
+   to isolated spikes or hidden-tab frame gaps. */
+{
+ const Road=globalThis.GarageRepublicRoad;
+ const high=Road.gpQuality('high'),mid=Road.gpQuality('balanced'),low=Road.gpQuality('low');
+ assert.equal(Road.gpQuality('unknown'),high);
+ assert.equal(Road.gpQuality('__proto__'),high);
+ assert.equal(Road.gpQualityController('unknown').level,'high');
+ assert(high.scale>mid.scale&&mid.scale>low.scale);
+ for(const key of ['archNear','archMid','detail','terrain','trees','thin','scrub','shadows','buildingShadows','speckle'])
+   assert(high[key]>mid[key]&&mid[key]>low[key],key);
+ const auto=Road.gpQualityController();
+ assert.equal(auto.level,'high');
+ for(let i=0;i<180;i++)auto.sample(4,16.67);
+ auto.sample(80,90);
+ for(let i=0;i<80;i++)auto.sample(5,16.67);
+ assert.equal(auto.level,'high');
+ for(let i=0;i<100;i++)auto.sample(30,34);
+ assert.equal(auto.level,'low');
+ for(let i=0;i<120;i++)auto.sample(4,16.67);
+ assert.equal(auto.level,'low');
+ auto.sample(2500,3000);
+ assert.equal(auto.level,'low');
+ for(let i=0;i<550;i++)auto.sample(4,16.67);
+ assert.equal(auto.level,'balanced');
+ for(let i=0;i<550;i++)auto.sample(4,16.67);
+ assert.equal(auto.level,'high');
+ const slow=Road.gpQualityController();
+ for(let i=0;i<360;i++)slow.sample(4,33.33);
+ assert.equal(slow.level,'high','A low-refresh display alone does not force low quality');
+ const gp=R.tracks[8],E=Road.gpEnvironment(gp);
+ for(const chunk of E.terrainFar){
+   const pose={x:chunk.center[0]+chunk.radius+200,z:chunk.center[2]};
+   assert(!Road.gpTerrainCoarse(chunk,pose,high)&&Road.gpTerrainCoarse(chunk,pose,low));
+ }
+ console.log('GP adaptive quality: three render profiles, sustained-load downgrade, slow recovery and suspension handling verified.');
+}

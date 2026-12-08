@@ -1,0 +1,5 @@
+# Nürburgring GP – Phase 12: adaptive graphics
+- GP-only selectable Auto / Hoch / Mittel / Niedrig, stored in the existing settings object. Auto begins at High per race, lowers quality for sustained render pressure, and raises quality only after sustained headroom. It ignores suspended-tab timing gaps, initial cache warmup and isolated spikes. CPU draw cost and observed frame intervals are heuristics, not actual GPU timing.
+- Canvas backing resolutions at 960×540 logical size: high 1920×1080, medium 1440×810, low 960×540. CSS presentation and input coordinates unchanged.
+- Lower presets shorten detailed architectural and furniture LOD ranges, vegetation ranges, decorative shadow range and asphalt speckle, and select existing validated far terrain proxies earlier. Entire road, runoff, barriers, signal logic, vehicles and physics are retained. The non-GP courses are unchanged. Preview images always use high detail.
+- Synthetic controller timing and mock canvas tests only: actual frame pacing, image quality and user settings persistence in the real browser require verification. No surveyed elevation data added.
