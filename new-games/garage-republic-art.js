@@ -339,8 +339,10 @@
     ellipse(c,x,y,r,r,fresh?steel(c,x,y,r):gradient(c,x-r,y-r,x+r,y+r,[[0,'#675d52'],[.5,'#a18c72'],[1,'#464845']]));
     for(let i=0;i<8;i++)arc(c,x,y,r*(.66+i*.04),0,TAU,i%2?'#e1e9d54a':'#242d3448',Math.max(1,r*.012));
     ellipse(c,x,y,r*.58,r*.58,'#494c4b');
-    if(fresh)for(let i=0;i<29;i++){
-      const a=i/29*TAU;
+    arc(c,x,y,r*.585,0,TAU,'#c3c6bd90',Math.max(1,r*.014));
+    for(let i=0;i<48;i++){const a=i/48*TAU;line(c,x+Math.cos(a)*r*.585,y+Math.sin(a)*r*.585,x+Math.cos(a+.018)*r*.63,y+Math.sin(a+.018)*r*.63,'#272e31a0',Math.max(.7,r*.009));}
+    if(fresh)for(let i=0;i<40;i++){
+      const a=i/40*TAU;
       ellipse(c,x+Math.sin(a)*r*.77,y+Math.cos(a)*r*.77,2.4,2.4,'#333839');
       line(c,x+Math.sin(a)*r*.81,y+Math.cos(a)*r*.81,x+Math.sin(a+.07)*r*.93,y+Math.cos(a+.07)*r*.93,'#424e51',1);
     }
@@ -394,6 +396,7 @@
   }
   function wheelBay(c,profile,stage,drawWheel,boltsNow,assembly,inspection=false){
     const body=M.COLORS[profile.color],front=(stage.corner??0)<2,opposite=(stage.corner??0)%2===1;
+    const formula=M.MODELS[profile.model].formula;
     // Outer wing panel and folded inner shell. The rear plane is deliberately dark.
     poly(c,[[30,140],[125,74],[829,74],[930,145],[930,362],[672,403],[614,451],[313,451],[246,395],[30,362]],
       gradient(c,30,74,910,456,[[0,tint(body,.53)],[.18,tint(body,1.14)],[.48,body],[.78,tint(body,.59)],[1,'#192a35']]));
@@ -404,6 +407,15 @@
     for(const [x,y] of [[292,212],[320,145],[629,145],[668,205],[660,382],[288,370]])D.fastener(c,x,y,5,false);
     line(c,35,176,242,170,'#d7e5df75',3);line(c,707,170,924,176,'#d7e5df75',3);
     line(c,52,349,240,359,'#121d24',6);line(c,709,359,921,349,'#121d24',6);
+    if(formula){
+      rect(c,30,76,900,370,'#202e36');
+      poly(c,[[30,132],[246,122],[277,197],[270,383],[30,427]],gradient(c,30,100,277,420,[[0,'#50616b'],[.48,'#252e35'],[1,'#111a21']]));
+      D.grain(c,'steel',42,145,194,225,.28);
+      for(const [x,y] of [[256,160],[265,340],[256,400]])D.fastener(c,x,y,8,true);
+      for(const [y,end] of [[172,248],[385,345]]){tube(c,[[245,y],[376,(y+end)/2],[477,end]],15,'#343c42');tube(c,[[245,y+35],[390,(y+end)/2+22],[477,end]],13,'#454e54');}
+      tube(c,[[271,180],[500,231]],13,'#9aa8ad');
+      lettering(c,'CARBON-MONOCOQUE · OFFENES FAHRWERK',65,111,12,'#bac8ca',800);
+    }
     // Chassis and suspension are behind the wheel, not painted over the hub.
     metalBox(c,295,390,360,35,10,false,'dark');
     tube(c,[[300,413],[390,383],[477,346]],23,'#65757b');
@@ -430,7 +442,7 @@
     // Knuckle, hub, studs and brake dust shield remain visible after disassembly.
     ellipse(c,477,285,112,112,'#111b24');arc(c,477,285,108,0,TAU,'#526169',4);
     ellipse(c,477,285,70,70,steel(c,477,285,72));
-    for(let i=0;i<5;i++){const ang=i*TAU/5;D.fastener(c,477+Math.sin(ang)*51,285-Math.cos(ang)*51,7,false);}
+    if(!formula)for(let i=0;i<5;i++){const ang=i*TAU/5;D.fastener(c,477+Math.sin(ang)*51,285-Math.cos(ang)*51,7,false);}
     ring(c,477,285,35,35,false);D.fastener(c,477,285,15,false);
     if(installed(assembly,'rotor').present)drawPart(c,'rotor',installed(assembly,'rotor').fresh,477,285,2.62);
     else{ellipse(c,477,285,54,54,'#798488');ring(c,477,285,25,25,false);for(let i=0;i<5;i++)D.fastener(c,...W.bolts[i],7,false);}
@@ -449,7 +461,11 @@
     // The fitted tyre correctly occludes the surrounding brake and hub assembly.
     if(drawWheel){
       wheel(c,477,285,156,installed(assembly,'wheel').fresh?'#dce7e6':'#9b9889',0,installed(assembly,'wheel').fresh,installed(assembly,'rotor').fresh);
-      boltsNow.forEach((v,i)=>{if(v)D.fastener(c,...W.bolts[i],10,installed(assembly,'wheel').fresh,i*.7);else{ellipse(c,...W.bolts[i],9,9,'#131d23');arc(c,...W.bolts[i],9,0,TAU,'#b4baa776',1.8);}});
+      if(formula){
+        ellipse(c,477,285,49,49,steel(c,477,285,49));ellipse(c,477,285,31,31,'#151e23');
+        if(assembly.centerLock){hex(c,477,285,27,'#a8b8bb');hex(c,477,285,18,'#526169');arc(c,477,285,26,0,TAU,'#e1e8e4',2);}
+        else ring(c,477,285,17,17,false);
+      }else boltsNow.forEach((v,i)=>{if(v)D.fastener(c,...W.bolts[i],10,installed(assembly,'wheel').fresh,i*.7);else{ellipse(c,...W.bolts[i],9,9,'#131d23');arc(c,...W.bolts[i],9,0,TAU,'#b4baa776',1.8);}});
     }else if((inspection&&installed(assembly,'wheel').present)||(stage.kit!=='tires'&&!assembly.carryWheel)){
       wheel(c,774,387,61,installed(assembly,'wheel').fresh?'#d9ebec':'#969382',.12,installed(assembly,'wheel').fresh);
       lettering(c,inspection&&installed(assembly,'wheel').present?'RAD · SCHNITTANSICHT':'ABGENOMMENES RAD',774,461,12,'#bdc9c7',700,'center');
@@ -471,7 +487,8 @@
   }
 
   function engine(c,profile,stage,assembly){
-    const body=M.COLORS[profile.color];
+    const body=M.COLORS[profile.color],model=M.MODELS[profile.model];
+    const rear=model.engineLayout==='rear'||[1,4,7,8,11].includes(profile.model),formula=model.formula;
     // Service-view cutaway: bodywork lip, inner wings, dark floor, lower
     // mechanical layer, accessories, then upper connections and trim.
     poly(c,[[78,170],[132,76],[825,76],[882,170],[904,362],[841,454],[118,454],[55,362]],
@@ -495,6 +512,15 @@
       socket(c,x,y,32,28);ellipse(c,x,y,19,17,steel(c,x,y,21));D.fastener(c,x,y,9,false);
     }
     for(const x of [148,812]){metalBox(c,x-13,217,26,145,9,false,'dark');for(let j=0;j<5;j++)D.fastener(c,x,230+j*28,4,false);}
+    if(rear){
+      for(const side of [-1,1]){
+        const x=480+side*280;
+        poly(c,[[x-24,152],[x+24,152],[x+35,380],[x-35,380]],gradient(c,x-30,150,x+30,380,[[0,'#657780'],[.5,'#2b363c'],[1,'#101b22']]));
+        for(let j=0;j<7;j++)D.fastener(c,x,168+j*31,5,true);
+        tube(c,[[x,172],[x+side*30,208],[x+side*22,337]],14,'#5b727a');
+      }
+      lettering(c,formula?'ABGENOMMENE MOTORABDECKUNG · HYBRID-ANTRIEB':'HECK-/MITTELMOTOR · SERVICEABDECKUNG',480,91,11,'#d3dfe1',800,'center');
+    }
     // Lower engine sump, gearbox bellhousing, exhaust manifold and chassis crossmember.
     metalBox(c,361,190,228,190,14,false,'dark');
     metalBox(c,418,342,153,49,9,false);
@@ -509,6 +535,20 @@
     round(c,393,blockY+8,170,blockH-15,13,gradient(c,393,blockY,563,blockY+blockH,[[0,'#56646c'],[.28,'#2c363d'],[.7,'#18262e'],[1,'#465962']]),'#9eb0b6');
     for(let j=0;j<10;j++)round(c,404+j*15,blockY+16,7,blockH-33,3,'#647881');
     for(const x of [390,568])for(const y of [blockY+11,blockY+blockH-10])D.fastener(c,x,y,5,false);
+    // Different engine banks and their cast covers. The working ports
+    // retain their job coordinates so visual and interactive state agree.
+    if(rear||[3,5,10].includes(profile.model)){
+      const bankH=blockH-18;
+      for(const side of [-1,1]){
+        const x=477+side*48;
+        round(c,x-40,blockY+8,80,bankH,10,gradient(c,x-40,blockY,x+40,blockY+bankH,[[0,'#a4b2b5'],[.28,'#53636b'],[.62,'#303a42'],[1,'#19262d']]),'#71858e');
+        for(let j=0;j<4;j++){const y=blockY+17+j*(bankH-23)/4;round(c,x-26,y,52,9,3,'#222e35','#647980');D.fastener(c,x-31,y+4,3,true);D.fastener(c,x+31,y+4,3,true);}
+        tube(c,[[x+side*37,blockY+13],[x+side*37,blockY+bankH-4]],5,'#b6ad93');
+      }
+    }
+    if(formula){
+      metalBox(c,414,blockY+blockH-8,126,21,6,true,'dark');for(let j=0;j<5;j++)line(c,424+j*23,blockY+blockH-4,424+j*23,blockY+blockH+8,'#d8a154',3);
+    }
     // Ignition coils, fuel rail and sensor harness.
     for(let j=0;j<4;j++){
       const x=400+j*39,y=coolingView?199:292;
@@ -624,7 +664,13 @@
       for(const p of [[364,335],[537,337],[339,226],[511,223]])D.fastener(c,...p,7,false);
       if(installed(assembly,'seat').present)mountedPart(c,assembly,'seat',441,270,1.85,1.38);
       else{round(c,366,232,154,89,10,'#18252e','#586d77');for(let j=0;j<3;j++)line(c,377,249+j*25,507,249+j*25,'#6b7b82',3);}
-      drawPart(c,'seat',false,681,267,1.48,1.43);
+      if(M.MODELS[profile.model].formula){
+        poly(c,[[626,182],[736,182],[752,382],[610,382]],'#202a30');
+        D.grain(c,'steel',626,200,112,160,.25);
+        metalBox(c,645,222,70,88,9,true,'dark');
+        for(let j=0;j<6;j++)line(c,652,230+j*11,708,230+j*11,'#79858b',2);
+        lettering(c,'HYBRID-ELEKTRONIK',680,329,10,'#cbd7d6',700,'center');
+      }else drawPart(c,'seat',false,681,267,1.48,1.43);
       for(const [x,y] of [[346,205],[712,203]]){tube(c,[[x,y],[x-8,246],[x-21,298]],8,'#77858a');round(c,x-28,289,18,19,4,'#444e55');}
       metalBox(c,560,181,60,158,9,false,'dark');round(c,570,194,41,38,6,'#2c3a42','#72868a');ring(c,590,216,12,12,false);cylinder(c,590,239,14,30,false);ellipse(c,590,225,12,10,'#879b9f');round(c,570,270,39,13,5,'#939c97');
       for(const x of [426,475,524]){metalBox(c,x-15,345,29,47,5,false);for(let j=0;j<4;j++)line(c,x-10,352+j*9,x+10,352+j*9,'#465a62',2);}
@@ -942,8 +988,8 @@
   function partCanvas(part,fresh){
     const key=part+':'+!!fresh;
     if(partCanvasCache.has(key))return partCanvasCache.get(key);
-    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=180;
-    const c=canvas.getContext('2d');c.save();c.translate(120,90);c.scale(1.5,1.5);
+    const canvas=document.createElement('canvas');canvas.width=480;canvas.height=360;
+    const c=canvas.getContext('2d');c.save();c.translate(240,180);c.scale(3,3);
     if(Object.hasOwn(M.PART_LABELS,part))drawPart(c,part,fresh);
     else partInHand(c,{kitPart:part,visual:part,part,newPart:fresh},{color:0},[0,0]);
     c.restore();partCanvasCache.set(key,canvas);return canvas;
