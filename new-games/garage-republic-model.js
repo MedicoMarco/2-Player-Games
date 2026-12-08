@@ -17,6 +17,9 @@
     {visualId:'bravik-r6',physics:{"mass":1350,"front":0.55,"drive":"AWD","wheelbase":2.66,"cg":0.575,"spring":0.62,"damper":1.02,"steer":1.23,"inertia":0.95,"aero":0.14,"torque":1.13,"peak":0.58,"shift":0.14,"gears":[0.25,0.4,0.55,0.72,0.9,1.07],"gravel":1.21,"track":1.791,"travel":0.16,"ride":0.235},name:'Bravik R6',style:'Rallye-Coupé · Allrad',cost:150000,partFactor:4.8,tier:5,speed:64,power:15.2,turn:1.19,brake:24,size:[1.99,4.23,1.46],shape:2,design:9,gravel:true},
     {visualId:'solis-gt',physics:{"mass":1775,"front":0.52,"drive":"RWD","wheelbase":3,"cg":0.42,"spring":0.83,"damper":0.91,"steer":0.91,"inertia":1.25,"aero":0.23,"torque":1.1,"peak":0.57,"shift":0.15,"gears":[0.25,0.39,0.53,0.68,0.82,0.95,1.07],"gravel":0.8},name:'Solis GT',style:'Langstrecken-GT · V8',cost:300000,partFactor:6.3,tier:5,speed:80,power:17.5,turn:1.26,brake:27,size:[2.04,4.76,1.21],shape:3,design:10},
     {visualId:'obsidian-r',physics:{"mass":1810,"front":0.46,"drive":"AWD","wheelbase":3.1,"cg":0.32,"spring":0.96,"damper":0.98,"steer":0.96,"inertia":1.19,"aero":0.56,"torque":1.17,"peak":0.49,"shift":0.1,"gears":[0.23,0.36,0.49,0.62,0.76,0.9,1.07],"gravel":0.74},name:'Obsidian R',style:'Hypercar · Hybrid-Allrad',cost:720000,partFactor:9,tier:7,speed:88,power:21.1,turn:1.32,brake:29,size:[2.08,4.88,1.04],shape:4,design:11}
+,
+    {"visualId":"zenith-lmh","name":"Zenith LMH","style":"Le-Mans-Prototyp · Hybrid-Allrad","cost":1150000,"partFactor":12,"tier":8,"speed":94,"power":23.2,"turn":1.46,"brake":32,"size":[2.04,5.08,1.1],"shape":4,"design":12,"engineLayout":"rear","physics":{"mass":1120,"front":0.47,"drive":"AWD","wheelbase":3.15,"cg":0.31,"spring":1.08,"damper":1.08,"steer":1.12,"inertia":0.87,"aero":0.83,"torque":1.19,"peak":0.68,"shift":0.085,"gears":[0.22,0.34,0.47,0.59,0.72,0.87,1.07],"gravel":0.69}},
+    {"visualId":"vortex-f1","name":"Vortex F1","style":"Formel-Rennwagen · Carbon-Monocoque","cost":1950000,"partFactor":17,"tier":9,"speed":98,"power":26,"turn":1.66,"brake":36,"size":[2,5.42,1.06],"shape":4,"design":13,"formula":true,"engineLayout":"rear","physics":{"mass":810,"front":0.46,"drive":"RWD","wheelbase":3.46,"cg":0.27,"spring":1.21,"damper":1.14,"steer":1.28,"inertia":0.73,"aero":1.12,"torque":1.22,"peak":0.81,"shift":0.06,"gears":[0.21,0.33,0.45,0.58,0.71,0.86,1.07],"gravel":0.61}}
   ];
   const UPGRADES = {
     tires:{name:'Sportreifen', group:'Räder', cost:1600, description:'Mehr Grip am Kurvenausgang und auf nasser Fahrbahn.'},
@@ -108,8 +111,8 @@
     let job = null;
     const row = source.job;
     if (cars.some(car => car.id === row?.car) && (Object.hasOwn(UPGRADES,row.id) || ['service','paint'].includes(row.id))) {
-      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,100000),
-        step:integer(row.step,0,150), revision:row.revision===2?2:1,fromStock:row.fromStock===true&&Object.hasOwn(UPGRADES,row.id)};
+      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,200000),
+        step:integer(row.step,0,150), revision:row.revision===3?3:row.revision===2?2:1,fromStock:row.fromStock===true&&Object.hasOwn(UPGRADES,row.id)};
     }
     return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
@@ -130,7 +133,7 @@
   const careerAdvanced=(state,previous)=>careerRank(unlocked(state))>careerRank(previous);
 
   const carOf = (state, id = state.selected) => state.cars.find(car => car.id === id);
-  const capacity = state => [2,6,12][state.garage];
+  const capacity = state => [2,6,MODELS.length][state.garage];
   const garagePrice = state => [4300,8100,0][state.garage];
   const repairPrice = (state, car) => Math.max(50, Math.ceil(car.wear * (state.tools ? 5 : 8)));
 
@@ -164,7 +167,7 @@
     if(price>state.cash)return false;
     if(fromStock)state.inventory.new[id]--;
     state.cash-=price;
-    state.job={id,car:car.id,paint:paint??0,price,step:0,revision:2,fromStock};
+    state.job={id,car:car.id,paint:paint??0,price,step:0,revision:MODELS[car.model].formula?3:2,fromStock};
     return true;
   }
 

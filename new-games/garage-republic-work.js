@@ -242,6 +242,15 @@
     else if (id === 'diff' || id === 'gearbox') rows=driveUnit(id);
     else if (Object.hasOwn(engineJobs,id)) rows=[hood(),...engineJobs[id],shut()].map(step=>({...step,view:'engine',area:'Motorraum'}));
     else rows=cabinOrBody(id);
+    if(revision===3&&['tires','brakes','chassis'].includes(id)){
+      rows=rows.filter(step=>!((step.visual==='wheel'&&/Radschraube|Über Kreuz/.test(step.title))||step.visual==='bolt-kit'));
+      rows=rows.flatMap(step=>{
+        const common={view:'wheel',area:step.area,corner:step.corner};
+        if(step.visual==='wheel-out')return [{...hold('Zentralverschluss lösen','impact',rotorCenter,2,'center-lock'),...common},step];
+        if(step.visual==='wheel-in')return [step,{...hold('Zentralverschluss sichern','torque',rotorCenter,2,'center-lock'),...common}];
+        return [step];
+      });
+    }
     const short = {impact:.86,torque:.94,ratchet:1.04,hand:.83,jack:2.05,hose:2.65,tablet:2.5};
     return rows.map(step=>{
       const {tool,move,visual,title}=step;
@@ -295,7 +304,8 @@
     });
     const mountCount=up.has('aero')?2:done.filter(p=>p.transfer==='new'&&p.kitPart==='mount').length;
     parts.mount.present=mountCount>0;parts.mount.fresh=mountCount>0;
-    return {parts,drawWheel,boltsNow,mountCount,carryWheel:dragging&&['wheel-in','wheel-out'].includes(stage.visual),caliper:temporary('Bremssattel an den Halter','Bremssattel über die Scheibe'),
+    const lock=[...relevant].reverse().find(p=>p.visual==='center-lock');
+    return {parts,drawWheel,boltsNow,centerLock:!lock||!lock.title.includes('lösen'),mountCount,carryWheel:dragging&&['wheel-in','wheel-out'].includes(stage.visual),caliper:temporary('Bremssattel an den Halter','Bremssattel über die Scheibe'),
       plug:temporary('Stecker vom Luftmengenmesser ab','Sensorstecker wieder'),seatPlug:temporary('Stecker der Sitzerkennung lösen','Stecker der Sitzerkennung verbinden'),
       pressurePipe:temporary('Druckrohr zur Seite','Druckrohr auf den Lader'),oilReturn:temporary('Öl-Rücklaufleitung aus','Öl-Rücklaufleitung wieder'),
       upperHose:temporary('Oberen Schlauch vom Kühler','Oberen Schlauch aufstecken'),lowerHose:temporary('Unteren Schlauch vom Kühler','Unteren Schlauch aufstecken'),

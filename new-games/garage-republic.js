@@ -98,7 +98,7 @@
     function market() {
       return `<div class="gr-items">${M.MODELS.map((model,i)=>{
         const owned=state.cars.some(car=>car.model===i), locked=model.tier>M.careerRank(M.unlocked(state)), full=state.cars.length>=M.capacity(state);
-        return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h · '+model.physics.mass+' kg · '+model.physics.gears.length+' Gänge',owned?'Im Fuhrpark':locked?M.COURSES[model.tier].series:full?'Garage voll':credits(model.cost),
+        return '<div class="gr-market-entry"><canvas width="360" height="160" data-model-preview="'+i+'" aria-label="'+model.name+'"></canvas>'+cardButton('buy',i,model.name,model.style+' · '+Math.round(model.speed*3.6)+' km/h · '+model.physics.mass+' kg · '+model.physics.gears.length+' Gänge',owned?'Im Fuhrpark':locked?M.COURSES[M.CAREER_ORDER[model.tier]].series:full?'Garage voll':credits(model.cost),
           owned||locked||full||model.cost>state.cash||!!state.job)+'</div>';
       }).join('')}
       ${state.garage<2?cardButton('buy','garage',names[state.garage+1],'Mehr Stellplätze für deinen Fuhrpark.',credits(M.garagePrice(state)),
