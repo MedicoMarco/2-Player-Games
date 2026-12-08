@@ -89,6 +89,10 @@ try{
      const rig={},frames=[],audits=[];
      for(let i=0;i<5;i++){
        race.cars[0].d=d+i*.35;race.cars[0].x=(i-2)*1.15;race.cars[0].yaw=(i-2)*.045;
+       for(let j=1;j<race.cars.length;j++){
+         race.cars[j].d=race.cars[0].d+6+j*3;
+         race.cars[j].x=j%2?1.7:-1.7;race.cars[j].yaw=(j-2)*.06;
+       }
        const layerAudit={counts:{},invalid:0};
        Road.road(ctx,race,0,camera,{quality,rig,dt:1/60,reducedMotion:true,layerAudit});
        audits.push(layerAudit);
@@ -100,6 +104,7 @@ try{
    },{quality,camera,d});
    assert(result.frames.every(n=>n>80),'Incomplete moving frame at '+d);
    assert(result.audits.every(a=>a.invalid===0&&a.counts.road>0),'Invalid moving view depth at '+camera+' '+d);
+   assert(result.audits.some(a=>(a.counts.car||0)>0),'Missing rendered cars at '+camera+' '+d);
    report.motion.push(result);
  }
  await page.close();

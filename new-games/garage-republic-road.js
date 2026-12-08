@@ -1602,6 +1602,14 @@
     const points=clipped([xyz(p,a),xyz(p,b),xyz(q,nb),xyz(q,na)]);
     return points.length>=3?points.reduce((s,v)=>s+v.z,0)/points.length:null;
   }
+  // A vehicle is a volume, not a point on the asphalt. Sort its complete
+  // sprite using the camera-facing footprint plus half a road cell so
+  // the next adjacent asphalt/margin strip cannot cover its wheels.
+  // Truly nearer scenery still occludes the car normally.
+  function gpCarLayerDepth(depth,size,relativeHeading){
+    const extent=.5*(size[1]*Math.abs(Math.cos(relativeHeading))+size[0]*Math.abs(Math.sin(relativeHeading)));
+    return Math.max(PIX_NEAR,depth-extent-1.6);
+  }
   function gpPaintLayers(c,layers,audit){
     const priority=l=>l.kind==='road'||l.kind==='remote-road'||l.kind==='margin'?0:1;
     layers.sort((a,b)=>b.depth-a.depth||priority(a)-priority(b));
@@ -1860,7 +1868,8 @@
       const relative=[Math.cos(heading)*dx-Math.sin(heading)*dz,Math.max(1.1,pose.y-at.y),
         -(Math.sin(heading)*dx+Math.cos(heading)*dz)];
       const scale=Math.min(148,p.s*(local?.98:.89));
-      layers.push({depth:p.z,kind:'car',paint(){
+      const depth=track.geoReference&&!track.drag?gpCarLayerDepth(p.z,M.MODELS[driver.profile.model].size,heading-yaw):p.z;
+      layers.push({depth,kind:'car',paint(){
         A.vehicle(c,driver.profile,[p.x,p.y],scale,{view:relative,exposure:track.scene===4?.93:1.19,
           livery:driver.profile.model>=3,detail:local||scale>=36,...motion[driver.id],steer:driver.steering,roll:driver.roll,pitch:driver.pitch});
         if(!local&&!options.poster&&p.s>14)lettering(c,race.online?'Gegner':String(driver.id+1),p.x,p.y-p.s*1.52,
@@ -1938,5 +1947,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment,gpSurfaceDepth,gpPaintLayers,gpCarLayerDepth};
 })(globalThis);

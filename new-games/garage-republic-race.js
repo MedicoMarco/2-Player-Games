@@ -12,7 +12,7 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=14;
+  const VERSION=15;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   const widthAt=(track,d)=>track.widthAt?track.widthAt(d):track.width;
@@ -47,8 +47,12 @@
   }
   function barrier(track,d,side){
     if(track.geoReference&&!track.drag)return gpEdge(track,d,side).barrier;
-    if(track.scene===2)return track.width+2.35;
-    return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:.94);
+    if(track.drag)return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:.94);
+    // Leave room for the visible shoulder, gravel or sand before the
+    // actual barrier. Do not let the coastline turn into a drivable sea.
+    if(track.scene===2)return track.width+(track.theme==='desert'?6.5:5);
+    if(track.theme==='coast'&&side>0)return track.width+2.6;
+    return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:3.4);
   }
 
   function curve(course,d){
@@ -186,13 +190,23 @@
   const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,runoffZones:null,pit:null,name:course.name+' · Drag Strip',
     series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,theme:'drag',drag:true}));
 
+  // Fixed, course-specific opposition. No rubber-banding against the
+  // player's position, cash, progress or installed upgrades.
+  const BOT_GRID=[
+    null,null,null,null,null,
+    {models:[7,10,6,8],parts:['tires','chassis','engine','brakes'],pace:60,corner:.89},
+    {models:[2,9,2,9],parts:['tires','chassis','diff','engine','brakes','weight'],pace:46,corner:.88},
+    {models:[8,10,7,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff'],pace:68,corner:.91},
+    {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:48,corner:.86}
+  ];
   function create(index,profiles,online=false,mode='sprint'){
     mode=online?findMode(mode).id:'sprint';
     const track=mode==='drag'?dragTracks[index]:tracks[index];
     const slots=online?2:5;
     const cars=Array.from({length:slots},(_,i)=>{
-      const bot=!online&&i>0,model=bot?Math.min(M.MODELS.length-1,Math.max(0,index-(i%3===0?1:0))):profiles[i].model;
-      const profile=bot?{model,color:paint[i-1],wear:0,setup:'balance',upgrades:[]}:profiles[i];
+      const bot=!online&&i>0,grid=BOT_GRID[index],model=bot?(grid?grid.models[i-1]:Math.min(M.MODELS.length-1,Math.max(0,index-(i%3===0?1:0)))):profiles[i].model;
+      const profile=bot?{model,color:paint[i-1],wear:0,setup:grid?'grip':'balance',
+        upgrades:grid?grid.parts.slice(0,grid.parts.length-(i===1?2:i===3?1:0)):[]}:profiles[i];
       return {id:i,bot,profile,stats:M.tune(profile,track),d:online?0:-Math.floor(i/2)*10,
         x:online?(i?1.8:-1.8):(i===0?-1.9:lanes[i-1]),v:0,vx:0,finish:0,heat:0,hit:0,yaw:0,
         steering:0,gear:1,rpm:0,shiftLag:0,shiftHeld:false,resetFor:0,resetHeld:false,impactX:0,slip:0,roll:0,pitch:0,load:0};
@@ -311,7 +325,9 @@
     const overload=clamp((slide/maxG-.60)/.90,0,1);
     const yawRate=clamp(requested,-yawLimit,yawLimit)*(1-under*overload+over*overload*.85);
     const scrub=Math.max(0,slide-maxG)*(.12+.025*p.inertia);
-    const speedLimit=transmissionState.cap*(off?.62:1)*(1-Math.max(0,car.heat-.63)*.23);
+    const loose=off?(material==='gravel'||(!material&&dirt)?'gravel':'grass'):null;
+    const offLimit=loose?Math.min(transmissionState.cap*.38,loose==='gravel'?16:20):transmissionState.cap;
+    const speedLimit=offLimit*(1-Math.max(0,car.heat-.63)*.23);
     const drag=.65+car.v*.018+car.v*car.v*(.00014+downforce*.000025);
     const driveLoss=clamp(1-saturation*(p.drive==='FWD'?.12:p.drive==='RWD'?.07:.025)*(1-.55*p.diff),.78,1);
     const longitudinalGrip=grip/tyreGrip(stats,car.v)*(stats.turn*(1+.30*p.aero*clamp((car.v/65)**2,0,1.65)));
@@ -323,8 +339,15 @@
     const brakeForce=Math.max(assist,brake?Math.min(stats.brake*massFactor,9.81*longitudinalGrip*(.80+stats.brake*.012)*reserve):0);
     const previous=car.v;
     const slope=track.geoReference?clamp(track.gradeAt?track.gradeAt(car.d):(track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
-    const resistance=material==='gravel'?6.8:material==='grass'?4.7:material==='runoff'?.38:material==='kerb'?.20:off?4.7:0;
-    car.v=clamp(car.v+(engine-drag-scrub-brakeForce-resistance-9.81*slope)*dt,0,speedLimit+10);
+    // Static rolling resistance must stay below available traction, even
+    // for a starter car on an uphill gravel trap. Speed-dependent drag
+    // still makes leaving the asphalt a meaningful racing disadvantage.
+    const resistance=loose==='gravel'?.45+.075*car.v+.009*car.v*car.v:
+      loose==='grass'?.35+.065*car.v+.006*car.v*car.v:
+      material==='runoff'?.38:material==='kerb'?.20:0;
+    const looseOverspeed=loose?Math.max(0,car.v-speedLimit)*.45:0;
+    car.v=clamp(car.v+(engine-drag-scrub-brakeForce-resistance-looseOverspeed-9.81*slope)*dt,0,
+      loose?transmissionState.cap+10:speedLimit+10);
     const a=(car.v-previous)/dt;
     const desiredLoad=clamp(a*p.cg/(9.81*wheelbase),-.30,.30);
     car.load+=(desiredLoad-car.load)*(1-Math.exp(-dt*(4+5*p.damper)));
@@ -355,7 +378,9 @@
     const curve=Math.max(...[10,30,55].map(d=>Math.abs(track.at(car.d+d).k)));
     const disadvantage=[0,-1.7,-.4,1.2,2.5][car.id];
     const p=car.stats.physics;
-    let desired=Math.min(car.stats.speed*.96,track.pace+disadvantage+Math.sin(car.d/135+car.id)*1.8,apexSpeed(car.stats,curve,track.scene===2?.80*p.gravel:1)*(.78+car.id*.024));
+    const grid=BOT_GRID[race.index];
+    let desired=Math.min(car.stats.speed*.96,(grid?.pace??track.pace)+disadvantage+Math.sin(car.d/135+car.id)*1.8,
+      apexSpeed(car.stats,curve,track.scene===2?.80*p.gravel:1)*(grid?grid.corner+(car.id-2)*.018:.78+car.id*.024));
     let target=lanes[car.id-1]+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
     const lead=cars.find(other=>other!==car&&!other.finish&&other.d>car.d&&other.d<car.d+5+car.v*.27&&
       Math.abs(other.x-target)<1.9&&other.v+1<car.v);
@@ -364,7 +389,7 @@
       if(!cars.some(other=>other!==car&&Math.abs(other.d-car.d)<6&&Math.abs(other.x-pass)<1.9))target=pass;
       if(Math.abs(car.x-lead.x)<1.85)desired=Math.min(desired,lead.v+Math.max(0,lead.d-car.d-4.9)*.95);
     }
-    car.v+=clamp(desired-car.v,-Math.min(15,car.stats.brake*.80)*dt,(7.3+car.id*.4)*clamp(car.stats.power/13,.82,1.14)*dt);
+    car.v+=clamp(desired-car.v,-Math.min(15,car.stats.brake*.80)*dt,(7.3+car.id*.4+(grid?1.5:0))*clamp(car.stats.power/13,.82,grid?1.4:1.14)*dt);
     car.vx=clamp((target-car.x)*1.25,-2.7,2.7)*clamp(car.v/6,0,1)+car.impactX;
     car.x+=car.vx*dt;
     const heading=Math.atan2(car.vx,Math.max(2,car.v));

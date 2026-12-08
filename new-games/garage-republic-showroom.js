@@ -21,7 +21,7 @@
     return `<section class="gr-showrooms" aria-label="Online-Showgaragen">
       <div class="gr-showroom-tools">
         <label>Mein Ausstellungswagen<select data-car>${select}</select></label>
-        <label>Strecke<select data-show-track>${M.COURSES.map((course,i)=>`<option value="${i}" ${i>M.unlocked(state)?'disabled':''}>${html(course.name)}</option>`).join('')}</select></label>
+        <label>Strecke<select data-show-track>${M.COURSES.map((course,i)=>`<option value="${i}">${html(course.name)}</option>`).join('')}</select></label>
         <button type="button" data-action="avatar">Figur erstellen</button>
         <button type="button" data-action="show-open" aria-pressed="true">Herausforderungen erlauben</button>
       </div>

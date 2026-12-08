@@ -982,3 +982,62 @@ console.log('Free steering: both straight directions, corner entry/apex and road
   assert.equal(audit.invalid,0);assert.equal(audit.counts.road,1);
   console.log('GP shared depth queue: clipped road depth, distant scenery occlusion and equal-depth markings verified.');
 }
+
+/* Late-career pace is tied to opponent cars/upgrades, not player wealth. */
+{
+  const upgrades=Object.keys(M.UPGRADES);
+  const a=R.create(8,[driver(0)]),b=R.create(8,[{...driver(11),upgrades}]);
+  assert.deepEqual(a.cars.slice(1).map(c=>c.profile),b.cars.slice(1).map(c=>c.profile));
+  assert(a.cars.slice(1).every(c=>c.profile.upgrades.length>=6&&c.stats.speed>=80));
+  assert(R.create(0,[driver(0)]).cars.slice(1).every(c=>c.profile.upgrades.length===0));
+  for(let index=0;index<M.COURSES.length;index++){
+    assert.equal(R.create(index,[driver(0)]).cars.filter(c=>c.bot).length,4);
+    assert.equal(R.create(index,[driver(0),driver(0)],true,'sprint').track.name,M.COURSES[index].name);
+  }
+  const run=(model,parts)=>{
+    const sim=R.create(8,[{...driver(model),upgrades:parts}]);
+    sim.countdown=0;const car=sim.cars[0];
+    while(!sim.done&&sim.elapsed<200){
+      const v=car.v,k=sim.track.at(car.d+Math.min(5,v*.10)).k,targetYaw=Math.atan2(-car.x*1.15,Math.max(8,v));
+      const error=k*v/Math.max(.65,1-k*car.x)+(targetYaw-car.yaw+car.slip)*4.8;
+      R.step(sim,.05,[(v>R.cornerSpeed(car,sim.track)-2.5?R.FLAG.brake:R.FLAG.gas)|(error>.035?R.FLAG.right:error<-.035?R.FLAG.left:0)]);
+    }
+    return {result:R.verdict(sim,0),gap:sim.track.length-Math.max(...sim.cars.slice(1).map(c=>c.d))};
+  };
+  const stock=run(8,[]),tuned=run(8,upgrades),best=run(11,upgrades);
+  assert(stock.result&&stock.result.place>2,'Stock GP car should need upgrades');
+  assert(M.qualifies(M.COURSES[8],tuned.result),'A well-driven upgraded Aethon can qualify');
+  assert(M.qualifies(M.COURSES[8],best.result)&&best.gap<300,'The best upgraded car can win without a runaway lead');
+  console.log('Late GP balance',JSON.stringify({stock,tuned,best}));
+}
+/* Low-speed traction from rest, on flat and uphill loose ground. */
+{
+  const rootTrack=R.tracks[8],edge=R.gpEdge(rootTrack,2476,-1);
+  for(const [index,at,offset,material] of [[8,2476,-(edge.asphalt+edge.gravel)/2,'gravel'],[8,2476,-(edge.gravel+edge.barrier)/2,'grass'],[6,100,R.tracks[6].width+2,'sand'],[0,100,R.tracks[0].width+1.5,'shoulder']]){
+    for(const slope of [0,.08]){
+      const sim=R.create(index,[driver(0),driver(0)],true,'time');
+      const orig=sim.track;
+      // Preserve the actual cross-section, but use a straight test fixture
+      // so steering cannot mask a zero-traction regression.
+      const fixed=orig.geoReference?{...orig,widthAt:()=>R.widthAt(orig,at),runoffZones:orig.runoffZones}:orig;
+      sim.track={...fixed,at:d=>({x:0,z:d,y:(d-at)*slope,heading:0,k:0}),gradeAt:()=>slope};
+      sim.countdown=0;const car=sim.cars[0];
+      Object.assign(car,{d:at,x:offset,v:0,yaw:0});
+      const start=car.d;
+      for(let i=0;i<200;i++)R.step(sim,.05,[R.FLAG.gas,0]);
+      assert(car.d>start+12&&car.v>1.5,material+' must be drivable from rest, slope '+slope+' v='+car.v);
+      assert(car.v<23,material+' must remain slower than asphalt');
+    }
+  }
+  const Road=globalThis.GarageRepublicRoad;
+  for(const size of M.MODELS.map(m=>m.size))for(const yaw of [0,Math.PI/4,Math.PI/2,Math.PI]){
+    const depth=Road.gpCarLayerDepth(20,size,yaw);
+    assert(depth<18&&depth>15);
+    const drawn=[];
+    Road.gpPaintLayers(null,[{kind:'car',depth,paint:()=>drawn.push('car')},
+      {kind:'road',depth:18.5,paint:()=>drawn.push('asphalt')},
+      {kind:'furniture',depth:10,paint:()=>drawn.push('near obstacle')}]);
+    assert.deepEqual(drawn,['asphalt','car','near obstacle']);
+  }
+  console.log('Loose-surface starts and vehicle footprint depth passed.');
+}

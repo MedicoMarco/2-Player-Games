@@ -185,10 +185,10 @@
       const last=M.unlocked(state), car=stateCore(), blocked=state.job?.car===car.id;
       const rows=M.COURSES.map((course,i)=>{
         const result=state.results[i], unlocked=i<=last, active=i===activeTrack;
-        return `<button type="button" class="gr-event gr-event-${i}" data-course="${i}" ${unlocked?'':'disabled'} aria-pressed="${active}">
+        return `<button type="button" class="gr-event gr-event-${i}" data-course="${i}" aria-pressed="${active}">
           <img alt="" src="${Road.preview(i)}">
           <span><small>${course.series}</small><strong>${course.name}</strong><span>${course.surface} · ${nf.format(course.length/1000)} km</span></span>
-          <b>${!unlocked?'Gesperrt':result.qualified>=course.required?'Qualifiziert':licenseCount(course,result)}</b></button>`;
+          <b>${!unlocked?'Training':result.qualified>=course.required?'Qualifiziert':licenseCount(course,result)}</b></button>`;
       }).join('');
       const course=M.COURSES[activeTrack], result=state.results[activeTrack];
       setScene('events',`${mast('Rennkalender',M.COURSES[Math.min(last,M.COURSES.length-1)].series)}
@@ -205,11 +205,11 @@
                 <div><dt>Zeitlimit</dt><dd>${time(course.limit)}</dd></div>
                 <div><dt>Gewertete Läufe</dt><dd>${licenseCount(course,result)}</dd></div></dl>
                 <progress value="${result.qualified}" max="${course.required}" aria-label="Qualifikationsfortschritt"></progress>
-                <p>Platzierung und Zeit müssen im selben Rennen erreicht werden.</p>
+                <p>${activeTrack>last?'Training frei verfügbar. Karrierewertung und Preisgeld gibt es nach der regulären Freischaltung.':'Platzierung und Zeit müssen im selben Rennen erreicht werden.'}</p>
               </div>
               <dl class="gr-metrics"><div><dt>Bestzeit</dt><dd>${time(result.time)}</dd></div><div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
               <div class="gr-grid-start"><label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
-              <button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>Gegen Bots fahren <span aria-hidden="true">→</span></button></div>
+              <button type="button" class="gr-primary" data-action="drive" ${blocked?'disabled':''}>${activeTrack>last?'Training gegen Bots':'Gegen Bots fahren'} <span aria-hidden="true">→</span></button></div>
               ${blocked?'<p>Schließe den Auftrag an diesem Wagen ab oder wähle ein anderes Auto.</p>':''}
             </div>
           </section>
@@ -402,12 +402,13 @@
     }
     function loadRace(next,profiles,duel) {
       race=R.create(next,profiles,duel,mode);
+      race.practice=!duel&&next>M.unlocked(state);
       adaptive=Road.gpQualityController();drawAt=0;graphicsApplied=null;
       camera=Object.hasOwn(cameraNames,settings.garageCamera)?settings.garageCamera:'chase';
       raceRig={};raceMotion=race.cars.map(car=>({spin:0,speed:car.v,accel:0}));paintDt=1/60;
       renderHudAt=0;netAt=0;remoteMask=0;remoteLast=clock;momentRecover=0;
       const course=race.track;
-      setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:course.series)+' · '+course.surface,
+      setScene('race',`${mast(course.name,(duel?R.findMode(mode).name:race.practice?'Training':course.series)+' · '+course.surface,
         '<button type="button" data-action="camera">Kamera · '+cameraNames[camera]+'</button>'+(course.geoReference&&!course.drag?'<button type="button" data-action="graphics">Grafik · '+graphicNames[graphics]+'</button>':'')+'<button type="button" data-action="recover">Auf die Strecke</button><button type="button" data-action="exit-drive">Rennen verlassen</button>')}
         <section class="gr-race-card" aria-label="Rennansicht">
           <div class="gr-race-hud">
@@ -449,14 +450,15 @@
       const car=stateCore(), index=race.index;
       const before=M.unlocked(state);
       const course=M.COURSES[index], runsBefore=state.results[index].qualified;
-      const amount=peer?0:M.settle(state,index,car.id,score);
-      if(!peer&&score){saveState();if(M.unlocked(state)>before)activeTrack=M.unlocked(state);}
-      const fastest=!peer&&state.results[index].time;
+      const ranked=!peer&&!race.practice;
+      const amount=ranked?M.settle(state,index,car.id,score):0;
+      if(ranked&&score){saveState();if(M.unlocked(state)>before)activeTrack=M.unlocked(state);}
+      const fastest=ranked&&state.results[index].time;
       const title=score?score.place===1?'Rennsieg':'Platz '+score.place:'Rennen beendet';
-      const advance=score&&!peer&&M.unlocked(state)>before;
-      const hit=M.qualifies(course,score), runs=state.results[index].qualified;
-      const champ=!peer&&index===M.COURSES.length-1&&hit&&runs>=course.required;
-      const qualification=peer?'':`<div class="gr-finish-license ${hit?'earned':''}">
+      const advance=score&&ranked&&M.unlocked(state)>before;
+      const hit=ranked&&M.qualifies(course,score), runs=state.results[index].qualified;
+      const champ=ranked&&index===M.COURSES.length-1&&hit&&runs>=course.required;
+      const qualification=peer?'':race.practice?'<div class="gr-finish-license"><strong>Trainingslauf</strong><span>Keine Karrierewertung und kein Preisgeld. Schalte diese Serie regulär frei.</span></div>':`<div class="gr-finish-license ${hit?'earned':''}">
         <strong>${runs>runsBefore?'Qualifikationslauf gewertet':hit?'Qualifikation erfüllt':'Qualifikationsziel verfehlt'}</strong>
         <span>${goalPlace(course)} · höchstens ${time(course.limit)} · ${licenseCount(course,state.results[index])} Läufe</span>
       </div>`;
@@ -464,7 +466,7 @@
         <section class="gr-finish">
           <h2>${champ?'Hypercar-Meisterschaft gewonnen':advance?'Nächste Rennserie freigeschaltet':score?'Ziellinie erreicht':'Ziellinie nicht erreicht'}</h2>
           <dl class="gr-metrics"><div><dt>Zeit</dt><dd>${time(score?.time)}</dd></div>
-          ${peer?'':`<div><dt>Bestzeit</dt><dd>${time(fastest)}</dd></div><div><dt>Preisgeld</dt><dd>${credits(amount)}</dd></div>`}</dl>
+          ${!ranked?'':`<div><dt>Bestzeit</dt><dd>${time(fastest)}</dd></div><div><dt>Preisgeld</dt><dd>${credits(amount)}</dd></div>`}</dl>
           ${qualification}
           <div class="gr-inline">${peer?'<button class="gr-primary" type="button" data-action="lobby">Zur Startaufstellung</button><button type="button" data-action="leave-online">Online verlassen</button>':
             '<button class="gr-primary" type="button" data-action="events">Rennkalender</button><button type="button" data-action="workbench">Zur Werkstatt</button>'}</div>
@@ -511,7 +513,7 @@
           <h2>Dein Startplatz</h2><p>Beide fahren mit ihrem eigenen Wagen. Online-Rennen verändern die Karrierewertung und Kasse nicht.</p>
           <label class="gr-label">Dein Fahrzeug<select data-car>${carSelect(state,car.id,state.job?.car)}</select></label>
           ${seat===0?`<label class="gr-label">Strecke<select data-track>
-            ${M.COURSES.map((course,i)=>`<option value="${i}" ${i===activeTrack?'selected':''} ${i>M.unlocked(state)?'disabled':''}>${course.series} · ${course.name}</option>`).join('')}</select></label>`:
+            ${M.COURSES.map((course,i)=>`<option value="${i}" ${i===activeTrack?'selected':''}>${course.series} · ${course.name}</option>`).join('')}</select></label>`:
             '<p data-online-course>Der Gastgeber wählt die Strecke.</p>'}
           ${blocked?'<p>Dieser Wagen ist noch auf der Werkstattbühne.</p>':''}
           <div class="gr-online-status"><strong data-status-local>Nicht startbereit</strong><span data-status-remote>Gegner wartet</span></div>
@@ -678,7 +680,7 @@
       }
       if('showTrack' in data){
         const index=Number(event.target.value);
-        if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state))activeTrack=index;
+        if(Number.isInteger(index)&&index>=0&&index<M.COURSES.length)activeTrack=index;
       }
       if('avatarField' in data&&Object.hasOwn(state.avatar,data.avatarField)){
         const value=Number(event.target.value);
@@ -689,7 +691,7 @@
       }
       if('track' in data&&peer&&!seat){
         const index=Number(event.target.value);
-        if(Number.isInteger(index)&&index>=0&&index<=M.unlocked(state)){
+        if(Number.isInteger(index)&&index>=0&&index<M.COURSES.length){
           activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
           dispatch({type:'course',index,mode,version:R.VERSION});syncLobby();
         }
@@ -724,7 +726,7 @@
       }
       if('course' in d){
         const index=Number(d.course);
-        if(index<=M.unlocked(state)){activeTrack=index;events();}
+        if(Number.isInteger(index)&&index>=0&&index<M.COURSES.length){activeTrack=index;events();}
         return;
       }
       if('stockBuy' in d){
@@ -788,7 +790,7 @@
     });
 
     if(peer){
-      if(Number.isInteger(peer.track)&&peer.track>=0&&peer.track<=M.unlocked(state))activeTrack=peer.track;
+      if(Number.isInteger(peer.track)&&peer.track>=0&&peer.track<M.COURSES.length)activeTrack=peer.track;
       lobby();
     }else garage();
     return {
