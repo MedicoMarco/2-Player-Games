@@ -87,6 +87,28 @@ async function conflict(q,id,local,remote,r){
  }
  q.blocked.delete(id);q.warned.delete(id);
 }
+// Monotonic achievements merge independently of device revision; mutable inventories do not.
+function mergeProgress(id,local,remote){
+ const a=JSON.parse(local),b=JSON.parse(remote);
+ const max=(x,y)=>Math.max(Number.isFinite(x)?x:0,Number.isFinite(y)?y:0);
+ const best=(x,y)=>x>0&&y>0?Math.min(x,y):max(x,y);
+ const maps=(x,y,fn)=>Object.fromEntries([...new Set([...Object.keys(x||{}),...Object.keys(y||{})])].sort().map(k=>[k,fn(x?.[k],y?.[k])]));
+ if(id==='traffic')return JSON.stringify({trafficCleared:max(a.trafficCleared,b.trafficCleared),trafficStars:maps(a.trafficStars,b.trafficStars,max)});
+ if(id==='parking')return JSON.stringify({parkingCleared:max(a.parkingCleared,b.parkingCleared)});
+ if(id==='atlas'){
+  if(!a.puzzleAtlas||!b.puzzleAtlas)return JSON.stringify(a.puzzleAtlas?a:b);
+  const x=a.puzzleAtlas,y=b.puzzleAtlas,solved=maps(x.solved,y.solved,(u,v)=>u===true||v===true);
+  const drafts={...x.drafts,...y.drafts};for(const k of Object.keys(solved))if(solved[k])delete drafts[k];
+  return JSON.stringify({puzzleAtlas:{...x,...y,solved,drafts}});
+ }
+ if(id==='race'){
+  if(!a.driftRace||!b.driftRace)return JSON.stringify(a.driftRace?a:b);
+  const x=a.driftRace,y=b.driftRace;
+  return JSON.stringify({driftRace:{...x,...y,tour:max(x.tour,y.tour),school:Array.from({length:6},(_,i)=>best(x.school?.[i],y.school?.[i])),free:Array.from({length:3},(_,i)=>best(x.free?.[i],y.free?.[i]))}});
+ }
+ return null;
+}
+const mergeable=new Set(['traffic','parking','atlas','race']);
 async function load(q,id){
  if(loading)await recover(q,id);
  if(!alive(q))return;
@@ -103,7 +125,11 @@ async function load(q,id){
  const remote=await unpack(wire.d),h=await fingerprint(local);
  if(!alive(q)||capture(q.s,id,q.uid)!==local)return;
  if(local!==remote&&m?.r!==wire.r&&!loading&&!q.canApply())return;
- if(local===remote){await remember(q,id,wire.r,remote)}
+ if(mergeable.has(id)&&local!==remote){
+  const merged=mergeProgress(id,local,remote);
+  if(merged!==local){apply(q.s,id,q.uid,merged);persistHub(q.s);await snapshot(q,id,merged)}
+  await remember(q,id,wire.r,remote);q.blocked.delete(id);q.last.delete(id);
+ }else if(local===remote){await remember(q,id,wire.r,remote)}
  else if(m?.r===wire.r){/* Cloud unchanged: local edits may be uploaded. */}
  else if((m&&m.h===h)||(!m&&local==='{}')){
   apply(q.s,id,q.uid,remote);persistHub(q.s);await snapshot(q,id,remote);await remember(q,id,wire.r,remote);
@@ -113,10 +139,10 @@ async function load(q,id){
 async function push(q,id){
  if(!alive(q))return;
  let raw=capture(q.s,id,q.uid);
- if(q.last.get(id)===raw&&!q.retry.has(id))return;
+ if(q.last.get(id)===raw&&!q.retry.has(id)&&q.ready.has(id))return;
  await snapshot(q,id,raw);
- if(!alive(q)||q.blocked.has(id))return;
- if(!q.ready.has(id)){await load(q,id);if(!alive(q)||q.blocked.has(id)||!q.ready.has(id))return;raw=capture(q.s,id,q.uid)}
+ if(!alive(q)||(q.blocked.has(id)&&!mergeable.has(id)))return;
+ if(!q.ready.has(id)){if(!q.canApply())return;await load(q,id);if(!alive(q)||q.blocked.has(id)||!q.ready.has(id))return;raw=capture(q.s,id,q.uid)}
  const m=q.meta.get(id),h=await fingerprint(raw);
  if(m?.h===h||(!m&&raw==='{}')){q.last.set(id,raw);q.retry.delete(id);return}
  const d=await pack(raw);
@@ -128,7 +154,7 @@ async function push(q,id){
   return {r,d};
  },undefined,false);
  if(!alive(q))return;
- if(!result.committed){q.ready.delete(id);q.retry.add(id);warning(q,id,'Cloud-Stand geändert ('+id+'); kein Spielstand wurde überschrieben.');return}
+ if(!result.committed){q.ready.delete(id);q.retry.add(id);if(mergeable.has(id)&&q.canApply())q.again=true;else warning(q,id,'Cloud-Stand geändert ('+id+'); kein Spielstand wurde überschrieben.');return}
  await remember(q,id,r,raw);q.last.set(id,raw);q.retry.delete(id);q.warned.delete(id);
 }
 async function flush(){
@@ -140,7 +166,7 @@ async function flush(){
  try{await q.busy}finally{q.busy=null;if(alive(q)&&q.again){q.again=false;schedule()}}
 }
 function schedule(){clearTimeout(timer);if(session)timer=setTimeout(flush,650)}
-function detach(){clearTimeout(timer);session=null;loading=false}
+function detach(){clearTimeout(timer);const q=session;session=null;loading=false;if(q?.watch)q.ref.off?.('value',q.watch)}
 async function leaveAccount(){
  const q=session;if(!q||!q.ownerReady)return;
  const archived=Object.keys(fields).map(id=>[id,capture(q.s,id,q.uid)]);
@@ -168,9 +194,11 @@ async function attach({s,uid,db,active,notify,canApply=()=>true}){
   s.gameSaveOwner=uid;persistHub(s);q.ownerReady=true;
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}}));
  }catch(e){if(alive(q)){q.blocked=new Set(ids);notify('Kontowechsel konnte nicht sicher gespeichert werden. Spielstände bleiben unverändert.');throw e}}
- finally{if(alive(q)){persistHub(s);loading=false;schedule()}}
+ finally{if(alive(q)){persistHub(s);loading=false;
+  if(typeof q.ref.on==='function'){q.watch=snap=>{if(!alive(q))return;const values=snap.val()||{};for(const id of ids){const rev=values[id]?.r||null;if(rev!==(q.meta.get(id)?.r||null)){q.ready.delete(id);q.retry.add(id)}}if(q.canApply())schedule()};q.ref.on('value',q.watch,()=>{});}
+  schedule()}}
 }
-root.GameSaves={pack,unpack,fields,pulse,attach,detach,leaveAccount,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 if(root.addEventListener){
  root.addEventListener('online',schedule);
