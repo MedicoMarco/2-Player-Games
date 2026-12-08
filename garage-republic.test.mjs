@@ -75,7 +75,7 @@ assert.equal(M.unlocked(slowWinner),1,'A win counts regardless of the previous t
 assert(M.COURSES.every(c=>c.target===1));
 assert(M.COURSES.every((c,i)=>!i||c.purse>M.COURSES[i-1].purse));
 assert(M.MODELS[11].cost>100*opening.purse,'Early-race farming cannot cheaply buy the top car');
-assert(M.MODELS[11].cost<5*M.COURSES[7].purse,'Late-career purchases remain attainable');
+assert(M.MODELS[11].cost<=8*M.COURSES[7].purse,'Late-career purchases remain attainable');
 const tenWins=M.load();
 for(let i=0;i<10;i++)M.settle(tenWins,0,'car-0',{place:1,time:70});
 assert(tenWins.cash<M.MODELS[3].cost);
@@ -1114,4 +1114,42 @@ console.log('Free steering: both straight directions, corner entry/apex and road
     assert(p.length>=3&&p.every(v=>v[0]>=d-1e-9&&v[0]<=next+1e-9&&Math.abs(v[1])<=.49));
   }
   console.log('Smooth racing line and world-space chevrons passed on all nine tracks.');
+}
+
+/* Vehicle economy and model-specific upgrade prices. */
+{
+  const ordered=M.MODELS.map((model,i)=>({model,i})).sort((a,b)=>a.model.cost-b.model.cost);
+  for(let i=1;i<ordered.length;i++){
+    const a=ordered[i-1],b=ordered[i];
+    for(const id of Object.keys(M.UPGRADES)){
+      assert(M.partPrice({model:b.i},id)>M.partPrice({model:a.i},id),'More expensive cars need more expensive parts');
+    }
+    const previous=M.COURSES[b.model.tier-1].purse;
+    assert(b.model.cost>=4*previous,'Cars should require more than two wins at the prior series');
+  }
+  const state=M.load({version:4,cash:100000,cars:[{model:11}],selected:'car-11',results:M.COURSES.map(c=>({qualified:c.required,place:1,time:60}))});
+  const car=M.carOf(state),id='gearbox',full=M.partPrice(car,id),base=M.UPGRADES[id].cost;
+  assert.equal(full,43200);
+  assert(M.buyKit(state,id));
+  assert.equal(state.cash,100000-base);
+  assert(M.orderJob(state,car,id,undefined,true));
+  assert.equal(state.cash,100000-full);
+  assert.equal(state.job.price,full-base);
+  const resumed=M.load(JSON.parse(JSON.stringify(state)));
+  assert.equal(resumed.job.price,full-base);
+  assert(M.closeJob(resumed,false));
+  assert.equal(resumed.cash,100000-base);
+  assert.equal(resumed.inventory.new[id],1);
+  assert(M.orderJob(resumed,M.carOf(resumed),id,undefined,true));
+  assert(M.closeJob(resumed,true));
+  assert.equal(resumed.cash,100000-full);
+  assert(M.carOf(resumed).parts[id]);
+  const direct=M.load({version:4,cash:100000,cars:[{model:11}],selected:'car-11',results:M.COURSES.map(c=>({qualified:c.required}))});
+  assert(M.orderJob(direct,M.carOf(direct),id));
+  assert.equal(direct.cash,100000-full);
+  assert.equal(M.load(JSON.parse(JSON.stringify(direct))).job.price,full);
+  const poor=M.load({version:4,cash:100,cars:[{model:11}],selected:'car-11',inventory:{new:{gearbox:1}},results:M.COURSES.map(c=>({qualified:c.required}))});
+  assert(!M.orderJob(poor,M.carOf(poor),id,undefined,true));
+  assert.equal(poor.inventory.new.gearbox,1);
+  console.log('Vehicle affordability, upgrade scaling, stock surcharge, save and refund passed.');
 }

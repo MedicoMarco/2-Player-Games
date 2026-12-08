@@ -85,11 +85,11 @@
         `<button type="button" data-group="${item}" aria-pressed="${item===group}">${item}</button>`).join('')}</div>
         <div class="gr-items">${Object.entries(M.UPGRADES).filter(([,p])=>group==='Alle'||p.group===group).map(([id,p])=>{
           const price=M.jobPrice(state,car,id);
-          const stock=state.inventory.new[id]||0;
-          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'×':credits(p.cost);
+          const stock=state.inventory.new[id]||0,surcharge=M.stockSurcharge(car,id);
+          const title=car.parts[id]?'Montiert':!price&&p.tier>M.unlocked(state)?M.COURSES[p.tier].series:stock?'Aus Lager · '+stock+'× · '+(surcharge?credits(surcharge)+' Anpassung':'gratis'):credits(M.partPrice(car,id));
           const before=M.tune(M.spec(car),M.COURSES[activeTrack]),after=M.tune({...M.spec(car),upgrades:[...new Set([...M.spec(car).upgrades,id])]},M.COURSES[activeTrack]);
           const delta=[['Tempo',(after.speed-before.speed)*3.6,' km/h'],['Antritt',after.power-before.power,''],['Kurvengrip',(after.turn-before.turn)*100,' Punkte'],['Bremskraft',after.brake-before.brake,''],['Traktion',(after.traction-before.traction)*100,' Punkte'],['Kühlung',after.fluids-before.fluids,'']].filter(([,v])=>v>.001).map(([label,v,unit])=>'+'+nf.format(v)+unit+' '+label).join(' · ');
-          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><div class="gr-upgrade-pair"><figure><img src="'+A.partIcon(kitIcon(id),false)+'" alt=""><figcaption>Serie</figcaption></figure><figure><img src="'+A.partIcon(kitIcon(id),true)+'" alt=""><figcaption>Upgrade</figcaption></figure></div>'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(!stock&&price>state.cash))+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Ins Lager kaufen · '+credits(p.cost)+'</button></div>';
+          return '<div class="gr-upgrade-entry"><div class="gr-upgrade-visual"><div class="gr-upgrade-pair"><figure><img src="'+A.partIcon(kitIcon(id),false)+'" alt=""><figcaption>Serie</figcaption></figure><figure><img src="'+A.partIcon(kitIcon(id),true)+'" alt=""><figcaption>Upgrade</figcaption></figure></div>'+cardButton('upgrade',id,p.name,p.description+(delta?' · '+delta:''),title,!price||(stock?surcharge:price)>state.cash)+'</div><button type="button" class="gr-stock-buy" data-stock-buy="'+id+'" '+(state.job||p.cost>state.cash||(p.tier||0)>M.unlocked(state)||stock>=99?'disabled':'')+'>Basis-Kit ins Lager · '+credits(p.cost)+'</button></div>';
         }).join('')}
         ${group==='Alle'||group==='Motor'?cardButton('upgrade','service','Motorservice','Ölwechsel, Filter und Diagnose.',
           M.jobPrice(state,car,'service')?credits(M.jobPrice(state,car,'service')):car.wear?'Als Nächstes verfügbar':'Motor in Ordnung',
@@ -107,7 +107,7 @@
     }
     function warehouse(car){
       const stock=Object.entries(state.inventory.new).filter(([,n])=>n>0),old=Object.entries(state.inventory.old).filter(([,n])=>n>0);
-      return '<h3 class="gr-subheading">Neuteile · Upgrade-Sätze</h3><div class="gr-part-grid">'+(stock.map(([id,n])=>partCard(kitIcon(id),M.UPGRADES[id].name,n,true,'<button type="button" data-upgrade="'+id+'" '+(!M.jobPrice(state,car,id)?'disabled':'')+'>Einbauen</button>')).join('')||'<p class="gr-notice">Noch keine Neuteile. Kaufe sie im Teilekatalog.</p>')+'</div><h3 class="gr-subheading">Altteile · ausgebaut</h3><div class="gr-part-grid">'+(old.map(([id,n])=>partCard(id,M.PART_LABELS[id][0],n,false)).join('')||'<p class="gr-notice">Ausgebaute Teile erscheinen nach Abschluss eines Auftrags hier.</p>')+'</div>';
+      return '<h3 class="gr-subheading">Neuteile · Upgrade-Sätze</h3><div class="gr-part-grid">'+(stock.map(([id,n])=>partCard(kitIcon(id),M.UPGRADES[id].name,n,true,'<button type="button" data-upgrade="'+id+'" '+(!M.jobPrice(state,car,id)||M.stockSurcharge(car,id)>state.cash?'disabled':'')+'>Einbauen · '+(M.stockSurcharge(car,id)?credits(M.stockSurcharge(car,id)):'gratis')+'</button>')).join('')||'<p class="gr-notice">Noch keine Neuteile. Kaufe sie im Teilekatalog.</p>')+'</div><h3 class="gr-subheading">Altteile · ausgebaut</h3><div class="gr-part-grid">'+(old.map(([id,n])=>partCard(id,M.PART_LABELS[id][0],n,false)).join('')||'<p class="gr-notice">Ausgebaute Teile erscheinen nach Abschluss eines Auftrags hier.</p>')+'</div>';
     }
     function setup(car) {
       return `<div class="gr-items">${M.SETUPS.map(row=>cardButton('setup',row.id,row.name,row.description,row.id===car.setup?'Aktiv':'Wählen',

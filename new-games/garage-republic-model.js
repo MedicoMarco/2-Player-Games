@@ -5,18 +5,18 @@
   const COLORS = ['#d7ad72', '#58a7ae', '#a84236', '#d2d7d2', '#6c6388', '#5b7a59', '#303b48', '#c89057'];
   const PAINT_NAMES = ['Champagner', 'Petrolblau', 'Oxidrot', 'Kieselweiß', 'Aubergine', 'Salbeigrün', 'Schiefer', 'Kupfer'];
   const MODELS = [
-    {visualId:'meran-t1',physics:{"mass":1080,"front":0.62,"drive":"FWD","wheelbase":2.57,"cg":0.54,"spring":0.6,"damper":0.65,"steer":0.99,"inertia":0.9,"aero":0.04,"torque":0.96,"peak":0.58,"shift":0.21,"gears":[0.3,0.48,0.68,0.86,1.05],"gravel":0.85},name:'Meran T1', style:'Kompakt · Frontantrieb', cost:0, tier:0, speed:43, power:9.5, turn:1.04, brake:17, size:[1.71,3.83,1.43], shape:0},
-    {visualId:'talvo-s2',physics:{"mass":1190,"front":0.53,"drive":"RWD","wheelbase":2.57,"cg":0.44,"spring":0.79,"damper":0.78,"steer":1.1,"inertia":0.86,"aero":0.08,"torque":1.02,"peak":0.7,"shift":0.19,"gears":[0.29,0.45,0.62,0.8,0.95,1.07],"gravel":0.85},name:'Talvo S2', style:'Coupé · Leichtbau', cost:6000, tier:1, speed:53, power:11.5, turn:1.10, brake:19, size:[1.82,4.14,1.29], shape:1},
-    {visualId:'varda-r4',physics:{"mass":1315,"front":0.56,"drive":"AWD","wheelbase":2.7,"cg":0.59,"spring":0.54,"damper":0.92,"steer":1.15,"inertia":1.04,"aero":0.1,"torque":1.08,"peak":0.61,"shift":0.18,"gears":[0.27,0.42,0.58,0.76,0.93,1.06],"gravel":1.17,"track":1.7266,"travel":0.18,"ride":0.245},name:'Varda R4', style:'Rallye · Allrad', cost:14000, tier:2, speed:55, power:12.3, turn:1.04, brake:20, size:[1.94,4.12,1.50], shape:2, gravel:true},
-    {visualId:'orvi-k8',physics:{"mass":1490,"front":0.52,"drive":"RWD","wheelbase":2.87,"cg":0.4,"spring":0.88,"damper":0.87,"steer":0.94,"inertia":1.08,"aero":0.21,"torque":1.02,"peak":0.73,"shift":0.16,"gears":[0.28,0.45,0.61,0.78,0.94,1.07],"gravel":0.79},name:'Orvi K8', style:'GT · Heckantrieb', cost:30000, tier:3, speed:67, power:14.8, turn:1.16, brake:23, size:[1.96,4.56,1.24], shape:3},
-    {visualId:'ivaro-p1',physics:{"mass":1110,"front":0.44,"drive":"RWD","wheelbase":3.01,"cg":0.31,"spring":0.98,"damper":0.97,"steer":1.17,"inertia":0.83,"aero":0.47,"torque":1.05,"peak":0.82,"shift":0.13,"gears":[0.25,0.39,0.53,0.68,0.83,0.96,1.07],"gravel":0.73},name:'Ivaro P1', style:'Prototyp · Mittelmotor', cost:65000, tier:4, speed:78, power:17.2, turn:1.25, brake:26, size:[2.01,4.70,1.07], shape:4},
-    {visualId:'novera-v6',physics:{"mass":1710,"front":0.58,"drive":"AWD","wheelbase":2.98,"cg":0.52,"spring":0.71,"damper":0.75,"steer":0.88,"inertia":1.24,"aero":0.08,"torque":1.06,"peak":0.54,"shift":0.18,"gears":[0.26,0.39,0.53,0.67,0.81,0.94,1.07],"gravel":0.84},name:'Novera V6',style:'Sportlimousine · Allrad',cost:9500,tier:1,speed:56,power:12,turn:1.04,brake:20,size:[1.88,4.65,1.42],shape:0,design:5},
-    {visualId:'kairo-rs',physics:{"mass":1015,"front":0.49,"drive":"RWD","wheelbase":2.63,"cg":0.4,"spring":0.78,"damper":0.88,"steer":1.32,"inertia":0.72,"aero":0.07,"torque":1.01,"peak":0.73,"shift":0.17,"gears":[0.31,0.49,0.66,0.82,0.96,1.07],"gravel":0.87},name:'Kairo RS',style:'Roadster · Heckantrieb',cost:21000,tier:2,speed:62,power:13.6,turn:1.19,brake:22,size:[1.87,4.02,1.18],shape:1,design:6},
-    {visualId:'velaris-v12',physics:{"mass":1430,"front":0.42,"drive":"RWD","wheelbase":2.97,"cg":0.36,"spring":0.91,"damper":0.89,"steer":1.12,"inertia":0.96,"aero":0.29,"torque":1.07,"peak":0.79,"shift":0.14,"gears":[0.27,0.41,0.55,0.69,0.83,0.95,1.07],"gravel":0.76},name:'Velaris V12',style:'Supersport · Mittelmotor',cost:52000,tier:3,speed:75,power:16,turn:1.20,brake:25,size:[2.02,4.72,1.13],shape:3,design:7},
-    {visualId:'aethon-x',physics:{"mass":1570,"front":0.43,"drive":"AWD","wheelbase":3.22,"cg":0.33,"spring":0.95,"damper":0.94,"steer":1,"inertia":1.1,"aero":0.43,"torque":1.12,"peak":0.65,"shift":0.12,"gears":[0.24,0.37,0.5,0.63,0.77,0.91,1.07],"gravel":0.75},name:'Aethon X',style:'Hypercar · Carbon-Monocoque',cost:105000,tier:4,speed:85,power:19.1,turn:1.28,brake:28,size:[2.06,4.91,1.06],shape:4,design:8},
-    {visualId:'bravik-r6',physics:{"mass":1350,"front":0.55,"drive":"AWD","wheelbase":2.66,"cg":0.575,"spring":0.62,"damper":1.02,"steer":1.23,"inertia":0.95,"aero":0.14,"torque":1.13,"peak":0.58,"shift":0.14,"gears":[0.25,0.4,0.55,0.72,0.9,1.07],"gravel":1.21,"track":1.791,"travel":0.16,"ride":0.235},name:'Bravik R6',style:'Rallye-Coupé · Allrad',cost:90000,tier:5,speed:64,power:15.2,turn:1.19,brake:24,size:[1.99,4.23,1.46],shape:2,design:9,gravel:true},
-    {visualId:'solis-gt',physics:{"mass":1775,"front":0.52,"drive":"RWD","wheelbase":3,"cg":0.42,"spring":0.83,"damper":0.91,"steer":0.91,"inertia":1.25,"aero":0.23,"torque":1.1,"peak":0.57,"shift":0.15,"gears":[0.25,0.39,0.53,0.68,0.82,0.95,1.07],"gravel":0.8},name:'Solis GT',style:'Langstrecken-GT · V8',cost:165000,tier:5,speed:80,power:17.5,turn:1.26,brake:27,size:[2.04,4.76,1.21],shape:3,design:10},
-    {visualId:'obsidian-r',physics:{"mass":1810,"front":0.46,"drive":"AWD","wheelbase":3.1,"cg":0.32,"spring":0.96,"damper":0.98,"steer":0.96,"inertia":1.19,"aero":0.56,"torque":1.17,"peak":0.49,"shift":0.1,"gears":[0.23,0.36,0.49,0.62,0.76,0.9,1.07],"gravel":0.74},name:'Obsidian R',style:'Hypercar · Hybrid-Allrad',cost:380000,tier:7,speed:88,power:21.1,turn:1.32,brake:29,size:[2.08,4.88,1.04],shape:4,design:11}
+    {visualId:'meran-t1',physics:{"mass":1080,"front":0.62,"drive":"FWD","wheelbase":2.57,"cg":0.54,"spring":0.6,"damper":0.65,"steer":0.99,"inertia":0.9,"aero":0.04,"torque":0.96,"peak":0.58,"shift":0.21,"gears":[0.3,0.48,0.68,0.86,1.05],"gravel":0.85},name:'Meran T1', style:'Kompakt · Frontantrieb', cost:0,partFactor:1, tier:0, speed:43, power:9.5, turn:1.04, brake:17, size:[1.71,3.83,1.43], shape:0},
+    {visualId:'talvo-s2',physics:{"mass":1190,"front":0.53,"drive":"RWD","wheelbase":2.57,"cg":0.44,"spring":0.79,"damper":0.78,"steer":1.1,"inertia":0.86,"aero":0.08,"torque":1.02,"peak":0.7,"shift":0.19,"gears":[0.29,0.45,0.62,0.8,0.95,1.07],"gravel":0.85},name:'Talvo S2', style:'Coupé · Leichtbau', cost:11500,partFactor:1.4, tier:1, speed:53, power:11.5, turn:1.10, brake:19, size:[1.82,4.14,1.29], shape:1},
+    {visualId:'varda-r4',physics:{"mass":1315,"front":0.56,"drive":"AWD","wheelbase":2.7,"cg":0.59,"spring":0.54,"damper":0.92,"steer":1.15,"inertia":1.04,"aero":0.1,"torque":1.08,"peak":0.61,"shift":0.18,"gears":[0.27,0.42,0.58,0.76,0.93,1.06],"gravel":1.17,"track":1.7266,"travel":0.18,"ride":0.245},name:'Varda R4', style:'Rallye · Allrad', cost:26000,partFactor:1.9, tier:2, speed:55, power:12.3, turn:1.04, brake:20, size:[1.94,4.12,1.50], shape:2, gravel:true},
+    {visualId:'orvi-k8',physics:{"mass":1490,"front":0.52,"drive":"RWD","wheelbase":2.87,"cg":0.4,"spring":0.88,"damper":0.87,"steer":0.94,"inertia":1.08,"aero":0.21,"torque":1.02,"peak":0.73,"shift":0.16,"gears":[0.28,0.45,0.61,0.78,0.94,1.07],"gravel":0.79},name:'Orvi K8', style:'GT · Heckantrieb', cost:55000,partFactor:2.8, tier:3, speed:67, power:14.8, turn:1.16, brake:23, size:[1.96,4.56,1.24], shape:3},
+    {visualId:'ivaro-p1',physics:{"mass":1110,"front":0.44,"drive":"RWD","wheelbase":3.01,"cg":0.31,"spring":0.98,"damper":0.97,"steer":1.17,"inertia":0.83,"aero":0.47,"torque":1.05,"peak":0.82,"shift":0.13,"gears":[0.25,0.39,0.53,0.68,0.83,0.96,1.07],"gravel":0.73},name:'Ivaro P1', style:'Prototyp · Mittelmotor', cost:110000,partFactor:4.2, tier:4, speed:78, power:17.2, turn:1.25, brake:26, size:[2.01,4.70,1.07], shape:4},
+    {visualId:'novera-v6',physics:{"mass":1710,"front":0.58,"drive":"AWD","wheelbase":2.98,"cg":0.52,"spring":0.71,"damper":0.75,"steer":0.88,"inertia":1.24,"aero":0.08,"torque":1.06,"peak":0.54,"shift":0.18,"gears":[0.26,0.39,0.53,0.67,0.81,0.94,1.07],"gravel":0.84},name:'Novera V6',style:'Sportlimousine · Allrad',cost:16500,partFactor:1.6,tier:1,speed:56,power:12,turn:1.04,brake:20,size:[1.88,4.65,1.42],shape:0,design:5},
+    {visualId:'kairo-rs',physics:{"mass":1015,"front":0.49,"drive":"RWD","wheelbase":2.63,"cg":0.4,"spring":0.78,"damper":0.88,"steer":1.32,"inertia":0.72,"aero":0.07,"torque":1.01,"peak":0.73,"shift":0.17,"gears":[0.31,0.49,0.66,0.82,0.96,1.07],"gravel":0.87},name:'Kairo RS',style:'Roadster · Heckantrieb',cost:39000,partFactor:2.3,tier:2,speed:62,power:13.6,turn:1.19,brake:22,size:[1.87,4.02,1.18],shape:1,design:6},
+    {visualId:'velaris-v12',physics:{"mass":1430,"front":0.42,"drive":"RWD","wheelbase":2.97,"cg":0.36,"spring":0.91,"damper":0.89,"steer":1.12,"inertia":0.96,"aero":0.29,"torque":1.07,"peak":0.79,"shift":0.14,"gears":[0.27,0.41,0.55,0.69,0.83,0.95,1.07],"gravel":0.76},name:'Velaris V12',style:'Supersport · Mittelmotor',cost:90000,partFactor:3.5,tier:3,speed:75,power:16,turn:1.20,brake:25,size:[2.02,4.72,1.13],shape:3,design:7},
+    {visualId:'aethon-x',physics:{"mass":1570,"front":0.43,"drive":"AWD","wheelbase":3.22,"cg":0.33,"spring":0.95,"damper":0.94,"steer":1,"inertia":1.1,"aero":0.43,"torque":1.12,"peak":0.65,"shift":0.12,"gears":[0.24,0.37,0.5,0.63,0.77,0.91,1.07],"gravel":0.75},name:'Aethon X',style:'Hypercar · Carbon-Monocoque',cost:190000,partFactor:5.5,tier:4,speed:85,power:19.1,turn:1.28,brake:28,size:[2.06,4.91,1.06],shape:4,design:8},
+    {visualId:'bravik-r6',physics:{"mass":1350,"front":0.55,"drive":"AWD","wheelbase":2.66,"cg":0.575,"spring":0.62,"damper":1.02,"steer":1.23,"inertia":0.95,"aero":0.14,"torque":1.13,"peak":0.58,"shift":0.14,"gears":[0.25,0.4,0.55,0.72,0.9,1.07],"gravel":1.21,"track":1.791,"travel":0.16,"ride":0.235},name:'Bravik R6',style:'Rallye-Coupé · Allrad',cost:150000,partFactor:4.8,tier:5,speed:64,power:15.2,turn:1.19,brake:24,size:[1.99,4.23,1.46],shape:2,design:9,gravel:true},
+    {visualId:'solis-gt',physics:{"mass":1775,"front":0.52,"drive":"RWD","wheelbase":3,"cg":0.42,"spring":0.83,"damper":0.91,"steer":0.91,"inertia":1.25,"aero":0.23,"torque":1.1,"peak":0.57,"shift":0.15,"gears":[0.25,0.39,0.53,0.68,0.82,0.95,1.07],"gravel":0.8},name:'Solis GT',style:'Langstrecken-GT · V8',cost:300000,partFactor:6.3,tier:5,speed:80,power:17.5,turn:1.26,brake:27,size:[2.04,4.76,1.21],shape:3,design:10},
+    {visualId:'obsidian-r',physics:{"mass":1810,"front":0.46,"drive":"AWD","wheelbase":3.1,"cg":0.32,"spring":0.96,"damper":0.98,"steer":0.96,"inertia":1.19,"aero":0.56,"torque":1.17,"peak":0.49,"shift":0.1,"gears":[0.23,0.36,0.49,0.62,0.76,0.9,1.07],"gravel":0.74},name:'Obsidian R',style:'Hypercar · Hybrid-Allrad',cost:720000,partFactor:9,tier:7,speed:88,power:21.1,turn:1.32,brake:29,size:[2.08,4.88,1.04],shape:4,design:11}
   ];
   const UPGRADES = {
     tires:{name:'Sportreifen', group:'Räder', cost:1600, description:'Mehr Grip am Kurvenausgang und auf nasser Fahrbahn.'},
@@ -105,7 +105,7 @@
     let job = null;
     const row = source.job;
     if (cars.some(car => car.id === row?.car) && (Object.hasOwn(UPGRADES,row.id) || ['service','paint'].includes(row.id))) {
-      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,17000),
+      job = {id:row.id, car:row.car, paint:integer(row.paint,0,COLORS.length-1), price:integer(row.price,0,100000),
         step:integer(row.step,0,150), revision:row.revision===2?2:1,fromStock:row.fromStock===true&&Object.hasOwn(UPGRADES,row.id)};
     }
     return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
@@ -124,12 +124,21 @@
   const garagePrice = state => [4300,8100,0][state.garage];
   const repairPrice = (state, car) => Math.max(50, Math.ceil(car.wear * (state.tools ? 5 : 8)));
 
+  // Universal warehouse kits retain their original value. A model-specific
+  // adaptation costs the difference, so stock cannot bypass expensive parts.
+  function partPrice(car,id){
+    const part=UPGRADES[id],model=MODELS[car?.model];
+    return part&&model?Math.round(part.cost*model.partFactor/50)*50:0;
+  }
+  function stockSurcharge(car,id){
+    return Math.max(0,partPrice(car,id)-(UPGRADES[id]?.cost||0));
+  }
   function jobPrice(state, car, id, paint) {
     if (!car || state.job) return 0;
     if (id === 'service') return car.wear ? repairPrice(state, car) : 0;
     if (id === 'paint') return Number.isInteger(paint) && COLORS[paint] && paint !== car.color ? 450 : 0;
     const part = Object.hasOwn(UPGRADES,id) && UPGRADES[id];
-    return part && !car.parts[id] && (!part.tier || part.tier <= unlocked(state)) ? part.cost : 0;
+    return part && !car.parts[id] && (!part.tier || part.tier <= unlocked(state)) ? partPrice(car,id) : 0;
   }
 
   function buyKit(state,id){
@@ -141,7 +150,7 @@
   function orderJob(state, car, id, paint, fromStock=false) {
     const listed=jobPrice(state,car,id,paint);
     if(!listed||fromStock&&(!Object.hasOwn(UPGRADES,id)||!state.inventory.new[id]))return false;
-    const price=fromStock?0:listed;
+    const price=fromStock?stockSurcharge(car,id):listed;
     if(price>state.cash)return false;
     if(fromStock)state.inventory.new[id]--;
     state.cash-=price;
@@ -161,8 +170,10 @@
       if(W){const plan=W.plan(job.id,job.revision);
         for(const [part,count] of Object.entries(W.inventory({...job,step:plan.length},plan).old))
           state.inventory.old[part]=Math.min(999,(state.inventory.old[part]||0)+count);}
-    } else if(job.fromStock)state.inventory.new[job.id]=(state.inventory.new[job.id]||0)+1;
-    else state.cash += job.price;
+    } else {
+      if(job.fromStock)state.inventory.new[job.id]=(state.inventory.new[job.id]||0)+1;
+      state.cash += job.price;
+    }
     state.job = null;
     return true;
   }
@@ -256,5 +267,5 @@
   }
 
   root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,clamp,load,unlocked,carOf,
-    capacity,garagePrice,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
+    capacity,garagePrice,partPrice,stockSurcharge,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
 })(globalThis);
