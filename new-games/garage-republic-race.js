@@ -193,11 +193,15 @@
   // Fixed, course-specific opposition. No rubber-banding against the
   // player's position, cash, progress or installed upgrades.
   const BOT_GRID=[
-    null,null,null,null,null,
-    {models:[7,10,6,8],parts:['tires','chassis','engine','brakes'],pace:60,corner:.89},
+    null,
+    {models:[0,1,5,1],parts:['tires','engine'],pace:36,corner:.81},
+    {models:[1,2,2,2],parts:['tires','chassis','diff'],pace:40,corner:.81},
+    {models:[3,6,3,7],parts:['tires','chassis','engine'],pace:49,corner:.83},
+    {models:[3,4,7,8],parts:['tires','chassis','engine','brakes'],pace:54,corner:.84},
+    {models:[7,10,6,8],parts:['tires','chassis','engine','brakes'],pace:63,corner:.90},
     {models:[2,9,2,9],parts:['tires','chassis','diff','engine','brakes','weight'],pace:46,corner:.88},
     {models:[8,10,7,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff'],pace:65,corner:.91},
-    {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:48,corner:.86}
+    {models:[8,11,10,11],parts:['tires','chassis','aero','engine','turbo','brakes','diff','weight'],pace:47,corner:.85}
   ];
   function create(index,profiles,online=false,mode='sprint'){
     mode=online?findMode(mode).id:'sprint';

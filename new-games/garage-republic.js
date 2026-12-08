@@ -158,7 +158,7 @@
             <section class="gr-depot-event">
               <img src="${Road.preview(activeTrack)}" alt="">
               <div class="gr-depot-event-copy"><span class="gr-kicker">${event.series} · ${event.surface}</span><h2>${event.name}</h2>
-                <p>${goalPlace(event)} · höchstens ${time(event.limit)} · ${licenseCount(event,state.results[activeTrack])} gewertet</p>
+                <p>${goalPlace(event)} · ${licenseCount(event,state.results[activeTrack])} Siege</p>
                 <button type="button" class="gr-primary" data-action="events">Zum Rennkalender <span aria-hidden="true">→</span></button>
               </div>
             </section>
@@ -202,10 +202,10 @@
             <div class="gr-event-office">
               <div class="gr-qualify"><h3>Qualifikation</h3>
                 <dl><div><dt>Platzierung</dt><dd>${goalPlace(course)}</dd></div>
-                <div><dt>Zeitlimit</dt><dd>${time(course.limit)}</dd></div>
-                <div><dt>Gewertete Läufe</dt><dd>${licenseCount(course,result)}</dd></div></dl>
+                
+                <div><dt>Benötigte Siege</dt><dd>${licenseCount(course,result)}</dd></div></dl>
                 <progress value="${result.qualified}" max="${course.required}" aria-label="Qualifikationsfortschritt"></progress>
-                <p>${activeTrack>last?'Training frei verfügbar. Karrierewertung und Preisgeld gibt es nach der regulären Freischaltung.':'Platzierung und Zeit müssen im selben Rennen erreicht werden.'}</p>
+                <p>${activeTrack>last?'Training frei verfügbar. Karrierewertung und Preisgeld gibt es nach der regulären Freischaltung.':'Gewinne das Rennen. Die Fahrzeit beeinflusst die Qualifikation nicht.'}</p>
               </div>
               <dl class="gr-metrics"><div><dt>Bestzeit</dt><dd>${time(result.time)}</dd></div><div><dt>Siegprämie</dt><dd>${credits(course.purse)}</dd></div></dl>
               <div class="gr-grid-start"><label class="gr-label">Dein Wagen<select data-car>${carSelect(state,car.id)}</select></label>
@@ -416,7 +416,7 @@
             <div><span>Zeit</span><strong data-hud-time></strong></div><div><span>Distanz</span><strong data-hud-distance></strong></div>
           </div>
           <div class="gr-race-view">${artCanvas('Straße in Fahrerperspektive')}</div>
-          ${duel?'':`<div class="gr-live-objective"><span>Qualifikation</span><b>${goalPlace(course)}</b><b data-hud-target>≤ ${time(course.limit)}</b></div>`}
+          ${duel?'':`<div class="gr-live-objective"><span>Qualifikation</span><b>${goalPlace(course)}</b></div>`}
           ${race.mode==='drag'?'<div class="gr-drag-meter"><span data-drag-gear>1. Gang</span><meter min="0" max="1.1" low=".82" high="1.02" optimum=".93" value="0" data-drag-rpm aria-label="Drehzahl"></meter><strong data-drag-cue></strong></div>':''}
           <div class="gr-race-controls" aria-label="Fahrsteuerung">${[...controlButtons,...(race.mode==='drag'?[['shift','↑','Schalten']]:[])].map(([id,icon,label])=>
             `<button type="button" data-drive="${id}" aria-label="${label}"><strong>${icon}</strong> ${label}</button>`).join('')}
@@ -436,8 +436,6 @@
         aid.classList.toggle('is-braking',braking);}
       panel.querySelector('[data-hud-time]').textContent=race.countdown>0?'Start in '+Math.ceil(race.countdown):time(car.finish||race.elapsed);
       panel.querySelector('[data-hud-distance]').textContent=nf.format(M.clamp(car.d,0,course.length)/1000)+' / '+nf.format(course.length/1000)+' km';
-      const target=panel.querySelector('[data-hud-target]');
-      if(target)target.classList.toggle('over-limit',(car.finish||race.elapsed)>course.limit);
       if(race.mode==='drag'){
         panel.querySelector('[data-drag-gear]').textContent=car.gear+'. Gang';
         panel.querySelector('[data-drag-rpm]').value=car.rpm;
@@ -460,7 +458,7 @@
       const champ=ranked&&index===M.COURSES.length-1&&hit&&runs>=course.required;
       const qualification=peer?'':race.practice?'<div class="gr-finish-license"><strong>Trainingslauf</strong><span>Keine Karrierewertung und kein Preisgeld. Schalte diese Serie regulär frei.</span></div>':`<div class="gr-finish-license ${hit?'earned':''}">
         <strong>${runs>runsBefore?'Qualifikationslauf gewertet':hit?'Qualifikation erfüllt':'Qualifikationsziel verfehlt'}</strong>
-        <span>${goalPlace(course)} · höchstens ${time(course.limit)} · ${licenseCount(course,state.results[index])} Läufe</span>
+        <span>${goalPlace(course)} · ${licenseCount(course,state.results[index])} Siege</span>
       </div>`;
       setScene('result',`${mast(title,(peer?R.findMode(mode).name:race.track.series)+' · '+race.track.name)}
         <section class="gr-finish">

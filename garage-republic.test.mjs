@@ -66,10 +66,21 @@ function pursue(race,car,lane){
 }
 const driver=i=>({model:i,color:i,wear:0,upgrades:[],setup:'balance'});
 const opening=M.COURSES[0];
-M.settle(initial,0,'car-0',{place:opening.target+1,time:opening.limit-1});
-M.settle(initial,0,'car-0',{place:opening.target,time:opening.limit+1});
-assert.equal(initial.results[0].qualified,0,'Placement and time must come from the same finish');
+M.settle(initial,0,'car-0',{place:2,time:opening.limit-1});
+assert.equal(initial.results[0].qualified,0,'Fast second place is not a win');
 assert.equal(M.unlocked(initial),0);
+const slowWinner=M.load();
+assert(M.settle(slowWinner,0,'car-0',{place:1,time:opening.limit+30})>0);
+assert.equal(M.unlocked(slowWinner),1,'A win counts regardless of the previous time target');
+assert(M.COURSES.every(c=>c.target===1));
+assert(M.COURSES.every((c,i)=>!i||c.purse>M.COURSES[i-1].purse));
+assert(M.MODELS[11].cost>100*opening.purse,'Early-race farming cannot cheaply buy the top car');
+assert(M.MODELS[11].cost<5*M.COURSES[7].purse,'Late-career purchases remain attainable');
+const tenWins=M.load();
+for(let i=0;i<10;i++)M.settle(tenWins,0,'car-0',{place:1,time:70});
+assert(tenWins.cash<M.MODELS[3].cost);
+assert.equal(M.load({version:4,cash:48000,cars:[{model:11,parts:{aero:true}}],results:[{place:2,qualified:1,time:60}]}).results[0].qualified,1,'Preserve already earned licenses');
+assert(M.load({version:4,cars:[{model:11,parts:{aero:true}}]}).cars.some(c=>c.model===11&&c.parts.aero),'Existing ownership survives repricing');
 for(let i=0;i<5;i++){
   const course=M.COURSES[i];
   const profile=driver(i);
@@ -215,7 +226,7 @@ console.log('Garage inventory: stock, reserved kits, cancellation, resume, salva
 assert.equal(M.COURSES.length,9);
 assert.equal(M.load({version:4,results:M.COURSES.slice(0,5).map(c=>({qualified:c.required,place:1,time:40}))}).results[5].qualified,0);
 for(let i=5;i<8;i++){
-  const track=R.tracks[i],profile={...driver(8),upgrades:Object.keys(M.UPGRADES)};
+  const track=R.tracks[i],profile={...driver(i===6?9:8),upgrades:Object.keys(M.UPGRADES)};
   const race=R.create(i,[profile]);
   for(let d=0;d<=track.length;d+=4){const p=track.at(d);assert([p.x,p.y,p.z,p.heading,p.k].every(Number.isFinite));}
   while(!race.done)R.step(race,.02,[pursue(race,race.cars[0],-.9)]);
