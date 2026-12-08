@@ -94,6 +94,68 @@
     }
     return result;
   }
+  // A fixed world-space lattice prevents road triangles, kerbs and gravel
+  // markings from jumping when the camera crosses a distance/LOD threshold.
+  // Local edges align with the distant road's 12 m chunks at every frame.
+  function gpRoadDistances(distance,chase){
+    const start=Math.floor((distance-(chase?24:12))/12)*12;
+    const end=Math.ceil((distance+414)/12)*12;
+    const result=[];
+    for(let d=start;d<=end;d+=3)result.push(d);
+    return result;
+  }
+  function gpClipSegment(a,b){
+    if(a.z<PIX_NEAR&&b.z<PIX_NEAR)return null;
+    if(a.z>=PIX_NEAR&&b.z>=PIX_NEAR)return [a,b];
+    const t=(PIX_NEAR-a.z)/(b.z-a.z);
+    const q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:PIX_NEAR};
+    return a.z<PIX_NEAR?[q,b]:[a,q];
+  }
+  function gpRail(c,track,project,layers,d,next,side){
+    const e=R.gpEdge(track,d,side),n=R.gpEdge(track,next,side);
+    const a=side*e.barrier,b=side*n.barrier;
+    const p=(at,offset,h)=>{const q=project(at,offset,h);return {x:q.dx,y:q.dy,z:q.z};};
+    const origin=project(d),screen=q=>[W*.5+q.x*origin.focal/q.z,origin.h+q.y*origin.focal/q.z];
+    const visible=xy=>!xy.every(q=>q[0]<-70)&&!xy.every(q=>q[0]>W+70)&&!xy.every(q=>q[1]<-65)&&!xy.every(q=>q[1]>H+70);
+    const band=(lowA,highA,lowB,highB,color)=>{
+      const points=clipped([p(d,a,lowA),p(next,b,lowB),p(next,b,highB),p(d,a,highA)]);
+      if(points.length<3)return;
+      const xy=points.map(screen);if(!visible(xy))return;
+      const depth=points.reduce((s,q)=>s+q.z,0)/points.length;
+      layers.push({depth,xy,color:gpTone(color,depth)});
+    };
+    const stroke=(heightA,heightB,color,width)=>{
+      const seg=gpClipSegment(p(d,a,heightA),p(next,b,heightB));
+      if(!seg)return;
+      const xy=seg.map(screen);if(!visible(xy))return;
+      const depth=(seg[0].z+seg[1].z)/2;
+      layers.push({depth,paint:()=>line(c,...xy[0],...xy[1],gpTone(color,depth),M.clamp(origin.focal*width/depth,.45,2))});
+    };
+    if(e.pit>.5||n.pit>.5){
+      const hA=.76+.36*M.clamp(e.pit,0,1),hB=.76+.36*M.clamp(n.pit,0,1);
+      band(0,hA,0,hB,'#92958d');
+      band(hA-.045,hA,hB-.045,hB,'#d1d2c8');
+      return;
+    }
+    band(.51,.68,.51,.68,'#687773');
+    band(.68,.81,.68,.81,'#b3bcb5');
+    band(.39,.46,.39,.46,'#87958f');
+    stroke(2.9,2.9,'#87978ba0',.026);
+    if(Math.min(origin.z,project(next).z)<110)for(let j=1;j<=3;j++){
+      const h=.81+(2.9-.81)*j/4;stroke(h,h,'#74847950',.012);
+    }
+    for(let poleD=Math.ceil(d/8)*8;poleD<next;poleD+=8){
+      const edge=R.gpEdge(track,poleD,side),offset=side*edge.barrier;
+      if(edge.pit>.5)continue;
+      const foot=project(poleD,offset),head=project(poleD,offset,2.9);
+      if(foot.z<PIX_NEAR||foot.x<-60||foot.x>W+60)continue;
+      layers.push({depth:foot.z,paint(){
+        line(c,foot.x,foot.y,head.x,head.y,gpTone('#4c5856',foot.z),M.clamp(head.s*.095,.7,6));
+        const size=M.clamp(head.s*.035,.65,2.8);
+        ellipse(c,head.x,head.y-1,size,size*.65,side>0?'#ffe9b3':'#d48665');
+      }});
+    }
+  }
   function stripPoints(p,q,left,right){
     const adjust=side=>p.trackWidth&&q.trackWidth&&Math.abs(side)>p.trackWidth-.7?side+Math.sign(side)*(q.trackWidth-p.trackWidth):side;
     return clipped([xyz(p,left),xyz(p,right),xyz(q,adjust(right)),xyz(q,adjust(left))]).map(point=>
@@ -115,14 +177,14 @@
   }
   function gpMargins(c,track,p,q,d,next){
     for(const side of [-1,1]){
-      const a=R.gpEdge(track,d,side),b=R.gpEdge(track,next,side),alt=Math.floor(d/5)%2;
+      const a=R.gpEdge(track,d,side),b=R.gpEdge(track,next,side),cell=((d%track.length)+track.length)%track.length,alt=Math.floor(cell/18)%2;
       const band=(from,to,col)=>gpStrip(c,p,q,[from(a),to(a)],[from(b),to(b)],side,gpTone(col,(p.z+q.z)*.5));
-      band(e=>e.road,e=>e.barrier+9,alt?'#73854f':'#70824e');
-      band(e=>e.road,e=>e.asphalt,alt?'#777e7a':'#747b77');
-      band(e=>e.asphalt,e=>e.gravel,alt?'#b8a78a':'#b2a183');
-      band(e=>e.gravel,e=>e.barrier,alt?'#71824f':'#6e804e');
+      band(e=>e.road,e=>e.barrier+9,alt?'#71834f':'#70824e');
+      band(e=>e.road,e=>e.asphalt,alt?'#767d79':'#757c78');
+      band(e=>e.asphalt,e=>e.gravel,alt?'#b5a487':'#b4a386');
+      band(e=>e.gravel,e=>e.barrier,alt?'#70824f':'#6f814e');
       if(a.kerb>.04||b.kerb>.04){
-        band(e=>e.road-.045,e=>e.road+e.kerb,Math.floor(d/3.5)%2?'#b63c32':'#eee9d9');
+        band(e=>e.road-.045,e=>e.road+e.kerb,Math.floor(cell/3)%2?'#b63c32':'#eee9d9');
         band(e=>e.road+e.kerb,e=>Math.min(e.asphalt,e.road+e.kerb+.42),'#547d55');
       }
       if(a.pit>0||b.pit>0){
@@ -799,7 +861,6 @@
       const distance=Math.hypot(chunk.center[0]-pose.x,chunk.center[2]-pose.z);
       if(distance-r>570)continue;
       const maxLod=distance<quality.archNear?2:distance<quality.archMid?1:0;
-      const faces=[];
       for(const face of maxLod===0&&chunk.farFaces?chunk.farFaces:gpFaces(chunk,maxLod)){
         if(face.lod>maxLod)continue;
         const raw=face.points.map(projectPoint),points=clipped(raw);
@@ -808,14 +869,11 @@
         if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
         const area=xy.reduce((a,p,i)=>{const q=xy[(i+1)%xy.length];return a+p[0]*q[1]-p[1]*q[0]},0);
         if(Math.abs(area)<(face.lod===2?1.2:face.lod===1?.60:.22))continue;
-        const depth=raw.reduce((a,p)=>a+p.z,0)/raw.length;
-        faces.push({depth,xy,color:gpTone(face.color,depth,gpLight(face))});
+        // Interleave visible building faces with other objects, rather than
+        // sorting an entire grandstand by its centre behind/in front of cars.
+        const depth=points.reduce((a,p)=>a+p.z,0)/points.length;
+        layers.push({depth,xy,color:gpTone(face.color,depth,gpLight(face))});
       }
-      if(faces.length)layers.push({depth:p.z,paint(){
-        // Render opaque geometry far-to-near, then the closer rail/car layers.
-        faces.sort((a,b)=>b.depth-a.depth);
-        for(const face of faces)poly(c,face.xy,face.color);
-      }});
     }
   }
 
@@ -1297,7 +1355,7 @@
           if(points.length<3)continue;
           const xy=points.map(screen);
           if(xy.every(p=>p[0]<-70)||xy.every(p=>p[0]>W+70)||xy.every(p=>p[1]<-65)||xy.every(p=>p[1]>H+70))continue;
-          const depth=raw.reduce((s,p)=>s+p.z,0)/raw.length;
+          const depth=points.reduce((s,p)=>s+p.z,0)/points.length;
           visible.push({depth,xy,color:gpTone(face.color,depth,chunks===env.elevated?gpLight(face):1)});
         }
       }
@@ -1553,16 +1611,30 @@
     if(track.geoReference&&!track.drag)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     if(!track.geoReference)S.horizonTheme(c,theme,horizon,yaw);
     const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
-    const distances=[];
+    const distances=track.geoReference?gpRoadDistances(car.d,chase):[];
     let d=start;
-    const end=track.geoReference?Math.ceil((car.d+414)/12)*12:car.d+414;
-    while(d<end){distances.push(d);d=track.geoReference?Math.min(end,d+(d-car.d<93?3:d-car.d<229?6:12)):d+(d-car.d<93?3.5:d-car.d<229?7:14);}
-    distances.push(d);
+    if(track.geoReference)d=distances.at(-1);
+    else{
+      const end=car.d+414;
+      while(d<end){distances.push(d);d+=d-car.d<93?3.5:d-car.d<229?7:14;}
+      distances.push(d);
+    }
     if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers,start,d,quality);
     let far=project(distances.at(-1));
     const rail=track.scene===2?false:true;
     const sections=distances.slice(0,-1).map((dist,i)=>({dist,next:distances[i+1],near:project(dist),far:project(distances[i+1])}));
-    if(track.geoReference)sections.sort((a,b)=>(b.near.z+b.far.z)-(a.near.z+a.far.z));else sections.reverse();
+    if(track.geoReference){
+      sections.sort((a,b)=>(b.near.z+b.far.z)-(a.near.z+a.far.z));
+      // Shared opaque asphalt underlay prevents hairline terrain-colored
+      // cracks between antialiased adjacent road polygons.
+      const basePath=new Path2D();
+      for(const {near,far} of sections){
+        const points=stripPoints(near,far,-near.trackWidth,near.trackWidth);
+        if(points.length<3)continue;
+        basePath.moveTo(...points[0]);points.slice(1).forEach(p=>basePath.lineTo(...p));basePath.closePath();
+      }
+      c.fillStyle='#565d60';c.fill(basePath);
+    }else sections.reverse();
     for(const section of sections){
       const {dist,next,near}=section;far=section.far;
       if((near.z<PIX_NEAR&&far.z<PIX_NEAR)||(!track.geoReference&&near.z>8&&near.y<far.y-1.6))continue;
@@ -1638,7 +1710,9 @@
           if(track.scene>=3&&corner>.0017)for(const lane of [-2.1,2.63])
             quad(c,near,far,lane-.108,lane+.109,corner>.006?'#18242956':'#24303630');
         }
-        if(rail&&near.z<270){
+        if(rail&&Math.min(near.z,far.z)<270&&track.geoReference){
+          for(const sgn of [-1,1])gpRail(c,track,project,layers,dist,next,sgn);
+        }else if(rail&&near.z<270&&!track.geoReference){
           for(const sgn of [-1,1]){
             const outer=R.barrier(track,dist,sgn)*sgn;
             const nextOuter=R.barrier(track,next,sgn)*sgn;
@@ -1722,7 +1796,7 @@
           M.clamp(p.s*.49,9,15),'#f4eddd',750,'center');
       }});
     }
-    layers.sort((a,b)=>b.depth-a.depth).forEach(layer=>layer.paint());
+    layers.sort((a,b)=>b.depth-a.depth).forEach(layer=>layer.paint?layer.paint():poly(c,layer.xy,layer.color));
     if(track.scene===4)rect(c,-55,-28,W+110,H+58,gradient(c,0,0,0,H,[[0,'#0f1b3e20'],[.60,'#192a4108'],[1,'#0e203460']]));
     c.restore();
     if(!options.poster&&view==='hood')hood(c,car);
@@ -1792,5 +1866,5 @@
     rect(c,0,0,W,H,gradient(c,0,355,0,H,[[0,'#111a2100'],[1,'#151c2973']]));
     return canvas.toDataURL('image/jpeg',.93);
   }
-  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController};
+  root.GarageRepublicRoad={road,camera,preview,cover,gpArchitecture,gpEnvironment,gpFurniture,gpStartSignal,gpNearby,gpRemoteSection,gpTone,gpLight,gpFaces,gpTerrainCoarse,gpQuality,gpQualityController,gpRoadDistances,gpClipSegment};
 })(globalThis);

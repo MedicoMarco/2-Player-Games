@@ -18,7 +18,7 @@ assert.deepEqual([...assets].sort(),[...new Set(worker.match(assetPattern)||[])]
 const scripts=assets.filter(s=>s.includes('.js?')).map(s=>s.split('?')[0]);
 const styles=assets.filter(s=>s.includes('.css?')).map(s=>s.split('?')[0]);
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const report={renderer:'Chromium headless; software WebGL permitted; timings not representative of device FPS',scenes:[],ui:[],errors:[]};
+const report={motion:[],renderer:'Chromium headless; software WebGL permitted; timings not representative of device FPS',scenes:[],ui:[],errors:[]};
 async function setup(viewport){
   const page=await browser.newPage({viewport,deviceScaleFactor:1});
   page.on('pageerror',err=>report.errors.push(String(err.stack||err)));
@@ -64,6 +64,26 @@ try{
       await page.locator('#gp-capture').screenshot({path:path.join(output,quality+'-'+camera+'-'+name+'.png'),timeout:30000});
    }
  }
+ // Render moving views through segment boundaries and close to barriers.
+ for(const quality of ['high','low'])for(const camera of ['chase','hood'])for(const d of [158,803,2476,2860,4525,5147]){
+   const result=await page.evaluate(({quality,camera,d})=>{
+     const Road=window.GarageRepublicRoad,{race,cv}=window.gpCapture;
+     const scale=Road.gpQuality(quality).scale;cv.width=960*scale;cv.height=540*scale;
+     const ctx=cv.getContext('2d',{alpha:false});ctx.setTransform(scale,0,0,scale,0,0);
+     race.cars[0].v=25;race.cars[0].yaw=0;race.countdown=0;
+     const rig={},frames=[];
+     for(let i=0;i<5;i++){
+       race.cars[0].d=d+i*.35;race.cars[0].x=0;
+       Road.road(ctx,race,0,camera,{quality,rig,dt:1/60,reducedMotion:true});
+       const data=ctx.getImageData(0,0,cv.width,cv.height).data;
+       const colors=new Set();for(let j=0;j<data.length;j+=4*131)colors.add((data[j]<<16)|(data[j+1]<<8)|data[j+2]);
+       frames.push(colors.size);
+     }
+     return {quality,camera,d,frames};
+   },{quality,camera,d});
+   assert(result.frames.every(n=>n>80),'Incomplete moving frame at '+d);
+   report.motion.push(result);
+ }
  await page.close();
  // Exercise the real game UI with a local unlocked fixture, not user data.
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
@@ -75,7 +95,7 @@ try{
      window.gpSettings=settings;window.gpSaved=0;
      window.gpGame=window.GarageRepublic.create({stage:document.querySelector('.stage'),settings,save:()=>window.gpSaved++,clearInput:()=>{}});
    });
-   await page.locator('[data-action="events"]').click();
+   await page.getByRole('button',{name:'Rennkalender',exact:true}).click();
    await page.locator('[data-course="8"]').click();
    await page.locator('[data-action="drive"]').click();
    const button=page.locator('[data-action="graphics"]');

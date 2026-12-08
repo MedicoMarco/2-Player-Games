@@ -948,3 +948,23 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('GP adaptive quality: three render profiles, sustained-load downgrade, slow recovery and suspension handling verified.');
 }
+
+/* GP geometry is fixed in world coordinates, not in camera-relative steps. */
+{
+  const Road=globalThis.GarageRepublicRoad;
+  for(const chase of [true,false])for(let d=-25;d<5160;d+=7.1){
+    const a=Road.gpRoadDistances(d,chase),b=Road.gpRoadDistances(d+.7,chase);
+    assert(a[0]%12===0&&a.at(-1)%12===0);
+    assert(a[0]<=d-(chase?24:12)&&a.at(-1)>=d+414);
+    assert(a.slice(1).every((p,i)=>p-a[i]===3));
+    const overlap=a.filter(x=>x>=b[0]&&x<=b.at(-1));
+    assert.deepEqual(overlap,b.filter(x=>x>=a[0]&&x<=a.at(-1)));
+  }
+  const a={x:2,y:4,z:-1},b={x:6,y:8,z:3};
+  const clipped=Road.gpClipSegment(a,b);
+  assert(clipped&&clipped[0].z===1.18&&clipped[1]===b);
+  const reversed=Road.gpClipSegment(b,a);assert(reversed[0]===b&&reversed[1].z===clipped[0].z&&Math.abs(reversed[1].x-clipped[0].x)<1e-10&&Math.abs(reversed[1].y-clipped[0].y)<1e-10);
+  assert.equal(Road.gpClipSegment(a,{...a,z:0}),null);
+  assert(Road.gpClipSegment({x:1,y:2,z:5},b).every(p=>Number.isFinite(p.z)));
+  console.log('GP rendering: stable 3 m road lattice, shared remote boundaries and near-plane rail clipping verified.');
+}
