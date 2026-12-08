@@ -387,11 +387,11 @@ function simpleDriver(track,model,braking){
  const profile=driver(model),sim=R.create(track,[profile,profile],true,'time');
  sim.countdown=0;const car=sim.cars[0];let outside=0,hits=0,maxX=0;
  while(!sim.done&&sim.elapsed<200&&!car.finish){
-  const v=car.v,k=sim.track.at(car.d+Math.min(8,v*.15)).k;
-  const targetYaw=Math.atan2(-car.x*1.2,Math.max(10,v));
-  const error=k*v+(targetYaw-car.yaw)*3.8;
-  const slow=braking&&v>R.cornerSpeed(car,sim.track)-1.5;
-  R.step(sim,.05,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.025?R.FLAG.right:error<-.025?R.FLAG.left:0),0]);
+  const v=car.v,k=sim.track.at(car.d+Math.min(5,v*.10)).k;
+  const targetYaw=Math.atan2(-car.x*1.15,Math.max(8,v));
+  const error=k*v/Math.max(.65,1-k*car.x)+(targetYaw-car.yaw+car.slip)*4.8;
+  const slow=braking&&v>R.cornerSpeed(car,sim.track)-2.5;
+  R.step(sim,.025,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.035?R.FLAG.right:error<-.035?R.FLAG.left:0),0]);
   outside+=Number(Math.abs(car.x)>sim.track.width-.8);
   hits+=Number(car.hit>0);maxX=Math.max(maxX,Math.abs(car.x));
  }
@@ -548,10 +548,11 @@ console.log('Free steering: both straight directions, corner entry/apex and road
    const race=R.create(8,[profile,profile],online,'time');
    race.countdown=0;const car=race.cars[0];let outside=0,hits=0;
    while(!race.done&&!car.finish&&race.elapsed<200){
-     const v=car.v,k=race.track.at(car.d+Math.min(8,v*.15)).k;
-     const targetYaw=Math.atan2(-car.x*1.2,Math.max(10,v));
-     const error=k*v+(targetYaw-car.yaw)*3.8,slow=v>R.cornerSpeed(car,race.track)-1.5;
-     R.step(race,.05,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.025?R.FLAG.right:error<-.025?R.FLAG.left:0),0]);
+  const v=car.v,k=race.track.at(car.d+Math.min(5,v*.10)).k;
+  const targetYaw=Math.atan2(-car.x*1.15,Math.max(8,v));
+  const error=k*v/Math.max(.65,1-k*car.x)+(targetYaw-car.yaw+car.slip)*4.8;
+  const slow=v>R.cornerSpeed(car,race.track)-2.5;
+  R.step(race,.025,[(slow?R.FLAG.brake:R.FLAG.gas)|(error>.035?R.FLAG.right:error<-.035?R.FLAG.left:0),0]);
      outside+=Number(Math.abs(car.x)>R.widthAt(race.track,car.d)-.8);
      hits+=Number(car.hit>0);
    }
@@ -633,4 +634,35 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  assert(modules>=70&&faces>=25000);
  console.log('GP architecture: eight landmarks, '+modules+' cached modules, '+faces+' finite world-space faces and clear race corridor verified.');
+}
+
+/* Direct steering: road geometry cannot steer the car or restore its heading. */
+{
+ const synthetic=(k,model=1)=>{const s=solo(model);s.track={...s.track,width:100,at:d=>({heading:d*k,k,x:0,z:d,y:0})};Object.assign(s.cars[0],{d:10,x:0,v:24,yaw:0,steering:0});return s;};
+ for(const sign of [-1,1]){
+  const mask=sign<0?R.FLAG.left:R.FLAG.right,opposite=sign<0?R.FLAG.right:R.FLAG.left;
+  const s=synthetic(0),car=s.cars[0];
+  R.step(s,.2,[mask,0]);R.step(s,.2,[0,0]);R.step(s,.2,[0,0]);
+  const heading=car.yaw,x=car.x;
+  assert(heading*sign>.02);
+  for(let i=0;i<6;i++)R.step(s,.1,[0,0]);
+  assert(Math.abs(car.yaw-heading)<.004,'Release must preserve world heading');
+  assert((car.x-x)*sign>.4,'Car continues in the selected direction after release');
+  R.step(s,.2,[opposite,0]);assert((car.yaw-heading)*sign<-.02,'Countersteer must immediately change heading');
+  const bend=synthetic(sign*.004),b=bend.cars[0],initial=b.yaw+bend.track.at(b.d).heading;
+  for(let i=0;i<10;i++)R.step(bend,.1,[0,0]);
+  assert(Math.abs(R.roundAngle(b.yaw+bend.track.at(b.d).heading-initial))<1e-6,'No road tangent tracking');
+ }
+ const stock=i=>M.tune(driver(i),R.tracks[0]),entry=stock(0),hyper=stock(11),trackCar=stock(4);
+ assert(R.apexSpeed(hyper,.006)>R.apexSpeed(entry,.006)*1.25);
+ assert(R.apexSpeed(trackCar,.006)>R.apexSpeed(entry,.006)*1.20);
+ assert(R.apexSpeed(hyper,.025)<R.apexSpeed(entry,.025)*1.25);
+ assert(R.lateralLimit(hyper,70)<R.lateralLimit(hyper,0)*1.44);
+ for(let i=0;i<M.MODELS.length;i++){
+   const s=stock(i),k=.009,v=R.apexSpeed(s,k);
+   if(v<s.speed-.001)assert(Math.abs(v*v*k-R.lateralLimit(s,v)*.86)<1e-7);
+ }
+ const upgraded=M.tune({...driver(3),upgrades:['aero']},R.tracks[0]);
+ assert(R.apexSpeed(upgraded,.006)>R.apexSpeed(stock(3),.006));
+ console.log('Direct steering: persistent world heading, countersteering and speed-dependent aero verified.');
 }
