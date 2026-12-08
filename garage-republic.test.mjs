@@ -561,3 +561,41 @@ console.log('Free steering: both straight directions, corner entry/apex and road
  }
  console.log('Nürburgring GP: geographic lap, height and width profiles, legacy save unlock, all online modes and clean solo/duel runs verified.');
 }
+
+/* GP corridor: visual and collision geometry use the same metre-scale edges. */
+{
+ const gp=R.tracks[8];
+ assert.equal(gp.runoffZones.length,30);
+ let gravelSegments=0,kerbSegments=0;
+ for(let d=0;d<gp.length;d+=2){
+   for(const side of [-1,1]){
+     const e=R.gpEdge(gp,d,side),n=R.gpEdge(gp,d+2,side);
+     assert(Object.values(e).every(Number.isFinite));
+     assert(e.road>0&&e.road+e.kerb<=e.asphalt&&e.asphalt<=e.gravel&&e.gravel<=e.grass);
+     assert.equal(e.barrier,R.barrier(gp,d,side));
+     assert.equal(R.surfaceAt(gp,d,side*e.road*.95),'road');
+     if(e.kerb>.05){
+       assert.equal(R.surfaceAt(gp,d,side*(e.road+e.kerb*.5)),'kerb');
+       kerbSegments++;
+     }
+     if(e.asphalt-e.road-e.kerb>.04)assert.equal(R.surfaceAt(gp,d,side*(e.asphalt+e.road+e.kerb)*.5),'runoff');
+     if(e.gravel-e.asphalt>.04){
+       assert.equal(R.surfaceAt(gp,d,side*(e.gravel+e.asphalt)*.5),'gravel');
+       gravelSegments++;
+     }
+     if(e.barrier-e.gravel>.04)assert.equal(R.surfaceAt(gp,d,side*(e.gravel+e.barrier)*.5),'grass');
+     assert(Math.abs(e.barrier-n.barrier)<5,'No abrupt collision wall jump');
+   }
+ }
+ assert(gravelSegments>800&&kerbSegments>1500);
+ assert(R.gpEdge(gp,642,-1).barrier>R.gpEdge(gp,642,1).barrier+20);
+ assert(R.gpEdge(gp,2476,-1).barrier>R.gpEdge(gp,2476,1).barrier+20);
+ assert(R.gpEdge(gp,0,1).pit===1&&R.gpEdge(gp,0,-1).pit===0);
+ assert.deepEqual(R.gpEdge(gp,0,1),R.gpEdge(gp,gp.length,1));
+ const race=R.create(8,[driver(8)],false),car=race.cars[0],edge=R.gpEdge(gp,642,-1);
+ car.d=642;
+ const materialGrip=x=>{car.x=x;return R.dynamics(car,gp,false,false,true,false).grip};
+ const roadGrip=materialGrip(0),runoffGrip=materialGrip(-(edge.road+edge.kerb+edge.asphalt)*.5),gravelGrip=materialGrip(-(edge.asphalt+edge.gravel)*.5);
+ assert(roadGrip>runoffGrip&&runoffGrip>gravelGrip);
+ console.log('GP corridor: asymmetric curbs, gravel and asphalt, continuous collision boundaries and surface-dependent physics verified.');
+}

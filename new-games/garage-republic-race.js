@@ -12,12 +12,41 @@
   const roundAngle=angle=>((angle+Math.PI)%TAU+TAU)%TAU-Math.PI;
   const paint=[3,2,6,5], lanes=[1.9,-1.9,1.9,-1.9];
   const values=['d','x','v','vx','finish','heat','hit','yaw','steering','gear','rpm','shiftLag','resetFor','slip','roll','pitch','load'];
-  const VERSION=11;
+  const VERSION=12;
   const bodySizes=M.MODELS.map(({size:[width,length]})=>[width*.49,length*.49]);
 
   const widthAt=(track,d)=>track.widthAt?track.widthAt(d):track.width;
+  const lapD=(track,d)=>((d%track.length)+track.length)%track.length;
+  const smoothstep=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  function gpEdge(track,d,side){
+    const t=lapD(track,d),w=widthAt(track,d),sgn=side<0?-1:1;
+    let asphalt=.7,gravel=0,grass=3.0,kerb=0;
+    for(const [from,to,s,a,g,v,k] of track.runoffZones||[]){
+      if(s!==sgn||t<from-22||t>to+22)continue;
+      const weight=smoothstep(Math.min((t-from+22)/34,(to+22-t)/34));
+      asphalt=Math.max(asphalt,.7+(a-.7)*weight);
+      gravel=Math.max(gravel,g*weight);
+      grass=Math.max(grass,3+(v-3)*weight);
+      kerb=Math.max(kerb,k*weight);
+    }
+    const pit=track.pit,main=pit&&sgn===pit.side&&(t>=pit.start||t<=pit.end);
+    if(main){
+      const blend=Math.min(t>=pit.start?smoothstep((t-pit.start)/36):1,t<=pit.end?smoothstep((pit.end-t)/36):1);
+      const wall=w+1.15;
+      // The race lane has a physical wall while the separate pit lane is scenery.
+      const barrier=w+3.7+(1.15-3.7)*blend;
+      return {road:w,kerb:0,asphalt:w+.7,gravel:w+.7,grass:w+3.7,barrier,pit:blend,pitInner:barrier+.65,pitOuter:barrier+.65+pit.width*blend};
+    }
+    const paved=Math.max(asphalt,kerb+.18);
+    return {road:w,kerb,asphalt:w+paved,gravel:w+paved+gravel,grass:w+paved+gravel+grass,barrier:w+paved+gravel+grass,pit:0};
+  }
+  function surfaceAt(track,d,x){
+    if(!track.geoReference||track.drag)return Math.abs(x)>widthAt(track,d)-.77?'grass':track.scene===2?'dirt':'road';
+    const e=gpEdge(track,d,Math.sign(x)),a=Math.abs(x);
+    return a<=e.road?'road':a<=e.road+e.kerb?'kerb':a<=e.asphalt?'runoff':a<=e.gravel?'gravel':'grass';
+  }
   function barrier(track,d,side){
-    if(track.geoReference&&!track.drag)return widthAt(track,d)+4.2;
+    if(track.geoReference&&!track.drag)return gpEdge(track,d,side).barrier;
     if(track.scene===2)return track.width+2.35;
     return track.width+(side>0&&track.scene>=3&&(d<220||d>track.length-240)?4.18:.94);
   }
@@ -115,7 +144,7 @@
   }
 
   const tracks=M.COURSES.map(roadTrack);
-  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,name:course.name+' · Drag Strip',
+  const dragTracks=M.COURSES.map(course=>roadTrack({...course,circuit:null,geoReference:false,elevationProfile:null,widthProfile:null,cornerMarkers:null,runoffZones:null,pit:null,name:course.name+' · Drag Strip',
     series:'Drag Race',length:402.336,width:6.4,turns:[],hills:[],surface:'Asphalt',scene:course.scene<3?0:course.scene,theme:'drag',drag:true}));
 
   function create(index,profiles,online=false,mode='sprint'){
@@ -153,7 +182,8 @@
 
   function dynamics(car,track,off,dirt,gas,brake){
     const s=car.stats,p=s.physics,v=car.v;
-    const surface=off?.53:dirt?.80*p.gravel:1;
+    const material=track.geoReference?surfaceAt(track,car.d,car.x):null;
+    const surface=material?({road:1,kerb:.90,runoff:.82,gravel:.40,grass:.48}[material]??1):off?.53:dirt?.80*p.gravel:1;
     const downforce=p.aero*clamp((v/65)**2,0,1.65);
     const load=clamp(car.load||0,-.32,.32);
     const front=clamp(p.front-load,.30,.72);
@@ -162,7 +192,7 @@
     const massFactor=clamp((1450/p.mass)**.10,.93,1.08);
     const lowAgility=clamp(1+(p.steer-1)*.27+(1-p.inertia)*.11,.87,1.17);
     const gripBias=p.drive==='FWD'?1+.035*(gas?1:0):p.drive==='RWD'?1-.035*(gas?1:0):1;
-    return {grip,front,driveGrip,massFactor,lowAgility,gripBias,downforce};
+    return {grip,front,driveGrip,massFactor,lowAgility,gripBias,downforce,material};
   }
 
   // Simcade aid: scan the road ahead and choose a braking envelope, rather than
@@ -199,7 +229,8 @@
     car.resetHeld=reset;
     if(car.resetFor>0){car.resetFor=Math.max(0,car.resetFor-dt);return;}
     const road=track.at(car.d),edge=widthAt(track,car.d)-.77;
-    const off=Math.abs(car.x)>edge, dirt=track.scene===2&&!track.drag;
+    const material=track.geoReference?surfaceAt(track,car.d,car.x):null;
+    const off=material?material==='grass'||material==='gravel':Math.abs(car.x)>edge, dirt=track.scene===2&&!track.drag;
     const transmissionState=transmission(car,gas,Boolean(mask&FLAG.shift),track,dt);
     const p=stats.physics,phys=dynamics(car,track,off,dirt,gas,brake);
     const {grip,driveGrip,massFactor,lowAgility,gripBias,downforce}=phys;
@@ -260,7 +291,9 @@
     const engine=gas&&!brake?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve)*throttle:0;
     const brakeForce=Math.max(assist,brake?Math.min(stats.brake*massFactor,9.81*grip*(.80+stats.brake*.012)*reserve):0);
     const previous=car.v;
-    car.v=clamp(car.v+(engine-drag-scrub-brakeForce-(off?4.7:0))*dt,0,speedLimit+10);
+    const slope=track.geoReference?clamp((track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
+    const resistance=material==='gravel'?6.8:material==='grass'?4.7:material==='runoff'?.38:material==='kerb'?.20:off?4.7:0;
+    car.v=clamp(car.v+(engine-drag-scrub-brakeForce-resistance-9.81*slope)*dt,0,speedLimit+10);
     const a=(car.v-previous)/dt;
     const desiredLoad=clamp(a*p.cg/(9.81*wheelbase),-.30,.30);
     car.load+=(desiredLoad-car.load)*(1-Math.exp(-dt*(4+5*p.damper)));
@@ -268,7 +301,7 @@
     const slideCap=(dirt?.17:.105)*tendency*(1-.30*p.diff)*(1-.20*p.gripSetup);
     const targetSlip=clamp((slide-maxG)*.003+over*overload*.39+under*overload*.075,0,slideCap)*Math.sign(car.steering)*gripBias;
     car.slip+=(targetSlip-car.slip)*(1-Math.exp(-dt*(dirt?5.5:9)*p.damper));
-    const roughness=dirt&&p.travel?Math.sin(car.d*1.1)*Math.sin(car.d*.37)*.009*clamp(car.v/24,0,1):0;
+    const roughness=(material==='kerb'?.012:material==='gravel'?.018:material==='grass'?.012:dirt&&p.travel?.009:0)*Math.sin(car.d*1.1)*Math.sin(car.d*.37)*clamp(car.v/24,0,1);
     const rollTarget=clamp(-yawRate*car.v/9.81*p.cg*.060/(p.spring+.25)+roughness,-.095,.095);
     const pitchTarget=clamp(car.load*.20/(p.spring+.25)+roughness*.65,-.065,.065);
     const damping=1-Math.exp(-dt*(4+6*p.damper));
@@ -421,5 +454,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt};
 })(globalThis);
