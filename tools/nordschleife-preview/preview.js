@@ -8,6 +8,8 @@ const [ref,terrain,sceneData,roadPreview]=await Promise.all([get('assets/referen
 if(roadPreview.status!=='provisional-road-preview-only'||roadPreview.originUTM.some((v,i)=>Math.abs(v-ref.originUTM[i])>.001)||roadPreview.rows.length!==ref.samples.length)throw Error('Road preview registration mismatch');
 const origin=ref.originUTM,rows=ref.samples,length=ref.planarLengthM;
 const candidateConfig=await get('assets/review-config.json');
+const landmarkData=candidateConfig.landmarks?await get('assets/named-sectors.json'):null;
+if(landmarkData&&(landmarkData.status!=='landmark-review-not-survey'||landmarkData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)))throw Error('Landmark registration mismatch');
 const candidateSurface=candidateConfig.candidateSurface?await get('assets/road-surface-candidates.json'):null;
 if(candidateSurface&&(candidateSurface.status!=='unreviewed-road-surface-candidate'||candidateSurface.rows.length!==rows.length||candidateSurface.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||candidateSurface.rows.some((r,i)=>r.length!==16||Math.abs(r[0]-rows[i][0])>.002)))throw Error('Candidate surface registration mismatch');
 if(terrain.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||sceneData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001))throw Error('Asset registration mismatch');
@@ -244,6 +246,29 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.addEventListener('pointerdown',e=>{if(!driving)return;b.setPointerCapture(e.pointerId);keys.add(key);refreshMask();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>{keys.delete(key);refreshMask();});
 }
+const sectorOptions=[];
+if(landmarkData){
+ const select=el('sector');
+ for(const sector of landmarkData.sectors){
+  const valid=sector.candidates.filter(c=>Number.isFinite(c.chainageM)&&c.chainageM>=0&&c.chainageM<length);
+  if(!valid.length)continue;
+  const group=document.createElement('optgroup');group.label=sector.name;
+  for(let i=0;i<valid.length;i++){
+   const candidate=valid[i],id=sectorOptions.length;
+   sectorOptions.push({sector:sector.name,...candidate});
+   const opt=document.createElement('option');opt.value=String(id);opt.textContent=valid.length===1?sector.name:candidate.name+' · '+candidate.category+' · '+candidate.offsetM.toFixed(1)+' m Abstand zur Referenz';group.append(opt);
+  }
+  select.append(group);
+ }
+ select.disabled=!sectorOptions.length;
+ select.addEventListener('change',()=>{
+  const entry=sectorOptions[Number(select.value)];
+  if(select.value===''||!entry){el('sector-review').hidden=true;return;}
+  move(entry.chainageM);
+  const elReview=el('sector-review');elReview.hidden=false;
+  elReview.textContent=entry.sector+' — OSM-Kandidat, nicht visuell bestätigt. Quellenobjekt '+entry.sourceId+'; '+entry.unconfirmedWidthCount+' unsichere Querprofile im Prüfbereich.';
+ });
+}
 el('distance').max=Math.floor(length);el('distance').addEventListener('change',e=>move(+e.target.value));el('distance').addEventListener('input',e=>move(+e.target.value,false));
 el('back').onclick=()=>move(station-100);el('forward').onclick=()=>move(station+100);el('mode').onclick=()=>{mode=1-mode;move(station,false);};
 el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Vorschau pausieren':'Vorschau abspielen';};
@@ -261,6 +286,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
