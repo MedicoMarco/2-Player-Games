@@ -26,4 +26,10 @@ class TestRegistration(unittest.TestCase):
         self.assertGreater(report["targetToSource"]["medianM"],2)
         self.assertGreater(report["targetLengthM"],report["sourceLengthM"]*1.039)
         self.assertFalse(report["verified"])
+    def test_read_real_repository_csv(self):
+        path=Path(__file__).resolve().parents[1]/"docs/nordschleife/centerline-osm.csv"
+        rows=m.read_planar_csv(path)
+        self.assertEqual(len(rows),4144)
+        self.assertEqual(rows[0,0],0)
+        self.assertEqual(rows[-1,0],20715)
 if __name__=="__main__":unittest.main()
