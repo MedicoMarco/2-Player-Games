@@ -1,0 +1,129 @@
+"""Detect plausible painted kerb strips in registered aerial material.
+
+A kerb candidate requires repeated red/neutral-white bands close to the
+candidate road edge. Its raised surface is a 4 cm illustrative treatment
+of the existing terrain triangles, never a measured kerb height.
+"""
+import argparse,json,hashlib,math
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from shapely.geometry import Polygon
+from shapely.strtree import STRtree
+from shapely import constrained_delaunay_triangles
+
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def save(p,o):p.write_text(json.dumps(o,separators=(",",":"),allow_nan=False)+"\n")
+def parts(g):
+    if g.geom_type=="Polygon" and not g.is_empty:yield g
+    elif hasattr(g,"geoms"):
+        for q in g.geoms:yield from parts(q)
+def detect(rgb,edge,side,step=.2,half=12):
+    # Evaluate three adjacent pixels immediately outside the road. Require
+    # a red and a light neutral population and several alternating runs.
+    h,w,_=rgb.shape
+    u=half+side*(edge[:,None]+np.array([.15,.35,.55,.75]))
+    index=np.clip(np.floor(u/step).astype(int),0,w-1)
+    color=rgb[np.arange(h)[:,None],index].astype(float)
+    r,g,b=color.transpose(2,0,1)
+    red=(r>85)&(r-g>23)&(r-b>19)&(r>1.22*g)&(r>1.18*b)
+    white=(np.min(color,axis=2)>145)&(np.ptp(color,axis=2)<35)
+    near=(u>0)&(u<2*half)
+    red&=near;white&=near
+    hit=np.zeros(h,dtype=bool)
+    for i in range(0,h,5):
+        lo=max(0,i-25);hi=min(h,i+30)
+        rr=red[lo:hi];ww=white[lo:hi]
+        if len(rr)<30:continue
+        # The same lateral columns must show both colors, not separate
+        # nearby objects. At least two columns must support the strip.
+        supported=(rr.mean(axis=0)>.12)&(ww.mean(axis=0)>.12)
+        if supported.sum()<2:continue
+        redrows=rr[:,supported].mean(axis=1)>=.5
+        whiterows=ww[:,supported].mean(axis=1)>=.5
+        labels=np.where(redrows,1,np.where(whiterows,2,0))
+        labels=labels[labels!=0]
+        if len(labels)<12 or np.count_nonzero(np.diff(labels))<3:continue
+        if not (red[max(0,i-5):min(h,i+10)].any() or white[max(0,i-5):min(h,i+10)].any()):continue
+        hit[i:min(i+5,h)]=True
+    # Remove isolated short candidates. Endpoints of the atlas are not
+    # extended across a gap without evidence.
+    transitions=np.flatnonzero(np.diff(np.r_[False,hit,False]))
+    return [(int(a),int(b)) for a,b in transitions.reshape(-1,2) if b-a>=15]
+def bands(rows,key,atlas,rgb):
+    length=rows[-1,0];step=atlas["stepM"];half=atlas["halfWidthM"]
+    texlen=atlas["textureLengthM"];start=key*atlas["chunkM"]
+    d=start+(np.arange(len(rgb))+.5)*step
+    core=min(len(rgb),int(math.ceil((min(length,start+atlas["chunkM"])-start)/step)))
+    result=[]
+    for side in (-1,1):
+        col=5 if side<0 else 6
+        edge=np.interp(d%length,rows[:,0],rows[:,col])
+        for a,b in detect(rgb,edge,side,step,half):
+            a=max(a,0);b=min(b,core)
+            if b-a<15:continue
+            # 0.8 m nominal strip, located at the detected candidate
+            # pavement edge, clipped to valid atlas coordinates.
+            stations=np.arange(a,b+1)*step
+            width=np.interp((start+stations)%length,rows[:,0],rows[:,col])
+            inner=.5+side*width/(2*half)
+            outer=.5+side*np.minimum(width+.8,half-.1)/(2*half)
+            v=1-stations/texlen
+            poly=Polygon(np.r_[np.column_stack((inner,v)),np.column_stack((outer,v))[::-1]])
+            if poly.is_valid and poly.area>1e-8:result.append((poly,side,float(start+a*step),float(start+b*step)))
+    return result
+def build_mesh(shoulder,regions):
+    positions=np.asarray(shoulder["positions"],dtype=float).reshape(-1,3,3)
+    uv=np.asarray(shoulder["uv"],dtype=float).reshape(-1,3,2)
+    polygons=[r[0] for r in regions]
+    if not polygons:return [],[]
+    tree=STRtree(polygons);out=[];tex=[]
+    for tri,coords in zip(positions,uv):
+        a,b,c=coords
+        m=np.column_stack((b-a,c-a));det=np.linalg.det(m)
+        if abs(det)<1e-12:continue
+        p=Polygon(coords);inv=np.linalg.inv(m)
+        for k in tree.query(p,predicate="intersects"):
+            for piece in parts(p.intersection(polygons[int(k)])):
+                if piece.area<1e-11:continue
+                for t in constrained_delaunay_triangles(piece).geoms:
+                    if t.area<1e-12:continue
+                    xyz=[];tuv=list(t.exterior.coords)[:3]
+                    for point in tuv:
+                        v=inv@(np.asarray(point)-a)
+                        q=tri[0]+v[0]*(tri[1]-tri[0])+v[1]*(tri[2]-tri[0])
+                        q[1]+=.04
+                        xyz.append(q)
+                    # Winding must face the sky regardless of UV mirroring.
+                    if np.cross(xyz[1]-xyz[0],xyz[2]-xyz[0])[1]<0:
+                        xyz[1],xyz[2]=xyz[2],xyz[1];tuv[1],tuv[2]=tuv[2],tuv[1]
+                    for q,point in zip(xyz,tuv):
+                        out.extend(np.round(q,4).tolist());tex.extend(np.round(point,6).tolist())
+    return out,tex
+def main():
+    p=argparse.ArgumentParser()
+    for arg in ("surface","pavement","roadside","output"):p.add_argument("--"+arg,type=Path,required=True)
+    a=p.parse_args()
+    surface=json.loads(a.surface.read_text());atlas=json.loads((a.pavement/"manifest.json").read_text());shoulder=json.loads((a.roadside/"manifest.json").read_text())
+    digest=sha(a.surface)
+    if atlas["surfaceSha256"]!=digest or shoulder["surfaceSha256"]!=digest or shoulder["pavementSha256"]!=sha(a.pavement/"manifest.json"):raise ValueError("Kerb source mismatch")
+    rows=np.asarray(surface["rows"],dtype=float);bykey={e["chunk"]:e for e in shoulder["chunks"]}
+    a.output.mkdir(parents=True,exist_ok=True);entries=[];ranges=[]
+    for e in atlas["chunks"]:
+        key=e["chunk"]
+        if key not in bykey:continue
+        img=a.pavement/e["file"];ref=bykey[key];source=a.roadside/ref["file"]
+        if sha(img)!=e["sha256"] or sha(source)!=ref["sha256"]:raise ValueError("Kerb source checksum")
+        with Image.open(img) as im:rgb=np.asarray(im.convert("RGB"))
+        regions=bands(rows,key,atlas,rgb)
+        if not regions:continue
+        pos,uv=build_mesh(json.loads(source.read_text()),regions)
+        if not pos:continue
+        if not np.isfinite(pos).all() or len(pos)%9 or len(uv)*3!=len(pos)*2:raise ValueError("Invalid kerb mesh")
+        name=f"kerb-{key:03d}.json";path=a.output/name
+        save(path,{"schema":1,"chunk":key,"status":"illustrative-painted-kerb-candidates","positions":pos,"uv":uv})
+        entries.append({"chunk":key,"file":name,"sha256":sha(path),"triangles":len(pos)//9})
+        ranges.extend({"chunk":key,"side":s,"fromM":round(lo,2),"toM":round(hi,2),"verified":False} for _,s,lo,hi in regions)
+    save(a.output/"manifest.json",{"schema":1,"status":"illustrative-painted-kerb-candidates","originUTM":surface["originUTM"],"surfaceSha256":digest,"roadsideSha256":sha(a.roadside/"manifest.json"),"chunks":entries,"ranges":ranges,"nominalLiftM":.04,"heightVerified":False})
+    print(f"{len(entries)} kerb chunks; {len(ranges)} candidate ranges; {sum(e['triangles'] for e in entries)} triangles")
+if __name__=="__main__":main()
