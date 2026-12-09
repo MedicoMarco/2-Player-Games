@@ -7,6 +7,8 @@ on:
       - 'tools/build-nordschleife-landscape.py'
       - 'new-games/garage-republic-terrain.js'
       - 'tools/nordschleife-terrain.test.cjs'
+      - 'new-games/garage-republic-measured-road.js'
+      - 'tools/nordschleife-road.test.cjs'
       - '.github/workflows/nordschleife-reference.yml'
 permissions:
   contents: read
@@ -20,7 +22,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Validate terrain engine and planar reference
-        run: node --test tools/nordschleife-terrain.test.cjs tools/prepare-nordschleife.test.mjs
+        run: node --test tools/nordschleife-terrain.test.cjs tools/prepare-nordschleife.test.mjs tools/nordschleife-road.test.cjs
       - name: Install geospatial dependencies
         run: python -m pip install 'numpy==2.2.6' 'pyproj==3.7.1' 'rasterio==1.4.3' 'requests==2.32.5'
       - name: Validate source and extract official terrain heights
