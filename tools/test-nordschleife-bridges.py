@@ -46,6 +46,22 @@ class TestBridges(unittest.TestCase):
         mesh,reason=b.auxiliary_mesh(r,[(50,506,-15),(50,506,0),(50,506,15)],6)
         self.assertIsNone(reason)
         self.assertGreater(len(mesh["deck"]),0)
+    def test_dom_bridge_deck_and_clearance(self):
+        r=route()
+        line=LineString([(50,-15),(50,15)])
+        review={"status":"upper-surface-review-not-survey","id":"way/29898554","offsetsM":list(range(-5,6)),
+                "crossingBridgeStationM":15.,"candidateRoadElevationM":500.,
+                "profiles":[{"stationM":i,"upperSurfaceM":[506.]*11} for i in range(31)]}
+        mesh,reason=b.dom_bridge_mesh(r,line,review)
+        self.assertIsNone(reason)
+        self.assertTrue(mesh["deck"])
+        self.assertAlmostEqual(np.asarray(mesh["deck"]).reshape(-1,3)[:,1].min(),506.)
+        wrong={**review,"crossingBridgeStationM":14.}
+        self.assertEqual(b.dom_bridge_mesh(r,line,wrong)[1],"dom-registration")
+        low={**review,"profiles":[{"stationM":i,"upperSurfaceM":[502.]*11} for i in range(31)]}
+        self.assertEqual(b.dom_bridge_mesh(r,line,low)[1],"primary-overlap-or-clearance")
+        incomplete={**review,"profiles":review["profiles"][:-3]}
+        self.assertEqual(b.dom_bridge_mesh(r,line,incomplete)[1],"dom-profile-coverage")
     def test_reject_steep_approach(self):
         mesh,reason=b.auxiliary_mesh(route(),[(20,500,20),(25,510,20)],3)
         self.assertIsNone(mesh);self.assertEqual(reason,"endpoint-grade")
