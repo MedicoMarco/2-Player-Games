@@ -6,6 +6,8 @@ on:
       - 'tools/nordschleife-preview/**'
       - 'tools/build-nordschleife-road-preview.py'
       - 'new-games/garage-republic-nordschleife.js'
+      - 'new-games/garage-republic-ground-contact.js'
+      - 'new-games/garage-republic-race.js'
       - 'tools/build-nordschleife-road-cutout.py'
       - 'tools/build-nordschleife-auxiliary-raceways.py'
       - 'tools/test-nordschleife-auxiliary-raceways.py'
@@ -108,6 +110,7 @@ jobs:
       - name: Bundle offline viewer
         run: |
           npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
+          node --test tools/nordschleife-preview/vehicle.test.mjs
           cp build/reference/nordschleife-terrain.json build/preview/assets/reference.json
           cp tools/nordschleife-preview/index.html build/preview/
           tools/nordschleife-preview/node_modules/.bin/esbuild tools/nordschleife-preview/preview.js --bundle --format=esm --outfile=build/preview/preview.bundle.js --minify
