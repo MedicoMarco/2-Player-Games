@@ -27,7 +27,10 @@ const treeMat=material('#365d37'),trunkMat=material('#695342');
 const treeGeo=new THREE.ConeGeometry(1,1,7,2),trunkGeo=new THREE.CylinderGeometry(.13,.21,1,5);
 const lineMat=new THREE.LineBasicMaterial({color:'#e4b124',depthTest:true});
 const roadMat=material('#787b78'),barrierMat=material('#a2aab0');
-const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),t]));
+const cutoutManifest=candidateConfig.cutout?await get('assets/cutout/manifest.json'):null;
+if(cutoutManifest&&(cutoutManifest.status!=='candidate-road-cutout-not-survey'||cutoutManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)))throw Error('Cutout registration mismatch');
+const cutoutIndex=new Map((cutoutManifest?.tiles||[]).map(t=>[t.tile.join(','),t]));
+const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),cutoutIndex.has(t.tile.join(','))?{...cutoutIndex.get(t.tile.join(',')),folder:'cutout'}:t]));
 const sceneIndex=new Map(sceneData.chunks.map(t=>[t.chunk.join(','),t]));
 const activeGround=new Map(),activeScene=new Map(),pendingGround=new Map(),pendingScene=new Map();
 let station=0,mode=0,playing=false,request=0,ready=false,errors=0;
@@ -47,6 +50,10 @@ function point(d){
 }
 function mesh(pos,idx,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(idx)g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,mat);}
 function groundMesh(t){
+ if(t.status==='candidate-road-cutout-not-survey'){
+  if(!Array.isArray(t.positions)||!Array.isArray(t.indices)||t.positions.length%3||t.indices.length%3||Math.abs(t.coverageErrorM2)>.01)throw Error('Invalid terrain cutout');
+  return mesh(t.positions,t.indices,matGround);
+ }
  const step=2,n=101,pos=[],idx=[];
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)pos.push(t.originUTM[0]-origin[0]+i*10,t.heightBaseM+t.height[(j*step)*t.size+i*step]/t.unitsPerMeter,t.originUTM[1]-origin[1]+j*10);
  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
@@ -93,7 +100,7 @@ async function ensure(key,index,active,pending,folder,build){
  if(active.has(key))return;
  if(pending.has(key))return pending.get(key);
  const entry=index.get(key);if(!entry)return;
- const task=(async()=>{const data=await get('assets/'+folder+'/'+entry.file);const o=build(data);active.set(key,o);world.add(o);})().finally(()=>pending.delete(key));
+ const task=(async()=>{const data=await get('assets/'+(entry.folder||folder)+'/'+entry.file);const o=build(data);active.set(key,o);world.add(o);})().finally(()=>pending.delete(key));
  pending.set(key,task);return task;
 }
 function nearby(x,z,size,r,index,offset=[0,0]){
@@ -236,6 +243,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
