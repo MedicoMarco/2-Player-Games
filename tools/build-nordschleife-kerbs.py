@@ -72,6 +72,41 @@ def bands(rows,key,atlas,rgb):
             poly=Polygon(np.r_[np.column_stack((inner,v)),np.column_stack((outer,v))[::-1]])
             if poly.is_valid and poly.area>1e-8:result.append((poly,side,float(start+a*step),float(start+b*step)))
     return result
+# Manually inspected, native-resolution DOP20 excerpts. Coordinates are
+# conservative pixel bounds in the exact registered atlas files. They are
+# visual candidates only; never carry these annotations to revised imagery.
+VISUAL_BANDS={
+    "806aae0acaf84c53fe2581723a8b2cfa7b21a4d62926c54ec482e38dfc185fb5":
+        [(0,-1,[(720,25,32),(780,25,32),(830,25,32)])],
+    "12d1eef104d6adb6b5187fe46ccb4007c1d71589809297ff7a5d8f7df503a6f5":
+        [(1,-1,[(40,29,35),(110,29,35),(180,29,35)])],
+}
+def visual_bands(rows,entry,atlas):
+    result=[]
+    step=atlas["stepM"];half=atlas["halfWidthM"]
+    if step!=.2 or half!=12 or atlas["size"]!=[120,1270]:return result
+    for key,side,points in VISUAL_BANDS.get(entry["sha256"],[]):
+        if entry["chunk"]!=key:continue
+        samples=np.arange(points[0][0],points[-1][0]+1)
+        p=np.asarray(points,dtype=float)
+        start=entry["startM"];stations=start+samples*step
+        edge=np.interp(stations,rows[:,0],rows[:,5 if side<0 else 6])
+        # Respect the actual candidate road envelope; the manual annotation
+        # cannot lift pixels inside the drivable road.
+        edgepx=(half+side*edge)/step
+        lo=np.interp(samples,p[:,0],p[:,1])
+        hi=np.interp(samples,p[:,0],p[:,2])
+        if side<0:hi=np.minimum(hi,edgepx)
+        else:lo=np.maximum(lo,edgepx)
+        valid=(hi-lo>=1)&(stations<=entry["endM"])
+        changes=np.flatnonzero(np.diff(np.r_[False,valid,False]))
+        for a,b in changes.reshape(-1,2):
+            if b-a<15:continue
+            v=1-samples[a:b]*step/atlas["textureLengthM"]
+            poly=Polygon(np.r_[np.column_stack((lo[a:b]/120,v)),np.column_stack((hi[a:b]/120,v))[::-1]])
+            if poly.is_valid and poly.area>1e-8:
+                result.append((poly,side,float(stations[a]),float(stations[b-1])))
+    return result
 def build_mesh(shoulder,regions):
     positions=np.asarray(shoulder["positions"],dtype=float).reshape(-1,3,3)
     uv=np.asarray(shoulder["uv"],dtype=float).reshape(-1,3,2)
@@ -116,6 +151,11 @@ def main():
         if sha(img)!=e["sha256"] or sha(source)!=ref["sha256"]:raise ValueError("Kerb source checksum")
         with Image.open(img) as im:rgb=np.asarray(im.convert("RGB"))
         regions=bands(rows,key,atlas,rgb)
+        manual=visual_bands(rows,e,atlas)
+        # Prevent duplicate raised meshes where automatic and manual evidence
+        # overlap. The original photographic colors remain unchanged.
+        manual=[q for q in manual if not any(q[0].intersects(p[0]) for p in regions)]
+        regions.extend(manual)
         if not regions:continue
         pos,uv=build_mesh(json.loads(source.read_text()),regions)
         if not pos:continue
@@ -123,7 +163,7 @@ def main():
         name=f"kerb-{key:03d}.json";path=a.output/name
         save(path,{"schema":1,"chunk":key,"status":"illustrative-painted-kerb-candidates","positions":pos,"uv":uv})
         entries.append({"chunk":key,"file":name,"sha256":sha(path),"triangles":len(pos)//9})
-        ranges.extend({"chunk":key,"side":s,"fromM":round(lo,2),"toM":round(hi,2),"verified":False} for _,s,lo,hi in regions)
+        ranges.extend({"chunk":key,"side":s,"fromM":round(lo,2),"toM":round(hi,2),"verified":False,"evidence":"manual-registered-image" if any(poly is q[0] for q in manual) else "automatic-color-candidate"} for poly,s,lo,hi in regions)
     save(a.output/"manifest.json",{"schema":1,"status":"illustrative-painted-kerb-candidates","originUTM":surface["originUTM"],"surfaceSha256":digest,"roadsideSha256":sha(a.roadside/"manifest.json"),"chunks":entries,"ranges":ranges,"nominalLiftM":.04,"heightVerified":False})
     print(f"{len(entries)} kerb chunks; {len(ranges)} candidate ranges; {sum(e['triangles'] for e in entries)} triangles")
 if __name__=="__main__":main()
