@@ -28,6 +28,17 @@ def terrain_height(tile,x,z,origin):
     i,j=min(size-2,int(u)),min(size-2,int(v));f,g=u-i,v-j
     h=tile["_height"]
     return float((1-f)*(1-g)*h[j,i]+f*(1-g)*h[j,i+1]+(1-f)*g*h[j+1,i]+f*g*h[j+1,i+1])
+def transition_height(edge,base,distance):
+    # Keep a nearly level 1 m verge. Use a longer, smooth transition
+    # only where the repaired road differs greatly from the terrain.
+    # Preserve the source terrain outside a bounded 18 m corridor.
+    delta=abs(base-edge)
+    reach=min(18.,max(2.,2.+delta*2.5))
+    if distance>=reach:return base
+    f=max(0.,min(1.,(distance-.65)/(reach-.65)))
+    f=f*f*(3-2*f)
+    return edge+(base-edge)*f
+
 def boundary_height(x,z,rows,segments,index,tile,origin):
     # Find nearest exact candidate edge segment, including neighbouring
     # stations. Transition vertices on the cut boundary share road height.
@@ -36,14 +47,13 @@ def boundary_height(x,z,rows,segments,index,tile,origin):
     if nearest is None:return terrain_height(tile,x,z,origin)
     line=segments[int(nearest)]
     dist=line.distance(point)
-    if dist>=2.0:return terrain_height(tile,x,z,origin)
+    if dist>=18.0:return terrain_height(tile,x,z,origin)
     side=int(nearest)//(len(rows)-1);i=int(nearest)%(len(rows)-1)
     t=line.project(point,normalized=True)
     hcol=7 if side==0 else 13
     y=(1-t)*rows[i,hcol]+t*rows[i+1,hcol]+.18
     base=terrain_height(tile,x,z,origin)
-    f=min(1.,dist/2.);f=f*f*(3-2*f)
-    return float(y+(base-y)*f)
+    return float(transition_height(y,base,dist))
 def orient_exported_triangles(positions,indices):
     # Orient AFTER quantization, including the float32 conversion performed
     # by WebGL. Narrow cut-boundary slivers can flip after rounding.
@@ -63,7 +73,7 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     bounds=box(x0,z0,x0+1000,z0+1000)
     local=road.intersection(bounds)
     if local.is_empty:return None
-    near=road.buffer(2).intersection(bounds)
+    near=road.buffer(18).intersection(bounds)
     from shapely.prepared import prep
     near=prep(near)
     # Match the existing viewer's 10m grid at tile boundaries. The road
