@@ -20,7 +20,7 @@ const defaultProfile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
 const launchParams=new URLSearchParams(location.hash.slice(1));
 const launchToken=launchParams.get('session'),launchSurface=launchParams.get('surface');
 const careerLaunch=launchParams.get('career')==='1'&&!!launchToken&&window.parent!==window;
-let lapSequence=0,lapResultSent=false,fullLap=false;
+let lapSequence=0,lapResultSent=false,fullLap=false,careerCompleted=false;
 let vehicleProfile=defaultProfile;
 try{vehicleProfile=M.validSpec(JSON.parse(new URLSearchParams(location.hash.slice(1)).get('vehicle')||'null'))||defaultProfile;}catch{}
 const selectedModel=M.MODELS[vehicleProfile.model];
@@ -385,10 +385,10 @@ function stopDriving(){
  fullLap=false;el('lap-result').hidden=true;
  for(const rig of rivalRigs)rig.group.visible=false;
  driving=null;keys.clear();refreshMask();vehicle.visible=false;line.visible=!realisticRoad;
- el('drive').textContent='Testfahrt starten';el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=careerLaunch;
+ el('drive').textContent=careerCompleted?'Zum Rennkalender zurückkehren':careerLaunch?'Finale starten':'Testfahrt starten';el('drive').disabled=careerCompleted;el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=careerLaunch;
 }
 function startDriving(){
- if(!devTrack||!ready||loadBusy)return false;
+ if(!devTrack||!ready||loadBusy||careerCompleted)return false;
  playing=false;el('play').textContent='Vorschau abspielen';el('play').disabled=true;
  const opponents=careerLaunch||el('race-opponents').checked;
  if(opponents)station=0;
@@ -467,14 +467,15 @@ function publishLapResult(){
  if(!verdict){out.textContent='Zeitlimit erreicht · keine Bestzeit';return;}
  const minutes=Math.floor(verdict.time/60),seconds=(verdict.time%60).toFixed(2).padStart(5,'0');
  out.textContent=(driving.cars.length>1?'Platz '+verdict.place+' / '+driving.cars.length+' · ':'')+minutes+':'+seconds+(fullLap?' · vollständige Runde':' · Teilstreckenübung, keine Bestzeit');
+ if(careerLaunch&&fullLap){careerCompleted=true;out.textContent+=' · Für das nächste gewertete Rennen zum Rennkalender zurückkehren.';}
  if(fullLap&&window.parent!==window&&launchToken&&launchSurface===cutoutManifest?.surfaceSha256&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
   window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length,career:careerLaunch},location.origin);
  }
 }
 if(careerLaunch){
- el('race-opponents').checked=true;el('race-opponents').disabled=true;
+ el('drive').textContent='Finale starten';el('race-opponents').checked=true;el('race-opponents').disabled=true;
  for(const id of ['sector','distance','back','forward','mode','play'])el(id).hidden=true;
- el('vehicle-info').textContent+=' · Karrierefinale: erster vollständiger Rennlauf wird gewertet.';
+ el('vehicle-info').textContent+=' · Karrierefinale: ein vollständiger Rennlauf pro Start aus dem Rennkalender.';
 }
 el('drive').disabled=!devTrack;
 el('drive').onclick=()=>{if(driving){stopDriving();move(station);}else startDriving();};
