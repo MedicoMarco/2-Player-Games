@@ -1,0 +1,63 @@
+name: Nordschleife T13 width review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/refine-nordschleife-t13-width.py'
+      - '.github/workflows/nordschleife-t13-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-width-comparison
+          run-id: 48276816859
+          github-token: ${{ github.token }}
+          path: build/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-landscape
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-full-aerial-reference
+          run-id: 48257169216
+          github-token: ${{ github.token }}
+          path: build/aerial
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-game-scene
+          run-id: 48253921804
+          github-token: ${{ github.token }}
+          path: build/candidate/scene
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1' 'Pillow==11.3.0'
+      - name: Validate local candidate against full-lap geometry
+        run: python tools/refine-nordschleife-t13-width.py --surface build/base/road-surface-candidates.json --pavement build/base/pavement --output build/candidate
+      - name: Rebuild matching road and terrain assets
+        run: |
+          python tools/build-nordschleife-road-cutout.py --terrain build/terrain --surface build/candidate/road-surface-candidates.json --output build/candidate/cutout
+          python tools/build-nordschleife-pavement-colors.py --aerial build/aerial --surface build/candidate/road-surface-candidates.json --output build/candidate/pavement
+          python tools/build-nordschleife-roadside-detail.py --surface build/candidate/road-surface-candidates.json --cutout build/candidate/cutout --pavement build/candidate/pavement --output build/candidate/roadside
+      - name: Rebuild bridge candidates without relaxing clearance
+        run: |
+          python tools/test-nordschleife-bridges.py
+          python tools/build-nordschleife-bridges.py --scene build/candidate/scene --surface build/candidate/road-surface-candidates.json
+          python tools/build-nordschleife-collision.py --scene build/candidate/scene --surface build/candidate/road-surface-candidates.json --output build/candidate/collision.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-t13-alternate-review
+          path: build/candidate/
+          if-no-files-found: warn
+          retention-days: 30
