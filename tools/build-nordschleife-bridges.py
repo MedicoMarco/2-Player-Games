@@ -73,20 +73,22 @@ def main_mesh(route,line):
         strip(L-down,R-down,M-down,N-down,underside)
     return {"deck":[],"structure":sidewalls+underside},[lo%route.length,hi%route.length]
 
-def auxiliary_mesh(route,points,width):
+def auxiliary_mesh(route,points,width,deck_heights=None):
     xy=np.array([(p[0],p[2]) for p in points],dtype=float)
     distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(xy,axis=0),axis=1))]
     length=distance[-1]
     if length<2 or length>350:return None,"extent"
     y0,y1=points[0][1]+.18,points[-1][1]+.18
-    if abs(y1-y0)/length>.16:return None,"endpoint-grade"
+    if deck_heights is None and abs(y1-y0)/length>.16:return None,"endpoint-grade"
     tangent=np.empty_like(xy);tangent[0]=xy[1]-xy[0];tangent[-1]=xy[-1]-xy[-2]
     tangent[1:-1]=xy[2:]-xy[:-2]
     norm=np.linalg.norm(tangent,axis=1)
     if np.any(norm<.001):return None,"degenerate"
     tangent/=norm[:,None]
     right=np.column_stack((tangent[:,1],-tangent[:,0]))
-    y=y0+(y1-y0)*distance/length
+    y=y0+(y1-y0)*distance/length if deck_heights is None else np.asarray(deck_heights,dtype=float)
+    if y.shape!=distance.shape or not np.isfinite(y).all():return None,"invalid-deck-heights"
+    if np.any(np.abs(np.diff(y))/np.maximum(np.diff(distance),1e-8)>.16):return None,"deck-grade"
     left=xy-right*width/2;right=xy+right*width/2
     # Reject any near-primary overlap unless the entire inferred bridge
     # is clearly above it. This is a conservative visualization check,
@@ -109,6 +111,32 @@ def auxiliary_mesh(route,points,width):
         strip(L,R,M,N,top);strip(L,L-down,M,M-down,structure)
         strip(R-down,R,N-down,N,structure);strip(L-down,R-down,M-down,N-down,structure)
     return {"deck":top,"structure":structure},None
+
+def dom_bridge_mesh(route,line,review):
+    # DOM1 resolves the upper deck, not the structural underside. A four
+    # metre illustrative width and 0.65 m nominal thickness remain inferred.
+    if review.get("status")!="upper-surface-review-not-survey" or review.get("id")!="way/29898554" or review.get("offsetsM")!=list(range(-5,6)):
+        return None,"invalid-dom-reference"
+    crossing=line.intersection(route.line)
+    if crossing.geom_type!="Point":return None,"dom-crossing"
+    at=line.project(crossing)
+    rs=route.station(crossing.coords[0])
+    if abs(at-review["crossingBridgeStationM"])>.05 or abs(route.sample(rs)[10]-review["candidateRoadElevationM"])>.05:
+        return None,"dom-registration"
+    stations=np.asarray([p["stationM"] for p in review["profiles"]],dtype=float)
+    values=np.asarray([p["upperSurfaceM"] for p in review["profiles"]],dtype=float)
+    if len(stations)<3 or values.shape!=(len(stations),11) or not np.isfinite(values).all() or not np.array_equal(stations,np.arange(len(stations))) or not 0<=line.length-stations[-1]<1.01:
+        return None,"dom-profile-coverage"
+    central=values[:,4:7]
+    if np.max(np.ptp(central,axis=1))>.25:return None,"dom-inconsistent-deck"
+    h=np.median(central,axis=1)
+    if np.max(np.abs(np.diff(h)))>.16:return None,"dom-steep-deck"
+    # Preserve surveyed upper-surface sample stations; extend only the
+    # final sub-metre interval using the last measured elevation.
+    s=np.r_[stations,line.length] if line.length-stations[-1]>.001 else stations
+    xy=np.asarray([line.interpolate(float(v)).coords[0] for v in s])
+    heights=np.interp(s,stations,h)
+    return auxiliary_mesh(route,[(x,y,z) for (x,z),y in zip(xy,heights)],4.,deck_heights=heights)
 
 def unresolved_alignment(route,line,width,mapped):
     """Report source geometry and its relation to the candidate road.
@@ -205,7 +233,9 @@ def adjacent_pit_mesh(route,points,width):
 def main():
     p=argparse.ArgumentParser()
     for arg in ("scene","surface"):p.add_argument("--"+arg,type=Path,required=True)
+    p.add_argument("--dom-review",type=Path)
     a=p.parse_args()
+    dom=json.loads(a.dom_review.read_text()) if a.dom_review else None
     mf=a.scene/"manifest.json";m=json.loads(mf.read_text());surface=json.loads(a.surface.read_text())
     if m["originUTM"]!=surface["originUTM"] or m.get("gradeSeparated"):raise ValueError("Wrong scene registration")
     route=Route(np.asarray(surface["rows"],dtype=float))
@@ -250,6 +280,12 @@ def main():
                 counts["unresolvedBridges"]+=1;report.append({"id":ident,"status":"unregistered-intersection-vertex"});continue
             meshes,reason=auxiliary_mesh(route,[(x,heights[x,z],z) for x,z in coords],width)
             kind="auxiliary-endpoint-height-candidate"
+            if meshes is None and reason=="primary-overlap-or-clearance" and ident=="way/29898554" and dom is not None:
+                if len(items)!=1:raise ValueError("DOM source way was split")
+                source_line=LineString([(x,z) for x,y,z in obj["points"]])
+                meshes,reason=dom_bridge_mesh(route,source_line,dom)
+                if meshes is not None:
+                    kind="dom1-upper-surface-candidate";counts["domBridges"]+=1
             if meshes is None and reason=="primary-overlap-or-clearance" and obj.get("name")=="Boxengasse an T13":
                 meshes,reason=adjacent_pit_mesh(route,[(x,heights[x,z],z) for x,z in coords],width)
                 if meshes is not None:
@@ -263,7 +299,7 @@ def main():
         center=line.interpolate(.5,normalized=True)
         entry=min((e for e,o in items),key=lambda e:(center.x-(e["chunk"][0]+.5)*250)**2+(center.y-(e["chunk"][1]+.5)*250)**2)
         updates[entry["file"]].append({"type":"bridgeStructure","id":ident,"name":obj.get("name"),"status":kind,"meshes":meshes,"heightVerified":False,"widthVerified":False})
-        report.append({"id":ident,"name":obj.get("name"),"status":kind,"mappedWidthUsed":mapped,"extentM":extent})
+        report.append({"id":ident,"name":obj.get("name"),"status":kind,"mappedWidthUsed":mapped,"extentM":extent,**({"domReviewSha256":sha(a.dom_review),"domRasterSha256":dom["sourceSha256"],"candidateDeckWidthM":4.0,"nominalThicknessM":.65} if kind=="dom1-upper-surface-candidate" else {})})
         counts["triangles"]+=sum(len(v)//9 for v in meshes.values())
     for entry in m["chunks"]:
         if entry["file"] not in updates:continue
