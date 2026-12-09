@@ -9,6 +9,8 @@ on:
       - 'tools/build-nordschleife-road-cutout.py'
       - 'tools/build-nordschleife-auxiliary-raceways.py'
       - 'tools/test-nordschleife-auxiliary-raceways.py'
+      - 'tools/refine-nordschleife-karussells.py'
+      - 'tools/nordschleife-development.test.mjs'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
     workflows: ['Nordschleife candidate surface', 'Nordschleife aerial terrain colors']
@@ -84,9 +86,11 @@ jobs:
           run-id: 48270572836
           github-token: ${{ github.token }}
           path: build/preview/assets/pavement
+      - name: Refine local Karussell surface geometry
+        run: python tools/refine-nordschleife-karussells.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --landmarks build/preview/assets/named-sectors.json --output build/preview/assets/road-detail.json
       - name: Configure review surface
         run: |
-          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file()}))'
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file()}))'
       - name: Test development race and registered surface
         run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
