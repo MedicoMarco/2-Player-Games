@@ -593,7 +593,9 @@
 
     function lobby() {
       if(!peer)return;
-      duelSession=null;localReady=false;remoteMask=0;remoteDuelPackage=null;
+      duelSession=null;localReady=false;remoteMask=0;
+      // A guest changing their vehicle must retain the host's announced package.
+      if(!seat){remoteReady=null;remoteDuelPackage=null;}
       const car=stateCore(), blocked=state.job?.car===car.id;
       setScene('lobby',`${mast('Online-Rennen',R.findMode(mode).name+' · Startaufstellung')}
         <section class="gr-online-card">
@@ -610,7 +612,16 @@
       dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
       if(!seat)dispatch({type:'course',index:activeTrack,mode,version:R.VERSION,key:activeTrack===duelIndex?duelKey(duelPackage):null});
       syncLobby();
-      checkDuelPackage().then(p=>{if(scene!=='lobby')return;duelPackage=p;const opt=panel.querySelector('[data-track] option[value="-1"]');if(opt)opt.disabled=!p;syncLobby();});
+      const lobbyElement=panel.querySelector('.gr-online-card');
+      checkDuelPackage().then(p=>{
+        if(scene!=='lobby'||!lobbyElement.isConnected)return;
+        duelPackage=p;const opt=panel.querySelector('[data-track] option[value="-1"]');if(opt)opt.disabled=!p;
+        if(!seat&&activeTrack===duelIndex){
+          if(!p){activeTrack=M.unlocked(state);panel.querySelector('[data-track]').value=String(activeTrack);}
+          dispatch({type:'course',index:activeTrack,mode,version:R.VERSION,key:activeTrack===duelIndex?duelKey(duelPackage):null});
+        }
+        syncLobby();
+      });
     }
     function syncLobby() {
       if(scene!=='lobby')return;
