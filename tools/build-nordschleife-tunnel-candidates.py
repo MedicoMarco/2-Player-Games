@@ -47,6 +47,23 @@ def revised_entry(entry,portals):
     out["approachEvidence"]=evidence
     return out
 
+def portal_frame(b,center,normal,direction,width,height,floor):
+    """Illustrative concrete frame; opening is not filled by geometry."""
+    out=[];t=.25;depth=.35
+    def vertex(u,v,w):
+        x,z=center+normal*u+direction*w
+        return np.array([x,floor+v,z])
+    # Three nonoverlapping blocks: two jambs and one lintel.
+    for u0,u1,v0,v1 in ((-width/2-t,-width/2,0,height),
+                         (width/2,width/2+t,0,height),
+                         (-width/2-t,width/2+t,height,height+t)):
+        a0,b0,c0,d0=[vertex(u,v,0) for u,v in ((u0,v0),(u1,v0),(u0,v1),(u1,v1))]
+        a1,b1,c1,d1=[vertex(u,v,depth) for u,v in ((u0,v0),(u1,v0),(u0,v1),(u1,v1))]
+        b.strip(a0,b0,c0,d0,out);b.strip(b1,a1,d1,c1,out)
+        b.strip(a1,a0,c1,c0,out);b.strip(b0,b1,d0,d1,out)
+        b.strip(c0,d0,c1,d1,out);b.strip(a1,b1,a0,b0,out)
+    return out
+
 def build(b,route,line,entry):
     if not entry.get("mainCrossings"):return None,"outside-main-route-review"
     if line.geom_type!="LineString" or len(entry.get("endpoints",[]))!=2:return None,"geometry"
@@ -87,7 +104,16 @@ def build(b,route,line,entry):
         b.strip(a,d,c,e,floor)
         b.strip(a+up,a,c+up,c,walls);b.strip(d,d+up,e,e+up,walls)
         b.strip(d+up,a+up,e+up,c+up,ceiling)
-    meshes={"floor":floor,"walls":walls,"ceiling":ceiling}
+    portals=[]
+    for i,sign in ((0,-1),(-1,1)):
+        direction=tangent[i]/norm[i]*sign
+        frame=portal_frame(b,xy[i],n[i],direction,width,height,y[i])
+        # Do not place a nominal facade over the primary racing surface.
+        for x,h,z in np.asarray(frame).reshape(-1,3):
+            road=route.clearance(x,z)
+            if road is not None and h>=road-.25:return None,"portal-conflicts-with-road"
+        portals.extend(frame)
+    meshes={"floor":floor,"walls":walls,"ceiling":ceiling,"portalFrames":portals}
     if not all(len(m)%9==0 and np.isfinite(m).all() for m in meshes.values()):raise ValueError("Invalid tunnel mesh")
     return {"id":entry["id"],"status":"provisional-interior-not-installed","meshes":meshes,"widthM":width,
         "widthMapped":"width" in tags,"nominalInteriorHeightM":height,"minimumCandidateRoofMarginM":round(min(clear),3),
