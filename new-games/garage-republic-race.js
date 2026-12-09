@@ -254,11 +254,12 @@
 
   // Explicit opt-in; not part of career, saves, online matching or published
   // course IDs. The development viewer can exercise the existing physics.
-  function createDevelopmentRace(track,profile,opponents=false){
+  function createDevelopmentRace(track,profile,opponents=false,career=false){
     if(!track?.nordschleifeDevelopment||typeof track.roadAt!=='function'||!Number.isFinite(track.length)||track.length<=0)throw Error('Development track required');
     const spec=M.validSpec(profile);if(!spec)throw Error('Invalid development vehicle');
     const race=create(8,[spec],false);
     race.track=track;
+    if(career)opponents=true;
     if(!opponents)race.cars=race.cars.slice(0,1);
     const player=race.cars[0];
     player.stats=M.tune(spec,track);player.d=0;player.x=0;
@@ -267,14 +268,15 @@
       // start area is narrower than the usual GP grid. No career payouts.
       for(let i=1;i<race.cars.length;i++){
         const car=race.cars[i];
-        car.profile={...spec,color:(spec.color+i)%M.COLORS.length,upgrades:[...spec.upgrades]};
+        const rival=career?{model:[11,12,11,13][i-1],color:(spec.color+i)%M.COLORS.length,wear:0,setup:'grip',upgrades:Object.keys(M.UPGRADES).filter(k=>i!==1||k!=='gearbox')}:null;
+        car.profile=rival||{...spec,color:(spec.color+i)%M.COLORS.length,upgrades:[...spec.upgrades]};
         car.stats=M.tune(car.profile,track);
         car.d=-i*8;
-        const margin=M.MODELS[spec.model].size[0]/2+.2;
+        const margin=M.MODELS[car.profile.model].size[0]/2+.2;
         car.x=clamp(i%2?1.5:-1.5,-track.widthAt(car.d,-1)+margin,track.widthAt(car.d,1)-margin);
       }
     }
-    race.development=true;
+    race.development=true;race.nordschleifeCareer=career;
     return race;
   }
 
@@ -456,7 +458,7 @@
     const curve=Math.max(Math.abs(curvature(track,car.d+10)),Math.abs(curvature(track,car.d+30)),Math.abs(curvature(track,car.d+55)));
     const disadvantage=[0,-1.7,-.4,1.2,2.5][car.id];
     const p=car.stats.physics;
-    const grid=BOT_GRID[race.index];
+    const grid=race.nordschleifeCareer?{pace:car.stats.speed*.72,corner:.87}:BOT_GRID[race.index];
     let desired=Math.min(car.stats.speed*.96,(grid?.pace??track.pace)+disadvantage+Math.sin(car.d/135+car.id)*1.8,
       apexSpeed(car.stats,curve,track.scene===2?.80*p.gravel:1)*(grid?grid.corner+(car.id-2)*.018:.78+car.id*.024));
     let target=(lanes[car.id-1]??0)+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
