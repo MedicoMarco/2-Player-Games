@@ -64,14 +64,19 @@ jobs:
               if f.is_file(): assert f.stat().st_size<25*1024*1024
           source=int(os.environ["SOURCE_RUN"])
           marker=dst/"release.json"
-          # Automatically install only the first complete version. Later
-          # updates require an explicit workflow dispatch; never downgrade.
+          # Install newer validated revisions, never downgrade or replay.
+          # The installed development package stays isolated from career.
           if marker.exists():
               old=json.loads(marker.read_text())["sourceRun"]
-              if os.environ["GITHUB_EVENT_NAME"]!="workflow_dispatch" or old>=source:
+              if old>=source:
                   print("Existing version retained")
                   with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
                   raise SystemExit(0)
+          scene=json.loads((src/"assets/scene/manifest.json").read_text())
+          if not scene.get("auxiliaryRaceways",{}).get("counts",{}).get("chunks"):
+              print("Older development package retained until auxiliary geometry passes")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
+              raise SystemExit(0)
           if dst.exists():shutil.rmtree(dst)
           shutil.copytree(src,dst)
           # Large diagnostic lateral profile is not needed by the runtime.
