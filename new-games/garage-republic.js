@@ -211,7 +211,7 @@
       const holder=panel.querySelector('[data-duel-holder]'),note=document.createElement('p'),frame=document.createElement('iframe');
       note.textContent='Warte auf beide geladenen Streckenpakete …';
       const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-      const url=new URL(nordschleifeUrl.href);url.hash=new URLSearchParams({duel:'1',seat:String(seat),session:token,surface:duelPackage.surfaceSha256,cars:JSON.stringify(profiles),raceMode:mode}).toString();
+      const url=new URL(nordschleifeUrl.href);url.searchParams.set('v',String(duelPackage.sourceRun));url.hash=new URLSearchParams({duel:'1',seat:String(seat),session:token,surface:duelPackage.surfaceSha256,cars:JSON.stringify(profiles),raceMode:mode}).toString();
       duelSession={frame,token,key,localLoaded:false,remoteLoaded:false,started:false,note};
       frame.title='Nordschleife Online-Duell';frame.src=url.href;frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';frame.setAttribute('sandbox','allow-scripts allow-same-origin');holder.append(note,frame);
     }
@@ -620,6 +620,7 @@
       const course=panel.querySelector('[data-online-course]');
       if(course&&roundTrack!==null)course.textContent='Strecke: '+(roundTrack===duelIndex?'Nordschleife':M.COURSES[roundTrack].name);
       const isDuel=(seat?roundTrack:activeTrack)===duelIndex;
+      panel.querySelector('[data-action=ready]').disabled=state.job?.car===state.selected;
       if(isDuel){const compatible=!!duelKey(duelPackage)&&(!seat||duelKey(duelPackage)===remoteDuelPackage);panel.querySelector('[data-action=ready]').disabled=!compatible||state.job?.car===state.selected;if(!compatible)panel.querySelector('[data-status-local]').textContent='Gleiche geprüfte Streckenversion erforderlich';}
     }
     function toggleReady() {
@@ -648,7 +649,8 @@
       }
       if(message.type==='course'&&seat&&Number.isInteger(message.index)&&(M.COURSES[message.index]||message.index===duelIndex)){
         if(message.version!==R.VERSION){remoteVersion=-1;syncLobby();return;}
-        mode=R.findMode(message.mode).id;roundTrack=message.index;remoteDuelPackage=message.index===duelIndex?message.key:null;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});syncLobby();return;
+        const changed=roundTrack!==message.index||(message.index===duelIndex&&remoteDuelPackage!==message.key);
+        mode=R.findMode(message.mode).id;roundTrack=message.index;remoteDuelPackage=message.index===duelIndex?message.key:null;if(changed&&localReady){localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});}syncLobby();return;
       }
       if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1&&message.version===R.VERSION
         &&Number.isInteger(message.index)&&(M.COURSES[message.index]||message.index===duelIndex)&&message.cars?.length===2){
