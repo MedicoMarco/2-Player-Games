@@ -60,7 +60,15 @@ def main():
         midpoint=np.mean([p["centerXZ"] for p in t["portalSections"]],axis=0)
         key=tuple(int(x) for x in np.floor(midpoint/250))
         objs[key].append({"type":"tunnelStructure","id":t["id"],"status":"provisional-tunnel-visual-candidate","meshes":meshes,"heightVerified":False})
-        stations.append({"id":t["id"],"stationM":float(line.project(Point(midpoint)))})
+        portal_views=[]
+        for section,approach in zip(t["portalSections"],t["approaches"]):
+            center=np.asarray(section["centerXZ"]);direction=np.asarray(section["outwardXZ"])
+            distance=min(3.,approach["lengthM"]*.5)
+            eye=center+direction*distance
+            portal_views.append({"centerXZ":center.tolist(),"outwardXZ":direction.tolist(),
+                "floorM":section["floorM"],"heightM":section["heightM"],
+                "eyeXZ":eye.tolist(),"rampLengthM":approach["lengthM"]})
+        stations.append({"id":t["id"],"stationM":float(line.project(Point(midpoint))),"portalViews":portal_views})
     cutindex={tuple(e["tile"]):e for e in cm["tiles"]}
     if set(ramps)!={tuple(e["tile"]) for e in source["tiles"]}:raise ValueError("Approach tile mismatch")
     for e in source["tiles"]:
