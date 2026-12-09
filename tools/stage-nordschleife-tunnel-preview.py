@@ -17,6 +17,35 @@ def mesh_array(values):
     a=np.asarray(values,dtype=float)
     if a.ndim!=1 or len(a)%9 or not np.isfinite(a).all():raise ValueError("Invalid tunnel triangles")
     return a.reshape(-1,3)
+def clip_surface_road(o,patch):
+    # Match the viewer's original per-segment ribbon and preserve its
+    # height interpolation outside the portal excavation.
+    from shapely import constrained_delaunay_triangles
+    points=np.asarray(o["points"],dtype=float)
+    width=float(o.get("width") or 4.)
+    positions=[];changed=False
+    for a,b in zip(points[:-1],points[1:]):
+        delta=b[[0,2]]-a[[0,2]];length=np.linalg.norm(delta)
+        if length<.001:continue
+        axis=delta/length;n=np.array([axis[1],-axis[0]])*width/2
+        A=a[[0,2]]-n;B=a[[0,2]]+n;C=b[[0,2]]-n;D=b[[0,2]]+n
+        for corners in ([A,C,B],[B,C,D]):
+            poly=Polygon(corners)
+            if poly.intersects(patch):
+                rest=poly.difference(patch)
+                changed |= rest.area<poly.area-1e-8
+                pieces=list(constrained_delaunay_triangles(rest).geoms)
+                triangles=[list(t.exterior.coords)[:3] for t in pieces if t.area>1e-8]
+            else:triangles=[corners]
+            for triangle in triangles:
+                p=np.asarray(triangle,dtype=float)
+                if np.cross(np.r_[p[1]-p[0],0],np.r_[p[2]-p[0],0])[2]>0:p=p[[0,2,1]]
+                for x,z in p:
+                    u=np.clip((np.array([x,z])-a[[0,2]])@axis/length,0,1)
+                    positions.extend([float(x),float(a[1]+u*(b[1]-a[1])+.12),float(z)])
+    if not changed:return o
+    return {**o,"type":"clippedSurfaceRoad","positions":positions,"sourceType":"road"}
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--assets",type=Path,required=True)
@@ -95,9 +124,16 @@ def main():
         if patches:
             region=unary_union(patches)
             d["objects"]=[o for o in d["objects"] if not(o["type"]=="tree" and o.get("positionSource")=="generated-inside-mapped-wood" and region.covers(Point(o["p"][0],o["p"][2])))]
+            d["objects"]=[clip_surface_road(o,region) if o["type"]=="road" and not o.get("bridge") and not o.get("tunnel") and o.get("subtype")!="raceway" else o for o in d["objects"]]
         sm["counts"]["tree"]-=before-len(d["objects"])
         d["objects"].extend(objs.pop(key,[]));save(f,d);e["objects"]=len(d["objects"]);e["sha256"]=sha(f)
     if objs:raise ValueError("Missing streamed scene chunks")
+    clipped=0
+    for e in sm["chunks"]:
+        d=load(scene/e["file"])
+        clipped+=sum(o["type"]=="clippedSurfaceRoad" for o in d["objects"])
+    sm["counts"]["clippedSurfaceRoad"]=clipped
+    sm["counts"]["road"]-=clipped
     sm["counts"]["tunnelStructure"]=len(accepted)
     sm["tunnelVisualReview"]={"count":len(accepted),"status":"provisional-not-survey","sourceSha256":sha(a.openings/"manifest.json"),"stations":stations}
     # Leave all unresolvedTunnels flags intact: the interiors are not surveyed.
