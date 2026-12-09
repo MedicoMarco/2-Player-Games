@@ -17,12 +17,23 @@ def refine(rows):
     # Candidate bridge extents from mapped T13 pit ways 199642469 and 32894824.
     # Fade into the existing widths over 30 m on either side.
     s=rows[:,0]
-    distance=np.minimum.reduce([np.maximum(np.maximum(lo-s,s-hi),0)
-        for lo,hi in [(192.,222.),(20754.,20775.)]])
+    length=s[-1]
+    distance=np.minimum.reduce([np.maximum(np.maximum(lo-(s+shift),(s+shift)-hi),0)
+        for lo,hi in [(192.,222.),(20754.,20775.)] for shift in (-length,0,length)])
     w=np.clip(1-distance/30,0,1)
     w=w*w*(3-2*w)
     right=rows[:,6]
     candidate=right-w*np.maximum(right-4.1,0)
+    # Propagate only reductions, in both directions around the closed loop,
+    # to respect the same longitudinal rate gate as the full route.
+    n=len(s)-1
+    ss=np.concatenate([s[:-1]-length,s[:-1],s[:-1]+length])
+    ww=np.tile(candidate[:-1],3)
+    for i in range(1,len(ww)):
+        ww[i]=min(ww[i],ww[i-1]+.17*(ss[i]-ss[i-1]))
+    for i in range(len(ww)-2,-1,-1):
+        ww[i]=min(ww[i],ww[i+1]+.17*(ss[i+1]-ss[i]))
+    candidate=np.r_[ww[n:2*n],ww[n]]
     for i in np.flatnonzero(candidate<right-1e-7):
         out[i,6]=round(float(candidate[i]),3)
         out[i,11:14]=np.round(np.interp(np.arange(1,4)*out[i,6]/3,
