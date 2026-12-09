@@ -19,7 +19,7 @@
   const lapD=(track,d)=>((d%track.length)+track.length)%track.length;
   const smoothstep=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
   function gpEdge(track,d,side){
-    const t=lapD(track,d),w=widthAt(track,d),sgn=side<0?-1:1;
+    const t=lapD(track,d),sgn=side<0?-1:1,w=track.nordschleifeDevelopment?track.widthAt(d,sgn):widthAt(track,d);
     let asphalt=.7,gravel=0,grass=3.0,kerb=0;
     for(const [from,to,s,a,g,v,k] of track.runoffZones||[]){
       if(s!==sgn||t<from-22||t>to+22)continue;
@@ -245,6 +245,19 @@
     return {index,track,cars,online,mode,countdown:3,elapsed:0,done:false,acc:0,seq:0,last:-1};
   }
 
+  // Explicit opt-in; not part of career, saves, online matching or published
+  // course IDs. The development viewer can exercise the existing physics.
+  function createDevelopmentRace(track,profile){
+    if(!track?.nordschleifeDevelopment||typeof track.roadAt!=='function'||!Number.isFinite(track.length)||track.length<=0)throw Error('Development track required');
+    const race=create(8,[profile],false);
+    race.track=track;
+    race.cars=race.cars.slice(0,1);
+    const car=race.cars[0];
+    car.stats=M.tune(profile,track);car.d=0;car.x=0;
+    race.development=true;
+    return race;
+  }
+
   function transmission(car,gas,shift,track,dt){
     const limit=car.stats.speed,p=car.stats.physics,gears=p.gears;
     car.shiftLag=Math.max(0,car.shiftLag-dt);
@@ -382,7 +395,8 @@
     const engine=gas&&!brake?Math.min(stats.power*stats.traction*transmissionState.torque*massFactor*driveGrip*driveLoss*(1-Math.min(.93,(car.v/Math.max(1,speedLimit))**3)),longitudinal*axle*reserve)*throttle:0;
     const brakeForce=Math.max(assist,brake?brakeForceFor(stats,car.v,grip/tyreGrip(stats,car.v),reserve):0);
     const previous=car.v;
-    const slope=track.geoReference?clamp(track.gradeAt?track.gradeAt(car.d):(track.at(car.d+4).y-track.at(car.d-4).y)/8,-.12,.12):0;
+    const slopeLimit=track.nordschleifeDevelopment?.25:.12;
+    const slope=track.geoReference?clamp(track.gradeAt?track.gradeAt(car.d):(track.at(car.d+4).y-track.at(car.d-4).y)/8,-slopeLimit,slopeLimit):0;
     // Static rolling resistance must stay below available traction, even
     // for a starter car on an uphill gravel trap. Speed-dependent drag
     // still makes leaving the asphalt a meaningful racing disadvantage.
@@ -516,7 +530,7 @@
         }
       }
       race.done=race.online ? race.cars.every(c=>c.finish)||race.elapsed>=320 :
-        Boolean(race.cars[0].finish)||race.elapsed>=320;
+        Boolean(race.cars[0].finish)||race.elapsed>=(race.development?1800:320);
     }
   }
 
@@ -554,5 +568,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,brakeForceFor,brakingDeceleration,makeElevationProfile};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,createDevelopmentRace,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,brakeForceFor,brakingDeceleration,makeElevationProfile};
 })(globalThis);
