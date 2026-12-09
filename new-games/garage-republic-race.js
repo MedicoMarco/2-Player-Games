@@ -280,6 +280,25 @@
     return race;
   }
 
+  // Network-ready simulation only. The lobby must negotiate the identical
+  // development package before launching either client.
+  function createNordschleifeDuel(track,profiles,mode='sprint'){
+    if(!track?.nordschleifeDevelopment||typeof track.roadAt!=='function'||!Number.isFinite(track.length)||track.length<20000||track.length>21500)throw Error('Nordschleife development track required');
+    if(!Array.isArray(profiles)||profiles.length!==2)throw Error('Two vehicle profiles required');
+    const cars=profiles.map(p=>M.validSpec(p));
+    if(cars.some(p=>!p))throw Error('Invalid duel vehicle');
+    if(!['sprint','time'].includes(mode))throw Error('Unsupported duel mode');
+    const race=create(8,cars,true,mode);
+    race.track=track;race.development=true;
+    for(const car of race.cars){
+      car.stats=M.tune(car.profile,track);
+      const margin=M.MODELS[car.profile.model].size[0]/2+.2;
+      car.d=0;
+      car.x=clamp(car.id?1.8:-1.8,-track.widthAt(0,-1)+margin,track.widthAt(0,1)-margin);
+    }
+    return race;
+  }
+
   function transmission(car,gas,shift,track,dt){
     const limit=car.stats.speed,p=car.stats.physics,gears=p.gears;
     car.shiftLag=Math.max(0,car.shiftLag-dt);
@@ -561,7 +580,7 @@
           car.d=race.track.length;car.finish=race.elapsed;
         }
       }
-      race.done=race.online ? race.cars.every(c=>c.finish)||race.elapsed>=320 :
+      race.done=race.online ? race.cars.every(c=>c.finish)||race.elapsed>=(race.development?1800:320) :
         Boolean(race.cars[0].finish)||race.elapsed>=(race.development?1800:320);
     }
   }
@@ -578,12 +597,13 @@
       done:race.done,cars:race.cars.map(car=>values.map(key=>Math.round(car[key]*100)/100))};
   }
   function receive(race,data){
+    const limit=race.development&&race.online?1800:320;
     if(!data||!Number.isSafeInteger(data.seq)||data.seq<=race.last||typeof data.done!=='boolean'
       ||!Number.isInteger(data.countdown)||data.countdown<0||data.countdown>301
-      ||!Number.isInteger(data.elapsed)||data.elapsed<0||data.elapsed>32002
+      ||!Number.isInteger(data.elapsed)||data.elapsed<0||data.elapsed>limit*100+2
       ||!Array.isArray(data.cars)||data.cars.length!==2
       ||data.cars.some(row=>!Array.isArray(row)||row.length!==values.length||row.some(n=>!Number.isFinite(n)||Math.abs(n)>race.track.length+10)))return false;
-    if(data.cars.some((row,i)=>row[9]>race.cars[i].stats.physics.gears.length||row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>120||row[4]<0||row[4]>320||row[5]<0||row[5]>1
+    if(data.cars.some((row,i)=>row[9]>race.cars[i].stats.physics.gears.length||row[0]<-38||Math.abs(row[1])>barrier(race.track,row[0],Math.sign(row[1]))+.08||row[2]<0||row[2]>120||row[4]<0||row[4]>limit+.02||row[5]<0||row[5]>1
       ||Math.abs(row[7])>3.16||row[9]<1||row[9]>7||row[10]<0||row[10]>1.1||Math.abs(row[13])>.30||Math.abs(row[14])>.11||Math.abs(row[15])>.08||Math.abs(row[16])>.33))return false;
     race.last=data.seq;race.countdown=data.countdown/100;race.elapsed=data.elapsed/100;race.done=data.done;
     race.cars.forEach((car,i)=>values.forEach((key,j)=>{car[key]=data.cars[i][j];}));
@@ -600,5 +620,5 @@
     const result={points:points.map(project),at:d=>project(track.at(clamp(d,0,track.length)))};
     mapCache.set(track,result);return result;
   }
-  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,createDevelopmentRace,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,brakeForceFor,brakingDeceleration,makeElevationProfile};
+  root.GarageRepublicRace={FLAG,MODES,VERSION,findMode,tracks,dragTracks,roundAngle,barrier,create,createDevelopmentRace,createNordschleifeDuel,step,order,verdict,frame,receive,courseMap,dynamics,cornerSpeed,widthAt,gpEdge,surfaceAt,lateralLimit,apexSpeed,brakeForceFor,brakingDeceleration,makeElevationProfile};
 })(globalThis);
