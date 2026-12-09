@@ -460,7 +460,7 @@
     const p=car.stats.physics;
     // Fixed finale difficulty envelope for the four rivals. Keep the
     // player surrogate benchmark unchanged so revisions are comparable.
-    const grid=race.nordschleifeCareer?(car.id===0?{pace:car.stats.speed*.72,corner:.87}:{pace:Math.min(car.stats.speed*.66,[0,51,54,53,56][car.id]),corner:[.87,.80,.81,.82,.83][car.id]}):BOT_GRID[race.index];
+    const grid=race.nordschleifeCareer?(car.id===0?{pace:car.stats.speed*.72,corner:.87}:{pace:Math.min(car.stats.speed*.70,[0,55,59,57,62][car.id]),corner:[.87,.83,.84,.85,.85][car.id]}):BOT_GRID[race.index];
     let desired=Math.min(car.stats.speed*.96,(grid?.pace??track.pace)+disadvantage+Math.sin(car.d/135+car.id)*1.8,
       apexSpeed(car.stats,curve,track.scene===2?.80*p.gravel:1)*(grid?grid.corner+(car.id-2)*.018:.78+car.id*.024));
     let target=(lanes[car.id-1]??0)+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
