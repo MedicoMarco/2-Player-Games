@@ -31,6 +31,25 @@ def cyclic_widths(n,candidates):
             f=(i-a)/span;width[i%n]=(1-f)*accepted[a%n]+f*accepted[b%n];source[i%n]=2
     return width,source
 
+def regularize_widths(width,source,ds):
+    # Candidate anchors remain candidates; long unknown gaps remain flagged.
+    # A periodic slope-limited envelope avoids artificial sideways jumps at
+    # the interface between measured-looking estimates and fallback widths.
+    result=width.copy()
+    n=len(width)
+    for _ in range(2):
+        for i in range(n):
+            j=(i+1)%n
+            result[j]=np.minimum(result[j],result[i]+.16*ds[i])
+        for i in range(n-1,-1,-1):
+            j=(i+1)%n
+            result[i]=np.minimum(result[i],result[j]+.16*ds[i])
+    # Blend back toward the nominal width in unobserved segments, never
+    # mark those values as measured. Apply a compact, periodic smoother.
+    result=sum(w*np.roll(result,j-2,axis=0) for j,w in enumerate([1,4,6,4,1]))/16
+    changed=np.max(np.abs(result-width),axis=1)
+    return result,changed
+
 def fit_surface(raw,width):
     # Seven lateral samples are kept across the provisional paved envelope.
     # This preserves nonplanar cross sections (e.g. bank transitions) rather
@@ -40,8 +59,11 @@ def fit_surface(raw,width):
     ix=offsets+24
     lo=np.floor(ix).astype(int);t=ix-lo
     y=np.take_along_axis(raw,lo,axis=1)*(1-t)+np.take_along_axis(raw,lo+1,axis=1)*t
-    # Smooth a 10m window longitudinally, preserving full lateral shape.
-    smooth=sum(w*np.roll(y,j-2,axis=0) for j,w in enumerate([1,4,6,4,1]))/16
+    # Filter at fixed physical lateral offsets, not at changing normalized
+    # widths. Otherwise width transitions mix different parts of a bank
+    # into the longitudinal elevation estimate.
+    ground=sum(w*np.roll(raw,j-2,axis=0) for j,w in enumerate([1,4,6,4,1]))/16
+    smooth=np.take_along_axis(ground,lo,axis=1)*(1-t)+np.take_along_axis(ground,lo+1,axis=1)*t
     return offsets,y,smooth
 
 def build(ref,lateral,edges):
@@ -54,16 +76,21 @@ def build(ref,lateral,edges):
         i=c["sampleIndex"]
         if not isinstance(i,int) or not 0<=i<n or abs(c["chainageM"]-points[i,0])>.002:raise ValueError("Edge/reference chainage mismatch")
     width,source=cyclic_widths(n,edges["candidates"])
-    offsets,y,smooth=fit_surface(raw,width)
     ds=np.diff(points[:,0])
-    grades=np.max(np.abs(np.roll(y,-1,axis=0)-y)/ds[:,None],axis=1)
+    width,width_adjustment=regularize_widths(width,source,ds)
+    offsets,y,smooth=fit_surface(raw,width)
+    # Compare like-for-like physical lateral offsets when identifying an
+    # elevation discontinuity rather than flagging every change of width.
+    inner=np.arange(49)[None,:]-24
+    same=(inner>=-np.minimum(width[:,0],np.roll(width[:,0],-1))[:,None])&(inner<=np.minimum(width[:,1],np.roll(width[:,1],-1))[:,None])
+    grades=np.max(np.where(same,np.abs(np.roll(raw,-1,axis=0)-raw)/ds[:,None],0),axis=1)
     cross=np.max(np.abs(np.diff(y,axis=1)/np.diff(offsets,axis=1)),axis=1)
     correction=np.max(np.abs(smooth-y),axis=1)
     # Reasons bitmask: width fallback, high grade/abrupt change, strong
     # lateral slope, terrain smoothing correction. These are review flags,
     # not assertions that unusual features are wrong or unsafe.
     flags=np.zeros(n,dtype=np.uint8)
-    flags[source==0]|=1
+    flags[(source==0)|(width_adjustment>.35)]|=1
     flags[grades>.25]|=2
     flags[cross>.32]|=4
     flags[correction>.35]|=8
@@ -79,11 +106,11 @@ def build(ref,lateral,edges):
     for i in range(n):
         rows.append([round(float(points[i,0]),3),*xy[i].round(3).tolist(),*right[i].round(6).tolist(),*width[i].round(3).tolist(),*smooth[i].round(3).tolist(),int(source[i]),int(flags[i])])
     rows.append([float(points[-1,0]),*rows[0][1:]])
-    counts={"directCandidate":int(np.sum(source==1)),"shortInterpolation":int(np.sum(source==2)),"fallback":int(np.sum(source==0)),"gradeReview":int(np.sum((flags&2)!=0)),"crossSectionReview":int(np.sum((flags&4)!=0)),"smoothingReview":int(np.sum((flags&8)!=0))}
+    counts={"directCandidate":int(np.sum(source==1)),"shortInterpolation":int(np.sum(source==2)),"fallback":int(np.sum(source==0)),"widthAdjustmentReview":int(np.sum(width_adjustment>.35)),"maxWidthAdjustmentM":round(float(width_adjustment.max()),3),"gradeReview":int(np.sum((flags&2)!=0)),"crossSectionReview":int(np.sum((flags&4)!=0)),"smoothingReview":int(np.sum((flags&8)!=0))}
     return {"schema":1,"status":"unreviewed-road-surface-candidate","originUTM":ref["originUTM"],"crs":ref["crs"],"verticalDatum":"DHHN2016 (EPSG:7837)",
         "fields":["chainageM","eastM","northM","rightEast","rightNorth","leftWidthM","rightWidthM","heightLeft","heightLeftTwoThirds","heightLeftOneThird","heightCenter","heightRightOneThird","heightRightTwoThirds","heightRight","widthSource","reviewFlags"],
-        "widthSourceLegend":{"0":"assumed 4.5 m per side","1":"unreviewed aerial candidate","2":"short interpolation between candidates"},
-        "flagLegend":{"1":"width fallback","2":"grade transition","4":"strong lateral slope","8":"large smoothing correction"},
+        "widthSourceLegend":{"0":"nominal width with regularized transitions","1":"regularized unreviewed aerial candidate","2":"regularized short interpolation between candidates"},
+        "flagLegend":{"1":"width fallback or material adjustment of an aerial candidate","2":"grade transition","4":"strong lateral slope","8":"large smoothing correction"},
         "counts":counts,"widthVerified":False,"heightVerified":False,"bankVerified":False,"startFinishVerified":False,"rows":rows}
 
 def main():
