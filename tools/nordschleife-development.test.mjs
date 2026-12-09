@@ -228,3 +228,30 @@ test('career finale gates progression and preserves legacy course identities',()
  assert.ok(race.cars[0].finish>0);
  console.log('Finale simulation',JSON.stringify(R.verdict(race,0)));
 });
+
+test('finale balance benchmark across eligible cars and equipment levels',()=>{
+ const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
+ const course=N.createTrack(asset,detail,collision,materials);
+ const tiers=[['minimum',['tires','brakes','chassis','engine','aero']],['full',Object.keys(M.UPGRADES)]];
+ const report=[];
+ for(const model of [11,12,13])for(const [equipment,upgrades] of tiers){
+  const spec={model,color:0,wear:0,setup:'grip',upgrades};
+  const race=R.createDevelopmentRace(course,spec,true,true);
+  race.countdown=0;race.cars[0].bot=true;
+  let frames=0,offroad=0;
+  while(!race.done&&race.elapsed<1799){
+   R.step(race,.2,[0]);
+   for(const c of race.cars)assert.ok([c.d,c.v,c.x,c.yaw].every(Number.isFinite));
+   const car=race.cars[0];frames++;
+   if(R.surfaceAt(course,car.d,car.x)!=='road')offroad++;
+  }
+  const result=R.verdict(race,0);
+  assert.ok(result&&result.time>=150&&result.time<1800);
+  report.push({model:M.MODELS[model].name,equipment,place:result.place,seconds:+result.time.toFixed(2),offroadFraction:+(offroad/frames).toFixed(4),
+   rivals:R.order(race).filter(c=>c.id!==0).map(c=>({name:M.MODELS[c.profile.model].name,finish:c.finish?+c.finish.toFixed(2):null,remainingM:Math.round(course.length-c.d)}))});
+ }
+ console.log('Finale balance benchmark',JSON.stringify(report));
+ fs.mkdirSync('build/screenshots',{recursive:true});
+ fs.writeFileSync('build/screenshots/finale-balance.json',JSON.stringify({method:'AI surrogate for player; not a human handling or win-rate validation',report},null,2));
+ assert.equal(report.length,6);
+});
