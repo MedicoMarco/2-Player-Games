@@ -65,3 +65,30 @@ test('refined local road uses identical geometry in render and driving contact',
  const malformed=structuredClone(detail),first=Object.keys(malformed.profiles)[0];malformed.profiles[first][0]+=1;
  assert.throws(()=>N.createTrack(asset,malformed),/Invalid detail profile/);
 });
+
+test('complete uninterrupted simulation lap on registered Nordschleife geometry',()=>{
+ const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
+ const refined=N.createTrack(asset,detail);
+ const session=R.createDevelopmentRace(refined,profile),car=session.cars[0];
+ session.countdown=0;car.bot=true;
+ let previous=0,visited=0,offroad=0,frames=0;
+ const visitedBins=new Set();
+ // Run exactly the game simulation; do not jump forward or reset the car.
+ while(!session.done&&session.elapsed<1799){
+   R.step(session,.1,[0]);
+   assert.ok([car.d,car.x,car.v,car.yaw,car.steering].every(Number.isFinite));
+   assert.ok(car.d>=previous-1e-6,'Unexpected backwards movement');
+   const d=Math.min(car.d,refined.length-.001),point=refined.roadAt(d,car.x);
+   assert.ok([point.x,point.y,point.z].every(Number.isFinite));
+   const bin=Math.floor(d/100);
+   visitedBins.add(bin);
+   if(R.surfaceAt(refined,d,car.x)!=='road')offroad++;
+   previous=car.d;frames++;
+ }
+ visited=visitedBins.size;
+ assert.ok(session.done&&car.finish>0,'Simulation must finish a complete lap');
+ assert.equal(car.d,refined.length);
+ assert.equal(visited,Math.ceil(refined.length/100));
+ assert.ok(offroad/frames<.02,'Bot repeatedly leaves candidate asphalt');
+ console.log('Full simulated lap',JSON.stringify({lengthM:refined.length,elapsedS:car.finish,visited100mBins:visited,offroadFrames:offroad,frames}));
+});
