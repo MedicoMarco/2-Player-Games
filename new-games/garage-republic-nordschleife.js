@@ -7,7 +7,7 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const wrap=(v,l)=>((v%l)+l)%l;
   const angle=v=>wrap(v+Math.PI,2*Math.PI)-Math.PI;
-  function createTrack(asset,detail=null){
+  function createTrack(asset,detail=null,collision=null){
     if(asset?.schema!==1||asset.status!=='unreviewed-road-surface-candidate'||
       asset.crs!=='EPSG:25832'||asset.verticalDatum!=='DHHN2016 (EPSG:7837)'||
       !Array.isArray(asset.originUTM)||asset.originUTM.length!==2||!asset.originUTM.every(Number.isFinite)||
@@ -20,6 +20,14 @@
       return r.slice();
     });
     const n=rows.length-1,planarLength=rows[n][0];
+    const barriers=collision?collision.rows:null;
+    if(collision&&(collision.schema!==1||collision.status!=='gameplay-barrier-candidates'||
+      collision.originUTM?.length!==2||collision.originUTM.some((v,i)=>v!==asset.originUTM[i])||
+      !Array.isArray(barriers)||barriers.length!==rows.length||
+      barriers.some((r,i)=>!Array.isArray(r)||r.length!==5||!r.every(Number.isFinite)||Math.abs(r[0]-rows[i][0])>.001||
+        r[1]<rows[i][5]+.149||r[2]<rows[i][6]+.149||r[1]>24.01||r[2]>24.01||
+        ![0,1,2].includes(r[3])||![0,1,2].includes(r[4]))||
+      barriers.at(-1).slice(1).some((v,i)=>v!==barriers[0][i+1])))throw Error('Invalid collision registration');
     const detailed=new Map();
     if(detail){
       if(detail.schema!==1||detail.status!=='local-dgm1-road-detail-candidates'||detail.columns!==25||
@@ -87,6 +95,10 @@
       originUTM:asset.originUTM.slice(),sampleCount:n,at:d=>({...center(d),heading:heading(d),k:curvatureAt(d)}),
       section,roadAt,columnsAt,vertexAt,detailProfileCount:detailed.size,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
       gradeAt:d=>{const a=center(d-4),b=center(d+4);return (b.y-a.y)/Math.max(.1,Math.hypot(b.x-a.x,b.z-a.z));},
+      collisionAt:barriers?(d,side)=>{
+        const [i,t]=locate(d),a=barriers[i],b=barriers[i+1],j=side<0?1:2;
+        return {distance:mix(a[j],b[j],t),source:a[j+2]===b[j+2]?a[j+2]:2};
+      }:null,
       widthAt:(d,side)=>{const [i,t]=locate(d),a=rows[i],b=rows[i+1],l=mix(a[5],b[5],t),r=mix(a[6],b[6],t);return side<0?l:side>0?r:Math.min(l,r);}
     };
   }
