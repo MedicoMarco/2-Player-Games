@@ -53,7 +53,9 @@ class Route:
 
 def main_mesh(route,line):
     coords=list(line.coords)
-    if max(route.line.distance(Point(p)) for p in coords)>2.0:return None
+    # Validate the complete mapped way, not just its vertices. Sparse map
+    # segments can cut across a bend even when both endpoints match the route.
+    if not route.line.buffer(2.0).covers(line):return None
     s=np.array([route.station(p) for p in coords])
     # Unwrap around the timing-line seam; reject non-local matches.
     s=np.unwrap(s*2*np.pi/route.length)*route.length/(2*np.pi)
