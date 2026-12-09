@@ -92,3 +92,19 @@ test('complete uninterrupted simulation lap on registered Nordschleife geometry'
  assert.ok(offroad/frames<.02,'Bot repeatedly leaves candidate asphalt');
  console.log('Full simulated lap',JSON.stringify({lengthM:refined.length,elapsedS:car.finish,visited100mBins:visited,offroadFrames:offroad,frames}));
 });
+
+test('ground contact samples actual triangle planes, seams and holes',async()=>{
+ await import('../new-games/garage-republic-ground-contact.js');
+ const {createHeightIndex}=globalThis.GarageRepublicGroundContact;
+ const positions=new Float32Array([0,5,0,10,7,0,0,9,10,10,15,10]);
+ const indices=new Uint16Array([0,2,1,1,2,3]);
+ const sample=createHeightIndex(positions,indices);
+ assert.equal(sample(0,0),5);
+ assert.equal(sample(2.5,2.5),6.5);
+ assert.equal(sample(5,5),8);
+ assert.equal(sample(7.5,7.5),11.5);
+ assert.equal(sample(10,10),15);
+ assert.equal(sample(11,5),null);
+ const hole=createHeightIndex(positions,new Uint16Array([0,2,1]));
+ assert.equal(hole(8,8),null);
+});
