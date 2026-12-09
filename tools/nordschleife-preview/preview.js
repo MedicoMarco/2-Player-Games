@@ -124,7 +124,7 @@ const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),cutoutIndex.ha
 const sceneIndex=new Map(sceneData.chunks.map(t=>[t.chunk.join(','),t]));
 const activeGround=new Map(),activeScene=new Map(),pendingGround=new Map(),pendingScene=new Map();
 let station=0,mode=0,playing=false,request=0,ready=false,errors=0;
-let driving=null,driveMask=0,driveCameraReady=false,loadedStation=0,loadBusy=false;
+let driving=null,driveMask=0,driveCameraReady=false,loadedStation=0,loadBusy=false,previousCameraOrigin=null;
 const keys=new Set();
 const flagKeys={ArrowUp:R.FLAG.gas,KeyW:R.FLAG.gas,ArrowDown:R.FLAG.brake,KeyS:R.FLAG.brake,ArrowLeft:R.FLAG.left,KeyA:R.FLAG.left,ArrowRight:R.FLAG.right,KeyD:R.FLAG.right,ShiftLeft:R.FLAG.shift,ShiftRight:R.FLAG.shift,KeyR:R.FLAG.recover};
 function refreshMask(){driveMask=0;for(const key of keys)driveMask|=flagKeys[key]||0;}
@@ -537,8 +537,15 @@ function poseVehicle(dt){
  // horizontal plane. Preserve a metre-scale height above the racing line.
  const d0=devTrack.at(d-7),d1=devTrack.at(d+13);
  const grade=Math.max(-.18,Math.min(.18,(d1.y-d0.y)/Math.max(1,Math.hypot(d1.x-d0.x,d1.z-d0.z))));
- follow.copy(p).addScaledVector(dir,-7.2).add(new THREE.Vector3(0,3.0-7.2*grade,0));
- look.copy(p).addScaledVector(dir,13).add(new THREE.Vector3(0,1.45+13*grade,0));
+ // Use the GP camera's speed-dependent distance and height.
+ const speed=Math.max(0,car.v),speedMix=Math.min(1,speed/64);
+ const behind=7.1+3.1*speedMix,height=2.75+Math.min(1.09,speed*.024);
+ const ahead=devTrack.at(d+Math.min(65,13+speed*.79));
+ const lead=Math.atan2(Math.sin(ahead.heading-yaw),Math.cos(ahead.heading-yaw));
+ const lateral=Math.max(-1.25,Math.min(1.25,car.steering*5.5+Math.sin(lead)*1.1));
+ follow.copy(p).addScaledVector(dir,-behind).add(new THREE.Vector3(Math.cos(yaw)*lateral,height-behind*grade,-Math.sin(yaw)*lateral));
+ const lookYaw=yaw+Math.max(-.28,Math.min(.28,lead*.4));
+ look.copy(p).addScaledVector(new THREE.Vector3(Math.sin(lookYaw),0,Math.cos(lookYaw)),13).add(new THREE.Vector3(0,1.45+13*grade,0));
  // Prevent the chase camera from dipping into embankments on hill crests.
  const groundAtCamera=(x,z)=>{
   const e=Math.floor((x+origin[0])/1000),n=Math.floor((z+origin[1])/1000);
@@ -550,7 +557,16 @@ function poseVehicle(dt){
   return y;
  };
  follow.y=Math.max(follow.y,groundAtCamera(follow.x,follow.z)+.75);
- if(!driveCameraReady){camera.position.copy(follow);driveCameraReady=true;}else camera.position.lerp(follow,1-Math.exp(-dt*7));
+ const teleport=previousCameraOrigin&&previousCameraOrigin.distanceTo(p)>Math.max(28,speed*dt*3+8);
+ if(!driveCameraReady||!previousCameraOrigin||teleport){camera.position.copy(follow);driveCameraReady=true;}
+ else{
+  // Translate by the vehicle's movement before damping its relative
+  // offset. World-space lerp alone creates excessive high-speed lag.
+  camera.position.add(p).sub(previousCameraOrigin);
+  camera.position.lerp(follow,1-Math.exp(-dt*8));
+ }
+ if(!previousCameraOrigin)previousCameraOrigin=new THREE.Vector3();
+ previousCameraOrigin.copy(p);
  camera.position.y=Math.max(camera.position.y,groundAtCamera(camera.position.x,camera.position.z)+.75);
  camera.lookAt(look);
  el('station').textContent='Nordschleife · '+(d/1000).toFixed(3)+' / '+(devTrack.length/1000).toFixed(3)+' km';
