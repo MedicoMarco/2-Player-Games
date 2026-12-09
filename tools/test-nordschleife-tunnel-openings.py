@@ -29,6 +29,20 @@ class TestOpenings(unittest.TestCase):
         self.assertLess(data["maxGrade"],.18)
         self.assertTrue(data["retainingWalls"])
         self.assertIsNone(m.opening(self.section(),t,box(6,8,7,12)))
+    def test_grade_limited_ramp_follows_shallow_dip(self):
+        s=np.linspace(0,10,41)
+        base=np.repeat((10-.5*np.maximum(0,1-np.abs(s-5)/3))[:,None],9,axis=1)
+        y=m.ramp_profile(s,base,10)
+        self.assertIsNotNone(y)
+        self.assertTrue(np.allclose(y[0],10))
+        self.assertTrue(np.allclose(y[-1],10))
+        self.assertLessEqual(np.max(y-base),.12)
+        self.assertLessEqual(np.max(np.abs(np.diff(y,axis=0))/.25),.180001)
+    def test_reject_unreachable_deep_dip(self):
+        s=np.linspace(0,10,41)
+        base=np.full((41,9),10.)
+        base[20]=5.
+        self.assertIsNone(m.ramp_profile(s,base,10))
     def test_reject_unsupported_ramp(self):
         s=self.section();s["floorM"]=11
         self.assertIsNone(m.opening(s,self.tile(),box(0,0,1,1)))
