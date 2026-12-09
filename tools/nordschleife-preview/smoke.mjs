@@ -12,6 +12,10 @@ try{
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
+ assert.equal(init.pavementChunks,84);
+ await page.locator('#pavement-mode').click();
+ await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
+ assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,true);
  for(const name of ['Caracciola-Karussell','Kleines Karussell','Pflanzgarten','Brünnchen']){
    const value=await page.locator('#sector optgroup').evaluateAll((groups,name)=>groups.find(g=>g.label===name)?.querySelector('option')?.value,name);
    assert.notEqual(value,undefined);
@@ -19,8 +23,11 @@ try{
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
    assert.ok((await page.locator('#sector-review').textContent()).includes(name));
    assert.ok((await page.evaluate(()=>window.preview.stats())).errors===0);
+   await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
    await page.screenshot({path:'build/screenshots/sector-'+name.replace(/[^a-zA-Z0-9-]/g,'_')+'.png'});
  }
+ await page.locator('#pavement-mode').click();
+ assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,false);
  for(const d of [0,3500,8500,13000,18000]){
    await page.evaluate(d=>window.preview.move(d),d);
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
