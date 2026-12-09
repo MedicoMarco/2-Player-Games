@@ -9,6 +9,7 @@ try{
  await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
+ let terrainProbes=0;
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
@@ -38,9 +39,12 @@ try{
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const stats=await page.evaluate(()=>window.preview.stats());
+   const probes=await page.evaluate(d=>[-12,12].map(x=>window.preview.groundProbe(d,x)),d);
+   for(const p of probes){assert.ok(Number.isFinite(p.absoluteY));if(p.terrainContact)terrainProbes++;}
    console.log(d,stats);assert.ok(stats.ready&&stats.errors===0&&stats.ground>0&&stats.scene>0&&stats.triangles>1000);
    await page.screenshot({path:'build/screenshots/station-'+d+'.png'});
  }
+ assert.ok(terrainProbes>=6,'Expected valid ground contact outside the road on multiple terrain tiles');
  await page.evaluate(()=>window.preview.move(0));
  await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
  await page.locator('#drive').click();
