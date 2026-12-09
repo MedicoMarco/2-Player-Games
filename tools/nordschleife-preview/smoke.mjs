@@ -16,5 +16,18 @@ try{
    console.log(d,stats);assert.ok(stats.ready&&stats.errors===0&&stats.ground>0&&stats.scene>0&&stats.triangles>1000);
    await page.screenshot({path:'build/screenshots/station-'+d+'.png'});
  }
+ await page.evaluate(()=>window.preview.move(0));
+ await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
+ await page.locator('#drive').click();
+ await page.waitForFunction(()=>window.preview.stats().driving);
+ await page.keyboard.down('ArrowUp');
+ try{await page.waitForFunction(()=>window.preview.stats().driveDistance>3&&window.preview.stats().driveSpeed>1,{},{timeout:90000});}
+ finally{await page.keyboard.up('ArrowUp');}
+ const drive=await page.evaluate(()=>window.preview.stats());
+ console.log('test drive',drive);
+ assert.ok(drive.driveLength>20700&&drive.driveLength<21050&&drive.contactError<.0001&&drive.errors===0);
+ await page.screenshot({path:'build/screenshots/test-drive.png'});
+ await page.locator('#drive').click();
+ assert.equal((await page.evaluate(()=>window.preview.stats())).driving,false);
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}
