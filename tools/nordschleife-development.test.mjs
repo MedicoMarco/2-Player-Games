@@ -199,3 +199,32 @@ test('persistent shoulder material candidates affect only off-road handling',()=
  assert.throws(()=>N.createTrack(asset,null,collision,bad),/Invalid shoulder material registration/);
  console.log('Queried material coverage',JSON.stringify({paved,grass,unknown}));
 });
+
+test('career finale gates progression and preserves legacy course identities',()=>{
+ const state=M.load(),before=JSON.stringify(state.results);
+ assert.equal(M.nordschleifeEligible(state),false);
+ assert.equal(M.settleNordschleifeFinal(state,state.selected,{slots:5,place:1,time:510}),0);
+ assert.equal(JSON.stringify(state.results),before);
+ for(const id of M.CAREER_ORDER)state.results[id].qualified=M.COURSES[id].required;
+ assert.equal(M.nordschleifeEligible(state),false);
+ state.cars.push({id:'car-11',model:11,color:0,wear:0,km:0,setup:'grip',parts:{tires:true,brakes:true,engine:true,chassis:true,aero:true}});
+ state.selected='car-11';
+ assert.equal(M.nordschleifeEligible(state),true);
+ const cash=state.cash,legacy=JSON.stringify(state.results);
+ assert.equal(M.settleNordschleifeFinal(state,state.selected,{slots:1,place:1,time:510}),0);
+ assert.equal(M.settleNordschleifeFinal(state,state.selected,{slots:5,place:1,time:149}),0);
+ assert.equal(M.settleNordschleifeFinal(state,state.selected,{slots:5,place:1,time:510}),M.NORDSCHLEIFE_FINAL.purse);
+ assert.equal(state.cash,cash+M.NORDSCHLEIFE_FINAL.purse);
+ assert.equal(state.nordschleifeFinal.wins,1);
+ assert.equal(state.nordschleifeFinal.finishes,1);
+ assert.equal(JSON.stringify(state.results),legacy);
+ const loaded=M.load(JSON.parse(JSON.stringify(state)));
+ assert.deepEqual(loaded.nordschleifeFinal,state.nordschleifeFinal);
+ assert.equal(loaded.cars.find(c=>c.id===state.selected).wear,16);
+ const race=R.createDevelopmentRace(track,M.spec(state.cars.at(-1)),true,true);
+ assert.deepEqual(race.cars.slice(1).map(c=>c.profile.model),[11,12,11,13]);
+ race.countdown=0;race.cars[0].bot=true;
+ while(!race.done&&race.elapsed<1799)R.step(race,.2,[0]);
+ assert.ok(race.cars[0].finish>0);
+ console.log('Finale simulation',JSON.stringify(R.verdict(race,0)));
+});
