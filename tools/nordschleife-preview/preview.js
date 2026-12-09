@@ -28,7 +28,7 @@ const matGround=material('#788959'),matWall=material('#c5b9a2'),matRoof=material
 const treeMat=material('#365d37'),trunkMat=material('#695342');
 const treeGeo=new THREE.ConeGeometry(1,1,7,2),trunkGeo=new THREE.CylinderGeometry(.13,.21,1,5);
 const lineMat=new THREE.LineBasicMaterial({color:'#e4b124',depthTest:true});
-const roadMat=material('#787b78'),barrierMat=material('#a2aab0');
+const roadMat=material('#787b78'),auxiliaryRoadMat=material('#575b5c'),barrierMat=material('#a2aab0'),fenceMat=material('#758078'),concreteMat=material('#b5b3a9');
 const cutoutManifest=candidateConfig.cutout?await get('assets/cutout/manifest.json'):null;
 const colorManifest=candidateConfig.groundColors?await get('assets/colors/manifest.json'):null;
 if(colorManifest&&(colorManifest.status!=='registered-aerial-ground-colors'||colorManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||colorManifest.resolutionM!==1||!colorManifest.northUp))throw Error('Ground color registration mismatch');
@@ -94,15 +94,41 @@ function ribbon(points,width,lift,out){
   out.push(...A,...C,...B,...B,...C,...D);
  }
 }
+function barrierArrays(o,rails,fences,concrete){
+ const subtype=o.subtype||'';
+ const isRail=['guard_rail','crash_barrier'].includes(subtype);
+ const isFence=['fence','chain_link','wire_fence','gate','lift_gate'].includes(subtype);
+ const target=isRail?rails:isFence?fences:concrete;
+ function strip(a,b,low,high){
+  target.push(a[0],a[1]+low,a[2],b[0],b[1]+low,b[2],b[0],b[1]+high,b[2],a[0],a[1]+low,a[2],b[0],b[1]+high,b[2],a[0],a[1]+high,a[2]);
+ }
+ for(let i=0;i<o.points.length-1;i++){
+  const a=o.points[i],b=o.points[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+  if(len<.001)continue;
+  if(isRail){strip(a,b,.38,.72);strip(a,b,.74,.92);}
+  else if(isFence){strip(a,b,.08,.12);strip(a,b,1.52,1.57);strip(a,b,.77,.80);}
+  else strip(a,b,0,.9);
+  if(isRail||isFence){
+   const spacing=isRail?2:2.5,count=Math.max(1,Math.ceil(len/spacing));
+   const width=isRail?.10:.055,high=isRail?.97:1.60;
+   for(let j=0;j<count;j++){
+    const t=j/count,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;
+    const px=dx/len*width*.5,pz=dz/len*width*.5;
+    strip([x-px,y,z-pz],[x+px,y,z+pz],0,high);
+   }
+  }
+ }
+}
 function sceneMesh(t){
- const group=new THREE.Group(),trees=[],walls=[],roofs=[],roads=[],barriers=[];
+ const group=new THREE.Group(),trees=[],walls=[],roofs=[],roads=[],auxiliary=[],rails=[],fences=[],concrete=[];
  for(const o of t.objects){
   if(o.type==='tree')trees.push(o);
   else if(o.type==='building')buildingArrays(o,walls,roofs);
   else if(o.type==='road'&&!o.bridge&&!o.tunnel&&o.subtype!=='raceway')ribbon(o.points,o.width||4,.12,roads);
-  else if(o.type==='barrier')for(let i=0;i+1<o.points.length;i++){const a=o.points[i],b=o.points[i+1];barriers.push(...a,...b,b[0],b[1]+.9,b[2],...a,b[0],b[1]+.9,b[2],a[0],a[1]+.9,a[2]);}
+  else if(o.type==='auxiliaryRaceway'){if(!Array.isArray(o.positions)||o.positions.length%9)throw Error('Invalid auxiliary raceway mesh');for(const p of o.positions)auxiliary.push(p);}
+  else if(o.type==='barrier')barrierArrays(o,rails,fences,concrete);
  }
- for(const [p,m] of [[walls,matWall],[roofs,matRoof],[roads,roadMat],[barriers,barrierMat]])if(p.length)group.add(mesh(p,null,m));
+ for(const [p,m] of [[walls,matWall],[roofs,matRoof],[roads,roadMat],[auxiliary,auxiliaryRoadMat],[rails,barrierMat],[fences,fenceMat],[concrete,concreteMat]])if(p.length)group.add(mesh(p,null,m));
  if(trees.length){
   const crowns=new THREE.InstancedMesh(treeGeo,treeMat,trees.length),trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trees.length);
   const obj=new THREE.Object3D(),color=new THREE.Color();
@@ -286,6 +312,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
