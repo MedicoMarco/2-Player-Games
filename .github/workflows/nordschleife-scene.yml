@@ -1,0 +1,56 @@
+name: Nordschleife scene references
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/import-nordschleife-scene.py'
+      - 'tools/import-nordschleife-aerial.py'
+      - '.github/workflows/nordschleife-scene.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          run-id: 48250997822
+          github-token: ${{ github.token }}
+          path: build/reference
+      - run: python -m pip install 'numpy==2.2.6' 'pyproj==3.7.1' 'shapely==2.1.1' 'requests==2.32.5'
+      - name: Import mapped landscape features
+        run: python tools/import-nordschleife-scene.py --reference build/reference/nordschleife-terrain.json --output build/scene.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-scene-reference
+          path: build/scene.json
+          if-no-files-found: error
+  aerial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          run-id: 48250997822
+          github-token: ${{ github.token }}
+          path: build/reference
+      - run: python -m pip install 'numpy==2.2.6' 'Pillow==11.3.0' 'requests==2.32.5'
+      - name: Download and overlay official aerial review windows
+        run: python tools/import-nordschleife-aerial.py --reference build/reference/nordschleife-terrain.json --output build/aerial --count 16
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-aerial-review
+          path: build/aerial/
+          if-no-files-found: error
