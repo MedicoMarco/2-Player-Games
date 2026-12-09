@@ -82,11 +82,19 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
                     a,b,c=[vert(*q) for q in pts]
                     if len({a,b,c})<3:continue
                     cross=(pts[1][1]-pts[0][1])*(pts[2][0]-pts[0][0])-(pts[1][0]-pts[0][0])*(pts[2][1]-pts[0][1])
-                    indices.extend([a,b,c] if cross>0 else [a,c,b]);area+=tri.area
+                    # X/Z counterclockwise winding points DOWN in a Y-up world.
+                    indices.extend([a,c,b] if cross>0 else [a,b,c]);area+=tri.area
     expected=bounds.area-local.area
     if abs(area-expected)>.01:raise ValueError(f"Terrain coverage error {entry['tile']}: {area-expected}")
     if not positions or not indices or len(indices)%3 or max(indices)>=len(positions)//3:raise ValueError("Invalid cutout mesh")
-    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut,"coverageErrorM2":round(area-expected,7)}
+    # Verify the exported, rounded triangle coordinates (not only Shapely's
+    # source polygons). Mixed winding caused dark or sharply lit slivers
+    # where regular terrain met the cutout around the racing surface.
+    v=np.asarray(positions,dtype=float).reshape(-1,3)
+    t=v[np.asarray(indices,dtype=int).reshape(-1,3)]
+    y=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])[:,1]
+    if np.any(y < -1e-8):raise ValueError("Inverted terrain triangles")
+    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut,"coverageErrorM2":round(area-expected,7),"invertedTriangles":0}
 def main():
     p=argparse.ArgumentParser()
     for arg in ("terrain","surface","output"):p.add_argument("--"+arg,type=Path,required=True)
