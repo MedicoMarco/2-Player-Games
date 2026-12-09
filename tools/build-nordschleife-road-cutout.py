@@ -72,8 +72,8 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     x0,z0=np.asarray(tile["originUTM"])-origin
     bounds=box(x0,z0,x0+1000,z0+1000)
     local=road.intersection(bounds)
-    if local.is_empty:return None
     near=road.buffer(18).intersection(bounds)
+    if near.is_empty:return None
     from shapely.prepared import prep
     near=prep(near)
     # Match the existing viewer's 10m grid at tile boundaries. The road
@@ -139,9 +139,10 @@ def main():
     segments=[LineString([edge[i],edge[i+1]]) for edge in (left,right) for i in range(len(rows)-1)]
     index=STRtree(segments)
     output=[];total=0
+    transition_zone=road.buffer(18)
     for entry in manifest["tiles"]:
         e,n=entry["tile"];tilebounds=box(e*1000-origin[0],n*1000-origin[1],(e+1)*1000-origin[0],(n+1)*1000-origin[1])
-        if not road.intersects(tilebounds):continue
+        if not transition_zone.intersects(tilebounds):continue
         tile=json.loads((a.terrain/entry["file"]).read_text())
         data=build_tile(tile,entry,origin,road,rows,left,right,segments,index)
         if data is None:continue
