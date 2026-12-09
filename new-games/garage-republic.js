@@ -182,6 +182,36 @@
       }
     }
 
+    // The full-size Nordschleife remains an isolated, unranked development
+    // session until its road surface and visual details are reviewed.
+    const nordschleifeUrl=new URL('./new-games/nordschleife-development/index.html',document.baseURI);
+    let nordschleifeRequest=0;
+    async function nordschleife(){
+      if(peer)return;
+      releaseInputs();clearInput();
+      const request=++nordschleifeRequest;
+      setScene('nordschleife',`${mast('Nordschleife','Ungewertete Entwicklungs-Testfahrt','<button type="button" data-action="events">Zurück zum Rennkalender</button>')}
+        <section class="gr-event-office" data-nordschleife-status role="status"><p>Prüfe verfügbares Streckenpaket …</p></section>`);
+      try{
+        const marker=new URL('release.json',nordschleifeUrl);
+        const response=await fetch(marker,{cache:'no-store',credentials:'same-origin'});
+        if(!response.ok)throw Error('Paket nicht verfügbar');
+        const info=await response.json();
+        if(info.status!=='development-only'||!Number.isSafeInteger(info.sourceRun))throw Error('Ungültiges Paket');
+        if(scene!=='nordschleife'||request!==nordschleifeRequest||!panel.isConnected)return;
+        const holder=panel.querySelector('[data-nordschleife-status]');
+        holder.replaceChildren();
+        const note=document.createElement('p');note.textContent='Vorläufige Fahrbahn und Landschaft. Kein Preisgeld, keine Karrierewertung.';
+        const frame=document.createElement('iframe');
+        frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=nordschleifeUrl.href;
+        frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
+        frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+        holder.append(note,frame);
+      }catch(e){
+        if(scene==='nordschleife'&&request===nordschleifeRequest&&panel.isConnected)panel.querySelector('[data-nordschleife-status]').textContent='Das geprüfte Entwicklungspaket ist auf dieser Website noch nicht verfügbar.';
+      }
+    }
+
     function events() {
       const last=M.unlocked(state), car=stateCore(), blocked=state.job?.car===car.id;
       const rows=M.CAREER_ORDER.map(i=>{
@@ -195,7 +225,7 @@
       setScene('events',`${mast('Rennkalender',M.COURSES[Math.min(last,M.COURSES.length-1)].series)}
         ${navigation('events')}
         <div class="gr-event-layout">
-          <section class="gr-event-list" aria-label="Veranstaltungen">${rows}</section>
+          <section class="gr-event-list" aria-label="Veranstaltungen">${rows}${!peer?'<button type="button" class="gr-event" data-action="nordschleife"><span><small>Entwicklung · ohne Wertung</small><strong>Nordschleife – Testfahrt</strong><span>Vorläufige 20,8-km-Geometrie</span></span><b>3D</b></button>':''}</section>
           <section class="gr-event-details">
             <div class="gr-event-hero"><img src="${Road.preview(activeTrack)}" alt="">
               <div><span class="gr-kicker">${course.series}</span><h2>${course.name}</h2>
@@ -757,6 +787,7 @@
         case 'garage':workbench=false;garage();break;
         case 'workbench':workbench=true;garage();break;
         case 'events':events();break;
+        case 'nordschleife':nordschleife();break;
         case 'showrooms':gallery();break;
         case 'show-open':
           publicOpen=!publicOpen;settings.garageOpen=publicOpen;save();
