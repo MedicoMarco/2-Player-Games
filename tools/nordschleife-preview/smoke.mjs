@@ -12,6 +12,7 @@ try{
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
  assert.equal(init.vehicleModel,1);assert.equal(init.vehicleUpgradeCount,2);
+ assert.equal(init.vehicleWheelCount,4);assert.ok(init.vehicleBounds.every(Number.isFinite));
  assert.ok((await page.locator('#vehicle-info').textContent()).includes('2 Upgrades'));
  let terrainProbes=0;
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
@@ -62,5 +63,12 @@ try{
  await page.screenshot({path:'build/screenshots/test-drive.png'});
  await page.locator('#drive').click();
  assert.equal((await page.evaluate(()=>window.preview.stats())).driving,false);
+ await page.locator('#race-opponents').check();
+ await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
+ await page.locator('#drive').click();
+ await page.waitForFunction(()=>window.preview.stats().opponents===4&&window.preview.stats().visibleRivals>=2,{},{timeout:90000});
+ await page.screenshot({path:'build/screenshots/exhibition-grid.png'});
+ await page.locator('#drive').click();
+ assert.equal((await page.evaluate(()=>window.preview.stats())).visibleRivals,0);
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}
