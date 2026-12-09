@@ -29,29 +29,28 @@ The initial planar reference alone is not playable. The separate Nordschleife de
 
 - 10,392 unique candidate road profiles; 208 consecutive 100 m audit windows; 31 mapped named areas. The audit flags 5,647 fallback widths, 7,331 source-review profiles, 438 width transitions, 112 grade transitions and 13 crossfall transitions. These flags overlap and are not counts of confirmed defects.
 - DGM1 supplies bare-earth elevation, not independently surveyed asphalt. The full-route detail stage added 222 candidate profiles, retaining the seven existing anchors and both Karussell reconstructions. The maximum added deviation is 0.105 m.
-- 27 of 30 mapped bridge candidates rendered; the additional adjacent pit-deck method has not resolved the remaining three. Sixteen mapped tunnel sections lack reliable vertical alignment. Painted kerb detection has not yielded confirmed geometry.
+- Successful 3D review run 48398497730 generated all 30 mapped bridge candidates. The T13 refinement reconstructs two adjacent pit decks; official DOM1 upper-surface profiles support the final overpass. Width, underside thickness and individual appearance remain approximate. Sixteen mapped tunnel sections still lack reliable vertical alignment. Four visually reviewed kerb candidates have illustrative 4 cm relief, not surveyed kerb heights.
 - The centerline consistency report compares differently processed planar sources with shared OSM ancestry, using rigid registration without rescaling. It cannot certify absolute location or curvature accuracy.
 - The current published package is identified by `new-games/nordschleife-development/release.json`. Only successful browser-tested packages are installed by the site-assets workflow. The live deployment and device FPS require separate verification.
 - The review report distinguishes geometry consistency from survey verification. No 1:1 claim is justified; individual visual checks and multiplayer remain open.
 
 ## Release acceptance — current verified baseline
 
-The verified functional baseline is the installed package from successful 3D review run 48388253904 (or a newer successful revision). Development geometry is still provisional. Do not equate functional acceptance with a surveyed 1:1 reconstruction.
+The latest verified build is 3D review run 48398497730. The installed package is tracked separately in release.json; at the last inspection it still pointed to 48389963816 because the publication job rejected ANSI control sequences in browser logs. Development geometry is still provisional. Do not equate functional acceptance with a surveyed 1:1 reconstruction.
 
-The existing 33-item project checklist has 27 functionally completed items. In addition to the previously accepted 23 items, the following are accepted within the current scope:
+The existing 33-item project checklist has 28 functionally completed items in the successful build, including the bridge reconstruction. Publication remains a separate acceptance gate. In addition to the previously accepted 23 items, the following are accepted within the current scope:
 
 - Performance: tested high/balanced/low graphics, distant vegetation LOD, and terrain look-ahead; no device-specific FPS guarantee. The browser test for run 48388253904 reported 209316 versus 194220 rendered triangles at the tested viewpoint.
 - Scenery: 33 mapped small objects, distinct illustrative broadleaf and conifer crowns, registered ground textures, mapped building footprints; no claim of exact individual object appearances.
 - Road surface: all 10392 unique profiles examined, 222 extra detail profiles, original anchors retained; no claim of measured micro-bumps.
 - Automated geometry review: 208 audit windows and 31 named areas covered; no claim that each curve was independently surveyed.
 
-Six remaining work items (do not create additional work streams until these are resolved):
+Five remaining work items (do not create additional work streams until these are resolved):
 
-1. Multiplayer: release only after successful two-client browser evidence. Actual separate-device peer connection remains a manual acceptance check. No career money or rankings.
-2. Bridges: 27 of 30 mapped structures reconstructed; missing three remain unresolved rather than invented.
-3. Widths: fallback/estimated profiles remain. Registered image inspection is available; independent width measurements are missing.
-4. Kerbs: both automatic image searches yielded zero accepted candidates; no fabricated geometry.
-5. Tunnels: sixteen mapped sections lack reliable vertical geometry.
-6. Final reality comparison: reference consistency checked, but OSM-derived references share ancestry and do not independently establish absolute accuracy.
+1. Multiplayer: automated two-client browser evidence exists; verify the installed package and an actual separate-device peer connection. No career money or rankings.
+2. Widths: T13 local revision tested; fallback/estimated profiles elsewhere remain. Independent width measurements are missing.
+3. Kerbs: four visually reviewed candidate areas implemented; the remaining route and actual kerb dimensions are unresolved.
+4. Tunnels: sixteen mapped sections lack reliable vertical geometry.
+5. Final reality comparison: reference consistency checked, but OSM-derived references share ancestry and do not independently establish absolute accuracy.
 
-For a playable release, items 2–5 may be explicitly accepted as provisional limitations, not mislabeled as exact geometry. Full 1:1 acceptance requires independent surveyed road and structure data and visual review. Stop expanding unrelated features. A pending CI run is not completed work, and a published repository package is not proof of live deployment.
+For a playable release, items 2–4 may be explicitly accepted as provisional limitations, not mislabeled as exact geometry. Full 1:1 acceptance requires independent surveyed road and structure data and visual review. Stop expanding unrelated features. A pending CI run is not completed work, and a published repository package is not proof of live deployment.
