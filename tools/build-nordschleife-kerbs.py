@@ -111,6 +111,20 @@ def visual_bands(rows,entry,atlas):
             if poly.is_valid and poly.area>1e-8:
                 result.append((poly,side,float(stations[a]),float(stations[b-1])))
     return result
+def unchanged_visual_reference(rows,oldrows,entry,oldentry,atlas,oldatlas):
+    """Reuse a source annotation only if the underlying imagery and its
+    lateral world registration over the annotated strip are unchanged."""
+    if any(atlas[k]!=oldatlas[k] for k in ("sourceAerialSha256","originUTM","stepM","halfWidthM","size","textureLengthM","chunkM")):return False
+    if any(entry[k]!=oldentry[k] for k in ("chunk","startM","endM")):return False
+    if rows.shape!=oldrows.shape or not np.array_equal(rows[:,:5],oldrows[:,:5]):return False
+    for key,side,points in VISUAL_BANDS.get(oldentry["sha256"],[]):
+        lo=entry["startM"]+points[0][0]*atlas["stepM"]
+        hi=entry["startM"]+points[-1][0]*atlas["stepM"]
+        a=max(0,np.searchsorted(rows[:,0],lo)-1)
+        b=min(len(rows),np.searchsorted(rows[:,0],hi)+1)
+        col=5 if side<0 else 6
+        if key!=entry["chunk"] or not np.array_equal(rows[a:b,col],oldrows[a:b,col]):return False
+    return True
 def build_mesh(shoulder,regions):
     positions=np.asarray(shoulder["positions"],dtype=float).reshape(-1,3,3)
     uv=np.asarray(shoulder["uv"],dtype=float).reshape(-1,3,2)
@@ -142,11 +156,20 @@ def build_mesh(shoulder,regions):
 def main():
     p=argparse.ArgumentParser()
     for arg in ("surface","pavement","roadside","output"):p.add_argument("--"+arg,type=Path,required=True)
+    p.add_argument("--visual-reference",type=Path)
+    p.add_argument("--visual-reference-surface",type=Path)
     a=p.parse_args()
     surface=json.loads(a.surface.read_text());atlas=json.loads((a.pavement/"manifest.json").read_text());shoulder=json.loads((a.roadside/"manifest.json").read_text())
     digest=sha(a.surface)
     if atlas["surfaceSha256"]!=digest or shoulder["surfaceSha256"]!=digest or shoulder["pavementSha256"]!=sha(a.pavement/"manifest.json"):raise ValueError("Kerb source mismatch")
     rows=np.asarray(surface["rows"],dtype=float);bykey={e["chunk"]:e for e in shoulder["chunks"]}
+    oldatlas=None;oldrows=None;oldentries={}
+    if bool(a.visual_reference)!=bool(a.visual_reference_surface):raise ValueError("Both visual reference inputs required")
+    if a.visual_reference:
+        oldatlas=json.loads((a.visual_reference/"manifest.json").read_text())
+        if oldatlas["surfaceSha256"]!=sha(a.visual_reference_surface):raise ValueError("Visual reference registration")
+        oldrows=np.asarray(json.loads(a.visual_reference_surface.read_text())["rows"],dtype=float)
+        oldentries={e["chunk"]:e for e in oldatlas["chunks"]}
     a.output.mkdir(parents=True,exist_ok=True);entries=[];ranges=[]
     for e in atlas["chunks"]:
         key=e["chunk"]
@@ -156,6 +179,10 @@ def main():
         with Image.open(img) as im:rgb=np.asarray(im.convert("RGB"))
         regions=bands(rows,key,atlas,rgb)
         manual=visual_bands(rows,e,atlas)
+        old=oldentries.get(key)
+        if not manual and old and old["sha256"] in VISUAL_BANDS and unchanged_visual_reference(rows,oldrows,e,old,atlas,oldatlas):
+            if sha(a.visual_reference/old["file"])!=old["sha256"]:raise ValueError("Visual source checksum")
+            manual=visual_bands(rows,old,atlas)
         # Prevent duplicate raised meshes where automatic and manual evidence
         # overlap. The original photographic colors remain unchanged.
         manual=[q for q in manual if not any(q[0].intersects(p[0]) for p in regions)]
