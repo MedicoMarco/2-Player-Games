@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/nordschleife-preview/**'
       - 'tools/build-nordschleife-road-preview.py'
+      - 'new-games/garage-republic-nordschleife.js'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
     workflows: ['Nordschleife candidate surface']
@@ -49,15 +50,16 @@ jobs:
           python -m pip install 'numpy==2.2.6'
           python tools/build-nordschleife-road-preview.py --reference build/reference/nordschleife-terrain.json --lateral build/preview/assets/terrain/lateral-ground.json --output build/preview/assets/road-preview.json
       - uses: actions/download-artifact@v4
-        if: github.event_name == 'workflow_run'
         with:
           name: nordschleife-surface-candidates
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48257542167' }}
           github-token: ${{ github.token }}
           path: build/preview/assets
       - name: Configure review surface
         run: |
           python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file()}))'
+      - name: Test development race and registered surface
+        run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
         run: |
           npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
