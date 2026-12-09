@@ -73,4 +73,27 @@ try{
  await page.locator('#drive').click();
  assert.equal((await page.evaluate(()=>window.preview.stats())).visibleRivals,0);
  assert.deepEqual(errors,[]);
+ // Same-origin parent fixture; exercise the real embedded launch path
+ // without altering a real user's save or simulating a fake finish.
+ await page.route('http://127.0.0.1:8765/__career-test.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><iframe id="career" style="width:100%;height:90vh"></iframe><script>window.results=[];addEventListener("message",e=>{if(e.data?.type==="gr-nordschleife-result")results.push(e.data)});</script></body></html>'}));
+ await page.goto('http://127.0.0.1:8765/__career-test.html');
+ const finalProfile={model:13,color:3,wear:4,setup:'grip',upgrades:['tires','brakes','chassis','engine','aero']};
+ const cfg=JSON.parse(await fs.readFile('build/preview/assets/cutout/manifest.json','utf8'));
+ const launch=new URLSearchParams({vehicle:JSON.stringify(finalProfile),career:'1',session:'test-session',surface:cfg.surfaceSha256});
+ await page.locator('#career').evaluate((frame,hash)=>frame.src='/index.html#'+hash,launch.toString());
+ const embedded=await page.locator('#career').elementHandle();
+ const child=await embedded.contentFrame();
+ await child.waitForFunction(()=>window.previewReady,{},{timeout:90000});
+ assert.ok(await child.locator('#race-opponents').isChecked());
+ assert.ok(await child.locator('#race-opponents').isDisabled());
+ assert.ok(await child.locator('#distance').isHidden());
+ assert.ok(await child.locator('#sector').isHidden());
+ assert.equal((await child.evaluate(()=>window.preview.stats())).vehicleModel,13);
+ await child.locator('#drive').click();
+ await child.waitForFunction(()=>window.preview.stats().opponents===4&&window.preview.stats().visibleRivals>=2,{},{timeout:90000});
+ await page.screenshot({path:'build/screenshots/career-grid.png'});
+ await child.locator('#drive').click();
+ assert.equal((await child.evaluate(()=>window.preview.stats())).driving,false);
+ assert.equal(await page.evaluate(()=>window.results.length),0,'Aborted finale must not send a result');
+ assert.deepEqual(errors,[]);
 }finally{await browser.close();}
