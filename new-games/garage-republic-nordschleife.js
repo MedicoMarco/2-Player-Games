@@ -7,7 +7,7 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const wrap=(v,l)=>((v%l)+l)%l;
   const angle=v=>wrap(v+Math.PI,2*Math.PI)-Math.PI;
-  function createTrack(asset){
+  function createTrack(asset,detail=null){
     if(asset?.schema!==1||asset.status!=='unreviewed-road-surface-candidate'||
       asset.crs!=='EPSG:25832'||asset.verticalDatum!=='DHHN2016 (EPSG:7837)'||
       !Array.isArray(asset.originUTM)||asset.originUTM.length!==2||!asset.originUTM.every(Number.isFinite)||
@@ -20,6 +20,25 @@
       return r.slice();
     });
     const n=rows.length-1,planarLength=rows[n][0];
+    const detailed=new Map();
+    if(detail){
+      if(detail.schema!==1||detail.status!=='local-dgm1-road-detail-candidates'||detail.columns!==25||
+         detail.originUTM?.length!==2||detail.originUTM.some((v,i)=>v!==asset.originUTM[i])||!detail.profiles)throw Error('Detail registration mismatch');
+      for(const [key,h] of Object.entries(detail.profiles)){
+        const i=Number(key),r=rows[i];
+        if(!Number.isInteger(i)||i<0||i>=n||!Array.isArray(h)||h.length!==25||h.some(v=>!Number.isFinite(v)||v<200||v>800)||
+          [0,12,24].some((j,k)=>Math.abs(h[j]-r[[7,10,13][k]])>.0011))throw Error('Invalid detail profile '+key);
+        detailed.set(i,h.slice());
+      }
+    }
+    function columnsAt(i){return detailed.has(i%n)||detailed.has((i+1)%n)?25:7;}
+    function vertexAt(i,j,columns){
+      const r=rows[i],f=2*j/(columns-1)-1,l=f<0?f*r[5]:f*r[6];
+      const high=columns===25?detailed.get(i%n):null;
+      const u=(f+1)*3,k=Math.min(5,Math.floor(u)),t=u-k;
+      const y=high?high[j]:r[7+k]*(1-t)+r[8+k]*t;
+      return [r[1]+r[3]*l,y,r[2]+r[4]*l];
+    }
     if(rows[0][0]!==0||rows[n].slice(1).some((v,i)=>Math.abs(v-rows[0][i+1])>1e-6))throw Error('Open development surface');
     const arc=new Float64Array(n+1);
     for(let i=0;i<n;i++){
@@ -48,15 +67,13 @@
         flags:a[15]|b[15]};
     }
     function roadAt(d,x=0){
-      const s=section(d),side=clamp(x,-s.left,s.right),u=clamp(side<0?3+3*side/s.left:3+3*side/s.right,0,6);
-      const j=Math.min(5,Math.floor(u)),v=u-j,[i,t]=locate(d),a=rows[i],b=rows[i+1];
+      const s=section(d),side=clamp(x,-s.left,s.right),[i,t]=locate(d),columns=columnsAt(i),half=(columns-1)/2;
+      const u=clamp(side<0?half+half*side/s.left:half+half*side/s.right,0,columns-1);
+      const j=Math.min(columns-2,Math.floor(u)),v=u-j;
       // Match the exact triangles used by the review mesh, including
       // asymmetrical width transitions and interpolated road normals.
-      function vertex(r,column){
-        const f=(column-3)/3,l=f<0?f*r[5]:f*r[6];
-        return [r[1]+r[3]*l,r[7+column]-elevationOrigin,r[2]+r[4]*l];
-      }
-      const A=vertex(a,j),B=vertex(a,j+1),C=vertex(b,j),D=vertex(b,j+1);
+      const vertex=(index,column)=>{const p=vertexAt(index,column,columns);p[1]-=elevationOrigin;return p;};
+      const A=vertex(i,j),B=vertex(i,j+1),C=vertex(i+1,j),D=vertex(i+1,j+1);
       const p=A.map((q,k)=>t+v<=1?q+t*(C[k]-q)+v*(B[k]-q):D[k]+(1-t)*(B[k]-D[k])+(1-v)*(C[k]-D[k]));
       const extra=x-side;
       return {x:p[0]+Math.cos(s.heading)*extra,z:p[2]-Math.sin(s.heading)*extra,y:p[1],heading:s.heading,k:s.k,flags:s.flags};
@@ -68,7 +85,7 @@
       nordschleifeDevelopment:true,circuit:true,target:1,limit:1800,required:1,purse:0,pace:42,
       turns:[],hills:[],runoffZones:[],cornerMarkers:[],
       originUTM:asset.originUTM.slice(),sampleCount:n,at:d=>({...center(d),heading:heading(d),k:curvatureAt(d)}),
-      section,roadAt,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
+      section,roadAt,columnsAt,vertexAt,detailProfileCount:detailed.size,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
       gradeAt:d=>{const a=center(d-4),b=center(d+4);return (b.y-a.y)/Math.max(.1,Math.hypot(b.x-a.x,b.z-a.z));},
       widthAt:(d,side)=>{const [i,t]=locate(d),a=rows[i],b=rows[i+1],l=mix(a[5],b[5],t),r=mix(a[6],b[6],t);return side<0?l:side>0?r:Math.min(l,r);}
     };
