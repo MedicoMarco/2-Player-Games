@@ -19,6 +19,22 @@ class TestKerbs(unittest.TestCase):
         self.assertFalse(k.detect(image,edge,1))
         image[:,80:84]=[230,230,230]
         self.assertFalse(k.detect(image,edge,1))
+    def test_manual_bands_are_hash_locked_and_outside_road(self):
+        rows=np.zeros((2,16));rows[:,0]=[0,500];rows[:,5:7]=5.8
+        atlas={"stepM":.2,"halfWidthM":12,"size":[120,1270],"textureLengthM":254}
+        digest="806aae0acaf84c53fe2581723a8b2cfa7b21a4d62926c54ec482e38dfc185fb5"
+        entry={"sha256":digest,"chunk":0,"startM":0,"endM":250}
+        regions=k.visual_bands(rows,entry,atlas)
+        self.assertEqual(len(regions),1)
+        poly,side,lo,hi=regions[0]
+        self.assertEqual(side,-1)
+        self.assertAlmostEqual(lo,144.)
+        self.assertAlmostEqual(hi,166.)
+        self.assertLessEqual(poly.bounds[2],31/120+1e-10)
+        self.assertFalse(k.visual_bands(rows,{**entry,"sha256":"0"*64},atlas))
+        self.assertFalse(k.visual_bands(rows,{**entry,"chunk":1},atlas))
+        rows[:,5]=8
+        self.assertFalse(k.visual_bands(rows,entry,atlas))
     def test_mesh_follows_plane_and_clips(self):
         shoulder={"positions":[0,10,0,1,11,0,0,10,1],"uv":[0,0,1,0,0,1]}
         poly=Polygon([(0,0),(.5,0),(0,.5)])
