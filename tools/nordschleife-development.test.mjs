@@ -108,3 +108,24 @@ test('ground contact samples actual triangle planes, seams and holes',async()=>{
  const hole=createHeightIndex(positions,new Uint16Array([0,2,1]));
  assert.equal(hole(8,8),null);
 });
+
+test('optional exhibition grid preserves valid vehicle profiles and completes a full five-car simulation',()=>{
+ const session=R.createDevelopmentRace(track,profile,true);
+ assert.equal(session.cars.length,5);assert.equal(session.online,false);
+ assert.equal(session.cars.filter(c=>c.bot).length,4);
+ for(const car of session.cars){
+  assert.ok(M.validSpec(car.profile));
+  assert.equal(car.profile.model,profile.model);
+  assert.deepEqual(car.profile.upgrades,profile.upgrades);
+ }
+ assert.equal(new Set(session.cars.map(c=>c.d)).size,5);
+ session.countdown=0;session.cars[0].bot=true;
+ while(!session.done&&session.elapsed<1799){
+  R.step(session,.2,[0]);
+  for(const car of session.cars)assert.ok([car.d,car.x,car.v,car.yaw].every(Number.isFinite));
+ }
+ assert.ok(session.cars[0].finish>0);
+ assert.equal(session.cars[0].d,track.length);
+ assert.ok(R.verdict(session,0).place>=1&&R.verdict(session,0).place<=5);
+ console.log('Exhibition simulation result',JSON.stringify(R.verdict(session,0)));
+});
