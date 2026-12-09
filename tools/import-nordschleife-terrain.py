@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 import numpy as np
 import requests
 import rasterio
-from pyproj import Transformer
+from pyproj import CRS as PyCRS, Transformer
 
 GEOMETRY = "https://racetrackatlas.com/assets/circuits/geometry.json"
 TILES = "https://geobasis-rlp.de/data/dgm1/current/tif/"
@@ -127,8 +127,20 @@ def sample_terrain(xy, tiles, cache):
         print(f"Sampling {filename}: {len(indices)} positions", flush=True)
         path = download(urljoin(TILES, filename), cache / filename)
         with rasterio.open(path) as ds:
-            if ds.crs is None or ds.crs.to_epsg() != 25832:
-                raise ValueError(f"Wrong tile CRS: {filename}")
+            # GeoTIFFs can carry a compound horizontal + vertical CRS or
+            # no embedded CRS (the official dataset metadata specifies UTM32).
+            # Accept a missing CRS only after independently checking the exact
+            # kilometre grid, affine transform and raster size below.
+            horizontal = PyCRS.from_user_input(ds.crs).to_2d() if ds.crs else None
+            expected = PyCRS.from_epsg(25832)
+            if horizontal is not None and not horizontal.equals(expected, ignore_axis_order=True):
+                raise ValueError(f"Wrong tile CRS: {filename}, {horizontal.to_string()}")
+            expected_bounds = (key[0]*1000,key[1]*1000,(key[0]+1)*1000,(key[1]+1)*1000)
+            if not np.allclose(tuple(ds.bounds), expected_bounds, atol=1.01, rtol=0):
+                raise ValueError(f"Tile grid mismatch: {filename}, {ds.bounds}, expected {expected_bounds}")
+            if ds.width not in (1000,1001) or ds.height not in (1000,1001) or abs(ds.transform.b)>1e-8 or abs(ds.transform.d)>1e-8:
+                raise ValueError(f"Invalid tile dimensions or rotation: {filename}")
+            print(f"Tile CRS: {ds.crs}; bounds: {ds.bounds}", flush=True)
             if not all(ds.bounds.left <= xy[i,0] < ds.bounds.right and ds.bounds.bottom < xy[i,1] <= ds.bounds.top for i in indices):
                 raise ValueError(f"Tile bounds do not contain requested points: {filename}, {ds.bounds}")
             if not np.allclose(ds.res, (1,1), atol=.001):
@@ -136,7 +148,7 @@ def sample_terrain(xy, tiles, cache):
             for i, val in zip(indices, ds.sample(xy[indices], masked=True)):
                 if not np.ma.is_masked(val[0]):
                     heights[i] = float(val[0])
-        used.append({"file":filename,"year":year,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()})
+        used.append({"file":filename,"year":year,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"embeddedCRS":str(ds.crs) if ds.crs else None})
     if not np.isfinite(heights).all() or np.any((heights < 250)|(heights > 750)):
         raise ValueError("Incomplete or implausible terrain coverage")
     return heights, used
