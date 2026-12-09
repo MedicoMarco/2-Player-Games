@@ -53,10 +53,11 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     near=road.buffer(2).intersection(bounds)
     from shapely.prepared import prep
     near=prep(near)
-    # 5m regular grid everywhere in affected tiles; exact cuts only at
-    # intersections. Nonaffected tiles retain original renderer geometry.
-    step=5;size=201
-    positions=[];indices=[];lookup={};cut=0
+    # Match the existing viewer's 10m grid at tile boundaries. The road
+    # boundary itself follows its much denser source vertices, rather
+    # than being rounded to terrain cells.
+    step=10;size=101
+    positions=[];indices=[];lookup={};cut=0;area=0.0
     def vert(x,z):
         key=(round(float(x),6),round(float(z),6))
         if key in lookup:return lookup[key]
@@ -71,7 +72,7 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
             if p.contains(cell):cut+=1;continue
             if not p.intersects(cell):
                 a,b,c,d=vert(x,z),vert(x+step,z),vert(x,z+step),vert(x+step,z+step)
-                indices.extend([a,c,b,b,c,d]);continue
+                indices.extend([a,c,b,b,c,d]);area+=step*step;continue
             cut+=1
             rest=cell.difference(local)
             for poly in polygon_parts(rest):
@@ -81,8 +82,11 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
                     a,b,c=[vert(*q) for q in pts]
                     if len({a,b,c})<3:continue
                     cross=(pts[1][1]-pts[0][1])*(pts[2][0]-pts[0][0])-(pts[1][0]-pts[0][0])*(pts[2][1]-pts[0][1])
-                    indices.extend([a,b,c] if cross>0 else [a,c,b])
-    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut}
+                    indices.extend([a,b,c] if cross>0 else [a,c,b]);area+=tri.area
+    expected=bounds.area-local.area
+    if abs(area-expected)>.01:raise ValueError(f"Terrain coverage error {entry['tile']}: {area-expected}")
+    if not positions or not indices or len(indices)%3 or max(indices)>=len(positions)//3:raise ValueError("Invalid cutout mesh")
+    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut,"coverageErrorM2":round(area-expected,7)}
 def main():
     p=argparse.ArgumentParser()
     for arg in ("terrain","surface","output"):p.add_argument("--"+arg,type=Path,required=True)
