@@ -1,0 +1,63 @@
+name: Preserve Nordschleife development package
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/nordschleife-preserve.yml'
+  workflow_run:
+    workflows: ['Nordschleife 3D review']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: nordschleife-preserve
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48260205380' }}
+          github-token: ${{ github.token }}
+          path: build/preserve
+      - name: Validate archival package and provenance
+        id: validate
+        run: |
+          python - <<'PY'
+          import json, pathlib, os
+          p=pathlib.Path("build/preserve")
+          cfg=json.loads((p/"assets/review-config.json").read_text())
+          complete=all(cfg.get(k) for k in ("candidateSurface","cutout","groundColors","landmarks"))
+          if complete:
+              required=["reference.json","road-surface-candidates.json","terrain/manifest.json","scene/manifest.json","cutout/manifest.json","colors/manifest.json","named-sectors.json"]
+              for name in required:
+                  if not (p/"assets"/name).is_file():raise ValueError(name)
+              assert json.loads((p/"assets/named-sectors.json").read_text())["mappedCount"]==31
+              assert not json.loads((p/"assets/road-surface-candidates.json").read_text())["heightVerified"]
+          print("Complete current review package:",complete)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("complete="+str(complete).lower()+"\n")
+          PY
+      - name: Preserve build as durable development release
+        if: steps.validate.outputs.complete == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48260205380' }}
+        run: |
+          # Do not publish or overwrite a production course. Release is
+          # explicitly marked as a prerelease; the revision is immutable.
+          tag="nordschleife-dev-${SOURCE_RUN}"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          (cd build/preserve && zip -q -r ../nordschleife-development.zip .)
+          sha256sum build/nordschleife-development.zip > build/nordschleife-development.sha256
+          gh release create "$tag" build/nordschleife-development.zip build/nordschleife-development.sha256 \
+            --target "${GITHUB_SHA}" --prerelease --title "Nordschleife development review ${SOURCE_RUN}" \
+            --notes "Unverified road surface and visual details. Standalone review only, no career or online integration. Source workflow run ${SOURCE_RUN}. Contains ODbL and dl-de/by-2-0 derived data with source manifests."
