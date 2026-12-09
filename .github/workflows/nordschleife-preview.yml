@@ -13,6 +13,7 @@ on:
       - 'tools/build-nordschleife-architecture.py'
       - 'tools/build-nordschleife-bridges.py'
       - 'tools/test-nordschleife-bridges.py'
+      - 'tools/build-nordschleife-roadside-detail.py'
       - 'tools/nordschleife-development.test.mjs'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
@@ -97,9 +98,11 @@ jobs:
         run: |
           python tools/test-nordschleife-bridges.py
           python tools/build-nordschleife-bridges.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json
+      - name: Reproject high resolution roadside detail
+        run: python tools/build-nordschleife-roadside-detail.py --surface build/preview/assets/road-surface-candidates.json --cutout build/preview/assets/cutout --pavement build/preview/assets/pavement --output build/preview/assets/roadside
       - name: Configure review surface
         run: |
-          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file()}))'
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file(),"roadsideDetail":(p/"roadside/manifest.json").is_file()}))'
       - name: Test development race and registered surface
         run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
