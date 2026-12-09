@@ -1,0 +1,37 @@
+name: Nordschleife kerb image review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/review-nordschleife-kerbs.py'
+      - 'tools/test-nordschleife-kerb-review.py'
+      - '.github/workflows/nordschleife-kerb-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-width-comparison
+          run-id: 48276816859
+          github-token: ${{ github.token }}
+          path: build/comparison
+      - run: python -m pip install 'numpy==2.2.6' 'Pillow==11.3.0'
+      - name: Review offset-tolerant kerb evidence
+        run: |
+          python tools/test-nordschleife-kerb-review.py
+          python tools/review-nordschleife-kerbs.py --surface build/comparison/road-surface-candidates.json --pavement build/comparison/pavement --output build/kerb-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-kerb-image-review
+          path: build/kerb-review/
+          if-no-files-found: error
+          retention-days: 30
