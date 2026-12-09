@@ -23,6 +23,7 @@ try{
  assert.ok(init.bridgeStructures>0,'Expected at least one reconstructed bridge');
  assert.ok(init.roadsideChunks>=80,'Expected full-lap roadside detail');
  assert.ok(init.detailProfiles>50,'Expected both refined Karussell profiles');
+ assert.ok(init.mappedCollisionSamples>0,'Expected registered mapped collision limits');
  await page.locator('#pavement-mode').click();
  await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
  assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,true);
