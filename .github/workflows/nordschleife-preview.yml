@@ -13,6 +13,7 @@ on:
       - 'tools/test-nordschleife-auxiliary-raceways.py'
       - 'tools/refine-nordschleife-karussells.py'
       - 'tools/refine-nordschleife-road-detail.py'
+      - 'tools/refine-nordschleife-grade-dips.py'
       - 'tools/audit-nordschleife-curves.py'
       - 'tools/compare-nordschleife-centerlines.py'
       - 'tools/test-nordschleife-centerline-comparison.py'
@@ -130,6 +131,22 @@ jobs:
           run-id: 48252977831
           github-token: ${{ github.token }}
           path: build/source-scene
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-full-aerial-reference
+          run-id: 48257169216
+          github-token: ${{ github.token }}
+          path: build/aerial
+      - name: Repair false terrain dips and rebuild consistent road surroundings
+        run: |
+          python -m pip install 'Pillow==11.3.0'
+          python tools/refine-nordschleife-grade-dips.py --surface build/preview/assets/road-surface-candidates.json --output build/grade
+          cp build/grade/road-surface-candidates.json build/preview/assets/road-surface-candidates.json
+          cp build/grade/grade-repair.json build/preview/assets/grade-repair.json
+          rm -rf build/preview/assets/cutout build/preview/assets/pavement build/preview/assets/roadside
+          python tools/build-nordschleife-road-cutout.py --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/cutout
+          python tools/build-nordschleife-pavement-colors.py --aerial build/aerial --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/pavement
+          python tools/build-nordschleife-roadside-detail.py --surface build/preview/assets/road-surface-candidates.json --cutout build/preview/assets/cutout --pavement build/preview/assets/pavement --output build/preview/assets/roadside
       - name: Recompute mapped sector review for improved widths
         run: python tools/audit-nordschleife-landmarks.py --reference build/reference/nordschleife-terrain.json --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/named-sectors.json
       - name: Restore mapped auxiliary circuit surfaces
