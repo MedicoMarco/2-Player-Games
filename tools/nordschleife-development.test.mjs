@@ -129,3 +129,21 @@ test('optional exhibition grid preserves valid vehicle profiles and completes a 
  assert.ok(R.verdict(session,0).place>=1&&R.verdict(session,0).place<=5);
  console.log('Exhibition simulation result',JSON.stringify(R.verdict(session,0)));
 });
+
+test('Nordschleife personal records are revision and model specific without changing career',()=>{
+ const state=M.load(),before=JSON.stringify({cash:state.cash,results:state.results,races:state.races,cars:state.cars});
+ const a='a'.repeat(64),b='b'.repeat(64);
+ assert.equal(M.recordNordschleife(state,a,0,{time:100,slots:1,place:1}),false);
+ assert.equal(M.recordNordschleife(state,a,0,{time:500,slots:1,place:2}),false);
+ assert.equal(M.recordNordschleife(state,a,0,{time:500,slots:5,place:6}),false);
+ assert.equal(M.recordNordschleife(state,'invalid',0,{time:500,slots:1,place:1}),false);
+ for(const result of [{time:510.127,slots:1,place:1},{time:530,slots:1,place:1},{time:550,slots:5,place:3},{time:540,slots:5,place:1}]){
+  assert.equal(M.recordNordschleife(state,a,0,result),true);
+ }
+ assert.equal(M.recordNordschleife(state,b,0,{time:600,slots:1,place:1}),true);
+ assert.equal(M.recordNordschleife(state,a,1,{time:610,slots:1,place:1}),true);
+ const loaded=M.load(JSON.parse(JSON.stringify(state)));
+ assert.deepEqual(loaded.nordschleife[a][0],{solo:510.13,race:540,bestPlace:1,wins:1,finishes:2});
+ assert.equal(loaded.nordschleife[b][0].solo,600);assert.equal(loaded.nordschleife[a][1].solo,610);
+ assert.equal(JSON.stringify({cash:loaded.cash,results:loaded.results,races:loaded.races,cars:loaded.cars}),before);
+});
