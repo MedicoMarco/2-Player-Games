@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createVehicle} from './vehicle.js';
 import {buildSmallScenery} from './scenery.js';
+import {setupAerialReview} from './aerial-review.js';
 import '../../new-games/garage-republic-model.js';
 import '../../new-games/garage-republic-race.js';
 import '../../new-games/garage-republic-nordschleife.js';
@@ -432,6 +433,7 @@ vehicle.visible=false;world.add(vehicle);
 el('vehicle-info').textContent=selectedModel.name+' · '+vehicleProfile.upgrades.length+' Upgrades · '+vehicleProfile.setup;
 const follow=new THREE.Vector3(),look=new THREE.Vector3(),rivalRigs=[];
 function stopDriving(){
+ aerialReview?.show();
  fullLap=false;el('lap-result').hidden=true;
  for(const rig of rivalRigs)rig.group.visible=false;
  driving=null;keys.clear();refreshMask();vehicle.visible=false;line.visible=!realisticRoad;
@@ -452,7 +454,7 @@ function startDriving(){
   }
   loadView();
  }driveCameraReady=false;
- vehicle.visible=true;line.visible=false;setPavementMode(true);el('drive').textContent='Testfahrt beenden';el('drive-hud').hidden=false;el('race-opponents').disabled=true;
+ aerialReview?.hide();vehicle.visible=true;line.visible=false;setPavementMode(true);el('drive').textContent='Testfahrt beenden';el('drive-hud').hidden=false;el('race-opponents').disabled=true;
  return true;
 }
 function groundContact(d,x){
@@ -557,6 +559,8 @@ if(landmarkData){
   elReview.textContent=entry.sector+' — OSM-Kandidat, nicht visuell bestätigt. Quellenobjekt '+entry.sourceId+'; '+entry.unconfirmedWidthCount+' unsichere Querprofile im Prüfbereich.';
  });
 }
+const aerialReview=careerLaunch?null:setupAerialReview({button:el('aerial-open'),dialog:el('aerial-dialog'),canvas:el('aerial-canvas'),caption:el('aerial-caption'),previous:el('aerial-previous'),next:el('aerial-next'),close:el('aerial-close'),manifest:pavementManifest,index:pavementIndex,track:devTrack,getStation:()=>station,onMove:d=>{if(!driving)move(d);}});
+if(careerLaunch)el('aerial-open').hidden=true;
 const auditSelect=el('curve-audit');
 if(curveAudit&&!careerLaunch){
  const ranked=curveAudit.windows.map((w,i)=>({w,i})).sort((a,b)=>b.w.priority-a.w.priority||a.i-b.i);
