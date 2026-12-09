@@ -232,11 +232,32 @@ function barrierArrays(o,rails,fences,concrete){
   }
  }
 }
+// Grounded scenery uses the same final triangles as vehicle collision,
+// rather than the earlier five-metre DGM samples. Keep mapped x/z and
+// dimensions unchanged; never resnap bridge or tunnel structures.
+function sceneryGround(x,z){
+ const e=Math.floor((x+origin[0])/1000),n=Math.floor((z+origin[1])/1000);
+ const h=activeGround.get(e+','+n)?.userData.heightAt?.(x,z);
+ if(Number.isFinite(h))return h;
+ // Shared tile edges can quantize to the adjacent tile.
+ if(Math.abs((x+origin[0])-Math.round((x+origin[0])/1000)*1000)<.01||
+    Math.abs((z+origin[1])-Math.round((z+origin[1])/1000)*1000)<.01){
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const h=activeGround.get((e+i)+','+(n+j))?.userData.heightAt?.(x,z);
+   if(Number.isFinite(h))return h;
+  }
+ }
+ return null;
+}
 function sceneMesh(t){
  const group=new THREE.Group(),trees=[],walls=[],roofs=[],roads=[],auxiliary=[],rails=[],fences=[],concrete=[],stand=[[],[],[]],windows=[],doors=[],trim=[],bridgeDeck=[],bridgeStructure=[],tunnelFloor=[],tunnelConcrete=[];
- let architectureObjects=0,bridgeObjects=0,tunnelObjects=0;
+ let architectureObjects=0,bridgeObjects=0,tunnelObjects=0,groundedTrees=0,groundedBarriers=0;
  for(const o of t.objects){
-  if(o.type==='tree')trees.push(o);
+  if(o.type==='tree'){
+   const [x,y,z]=o.p,h=sceneryGround(x,z);
+   if(h!==null){trees.push({...o,p:[x,h,z]});groundedTrees++;}
+   else trees.push(o);
+  }
   else if(o.type==='building'){buildingArrays(o,walls,roofs);facadeArrays(o,windows,doors,trim);}
   else if(o.type==='architecture'){
    if(o.style!=='grandstand'||!o.meshes)throw Error('Invalid architecture');
@@ -268,9 +289,17 @@ function sceneMesh(t){
    tunnelObjects++;
   }
   else if(o.type==='auxiliaryRaceway'){if(!Array.isArray(o.positions)||o.positions.length%9)throw Error('Invalid auxiliary raceway mesh');for(const p of o.positions)auxiliary.push(p);}
-  else if(o.type==='barrier')barrierArrays(o,rails,fences,concrete);
+  else if(o.type==='barrier'){
+   const points=o.bridge||o.tunnel?o.points:o.points.map(p=>{
+    const h=sceneryGround(p[0],p[2]);
+    if(h===null)return p;
+    groundedBarriers++;return [p[0],h,p[2]];
+   });
+   barrierArrays({...o,points},rails,fences,concrete);
+  }
  }
  for(const [p,m] of [[walls,matWall],[roofs,matRoof],[roads,roadMat],[auxiliary,auxiliaryRoadMat],[rails,barrierMat],[fences,fenceMat],[concrete,concreteMat],[stand[0],standConcrete],[stand[1],standSeats],[stand[2],standTrim],[windows,windowMat],[doors,garageDoorMat],[trim,facadeTrim],[bridgeDeck,bridgeDeckMat],[bridgeStructure,bridgeStructureMat],[tunnelFloor,auxiliaryRoadMat],[tunnelConcrete,bridgeStructureMat]])if(p.length)group.add(mesh(p,null,m));
+ group.userData.groundedTrees=groundedTrees;group.userData.groundedBarriers=groundedBarriers;
  group.userData.architectureObjects=architectureObjects;group.userData.bridgeObjects=bridgeObjects;group.userData.tunnelObjects=tunnelObjects;group.userData.facadeTriangles=(windows.length+doors.length+trim.length)/9;
  if(trees.length){
   const forest=buildForest(trees,treeMat,trunkMat);
@@ -317,12 +346,18 @@ async function loadView(force=true){
   const current=contactKeys(p);
   await Promise.all(current.map(k=>ensure(k,terrainIndex,activeGround,pendingGround,'terrain',groundMesh)));
   if(generation!==request)return;
-  await Promise.all([...g.map(k=>ensure(k,terrainIndex,activeGround,pendingGround,'terrain',groundMesh)),...s.map(k=>ensure(k,sceneIndex,activeScene,pendingScene,'scene',sceneMesh))]);
+  await Promise.all(g.map(k=>ensure(k,terrainIndex,activeGround,pendingGround,'terrain',groundMesh)));
+  if(generation!==request)return;
+  await Promise.all(s.map(k=>ensure(k,sceneIndex,activeScene,pendingScene,'scene',sceneMesh)));
   if(generation!==request)return;
   // Retain the current area even if the car advanced during loading.
   const live=point(station),keepGround=new Set([...g,...nearby(live.x,live.z,1000,1,terrainIndex,origin)]),keepScene=new Set([...s,...nearby(live.x,live.z,250,qualityProfiles[quality].sceneRadius,sceneIndex)]);
   for(const [k,o] of activeGround)if(!keepGround.has(k)){dispose(o);activeGround.delete(k);}
   for(const [k,o] of activeScene)if(!keepScene.has(k)){dispose(o);activeScene.delete(k);}
+  for(const obj of smallScenery.children){
+   const h=sceneryGround(obj.position.x,obj.position.z);
+   if(h!==null)obj.position.y=h;
+  }
   updateTreeLod(true);ready=true;loadedStation=at;el('status').textContent=activeGround.size+' Geländekacheln · '+activeScene.size+' Objektabschnitte geladen';window.previewReady=true;
  }catch(e){if(generation===request){streamFailure=true;streamKey='';errors++;el('status').textContent='Datenfehler: '+e.message;console.error(e);}}finally{if(generation===request)loadBusy=false;}
 }
@@ -684,6 +719,6 @@ function reviewTunnelPortal(id,index){
  playing=false;camera.position.set(x,y+1.15,z);camera.lookAt(cx,p.floorM+p.heightM*.48,cz);
  return {groundM:y,floorM:p.floorM,eyeXZ:p.eyeXZ};
 }
-window.preview={move,reviewTunnelPortal,groundProbe:(d,x)=>{const p=groundContact(devTrack.distanceAtPlanar(d),x);return {...p,absoluteY:p.y+devTrack.elevationOrigin+.18};},stats:()=>({ready,errors,quality,curveAuditWindows:curveAudit?.windowCount||0,centerlineComparisonWindows:centerlineComparison?.windows.length||0,curveAuditSamples:curveAudit?.sampleCount||0,smallSceneryCount:smallScenery.userData.objectCount,visibleSmallScenery:smallScenery.children.filter(o=>o.visible).length,streamRequests,streamWaitSeconds,streamBusy:loadBusy,contactReady:canAdvance(),drawCalls:renderer.info.render.calls,pixelRatio:renderer.getPixelRatio(),broadleafTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.broadleafCount||0),0),coniferTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.coniferCount||0),0),nearTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.crowns.visible?g.userData.treeLod.count:0),0),farTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.far.visible?g.userData.treeLod.count:0),0),ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,vehicleModel:vehicleProfile.model,vehicleUpgradeCount:vehicleProfile.upgrades.length,vehicleBounds:vehicle.userData.bounds,vehicleWheelbase:vehicle.userData.wheelbase,vehicleWheelCount:vehicleRig.wheels.length,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,tunnelStructures:sceneData.counts.tunnelStructure||0,visibleTunnels:[...activeScene.values()].reduce((s,g)=>s+(g.userData.tunnelObjects||0),0),visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,kerbChunks:kerbIndex.size,kerbRanges:kerbManifest?.ranges.length||0,shoulderMaterialCounts:materialData?.counts||null,visibleKerbs:[...pavementMeshes.values()].filter(e=>e.kerb).length,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,mappedCollisionSamples:(collisionData?.counts.leftMapped||0)+(collisionData?.counts.rightMapped||0),realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.mesh.visible&&e.mesh.material.map===asphaltTexture).length,visualStyle:realisticRoad?'gp-materials':'review',aerialSurfaceTextures:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length+[...pavementMeshes.values()].filter(e=>e.mesh.material.map&&e.mesh.material.map!==asphaltTexture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.gameGroundMaterial).length,driving:!!driving,opponents:driving?driving.cars.length-1:0,visibleRivals:rivalRigs.filter(r=>r.group.visible).length,driveLength:devTrack?.length,duelLaunch,duelSeat,duelStarted,duelElapsed:duelLaunch?driving?.elapsed:null,driveDistance:driving?.cars[duelSeat].d,driveSpeed:driving?.cars[duelSeat].v,contactError:driving?Math.abs(vehicle.position.y-(groundContact(driving.cars[duelSeat].d,driving.cars[duelSeat].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,reviewTunnelPortal,groundProbe:(d,x)=>{const p=groundContact(devTrack.distanceAtPlanar(d),x);return {...p,absoluteY:p.y+devTrack.elevationOrigin+.18};},stats:()=>({ready,errors,quality,curveAuditWindows:curveAudit?.windowCount||0,centerlineComparisonWindows:centerlineComparison?.windows.length||0,curveAuditSamples:curveAudit?.sampleCount||0,smallSceneryCount:smallScenery.userData.objectCount,visibleSmallScenery:smallScenery.children.filter(o=>o.visible).length,groundedTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedTrees||0),0),groundedBarrierPoints:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedBarriers||0),0),streamRequests,streamWaitSeconds,streamBusy:loadBusy,contactReady:canAdvance(),drawCalls:renderer.info.render.calls,pixelRatio:renderer.getPixelRatio(),broadleafTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.broadleafCount||0),0),coniferTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.coniferCount||0),0),nearTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.crowns.visible?g.userData.treeLod.count:0),0),farTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.far.visible?g.userData.treeLod.count:0),0),ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,vehicleModel:vehicleProfile.model,vehicleUpgradeCount:vehicleProfile.upgrades.length,vehicleBounds:vehicle.userData.bounds,vehicleWheelbase:vehicle.userData.wheelbase,vehicleWheelCount:vehicleRig.wheels.length,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,tunnelStructures:sceneData.counts.tunnelStructure||0,visibleTunnels:[...activeScene.values()].reduce((s,g)=>s+(g.userData.tunnelObjects||0),0),visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,kerbChunks:kerbIndex.size,kerbRanges:kerbManifest?.ranges.length||0,shoulderMaterialCounts:materialData?.counts||null,visibleKerbs:[...pavementMeshes.values()].filter(e=>e.kerb).length,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,mappedCollisionSamples:(collisionData?.counts.leftMapped||0)+(collisionData?.counts.rightMapped||0),realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.mesh.visible&&e.mesh.material.map===asphaltTexture).length,visualStyle:realisticRoad?'gp-materials':'review',aerialSurfaceTextures:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length+[...pavementMeshes.values()].filter(e=>e.mesh.material.map&&e.mesh.material.map!==asphaltTexture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.gameGroundMaterial).length,driving:!!driving,opponents:driving?driving.cars.length-1:0,visibleRivals:rivalRigs.filter(r=>r.group.visible).length,driveLength:devTrack?.length,duelLaunch,duelSeat,duelStarted,duelElapsed:duelLaunch?driving?.elapsed:null,driveDistance:driving?.cars[duelSeat].d,driveSpeed:driving?.cars[duelSeat].v,contactError:driving?Math.abs(vehicle.position.y-(groundContact(driving.cars[duelSeat].d,driving.cars[duelSeat].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Spielgrafik mit eigenständigen Materialien. Luftbilder dienen ausschließlich der Referenzprüfung. Geometrie vorläufig.';
 setPavementMode(true);move(0);
