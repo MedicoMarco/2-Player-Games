@@ -11,6 +11,16 @@ try{
  await page.goto('http://127.0.0.1:8765/#'+hash,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
+ assert.equal(init.quality,'high');assert.ok(init.nearTrees+init.farTrees>0);
+ await page.locator('#graphics-quality').selectOption('low');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const low=await page.evaluate(()=>window.preview.stats());
+ assert.equal(low.quality,'low');assert.ok(low.pixelRatio<=1);
+ assert.equal(low.nearTrees+low.farTrees,init.nearTrees+init.farTrees);
+ assert.ok(low.nearTrees<=init.nearTrees);
+ await page.locator('#graphics-quality').selectOption('high');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ console.log('Graphics quality comparison',JSON.stringify({high:{triangles:init.triangles,nearTrees:init.nearTrees,farTrees:init.farTrees,pixelRatio:init.pixelRatio},low:{triangles:low.triangles,nearTrees:low.nearTrees,farTrees:low.farTrees,pixelRatio:low.pixelRatio}}));
  assert.equal(init.vehicleModel,1);assert.equal(init.vehicleUpgradeCount,2);
  assert.equal(init.vehicleWheelCount,4);assert.ok(init.vehicleBounds.every(Number.isFinite));
  assert.ok((await page.locator('#vehicle-info').textContent()).includes('2 Upgrades'));
