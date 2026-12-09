@@ -45,6 +45,20 @@ jobs:
           run-id: ${{ env.SOURCE_RUN }}
           github-token: ${{ github.token }}
           path: build/publish-nordschleife
+      - name: Confirm multiplayer browser evidence
+        run: |
+          echo 0 > /tmp/duel-verified
+          # Earlier successful builds may contain a duel protocol flag but
+          # predate the actual two-client smoke test. Never advertise those.
+          if [ "$SOURCE_RUN" -ge 48389995373 ]; then
+            job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '.jobs[] | select(.conclusion == "success") | select(any(.steps[]; .name == "Validate 3D rendering at multiple stations" and .conclusion == "success")) | .id' | head -n 1)
+            if [ -n "$job" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > /tmp/duel-browser.log
+              if grep -Fq 'Two embedded clients {' /tmp/duel-browser.log; then
+                echo 1 > /tmp/duel-verified
+              fi
+            fi
+          fi
       - name: Verify package and stage static development assets
         id: stage
         run: |
@@ -81,7 +95,7 @@ jobs:
           shutil.copytree(src,dst)
           # Large diagnostic lateral profile is not needed by the runtime.
           (dst/"assets/terrain/lateral-ground.json").unlink(missing_ok=True)
-          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":cfg.get("duelProtocol",0),"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
+          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":1 if cfg.get("duelProtocol")==1 and pathlib.Path("/tmp/duel-verified").read_text().strip()=="1" else 0,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=true\n")
           print("Staged",sum(f.is_file() for f in dst.rglob("*")),"files")
           PY
