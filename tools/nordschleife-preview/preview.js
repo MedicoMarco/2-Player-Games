@@ -432,7 +432,7 @@ function publishLapResult(){
  if(!verdict){out.textContent='Zeitlimit erreicht · keine Bestzeit';return;}
  const minutes=Math.floor(verdict.time/60),seconds=(verdict.time%60).toFixed(2).padStart(5,'0');
  out.textContent=(driving.cars.length>1?'Platz '+verdict.place+' / '+driving.cars.length+' · ':'')+minutes+':'+seconds+(fullLap?' · vollständige Runde':' · Teilstreckenübung, keine Bestzeit');
- if(fullLap&&window.parent!==window&&launchToken&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
+ if(fullLap&&window.parent!==window&&launchToken&&launchSurface===cutoutManifest?.surfaceSha256&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
   window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length},location.origin);
  }
 }
