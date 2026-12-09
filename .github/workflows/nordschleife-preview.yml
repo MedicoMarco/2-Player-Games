@@ -1,0 +1,64 @@
+name: Nordschleife 3D review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/nordschleife-preview/**'
+      - '.github/workflows/nordschleife-preview.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-landscape
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/preview/assets/terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-game-scene
+          run-id: 48253921804
+          github-token: ${{ github.token }}
+          path: build/preview/assets/scene
+      - name: Bundle offline viewer
+        run: |
+          cd tools/nordschleife-preview
+          npm install --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.55.0
+          cd ../..
+          cp build/reference/nordschleife-terrain.json build/preview/assets/reference.json
+          cp tools/nordschleife-preview/index.html build/preview/
+          tools/nordschleife-preview/node_modules/.bin/esbuild tools/nordschleife-preview/preview.js --bundle --format=esm --outfile=build/preview/preview.bundle.js --minify
+          cp tools/nordschleife-preview/node_modules/three/LICENSE build/preview/THREE-LICENSE.txt
+      - name: Install browser
+        run: tools/nordschleife-preview/node_modules/.bin/playwright install --with-deps chromium
+      - name: Validate 3D rendering at multiple stations
+        run: |
+          python -m http.server 8765 --directory build/preview > /tmp/preview-http.log 2>&1 &
+          node tools/nordschleife-preview/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          path: build/preview/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-visual-checks
+          path: build/screenshots/
+          if-no-files-found: warn
