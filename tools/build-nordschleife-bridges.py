@@ -71,7 +71,7 @@ def main_mesh(route,line):
     return {"deck":[],"structure":sidewalls+underside},[lo%route.length,hi%route.length]
 
 def auxiliary_mesh(route,points,width):
-    xy=np.array([(p[0],p[2]) for p in points])
+    xy=np.array([(p[0],p[2]) for p in points],dtype=float)
     distance=np.r_[0,np.cumsum(np.linalg.norm(np.diff(xy,axis=0),axis=1))]
     length=distance[-1]
     if length<2 or length>350:return None,"extent"
