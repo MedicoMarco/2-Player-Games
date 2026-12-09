@@ -1,10 +1,22 @@
 import {onRequest} from '../functions/api/push.js';
 
 export default {
-  fetch(request, env, ctx) {
-    if (new URL(request.url).pathname === '/api/push') {
+  async fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname;
+    if (path === '/api/push') {
       return onRequest({request, env, waitUntil: promise => ctx.waitUntil(promise)});
     }
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    // Only the trusted, same-origin development viewer may be framed.
+    // The global anti-clickjacking policy remains unchanged everywhere else.
+    if (['/new-games/nordschleife-development/', '/new-games/nordschleife-development/index.html'].includes(path)
+        && response.ok && response.headers.get('content-type')?.includes('text/html')) {
+      const headers = new Headers(response.headers);
+      headers.set('X-Frame-Options', 'SAMEORIGIN');
+      const csp = headers.get('Content-Security-Policy') || "object-src 'none'; base-uri 'self'";
+      headers.set('Content-Security-Policy', csp.replace(/(?:^|;)\s*frame-ancestors\s+[^;]*/gi, '').replace(/;\s*$/, '') + "; frame-ancestors 'self'");
+      return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
+    }
+    return response;
   }
 };
