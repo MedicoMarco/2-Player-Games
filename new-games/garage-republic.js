@@ -188,6 +188,9 @@
     let nordschleifeRequest=0;
     async function nordschleife(){
       if(peer)return;
+      const car=stateCore();
+      if(!car||state.job?.car===car.id){notice='Beende zuerst die Arbeiten am ausgewählten Fahrzeug.';events();return;}
+      const spec=M.validSpec(M.spec(car));if(!spec)return;
       releaseInputs();clearInput();
       const request=++nordschleifeRequest;
       setScene('nordschleife',`${mast('Nordschleife','Ungewertete Entwicklungs-Testfahrt','<button type="button" data-action="events">Zurück zum Rennkalender</button>')}
@@ -203,7 +206,12 @@
         holder.replaceChildren();
         const note=document.createElement('p');note.textContent='Vorläufige Fahrbahn und Landschaft. Kein Preisgeld, keine Karrierewertung.';
         const frame=document.createElement('iframe');
-        frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=nordschleifeUrl.href;
+        const url=new URL(nordschleifeUrl.href);
+        // Only a validated vehicle specification is handed over, not save
+        // data, account information or a career settlement authority.
+        url.hash=new URLSearchParams({vehicle:JSON.stringify(spec)}).toString();
+        frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=url.href;
+        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · Vorläufige Strecke ohne Karrierewertung.';
         frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         holder.append(note,frame);
