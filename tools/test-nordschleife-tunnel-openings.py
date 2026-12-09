@@ -1,0 +1,35 @@
+import importlib.util
+import unittest
+from pathlib import Path
+import numpy as np
+from shapely.geometry import box
+spec=importlib.util.spec_from_file_location("openings",Path(__file__).with_name("build-nordschleife-tunnel-openings.py"))
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+
+class TestOpenings(unittest.TestCase):
+    def tile(self):
+        return m.Tile({"positions":[0,10,0,20,10,0,0,10,20,20,10,20],
+                       "indices":[0,2,1,1,2,3]})
+    def section(self):
+        return {"centerXZ":[5,10],"normalXZ":[0,1],"outwardXZ":[1,0],
+                "floorM":9.2,"widthM":3,"heightM":2.2}
+    def test_exact_cut_and_original_tile_unchanged(self):
+        t=self.tile();hole=box(5,8,11,12)
+        d=t.cut([hole])
+        self.assertAlmostEqual(d["portalCutAreaM2"],24)
+        v=np.asarray(d["positions"]).reshape(-1,3)
+        tris=v[np.asarray(d["indices"]).reshape(-1,3)]
+        self.assertAlmostEqual(sum(m.Polygon(q[:,[0,2]]).area for q in tris),376)
+        self.assertEqual(len(t.data["indices"]),6)
+        self.assertTrue(np.allclose(v[:,1],10))
+    def test_approach_grade_and_protection(self):
+        t=self.tile()
+        p,data=m.opening(self.section(),t,box(0,0,1,1))
+        self.assertAlmostEqual(p.area,21.)
+        self.assertLess(data["maxGrade"],.18)
+        self.assertTrue(data["retainingWalls"])
+        self.assertIsNone(m.opening(self.section(),t,box(6,8,7,12)))
+    def test_reject_unsupported_ramp(self):
+        s=self.section();s["floorM"]=11
+        self.assertIsNone(m.opening(s,self.tile(),box(0,0,1,1)))
+if __name__=="__main__":unittest.main()
