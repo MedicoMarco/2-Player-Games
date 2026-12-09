@@ -34,4 +34,21 @@ class TestBridges(unittest.TestCase):
     def test_reject_steep_approach(self):
         mesh,reason=b.auxiliary_mesh(route(),[(20,500,20),(25,510,20)],3)
         self.assertIsNone(mesh);self.assertEqual(reason,"endpoint-grade")
+    def test_adjacent_pit_clipped_without_main_overlap(self):
+        r=route()
+        mesh,reason=b.adjacent_pit_mesh(r,[(20,500,6.8),(30,500,6.8),(40,500,6.8)],6)
+        self.assertIsNone(reason)
+        deck=np.array(mesh["deck"]).reshape(-1,3)
+        self.assertTrue(np.all(deck[:,2]>=4.1199))
+        self.assertAlmostEqual(deck[:,1].max(),500.18,places=3)
+    def test_pit_crossing_rejected(self):
+        r=route()
+        mesh,reason=b.adjacent_pit_mesh(r,[(20,500,6.8),(30,500,0),(40,500,-6.8)],6)
+        self.assertIsNone(mesh)
+        self.assertIsNotNone(reason)
+    def test_pit_excessive_overlap_rejected(self):
+        r=route()
+        mesh,reason=b.adjacent_pit_mesh(r,[(20,500,4.2),(40,500,4.2)],8)
+        self.assertIsNone(mesh)
+        self.assertEqual(reason,"pit-excessive-clipping")
 if __name__=="__main__":unittest.main()
