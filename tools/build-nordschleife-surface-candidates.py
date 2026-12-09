@@ -35,17 +35,20 @@ def regularize_widths(width,source,ds):
     # Candidate anchors remain candidates; long unknown gaps remain flagged.
     # A periodic slope-limited envelope avoids artificial sideways jumps at
     # the interface between measured-looking estimates and fallback widths.
-    result=width.copy()
     n=len(width)
+    low=width.copy();high=width.copy()
     for _ in range(2):
         for i in range(n):
-            j=(i+1)%n
-            result[j]=np.minimum(result[j],result[i]+.16*ds[i])
+            j=(i+1)%n;limit=.16*ds[i]
+            low[j]=np.minimum(low[j],low[i]+limit)
+            high[j]=np.maximum(high[j],high[i]-limit)
         for i in range(n-1,-1,-1):
-            j=(i+1)%n
-            result[i]=np.minimum(result[i],result[j]+.16*ds[i])
-    # Blend back toward the nominal width in unobserved segments, never
-    # mark those values as measured. Apply a compact, periodic smoother.
+            j=(i+1)%n;limit=.16*ds[i]
+            low[i]=np.minimum(low[i],low[j]+limit)
+            high[i]=np.maximum(high[i],high[j]-limit)
+    # Center the two Lipschitz envelopes instead of always shrinking the
+    # road to its narrowest nearby candidate. Unknown gaps remain flagged.
+    result=(low+high)*.5
     result=sum(w*np.roll(result,j-2,axis=0) for j,w in enumerate([1,4,6,4,1]))/16
     changed=np.max(np.abs(result-width),axis=1)
     return result,changed
