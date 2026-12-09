@@ -80,6 +80,12 @@ jobs:
           run-id: 48395403437
           github-token: ${{ github.token }}
           path: build/t13
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-visual-width-candidate
+          run-id: 48412731733
+          github-token: ${{ github.token }}
+          path: build/visual-width
       - name: Install registered improved width assets
         run: |
           python -m pip install 'shapely==2.1.1'
@@ -101,6 +107,16 @@ jobs:
           shutil.copyfile(t/"road-surface-candidates.json",p/"road-surface-candidates.json")
           shutil.copyfile(c/"geometry-report.json",p/"width-comparison-report.json")
           shutil.copyfile(t/"T13-review.json",p/"T13-review.json")
+          v=pathlib.Path("build/visual-width"); w=json.loads((v/"width-review.json").read_text())
+          assert not w["verified"] and w["changedProfiles"]==443 and w["newInvalidSegments"]==w["newOverlaps"]==0
+          assert sha(v/"road-surface-candidates.json")==w["surfaceSha256"]
+          assert json.loads((v/"road-surface-candidates.json").read_text())["sourceHashes"]["baseSurface"]==q["surfaceSha256"]
+          for name in ("cutout","pavement","roadside"):
+              assert json.loads((v/name/"manifest.json").read_text())["surfaceSha256"]==w["surfaceSha256"]
+              shutil.rmtree(p/name)
+              shutil.copytree(v/name,p/name)
+          shutil.copyfile(v/"road-surface-candidates.json",p/"road-surface-candidates.json")
+          shutil.copyfile(v/"width-review.json",p/"visual-width-review.json")
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -206,15 +222,40 @@ jobs:
           run-id: 48406476573
           github-token: ${{ github.token }}
           path: build/tunnels
+      - name: Re-register tunnel evidence against revised road envelope
+        run: |
+          python tools/review-nordschleife-tunnels.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --terrain build/preview/assets/terrain --manifest build/preview/assets/scene/manifest.json --output build/tunnels/revised-review.json
+          python - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path("build/tunnels")
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          old=json.loads((p/"review.json").read_text()); new=json.loads((p/"revised-review.json").read_text())
+          native=json.loads((p/"portal-dgm.json").read_text())
+          assert native["sourceReviewSha256"]==sha(p/"review.json")
+          # All actual tunnel and portal source geometry must be unchanged.
+          assert {k:v for k,v in old.items() if k!="surfaceSha256"}=={k:v for k,v in new.items() if k!="surfaceSha256"}
+          native["previousSourceReviewSha256"]=native["sourceReviewSha256"]
+          native["sourceReviewSha256"]=sha(p/"revised-review.json")
+          (p/"revised-portal-dgm.json").write_text(json.dumps(native,allow_nan=False))
+          PY
+          python tools/build-nordschleife-tunnel-candidates.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --review build/tunnels/revised-review.json --portal-dgm build/tunnels/revised-portal-dgm.json --output build/tunnels/revised-candidates
+          python tools/test-nordschleife-tunnel-openings.py
+          python tools/build-nordschleife-tunnel-openings.py --surface build/preview/assets/road-surface-candidates.json --cutout build/preview/assets/cutout --candidates build/tunnels/revised-candidates --output build/tunnels/revised-openings
+          python - <<'PY'
+          import json
+          old=json.load(open("build/tunnels/openings/manifest.json"))
+          new=json.load(open("build/tunnels/revised-openings/manifest.json"))
+          assert {r["id"] for r in old["report"] if r["accepted"]} <= {r["id"] for r in new["report"] if r["accepted"]}
+          PY
       - name: Integrate tested provisional tunnel models without changing the race surface
         run: |
           sha256sum build/preview/assets/road-surface-candidates.json build/preview/assets/road-detail.json build/preview/assets/shoulder-materials.json build/preview/assets/collision.json > /tmp/road-sha
-          python tools/stage-nordschleife-tunnel-preview.py --assets build/preview/assets --openings build/tunnels/openings
+          python tools/stage-nordschleife-tunnel-preview.py --assets build/preview/assets --openings build/tunnels/revised-openings
           sha256sum -c /tmp/road-sha
           python - <<'PY'
           import json
           m=json.load(open("build/preview/assets/scene/manifest.json"))
-          assert m["counts"]["tunnelStructure"]==3 and m["counts"]["bridgeStructure"]==30
+          assert m["counts"]["tunnelStructure"]>=3 and m["counts"]["bridgeStructure"]==30
           assert m["tunnelVisualReview"]["status"]=="provisional-not-survey"
           PY
       - name: Configure review surface
