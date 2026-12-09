@@ -13,6 +13,7 @@ try{
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
  assert.equal(init.pavementChunks,84);
+ assert.ok(init.detailProfiles>50,'Expected both refined Karussell profiles');
  await page.locator('#pavement-mode').click();
  await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
  assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,true);
