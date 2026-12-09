@@ -30,6 +30,8 @@ try{
  let terrainProbes=0;
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
+ assert.equal(init.visualStyle,'gp-materials');assert.equal(init.aerialSurfaceTextures,0);
+ assert.ok(init.pavementTextures>0,'Game asphalt must be visible by default');
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
  assert.equal(init.pavementChunks,84);
  assert.equal(init.centerlineComparisonWindows,208);
@@ -51,6 +53,8 @@ try{
  assert.ok(init.mappedCollisionSamples>0,'Expected registered mapped collision limits');
  assert.ok(init.shoulderMaterialCounts?.asphaltLike>0&&init.shoulderMaterialCounts?.vegetationLike>0,'Expected registered material candidates');
  await page.locator('#pavement-mode').click();
+ assert.equal((await page.evaluate(()=>window.preview.stats())).visualStyle,'review');
+ await page.locator('#pavement-mode').click();
  await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
  assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,true);
  await page.waitForFunction(()=>window.preview.stats().visibleRoadside>0,{},{timeout:90000});
@@ -64,8 +68,6 @@ try{
    await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
    await page.screenshot({path:'build/screenshots/sector-'+name.replace(/[^a-zA-Z0-9-]/g,'_')+'.png'});
  }
- await page.locator('#pavement-mode').click();
- assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,false);
  for(const d of [0,3500,8500,13000,18000]){
    await page.evaluate(d=>window.preview.move(d),d);
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
