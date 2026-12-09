@@ -6,11 +6,16 @@ on:
       - 'tools/nordschleife-preview/**'
       - 'tools/build-nordschleife-road-preview.py'
       - '.github/workflows/nordschleife-preview.yml'
+  workflow_run:
+    workflows: ['Nordschleife candidate surface']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   actions: read
 jobs:
   preview:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -43,6 +48,16 @@ jobs:
         run: |
           python -m pip install 'numpy==2.2.6'
           python tools/build-nordschleife-road-preview.py --reference build/reference/nordschleife-terrain.json --lateral build/preview/assets/terrain/lateral-ground.json --output build/preview/assets/road-preview.json
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_run'
+        with:
+          name: nordschleife-surface-candidates
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: build/preview/assets
+      - name: Configure review surface
+        run: |
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file()}))'
       - name: Bundle offline viewer
         run: |
           npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
