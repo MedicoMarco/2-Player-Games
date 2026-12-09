@@ -9,7 +9,7 @@ on:
       - 'tools/build-nordschleife-road-cutout.py'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
-    workflows: ['Nordschleife candidate surface']
+    workflows: ['Nordschleife candidate surface', 'Nordschleife aerial terrain colors']
     types: [completed]
     branches: [main]
 permissions:
@@ -53,16 +53,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: nordschleife-surface-candidates
-          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48259472203' }}
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Nordschleife candidate surface' && github.event.workflow_run.id || '48259472203' }}
           github-token: ${{ github.token }}
           path: build/preview/assets
       - name: Build terrain cutouts matching candidate road edges
         run: |
           python -m pip install 'shapely==2.1.1'
           python tools/build-nordschleife-road-cutout.py --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/cutout
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Nordschleife aerial terrain colors'
+        with:
+          name: nordschleife-ground-colors
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: build/preview/assets/colors
       - name: Configure review surface
         run: |
-          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file()}))'
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file()}))'
       - name: Test development race and registered surface
         run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
