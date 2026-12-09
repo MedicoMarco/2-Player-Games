@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/review-nordschleife-tunnels.py'
       - 'tools/build-nordschleife-tunnel-candidates.py'
+      - 'tools/build-nordschleife-tunnel-openings.py'
+      - 'tools/test-nordschleife-tunnel-openings.py'
       - 'tools/review-nordschleife-tunnel-portal-dgm.py'
       - '.github/workflows/nordschleife-tunnel-review.yml'
 permissions:
@@ -51,6 +53,10 @@ jobs:
       - name: Rebuild tunnel candidates using native approach evidence
         run: |
           python tools/build-nordschleife-tunnel-candidates.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --review build/tunnels/review.json --portal-dgm build/tunnels/portal-dgm.json --output build/tunnels/refined-candidates
+      - name: Test and generate isolated terrain portal openings
+        run: |
+          python tools/test-nordschleife-tunnel-openings.py
+          python tools/build-nordschleife-tunnel-openings.py --surface build/preview/assets/road-surface-candidates.json --cutout build/preview/assets/cutout --candidates build/tunnels/refined-candidates --output build/tunnels/openings
       - uses: actions/upload-artifact@v4
         with:
           name: nordschleife-tunnel-review
