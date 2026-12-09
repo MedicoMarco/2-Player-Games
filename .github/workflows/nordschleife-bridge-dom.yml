@@ -1,0 +1,65 @@
+name: Nordschleife final bridge DOM1 review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/review-nordschleife-bridge-dom.py'
+      - '.github/workflows/nordschleife-bridge-dom.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-t13-alternate-review
+          run-id: 48395403437
+          github-token: ${{ github.token }}
+          path: build/t13
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1' 'pyproj==3.7.1' 'rasterio==1.4.3' 'requests==2.32.5'
+      - name: Acquire the official surface raster for the mapped overpass
+        run: |
+          python - <<'PY'
+          import json,re,hashlib
+          from pathlib import Path
+          from urllib.parse import urljoin
+          import requests
+          root="https://geobasis-rlp.de/data/dom1/current/tif/"
+          response=requests.get(root,timeout=(20,90)); response.raise_for_status()
+          names=set(re.findall(r"dom1_32_354_5578_1_rp_\d{4}\.tif\b",response.text))
+          if not names: raise ValueError("Required official tile not found")
+          name=max(names); url=urljoin(root,name)
+          response=requests.get(url,timeout=(20,90)); response.raise_for_status()
+          p=Path("build/dom");p.mkdir(parents=True,exist_ok=True)
+          (p/"tile.tif").write_bytes(response.content)
+          provenance={"url":url,"filename":name,"sha256":hashlib.sha256(response.content).hexdigest(),
+              "dataAccessYear":2026,"license":"dl-de/by-2-0","attribution":"© GeoBasis-DE / LVermGeoRP2026, dl-de/by-2-0, www.lvermgeo.rlp.de [Daten bearbeitet]"}
+          (p/"source.json").write_text(json.dumps(provenance,indent=2))
+          print(json.dumps(provenance))
+          PY
+      - name: Compare mapped overpass surface profiles with the game road
+        run: |
+          python tools/review-nordschleife-bridge-dom.py --tile build/dom/tile.tif --scene build/t13/scene/scene-2-2.json --surface build/t13/road-surface-candidates.json --output build/dom/bridge-review.json
+          python - <<'PY'
+          import json
+          r=json.load(open("build/dom/bridge-review.json"))
+          print("Crossing station and road elevation:",r["crossingBridgeStationM"],r["candidateRoadElevationM"])
+          for p in r["profiles"]:
+              print(p["stationM"],*p["upperSurfaceM"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-bridge-dom-review
+          path: |
+            build/dom/source.json
+            build/dom/bridge-review.json
+          if-no-files-found: warn
+          retention-days: 30
