@@ -45,3 +45,23 @@ test('development session uses existing physics, no bots or career mutation, all
  assert.deepEqual(M.COURSES.map(c=>c.name),ids);assert.equal(R.tracks.length,count);
  const normal=R.create(8,[profile],false);normal.countdown=0;normal.elapsed=320;R.step(normal,.1,[0]);assert.ok(normal.done);
 });
+
+test('refined local road uses identical geometry in render and driving contact',()=>{
+ const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
+ const refined=N.createTrack(asset,detail);
+ assert.equal(refined.length,track.length);
+ assert.equal(detail.sectors.length,2);
+ assert.ok(refined.detailProfileCount>50);
+ for(const sector of detail.sectors){assert.ok(sector.changedProfiles>0);assert.equal(sector.verified,false);}
+ for(const key of Object.keys(detail.profiles)){
+  const i=Number(key),r=asset.rows[i],d=refined.distanceAtPlanar(r[0]);
+  assert.equal(refined.columnsAt(i),25);
+  for(let j=0;j<25;j++){
+   const f=j/12-1,x=f<0?f*r[5]:f*r[6],p=refined.roadAt(d,x),v=refined.vertexAt(i,j,25);
+   assert.ok(Math.abs(p.x-v[0])<1e-5&&Math.abs(p.z-v[2])<1e-5&&Math.abs(p.y+refined.elevationOrigin-v[1])<1e-5);
+  }
+  for(const x of [-r[5],0,r[6]])assert.ok(Math.abs(refined.roadAt(d,x).y-track.roadAt(d,x).y)<1e-5);
+ }
+ const malformed=structuredClone(detail),first=Object.keys(malformed.profiles)[0];malformed.profiles[first][0]+=1;
+ assert.throws(()=>N.createTrack(asset,malformed),/Invalid detail profile/);
+});
