@@ -1,0 +1,65 @@
+name: Nordschleife alternate width geometry
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/compare-nordschleife-width-geometry.py'
+      - '.github/workflows/nordschleife-width-compare.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-alternate-width-surface
+          run-id: 48276396317
+          github-token: ${{ github.token }}
+          path: build/alternate
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-surface-candidates
+          run-id: 48259472203
+          github-token: ${{ github.token }}
+          path: build/base
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1' 'Pillow==11.3.0'
+      - name: Validate geometry before rebuilding dependent assets
+        id: compare
+        run: |
+          python tools/compare-nordschleife-width-geometry.py --base build/base/road-surface-candidates.json --alternate build/alternate/alternate-road-surface.json --report build/alternate/width-refinement-report.json --output build/comparison/geometry-report.json
+          python -c 'import json,os; r=json.load(open("build/comparison/geometry-report.json")); print("eligible="+str(r["eligibleForComparison"]).lower(),file=open(os.environ["GITHUB_OUTPUT"],"a"))'
+      - uses: actions/download-artifact@v4
+        if: steps.compare.outputs.eligible == 'true'
+        with:
+          name: nordschleife-landscape
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/terrain
+      - uses: actions/download-artifact@v4
+        if: steps.compare.outputs.eligible == 'true'
+        with:
+          name: nordschleife-full-aerial-reference
+          run-id: 48257169216
+          github-token: ${{ github.token }}
+          path: build/aerial
+      - name: Rebuild matching comparison assets
+        if: steps.compare.outputs.eligible == 'true'
+        run: |
+          cp build/alternate/alternate-road-surface.json build/comparison/road-surface-candidates.json
+          python tools/build-nordschleife-road-cutout.py --terrain build/terrain --surface build/comparison/road-surface-candidates.json --output build/comparison/cutout
+          python tools/build-nordschleife-pavement-colors.py --aerial build/aerial --surface build/comparison/road-surface-candidates.json --output build/comparison/pavement
+          python tools/build-nordschleife-roadside-detail.py --surface build/comparison/road-surface-candidates.json --cutout build/comparison/cutout --pavement build/comparison/pavement --output build/comparison/roadside
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-width-comparison
+          path: build/comparison/
+          if-no-files-found: warn
+          retention-days: 30
