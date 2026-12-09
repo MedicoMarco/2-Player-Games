@@ -1,0 +1,44 @@
+name: Nordschleife named sector audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/audit-nordschleife-landmarks.py'
+      - '.github/workflows/nordschleife-landmarks.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-scene-reference
+          run-id: 48252977831
+          github-token: ${{ github.token }}
+          path: build/scene
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-surface-candidates
+          run-id: 48259472203
+          github-token: ${{ github.token }}
+          path: build/surface
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1'
+      - run: python tools/audit-nordschleife-landmarks.py --reference build/reference/nordschleife-terrain.json --scene build/scene/scene.json --surface build/surface/road-surface-candidates.json --output build/audit/named-sectors.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-named-sector-audit
+          path: build/audit/
+          if-no-files-found: error
