@@ -12,6 +12,8 @@ try{
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
  assert.ok(init.streamRequests>=1&&!init.streamBusy);
+ assert.equal(init.smallSceneryCount,33,'Expected all mapped small scenery objects');
+ assert.ok(init.visibleSmallScenery<=init.smallSceneryCount);
  assert.equal(init.quality,'high');assert.ok(init.nearTrees+init.farTrees>0);
  await page.locator('#graphics-quality').selectOption('low');
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
