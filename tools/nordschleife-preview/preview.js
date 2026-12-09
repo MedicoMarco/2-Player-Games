@@ -37,6 +37,9 @@ const colorManifest=candidateConfig.groundColors?await get('assets/colors/manife
 const pavementManifest=candidateConfig.pavementColors?await get('assets/pavement/manifest.json'):null;
 if(pavementManifest&&(pavementManifest.status!=='registered-aerial-pavement-colors-not-survey'||pavementManifest.surfaceSha256!==cutoutManifest?.surfaceSha256||pavementManifest.chunkM!==250||pavementManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)))throw Error('Pavement texture registration mismatch');
 const pavementIndex=new Map((pavementManifest?.chunks||[]).map(t=>[t.chunk,t]));
+const shoulderManifest=candidateConfig.roadsideDetail?await get('assets/roadside/manifest.json'):null;
+if(shoulderManifest&&(shoulderManifest.status!=='aerial-roadside-material-only'||shoulderManifest.surfaceSha256!==pavementManifest?.surfaceSha256||shoulderManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)))throw Error('Roadside detail registration mismatch');
+const shoulderIndex=new Map((shoulderManifest?.chunks||[]).map(t=>[t.chunk,t]));
 if(colorManifest&&(colorManifest.status!=='registered-aerial-ground-colors'||colorManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||colorManifest.resolutionM!==1||!colorManifest.northUp))throw Error('Ground color registration mismatch');
 const colorIndex=new Map((colorManifest?.tiles||[]).map(t=>[t.tile.join(','),t]));
 const textureLoader=new THREE.TextureLoader();
@@ -279,6 +282,23 @@ for(const g of roadGroups.values()){
 }
 }
 const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rows.map(r=>new THREE.Vector3(r[1],r[3]+1.8,r[2]))),lineMat);world.add(line);
+function syncShoulder(key,e){
+ const entry=shoulderIndex.get(key);
+ if(!entry)return;
+ if(!e.wanted){
+  if(e.shoulder){world.remove(e.shoulder);e.shoulder.geometry.dispose();e.shoulder.material.dispose();e.shoulder=null;}
+  return;
+ }
+ if(e.shoulder){e.shoulder.material.map=e.texture;e.shoulder.material.needsUpdate=true;e.shoulder.visible=!!e.texture;return;}
+ if(!e.texture||e.shoulderPending)return;
+ e.shoulderPending=get('assets/roadside/'+entry.file).then(d=>{
+  if(!e.wanted||!e.texture)return;
+  if(d.status!=='aerial-roadside-material-only'||d.chunk!==key||!Array.isArray(d.positions)||!Array.isArray(d.uv)||d.positions.length%9||d.uv.length*3!==d.positions.length*2)throw Error('Invalid roadside detail');
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:e.texture,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+  const o=mesh(d.positions,null,mat);o.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(d.uv,2));
+  e.shoulder=o;world.add(o);
+ }).catch(err=>{errors++;console.error(err);}).finally(()=>{e.shoulderPending=null;});
+}
 function updatePavement(){
  if(!pavementManifest)return;
  const count=pavementIndex.size,base=Math.floor(station/250);
@@ -290,9 +310,10 @@ function updatePavement(){
    e.pending=textureLoader.loadAsync('assets/pavement/'+entry.file).then(tex=>{
     if(!e.wanted){tex.dispose();return;}
     tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-    e.texture=tex;e.mesh.material.map=tex;e.mesh.material.color.setHex(0xffffff);e.mesh.material.needsUpdate=true;
+    e.texture=tex;e.mesh.material.map=tex;e.mesh.material.color.setHex(0xffffff);e.mesh.material.needsUpdate=true;syncShoulder(key,e);
    }).catch(err=>{errors++;console.error(err);}).finally(()=>{e.pending=null;});
   }
+  syncShoulder(key,e);
   if(!e.wanted&&e.texture){e.texture.dispose();e.texture=null;e.mesh.material.map=null;e.mesh.material.color.setHex(0x55595a);e.mesh.material.needsUpdate=true;}
  }
  for(const o of reviewRoadObjects)o.visible=!realisticRoad;
@@ -404,6 +425,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
