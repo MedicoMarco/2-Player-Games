@@ -13,10 +13,14 @@ try{
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
  assert.equal(init.pavementChunks,84);
+ assert.ok(init.grandstands>=6,'Expected mapped grandstand meshes');
+ assert.ok(init.bridgeStructures>0,'Expected at least one reconstructed bridge');
+ assert.ok(init.roadsideChunks>=80,'Expected full-lap roadside detail');
  assert.ok(init.detailProfiles>50,'Expected both refined Karussell profiles');
  await page.locator('#pavement-mode').click();
  await page.waitForFunction(()=>window.preview.stats().pavementTextures>0,{},{timeout:90000});
  assert.equal((await page.evaluate(()=>window.preview.stats())).realisticRoad,true);
+ await page.waitForFunction(()=>window.preview.stats().visibleRoadside>0,{},{timeout:90000});
  for(const name of ['Caracciola-Karussell','Kleines Karussell','Pflanzgarten','Brünnchen']){
    const value=await page.locator('#sector optgroup').evaluateAll((groups,name)=>groups.find(g=>g.label===name)?.querySelector('option')?.value,name);
    assert.notEqual(value,undefined);
