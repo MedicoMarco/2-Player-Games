@@ -292,3 +292,34 @@ test('geometry audit covers every reference sample exactly once and links all na
  }
  for(const area of audit.namedAreas)assert.ok(area.windowIndices.length&&area.windowIndices.every(i=>i>=0&&i<audit.windows.length));
 });
+
+test('two-player Nordschleife sessions replicate state after the legacy race limit',()=>{
+ const cars=[profile,{model:13,color:3,wear:0,setup:'grip',upgrades:['engine','tires','brakes','aero','chassis']}];
+ const host=R.createNordschleifeDuel(track,cars),guest=R.createNordschleifeDuel(track,cars);
+ assert.equal(host.online,true);assert.equal(host.cars.length,2);
+ assert.ok(host.cars.every(c=>!c.bot));assert.notEqual(host.cars[0].profile.model,host.cars[1].profile.model);
+ assert.throws(()=>R.createNordschleifeDuel(track,cars,'drag'));
+ host.countdown=0;host.elapsed=321;
+ for(let i=0;i<30;i++)R.step(host,.1,[0,0]);
+ assert.equal(host.done,false);
+ const first=R.frame(host);assert.equal(R.receive(guest,first),true);
+ assert.equal(guest.elapsed,first.elapsed/100);
+ assert.equal(R.receive(guest,first),false);
+ const invalid=structuredClone(first);invalid.seq++;invalid.elapsed=180003;
+ assert.equal(R.receive(guest,invalid),false);
+ const badPosition=structuredClone(first);badPosition.seq++;badPosition.cars[0][1]=1000;
+ assert.equal(R.receive(guest,badPosition),false);
+ const badFinish=structuredClone(first);badFinish.seq++;badFinish.cars[0][4]=1801;
+ assert.equal(R.receive(guest,badFinish),false);
+ // Explicitly test the result protocol after both participants finish;
+ // these injected states are not a full multiplayer driving test.
+ host.cars[0].d=track.length;host.cars[0].finish=500;
+ host.cars[1].d=track.length;host.cars[1].finish=530;
+ host.elapsed=530;R.step(host,.1,[0,0]);assert.ok(host.done);
+ assert.ok(R.receive(guest,R.frame(host)));
+ assert.deepEqual(R.verdict(guest,0),{place:1,time:500});
+ assert.deepEqual(R.verdict(guest,1),{place:2,time:530});
+ const legacy=R.create(8,cars,true);
+ const legacyFrame=R.frame(legacy);legacyFrame.elapsed=32100;
+ assert.equal(R.receive(legacy,legacyFrame),false);
+});
