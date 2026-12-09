@@ -26,6 +26,11 @@ try{
  console.log('Graphics quality comparison',JSON.stringify({high:{triangles:init.triangles,nearTrees:init.nearTrees,farTrees:init.farTrees,pixelRatio:init.pixelRatio},low:{triangles:low.triangles,nearTrees:low.nearTrees,farTrees:low.farTrees,pixelRatio:low.pixelRatio}}));
  assert.equal(init.vehicleModel,1);assert.equal(init.vehicleUpgradeCount,2);
  assert.equal(init.vehicleWheelCount,4);assert.ok(init.vehicleBounds.every(Number.isFinite));
+ assert.ok(init.vehicleBounds[0]>1.6&&init.vehicleBounds[0]<2.3,'Vehicle width must be in metres');
+ assert.ok(init.vehicleBounds[1]>.8&&init.vehicleBounds[1]<2,'Vehicle height must be in metres');
+ assert.ok(init.vehicleBounds[2]>3.5&&init.vehicleBounds[2]<5.5,'Vehicle length must be in metres');
+ assert.ok(init.groundedTrees>0&&init.groundedBarrierPoints>0,'Expected scenery attached to final terrain');
+ assert.ok(Math.abs(init.driveLength-20832)<35,'Full lap must retain real-world length');
  assert.ok((await page.locator('#vehicle-info').textContent()).includes('2 Upgrades'));
  let terrainProbes=0;
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
@@ -73,6 +78,8 @@ try{
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const stats=await page.evaluate(()=>window.preview.stats());
+   assert.equal(stats.aerialSurfaceTextures,0,'No aerial textures during gameplay at any station');
+   assert.ok(stats.groundedTrees>0,'Expected grounded woodland at sampled station');
    const probes=await page.evaluate(d=>[-12,12].map(x=>window.preview.groundProbe(d,x)),d);
    for(const p of probes){assert.ok(Number.isFinite(p.absoluteY));if(p.terrainContact)terrainProbes++;}
    console.log(d,stats);assert.ok(stats.ready&&stats.errors===0&&stats.ground>0&&stats.scene>0&&stats.triangles>1000);
