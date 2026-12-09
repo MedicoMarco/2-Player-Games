@@ -190,17 +190,25 @@
       const s=nordschleifeSession,m=event.data;
       if(scene!=='nordschleife'||!s||!s.frame.isConnected||event.origin!==nordschleifeUrl.origin||event.source!==s.frame.contentWindow||m?.type!=='gr-nordschleife-result'||m.session!==s.token||m.surface!==s.surface||m.model!==s.model||!Number.isSafeInteger(m.lap)||m.lap<=s.lastLap)return;
       if(!M.recordNordschleife(state,s.surface,s.model,m))return;
-      s.lastLap=m.lap;saveState();s.note.textContent='Vollständige Runde gespeichert · '+time(m.time)+' · ohne Preisgeld oder Karrierewertung.';
+      s.lastLap=m.lap;
+      let amount=0;
+      if(s.career&&!s.settled&&m.slots===5&&m.lap===1){
+        s.settled=true;
+        amount=M.settleNordschleifeFinal(state,s.carId,m);
+      }
+      saveState();s.note.textContent='Vollständige Runde gespeichert · '+time(m.time)+(amount?' · Preisgeld '+credits(amount)+' · Finalsiege '+state.nordschleifeFinal.wins+' / '+M.NORDSCHLEIFE_FINAL.required:' · ohne Preisgeld oder Karrierewertung.');
+
     }
     root.addEventListener('message',onNordschleifeResult);
-    async function nordschleife(){
+    async function nordschleife(career=false){
       if(peer)return;
       const car=stateCore();
       if(!car||state.job?.car===car.id){notice='Beende zuerst die Arbeiten am ausgewählten Fahrzeug.';events();return;}
       const spec=M.validSpec(M.spec(car));if(!spec)return;
+      if(career&&!M.nordschleifeEligible(state,car.id))return;
       releaseInputs();clearInput();
       const request=++nordschleifeRequest;
-      setScene('nordschleife',`${mast('Nordschleife','Ungewertete Entwicklungs-Testfahrt','<button type="button" data-action="events">Zurück zum Rennkalender</button>')}
+      setScene('nordschleife',`${mast('Nordschleife',career?'Karrierefinale · vorläufige Geometrie':'Ungewertete Entwicklungs-Testfahrt','<button type="button" data-action="events">Zurück zum Rennkalender</button>')}
         <section class="gr-event-office" data-nordschleife-status role="status"><p>Prüfe verfügbares Streckenpaket …</p></section>`);
       try{
         const marker=new URL('release.json',nordschleifeUrl);
@@ -217,11 +225,11 @@
         // Only a validated vehicle specification is handed over, not save
         // data, account information or a career settlement authority.
         const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
-        url.hash=new URLSearchParams({vehicle:JSON.stringify(spec),session:token,surface:info.surfaceSha256}).toString();
-        nordschleifeSession={frame,token,surface:info.surfaceSha256,model:spec.model,lastLap:0,note};
+        url.hash=new URLSearchParams({vehicle:JSON.stringify(spec),session:token,surface:info.surfaceSha256,career:career?'1':'0'}).toString();
+        nordschleifeSession={frame,token,surface:info.surfaceSha256,model:spec.model,lastLap:0,note,career,carId:car.id,settled:false};
         frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=url.href;
         const record=state.nordschleife?.[info.surfaceSha256]?.[spec.model];
-        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · Vorläufige Strecke ohne Karrierewertung.'+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'');
+        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · '+(career?'Karrierefinale · fünf Fahrzeuge · eine vollständige Runde.':'Vorläufige Strecke ohne Karrierewertung.')+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'');
         frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         holder.append(note,frame);
@@ -243,7 +251,8 @@
       setScene('events',`${mast('Rennkalender',M.COURSES[Math.min(last,M.COURSES.length-1)].series)}
         ${navigation('events')}
         <div class="gr-event-layout">
-          <section class="gr-event-list" aria-label="Veranstaltungen">${rows}${!peer?'<button type="button" class="gr-event" data-action="nordschleife"><span><small>Entwicklung · ohne Wertung</small><strong>Nordschleife – Testfahrt</strong><span>Vorläufige 20,8-km-Geometrie</span></span><b>3D</b></button>':''}</section>
+          <section class="gr-event-list" aria-label="Veranstaltungen">${rows}${!peer?`<button type="button" class="gr-event" data-action="nordschleife"><span><small>Training · ohne Wertung</small><strong>Nordschleife – Testfahrt</strong><span>Vorläufige 20,8-km-Geometrie</span></span><b>3D</b></button>
+          <button type="button" class="gr-event" data-action="nordschleife-final" ${M.nordschleifeEligible(state,car.id)?'':'disabled'}><span><small>Karrierefinale · nach allen GP-Serien</small><strong>Nordschleife – Finale</strong><span>${M.nordschleifeEligible(state,car.id)?credits(M.NORDSCHLEIFE_FINAL.purse)+' für Platz 1':'Alle Serien abschließen · Fahrzeugstufe 7+ · 5 Upgrades'}</span></span><b>${Math.min(M.NORDSCHLEIFE_FINAL.required,state.nordschleifeFinal.wins)} / ${M.NORDSCHLEIFE_FINAL.required}</b></button>`:''}</section>
           <section class="gr-event-details">
             <div class="gr-event-hero"><img src="${Road.preview(activeTrack)}" alt="">
               <div><span class="gr-kicker">${course.series}</span><h2>${course.name}</h2>
@@ -806,6 +815,7 @@
         case 'workbench':workbench=true;garage();break;
         case 'events':events();break;
         case 'nordschleife':nordschleife();break;
+        case 'nordschleife-final':nordschleife(true);break;
         case 'showrooms':gallery();break;
         case 'show-open':
           publicOpen=!publicOpen;settings.garageOpen=publicOpen;save();
