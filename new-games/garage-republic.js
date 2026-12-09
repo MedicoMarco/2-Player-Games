@@ -185,7 +185,14 @@
     // The full-size Nordschleife remains an isolated, unranked development
     // session until its road surface and visual details are reviewed.
     const nordschleifeUrl=new URL('./new-games/nordschleife-development/index.html',document.baseURI);
-    let nordschleifeRequest=0;
+    let nordschleifeRequest=0,nordschleifeSession=null;
+    function onNordschleifeResult(event){
+      const s=nordschleifeSession,m=event.data;
+      if(scene!=='nordschleife'||!s||!s.frame.isConnected||event.origin!==nordschleifeUrl.origin||event.source!==s.frame.contentWindow||m?.type!=='gr-nordschleife-result'||m.session!==s.token||m.surface!==s.surface||m.model!==s.model||!Number.isSafeInteger(m.lap)||m.lap<=s.lastLap)return;
+      if(!M.recordNordschleife(state,s.surface,s.model,m))return;
+      s.lastLap=m.lap;saveState();s.note.textContent='Vollständige Runde gespeichert · '+time(m.time)+' · ohne Preisgeld oder Karrierewertung.';
+    }
+    root.addEventListener('message',onNordschleifeResult);
     async function nordschleife(){
       if(peer)return;
       const car=stateCore();
@@ -200,7 +207,7 @@
         const response=await fetch(marker,{cache:'no-store',credentials:'same-origin'});
         if(!response.ok)throw Error('Paket nicht verfügbar');
         const info=await response.json();
-        if(info.status!=='development-only'||!Number.isSafeInteger(info.sourceRun))throw Error('Ungültiges Paket');
+        if(info.status!=='development-only'||!Number.isSafeInteger(info.sourceRun)||!/^[a-f0-9]{64}$/.test(info.surfaceSha256||''))throw Error('Ungültiges Paket');
         if(scene!=='nordschleife'||request!==nordschleifeRequest||!panel.isConnected)return;
         const holder=panel.querySelector('[data-nordschleife-status]');
         holder.replaceChildren();
@@ -209,9 +216,12 @@
         const url=new URL(nordschleifeUrl.href);
         // Only a validated vehicle specification is handed over, not save
         // data, account information or a career settlement authority.
-        url.hash=new URLSearchParams({vehicle:JSON.stringify(spec)}).toString();
+        const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
+        url.hash=new URLSearchParams({vehicle:JSON.stringify(spec),session:token,surface:info.surfaceSha256}).toString();
+        nordschleifeSession={frame,token,surface:info.surfaceSha256,model:spec.model,lastLap:0,note};
         frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=url.href;
-        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · Vorläufige Strecke ohne Karrierewertung.';
+        const record=state.nordschleife?.[info.surfaceSha256]?.[spec.model];
+        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · Vorläufige Strecke ohne Karrierewertung.'+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'');
         frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         holder.append(note,frame);
@@ -851,6 +861,7 @@
       },
       leave(){
         showroom?.leave();
+        nordschleifeSession=null;root.removeEventListener('message',onNordschleifeResult);
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);
         root.removeEventListener('blur',releaseInputs);document.removeEventListener('visibilitychange',releaseInputs);
         resizeObserver?.disconnect();root.removeEventListener('resize',queueResize);root.visualViewport?.removeEventListener('resize',queueResize);if(resizeFrame)root.cancelAnimationFrame(resizeFrame);
