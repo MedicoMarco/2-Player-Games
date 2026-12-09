@@ -56,6 +56,19 @@ class TestBridges(unittest.TestCase):
         self.assertIsNone(reason)
         self.assertTrue(mesh["deck"])
         self.assertAlmostEqual(np.asarray(mesh["deck"]).reshape(-1,3)[:,1].min(),506.)
+        # A single outer sample at the last station can pick up adjoining
+        # terrain; two agreeing central values are still required.
+        from copy import deepcopy
+        noisy=deepcopy(review)
+        noisy["profiles"][-1]["upperSurfaceM"][4]+=0.55
+        self.assertIsNone(b.dom_bridge_mesh(r,line,noisy)[1])
+        interior=deepcopy(review)
+        interior["profiles"][10]["upperSurfaceM"][4]+=0.55
+        self.assertEqual(b.dom_bridge_mesh(r,line,interior)[1],"dom-inconsistent-deck")
+        ambiguous=deepcopy(review)
+        ambiguous["profiles"][-1]["upperSurfaceM"][4]+=0.55
+        ambiguous["profiles"][-1]["upperSurfaceM"][6]-=0.55
+        self.assertEqual(b.dom_bridge_mesh(r,line,ambiguous)[1],"dom-inconsistent-deck")
         wrong={**review,"crossingBridgeStationM":14.}
         self.assertEqual(b.dom_bridge_mesh(r,line,wrong)[1],"dom-registration")
         low={**review,"profiles":[{"stationM":i,"upperSurfaceM":[502.]*11} for i in range(31)]}
