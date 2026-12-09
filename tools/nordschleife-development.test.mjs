@@ -255,3 +255,24 @@ test('finale balance benchmark across eligible cars and equipment levels',()=>{
  fs.writeFileSync('build/screenshots/finale-balance.json',JSON.stringify({method:'AI surrogate for player; not a human handling or win-rate validation',report},null,2));
  assert.equal(report.length,6);
 });
+
+test('full-route detail preserves all original anchors and rejects unsupported profiles',()=>{
+ const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
+ const report=detail.fullRouteRefinement;
+ assert.equal(report.examinedProfiles,track.sampleCount);
+ assert.equal(report.verified,false);assert.equal(report.preservedAnchorCount,7);
+ assert.ok(report.maxDeltaM<=.121);
+ const original=JSON.parse(fs.readFileSync('build/local-road-detail.json','utf8'));
+ for(const [key,h] of Object.entries(original.profiles))assert.deepEqual(detail.profiles[key],h);
+ let added=0;
+ for(const [key,h] of Object.entries(detail.profiles)){
+  if(Object.hasOwn(original.profiles,key))continue;
+  const r=asset.rows[Number(key)];
+  assert.ok(r[14]>0&&r[15]===0);
+  for(let j=0;j<7;j++)assert.ok(Math.abs(h[j*4]-r[7+j])<.0011);
+  added++;
+ }
+ assert.equal(added,report.addedProfiles);
+ assert.equal(N.createTrack(asset,detail,collision,materials).length,track.length);
+ console.log('Full-route refinement coverage',JSON.stringify(report));
+});
