@@ -104,7 +104,7 @@ def build(b,route,line,entry):
         b.strip(a,d,c,e,floor)
         b.strip(a+up,a,c+up,c,walls);b.strip(d,d+up,e,e+up,walls)
         b.strip(d+up,a+up,e+up,c+up,ceiling)
-    portals=[]
+    portals=[];portalSections=[]
     for i,sign in ((0,-1),(-1,1)):
         direction=tangent[i]/norm[i]*sign
         frame=portal_frame(b,xy[i],n[i],direction,width,height,y[i])
@@ -113,11 +113,13 @@ def build(b,route,line,entry):
             road=route.clearance(x,z)
             if road is not None and h>=road-.25:return None,"portal-conflicts-with-road"
         portals.extend(frame)
+        portalSections.append({"centerXZ":xy[i].tolist(),"outwardXZ":direction.tolist(),
+            "normalXZ":n[i].tolist(),"floorM":float(y[i]),"widthM":width,"heightM":height})
     meshes={"floor":floor,"walls":walls,"ceiling":ceiling,"portalFrames":portals}
     if not all(len(m)%9==0 and np.isfinite(m).all() for m in meshes.values()):raise ValueError("Invalid tunnel mesh")
     return {"id":entry["id"],"status":"provisional-interior-not-installed","meshes":meshes,"widthM":width,
         "widthMapped":"width" in tags,"nominalInteriorHeightM":height,"minimumCandidateRoofMarginM":round(min(clear),3),
-        "portalVerified":False,"heightVerified":False},None
+        "portalSections":portalSections,"portalVerified":False,"heightVerified":False},None
 
 def main():
     p=argparse.ArgumentParser()
