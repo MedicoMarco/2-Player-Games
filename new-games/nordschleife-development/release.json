@@ -1,6 +1,7 @@
 {
   "status": "development-only",
-  "sourceRun": 48388253904,
+  "sourceRun": 48389068041,
   "careerProtocol": 1,
+  "duelProtocol": 0,
   "surfaceSha256": "a9bb641ac61db104f3653a29690617ef2d85148bed15ff30f095d26f250b21ed"
 }
