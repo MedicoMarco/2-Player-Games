@@ -7,6 +7,7 @@ on:
       - 'tools/build-nordschleife-road-preview.py'
       - 'new-games/garage-republic-nordschleife.js'
       - 'tools/build-nordschleife-road-cutout.py'
+      - 'tools/build-nordschleife-auxiliary-raceways.py'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
     workflows: ['Nordschleife candidate surface', 'Nordschleife aerial terrain colors']
@@ -72,6 +73,8 @@ jobs:
           run-id: 48260961609
           github-token: ${{ github.token }}
           path: build/preview/assets
+      - name: Restore mapped auxiliary circuit surfaces
+        run: python tools/build-nordschleife-auxiliary-raceways.py --scene build/preview/assets/scene --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json
       - name: Configure review surface
         run: |
           python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file()}))'
