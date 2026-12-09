@@ -1,11 +1,15 @@
 name: Publish Nordschleife development assets
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nordschleife-site-assets.yml'
   workflow_dispatch:
     inputs:
       source_run:
-        description: Successful Nordschleife 3D review run ID
+        description: Successful Nordschleife 3D review run ID or latest
         required: true
-        default: '48261342504'
+        default: 'latest'
   workflow_run:
     workflows: ['Nordschleife 3D review']
     types: [completed]
@@ -18,16 +22,23 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.id >= 48261342504)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.id >= 48261342504)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      SOURCE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_run }}
+      SOURCE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_run || 'latest' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Resolve latest successful review when requested
+        run: |
+          if [ "$SOURCE_RUN" = latest ]; then
+            selected=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nordschleife-preview.yml/runs?branch=main&status=success&per_page=30" --jq '[.workflow_runs[] | select(.head_repository.full_name == .repository.full_name and .conclusion == "success")] | max_by(.id) | .id')
+            case "$selected" in ''|null|*[!0-9]*) exit 1;; esac
+            echo "SOURCE_RUN=$selected" >> "$GITHUB_ENV"
+          fi
       - name: Confirm trusted successful review
         run: |
           case "$SOURCE_RUN" in ''|*[!0-9]*) exit 1;; esac
@@ -107,4 +118,11 @@ jobs:
           git add -f -- new-games/nordschleife-development/
           git diff --cached --stat
           git commit -m "Install unranked Nordschleife development package from run $SOURCE_RUN"
-          git push origin HEAD:main
+          # Other game updates may land while this large asset package stages.
+          # Rebase unrelated changes, failing on conflicts rather than overriding.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+          done
+          exit 1
