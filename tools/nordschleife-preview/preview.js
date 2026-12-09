@@ -229,6 +229,10 @@ function sceneMesh(t){
    architectureObjects++;
   }
   else if(o.type==='road'&&!o.bridge&&!o.tunnel&&o.subtype!=='raceway')ribbon(o.points,o.width||4,.12,roads);
+  else if(o.type==='clippedSurfaceRoad'){
+   if(!Array.isArray(o.positions)||o.positions.length%9||o.positions.some(v=>!Number.isFinite(v)))throw Error('Invalid clipped surface road');
+   for(const v of o.positions)roads.push(v);
+  }
   else if(o.type==='bridgeStructure'){
    if(!o.meshes)throw Error('Missing bridge geometry');
    for(const [key,out] of [['deck',bridgeDeck],['structure',bridgeStructure]]){
