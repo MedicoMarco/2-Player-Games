@@ -47,7 +47,10 @@
   function surfaceAt(track,d,x){
     if(!track.geoReference||track.drag)return Math.abs(x)>widthAt(track,d)-.77?'grass':track.scene===2?'dirt':'road';
     const e=gpEdge(track,d,Math.sign(x)),a=Math.abs(x);
-    return a<=e.road?'road':a<=e.road+e.kerb?'kerb':a<=e.asphalt?'runoff':a<=e.gravel?'gravel':'grass';
+    if(a<=e.road)return 'road';
+    const classified=track.nordschleifeDevelopment?track.shoulderMaterialAt?.(d,x):null;
+    if(classified)return classified;
+    return a<=e.road+e.kerb?'kerb':a<=e.asphalt?'runoff':a<=e.gravel?'gravel':'grass';
   }
   function barrier(track,d,side){
     if(track.geoReference&&!track.drag)return gpEdge(track,d,side).barrier;
