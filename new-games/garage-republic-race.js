@@ -20,6 +20,10 @@
   const smoothstep=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
   function gpEdge(track,d,side){
     const t=lapD(track,d),sgn=side<0?-1:1,w=track.nordschleifeDevelopment?track.widthAt(d,sgn):widthAt(track,d);
+    if(track.nordschleifeDevelopment&&track.collisionAt){
+      const limit=track.collisionAt(d,sgn).distance,asphalt=Math.min(w+.7,limit);
+      return {road:w,kerb:0,asphalt,gravel:asphalt,grass:limit,barrier:limit,pit:0};
+    }
     let asphalt=.7,gravel=0,grass=3.0,kerb=0;
     for(const [from,to,s,a,g,v,k] of track.runoffZones||[]){
       if(s!==sgn||t<from-22||t>to+22)continue;
