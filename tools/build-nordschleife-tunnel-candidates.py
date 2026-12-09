@@ -1,0 +1,82 @@
+"""Build isolated tunnel interior candidates, not installed scenery.
+
+Portal elevations are DGM proxies; dimensions are illustrative unless mapped.
+Reject conflicts with the existing driving surface. Terrain openings and
+actual portal photographs are required before promotion into the game.
+"""
+import argparse,hashlib,importlib.util,json
+from pathlib import Path
+import numpy as np
+from shapely.geometry import shape,Point
+
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def loadmod():
+    spec=importlib.util.spec_from_file_location("bridges",Path(__file__).with_name("build-nordschleife-bridges.py"))
+    b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b);return b
+def build(b,route,line,entry):
+    if not entry.get("mainCrossings"):return None,"outside-main-route-review"
+    if line.geom_type!="LineString" or len(entry.get("endpoints",[]))!=2:return None,"geometry"
+    ends=entry["endpoints"]
+    if any(not e["surfaceConnections"] or e["surfaceConnections"][0]["distanceM"]>.25 or e["groundElevationM"] is None for e in ends):return None,"portal-evidence"
+    if any(Point(e["xz"]).distance(Point(line.coords[i]))>.01 for e,i in zip(ends,[0,-1])):return None,"endpoint-registration"
+    length=line.length
+    if not 5<=length<=100 or abs(length-entry["lengthM"])>.01:return None,"extent"
+    y0,y1=[e["groundElevationM"] for e in ends]
+    if abs(y1-y0)/length>.16:return None,"endpoint-grade"
+    tags=entry["sourceTags"];foot=entry.get("highway") in ("path","footway","pedestrian")
+    try:width=float(tags.get("width",2.5 if foot else 4.0))
+    except (ValueError,TypeError):return None,"width-tag"
+    if not 1<=width<=8:return None,"width"
+    height=2.2 if foot else 3.2
+    try:height=max(height,float(tags.get("maxheight",height)))
+    except (ValueError,TypeError):return None,"height-tag"
+    if height>6:return None,"height"
+    s=np.linspace(0,length,int(np.ceil(length/.5))+1)
+    xy=np.array([line.interpolate(float(v)).coords[0] for v in s])
+    tangent=np.gradient(xy,axis=0);norm=np.linalg.norm(tangent,axis=1)
+    if np.min(norm)<1e-6:return None,"degenerate"
+    n=np.column_stack((tangent[:,1],-tangent[:,0]))/norm[:,None]
+    left=xy-n*width/2;right=xy+n*width/2
+    y=y0+(y1-y0)*s/length+.12
+    clear=[]
+    for i in range(len(s)):
+        for t in np.linspace(0,1,7):
+            x,z=(1-t)*left[i]+t*right[i]
+            road=route.clearance(x,z)
+            if road is not None:clear.append(road-y[i]-height-.25)
+    if not clear or min(clear)<.25:return None,"roof-conflicts-with-road"
+    floor=[];walls=[];ceiling=[]
+    up=np.array([0,height,0])
+    for i in range(len(s)-1):
+        a,c=[np.array([left[j,0],y[j],left[j,1]]) for j in (i,i+1)]
+        d,e=[np.array([right[j,0],y[j],right[j,1]]) for j in (i,i+1)]
+        b.strip(a,d,c,e,floor)
+        b.strip(a+up,a,c+up,c,walls);b.strip(d,d+up,e,e+up,walls)
+        b.strip(d+up,a+up,e+up,c+up,ceiling)
+    meshes={"floor":floor,"walls":walls,"ceiling":ceiling}
+    if not all(len(m)%9==0 and np.isfinite(m).all() for m in meshes.values()):raise ValueError("Invalid tunnel mesh")
+    return {"id":entry["id"],"status":"provisional-interior-not-installed","meshes":meshes,"widthM":width,
+        "widthMapped":"width" in tags,"nominalInteriorHeightM":height,"minimumCandidateRoofMarginM":round(min(clear),3),
+        "portalVerified":False,"heightVerified":False},None
+
+def main():
+    p=argparse.ArgumentParser()
+    for arg in ("scene","surface","review","output"):p.add_argument("--"+arg,type=Path,required=True)
+    a=p.parse_args()
+    source=json.loads(a.scene.read_text());surface=json.loads(a.surface.read_text());review=json.loads(a.review.read_text())
+    if review["surfaceSha256"]!=sha(a.surface) or review["sceneSha256"]!=sha(a.scene):raise ValueError("Input registration")
+    b=loadmod();route=b.Route(np.asarray(surface["rows"],dtype=float))
+    features={f["id"]:f for f in source["features"] if f["category"]=="road"}
+    a.output.mkdir(parents=True,exist_ok=True)
+    report=[]
+    for entry in review["tunnels"]:
+        mesh,reason=build(b,route,shape(features[entry["id"]]["geometry"]),entry)
+        if mesh:
+            file=entry["id"].replace("/","-")+".json"
+            (a.output/file).write_text(json.dumps(mesh,separators=(",",":"),allow_nan=False))
+            report.append({"id":entry["id"],"candidate":True,"file":file,"sha256":sha(a.output/file)})
+        else:report.append({"id":entry["id"],"candidate":False,"reason":reason})
+    out={"status":"isolated-tunnel-interior-review","sourceReviewSha256":sha(a.review),"candidateCount":sum(r["candidate"] for r in report),"verifiedCount":0,"report":report}
+    (a.output/"manifest.json").write_text(json.dumps(out,indent=2))
+    print(json.dumps(out,indent=2))
+if __name__=="__main__":main()
