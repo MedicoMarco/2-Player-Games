@@ -19,11 +19,17 @@ const scripts=assets.filter(s=>s.includes('.js?')).map(s=>s.split('?')[0]);
 const styles=assets.filter(s=>s.includes('.css?')).map(s=>s.split('?')[0]);
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={motion:[],renderer:'Chromium headless; software WebGL permitted; timings not representative of device FPS',scenes:[],ui:[],errors:[]};
-async function setup(viewport){
+async function setup(viewport,onlineFixture=false){
   const page=await browser.newPage({viewport,deviceScaleFactor:1});
   page.on('pageerror',err=>report.errors.push(String(err.stack||err)));
   await page.route('**/*',route=>route.abort()); // All assets loaded directly from checkout.
-  await page.setContent('<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0}body{background:#242a35}#game>.stage{width:100%;height:100dvh;overflow:auto;position:relative}canvas{display:block;max-width:100%;height:auto}</style></head><body class="playing"><div id="game"><div class="stage"></div></div></body></html>');
+  const markup='<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0}body{background:#242a35}#game>.stage{width:100%;height:100dvh;overflow:auto;position:relative}canvas{display:block;max-width:100%;height:auto}</style></head><body class="playing"><div id="game"><div class="stage"></div></div></body></html>';
+  if(onlineFixture){
+    await page.route('http://localhost:8766/',r=>r.fulfill({contentType:'text/html',body:markup}));
+    await page.route('http://localhost:8766/new-games/nordschleife-development/release.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({status:'development-only',sourceRun:48389995373,duelProtocol:1,surfaceSha256:'a'.repeat(64)})}));
+    await page.route('http://localhost:8766/new-games/nordschleife-development/index.html*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated duel frame fixture</title>'}));
+    await page.goto('http://localhost:8766/');
+  }else await page.setContent(markup);
   for(const style of styles)await page.addStyleTag({path:path.join(root,style)});
   for(const script of scripts)await page.addScriptTag({path:path.join(root,script)});
   return page;
@@ -141,6 +147,38 @@ try{
    await page.evaluate(()=>window.gpGame.leave());
    await page.close();
  }
+ // Real guest lobby with synthetic peer and package responses; never use
+ // production Firebase or modify the user's actual account.
+ const lobbyPage=await setup({width:1280,height:800},true);
+ await lobbyPage.evaluate(()=>{
+   window.lobbyMessages=[];
+   const settings={garageRepublic:{version:4,cars:[{model:0,color:0},{model:1,color:1}],selected:'car-0'}};
+   window.lobbyGame=window.GarageRepublic.create({stage:document.querySelector('.stage'),settings,save:()=>{},clearInput:()=>{},peer:{role:1,mode:'sprint',send:m=>window.lobbyMessages.push(m)}});
+   window.lobbyKey='48389995373:'+'a'.repeat(64);
+   window.lobbyGame.receive({type:'course',index:-1,mode:'sprint',version:window.GarageRepublicRace.VERSION,key:window.lobbyKey});
+ });
+ await lobbyPage.locator('[data-action="ready"]').waitFor({state:'visible'});
+ await lobbyPage.waitForFunction(()=>!document.querySelector('[data-action="ready"]').disabled);
+ await lobbyPage.locator('[data-car]').selectOption('car-1');
+ await lobbyPage.waitForFunction(()=>!document.querySelector('[data-action="ready"]').disabled);
+ await lobbyPage.locator('[data-action="ready"]').click();
+ const ready=await lobbyPage.evaluate(()=>window.lobbyMessages.filter(m=>m.type==='ready'&&m.car).at(-1));
+ assert.equal(ready.car.model,1);assert.equal(ready.key,'48389995373:'+'a'.repeat(64));
+ await lobbyPage.evaluate(()=>{
+   const guest=window.lobbyMessages.filter(m=>m.type==='ready'&&m.car).at(-1).car;
+   const host={model:0,color:0,wear:0,setup:'balance',upgrades:[]};
+   window.lobbyStart={type:'start',round:1,index:-1,mode:'sprint',cars:[host,guest],version:window.GarageRepublicRace.VERSION};
+   window.lobbyGame.receive({...window.lobbyStart,key:'wrong'});
+ });
+ assert.equal(await lobbyPage.locator('[data-duel-holder]').count(),0);
+ await lobbyPage.evaluate(()=>window.lobbyGame.receive({...window.lobbyStart,key:window.lobbyKey}));
+ await lobbyPage.locator('[data-duel-holder] iframe').waitFor({state:'attached'});
+ const src=await lobbyPage.locator('[data-duel-holder] iframe').getAttribute('src');
+ assert.equal(new URLSearchParams(new URL(src).hash.slice(1)).get('seat'),'1');
+ assert.equal(await lobbyPage.evaluate(()=>window.lobbyMessages.filter(m=>m.type==='duel-loaded').length),0);
+ await lobbyPage.evaluate(()=>window.lobbyGame.leave());
+ await lobbyPage.close();
+ console.log('Nordschleife guest lobby: vehicle change, matching package and mismatched start rejection passed');
  assert.deepEqual(report.errors,[],'Browser page errors');
  console.log('Chromium: '+report.scenes.length+' real rendered scenes, '+report.ui.length+' UI quality checks, '+report.errors.length+' page errors');
 }catch(err){
