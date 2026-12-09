@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 const el=id=>document.getElementById(id);
 const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+' '+r.status);return r.json();};
-const [ref,terrain,sceneData]=await Promise.all([get('assets/reference.json'),get('assets/terrain/manifest.json'),get('assets/scene/manifest.json')]);
+const [ref,terrain,sceneData,roadPreview]=await Promise.all([get('assets/reference.json'),get('assets/terrain/manifest.json'),get('assets/scene/manifest.json'),get('assets/road-preview.json')]);
+if(roadPreview.status!=='provisional-road-preview-only'||roadPreview.originUTM.some((v,i)=>Math.abs(v-ref.originUTM[i])>.001)||roadPreview.rows.length!==ref.samples.length)throw Error('Road preview registration mismatch');
 const origin=ref.originUTM,rows=ref.samples,length=ref.planarLengthM;
 if(terrain.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||sceneData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001))throw Error('Asset registration mismatch');
 const world=new THREE.Scene();
@@ -95,6 +96,30 @@ async function loadView(){
   for(const [k,o] of activeScene)if(!s.includes(k)){dispose(o);activeScene.delete(k);}
   ready=true;el('status').textContent=activeGround.size+' Geländekacheln · '+activeScene.size+' Objektabschnitte geladen';window.previewReady=true;
  }catch(e){errors++;el('status').textContent='Datenfehler: '+e.message;console.error(e);}
+}
+// Preview-only road: no surface in flagged intervals. Geometry keeps
+// its real-world scale; the nominal 9m width remains an assumption.
+const roadPreviewMat=material('#55595a'),edgePreviewMat=material('#d0d0c8');
+const warningMat=new THREE.LineBasicMaterial({color:'#ff6545'});
+const roadGroups=new Map();
+for(let i=0;i<roadPreview.rows.length-1;i++){
+ const a=roadPreview.rows[i],b=roadPreview.rows[i+1];
+ const key=Math.floor(a[0]/250);
+ if(!roadGroups.has(key))roadGroups.set(key,{asphalt:[],edge:[],warning:[]});
+ const g=roadGroups.get(key);
+ if(a[7]||b[7]){
+   g.warning.push(a[1],a[3]+2,a[2],b[1],b[3]+2,b[2]);continue;
+ }
+ function v(r,s,h=.18){return [r[1]+r[4]*s,r[3]+h,r[2]+r[5]*s];}
+ function quad(out,l1,r1,l2,r2,h){out.push(...v(a,l1,h),...v(b,l2,h),...v(a,r1,h),...v(a,r1,h),...v(b,l2,h),...v(b,r2,h));}
+ quad(g.asphalt,-a[6],a[6],-b[6],b[6],.18);
+ quad(g.edge,-a[6],-a[6]+.12,-b[6],-b[6]+.12,.195);
+ quad(g.edge,a[6]-.12,a[6],b[6]-.12,b[6],.195);
+}
+for(const g of roadGroups.values()){
+ if(g.asphalt.length)world.add(mesh(g.asphalt,null,roadPreviewMat));
+ if(g.edge.length)world.add(mesh(g.edge,null,edgePreviewMat));
+ if(g.warning.length){const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(g.warning,3));world.add(new THREE.LineSegments(geom,warningMat));}
 }
 const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rows.map(r=>new THREE.Vector3(r[1],r[3]+1.8,r[2]))),lineMat);world.add(line);
 function move(d,load=true){
