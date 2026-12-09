@@ -1,1 +1,1 @@
-{"candidateSurface": true, "cutout": true, "groundColors": true, "landmarks": true, "pavementColors": true, "roadDetail": true, "roadsideDetail": true, "collision": true, "kerbs": true, "shoulderMaterials": true, "careerProtocol": 1, "smallScenery": true}
+{"candidateSurface": true, "cutout": true, "groundColors": true, "landmarks": true, "pavementColors": true, "roadDetail": true, "roadsideDetail": true, "collision": true, "kerbs": true, "shoulderMaterials": true, "careerProtocol": 1, "smallScenery": true, "curveAudit": true}
