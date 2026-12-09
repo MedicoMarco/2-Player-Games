@@ -7,7 +7,8 @@ import '../new-games/garage-republic-nordschleife.js';
 const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel,N=globalThis.GarageRepublicNordschleife;
 const profile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
 const asset=JSON.parse(fs.readFileSync('build/preview/assets/road-surface-candidates.json','utf8'));
-const track=N.createTrack(asset);
+const collision=JSON.parse(fs.readFileSync('build/preview/assets/collision.json','utf8'));
+const track=N.createTrack(asset,null,collision);
 test('real candidate track preserves scale, closed lap and finite cross sections',()=>{
  assert.ok(track.length>20700&&track.length<21050);
  assert.ok(track.length>track.planarLength);
@@ -48,7 +49,7 @@ test('development session uses existing physics, no bots or career mutation, all
 
 test('refined local road uses identical geometry in render and driving contact',()=>{
  const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
- const refined=N.createTrack(asset,detail);
+ const refined=N.createTrack(asset,detail,collision);
  assert.equal(refined.length,track.length);
  assert.equal(detail.sectors.length,2);
  assert.ok(refined.detailProfileCount>50);
@@ -68,7 +69,7 @@ test('refined local road uses identical geometry in render and driving contact',
 
 test('complete uninterrupted simulation lap on registered Nordschleife geometry',()=>{
  const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
- const refined=N.createTrack(asset,detail);
+ const refined=N.createTrack(asset,detail,collision);
  const session=R.createDevelopmentRace(refined,profile),car=session.cars[0];
  session.countdown=0;car.bot=true;
  let previous=0,visited=0,offroad=0,frames=0;
@@ -146,4 +147,31 @@ test('Nordschleife personal records are revision and model specific without chan
  assert.deepEqual(loaded.nordschleife[a][0],{solo:510.13,race:540,bestPlace:1,wins:1,finishes:2});
  assert.equal(loaded.nordschleife[b][0].solo,600);assert.equal(loaded.nordschleife[a][1].solo,610);
  assert.equal(JSON.stringify({cash:loaded.cash,results:loaded.results,races:loaded.races,cars:loaded.cars}),before);
+});
+
+test('mapped collision profiles retain a closed and usable gameplay corridor',()=>{
+ assert.ok(collision.counts.leftMapped+collision.counts.rightMapped>0);
+ assert.equal(track.collisionAt(0,-1).distance,track.collisionAt(track.length,-1).distance);
+ assert.equal(track.collisionAt(0,1).distance,track.collisionAt(track.length,1).distance);
+ for(let d=0;d<track.length;d+=3){
+  for(const side of [-1,1]){
+   const limit=track.collisionAt(d,side);
+   assert.ok(Number.isFinite(limit.distance)&&limit.distance>=track.widthAt(d,side)+.148);
+   assert.equal(R.barrier(track,d,side),limit.distance);
+   assert.ok([0,1,2].includes(limit.source));
+  }
+ }
+ const bad=structuredClone(collision);
+ bad.rows[100][1]=0;
+ assert.throws(()=>N.createTrack(asset,null,bad),/Invalid collision registration/);
+ const carRace=R.createDevelopmentRace(track,profile);
+ carRace.countdown=0;
+ const car=carRace.cars[0];
+ for(const side of [-1,1]){
+  car.x=side*(R.barrier(track,car.d,side)+2);
+  car.v=0;car.vx=0;car.yaw=0;
+  R.step(carRace,.1,[0]);
+  assert.ok(Math.abs(car.x)<R.barrier(track,car.d,side));
+ }
+ console.log('Collision coverage',JSON.stringify(collision.counts));
 });
