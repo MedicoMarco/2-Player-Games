@@ -1,0 +1,29 @@
+name: Nordschleife terrain reference
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/import-nordschleife-terrain.py'
+      - '.github/workflows/nordschleife-reference.yml'
+permissions:
+  contents: read
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install geospatial dependencies
+        run: python -m pip install 'numpy==2.2.6' 'pyproj==3.7.1' 'rasterio==1.4.3' 'requests==2.32.5'
+      - name: Validate source and extract official terrain heights
+        run: python tools/import-nordschleife-terrain.py --output build/nordschleife-terrain.json
+      - name: Preserve generated reference
+        uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          path: build/nordschleife-terrain.json
+          if-no-files-found: error
+          retention-days: 30
