@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/review-nordschleife-tunnels.py'
       - 'tools/build-nordschleife-tunnel-candidates.py'
+      - 'tools/review-nordschleife-tunnel-portal-dgm.py'
       - '.github/workflows/nordschleife-tunnel-review.yml'
 permissions:
   contents: read
@@ -43,6 +44,10 @@ jobs:
       - name: Build isolated tunnel interior candidates
         run: |
           python tools/build-nordschleife-tunnel-candidates.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --review build/tunnels/review.json --output build/tunnels/candidates
+      - name: Sample original one-metre terrain at tunnel approaches
+        run: |
+          python -m pip install 'pyproj==3.7.1' 'rasterio==1.4.3' 'requests==2.32.5'
+          python tools/review-nordschleife-tunnel-portal-dgm.py --scene build/source-scene/scene.json --review build/tunnels/review.json --cache build/dgm-cache --output build/tunnels/portal-dgm.json
       - uses: actions/upload-artifact@v4
         with:
           name: nordschleife-tunnel-review
