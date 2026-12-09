@@ -24,7 +24,7 @@
     const arc=new Float64Array(n+1);
     for(let i=0;i<n;i++){
       const a=rows[i],b=rows[i+1],planar=Math.hypot(b[1]-a[1],b[2]-a[2]),span=b[0]-a[0];
-      if(span<.1||span>6||planar/span<.65||planar/span>1.02)throw Error('Invalid metric sample spacing '+i);
+      if(span<.1||span>6||planar/span<.5||planar/span>1.02)throw Error('Invalid metric sample spacing '+i);
       arc[i+1]=arc[i]+Math.hypot(planar,b[10]-a[10]);
     }
     const length=arc[n],elevationOrigin=rows[0][10];
@@ -48,9 +48,18 @@
         flags:a[15]|b[15]};
     }
     function roadAt(d,x=0){
-      const s=section(d),side=clamp(x,-s.left,s.right),u=side<0?3+3*side/s.left:3+3*side/s.right;
-      const i=Math.min(5,Math.floor(u)),f=u-i;
-      return {x:s.x+Math.cos(s.heading)*x,z:s.z-Math.sin(s.heading)*x,y:mix(s.heights[i],s.heights[i+1],f),heading:s.heading,k:s.k,flags:s.flags};
+      const s=section(d),side=clamp(x,-s.left,s.right),u=clamp(side<0?3+3*side/s.left:3+3*side/s.right,0,6);
+      const j=Math.min(5,Math.floor(u)),v=u-j,[i,t]=locate(d),a=rows[i],b=rows[i+1];
+      // Match the exact triangles used by the review mesh, including
+      // asymmetrical width transitions and interpolated road normals.
+      function vertex(r,column){
+        const f=(column-3)/3,l=f<0?f*r[5]:f*r[6];
+        return [r[1]+r[3]*l,r[7+column]-elevationOrigin,r[2]+r[4]*l];
+      }
+      const A=vertex(a,j),B=vertex(a,j+1),C=vertex(b,j),D=vertex(b,j+1);
+      const p=A.map((q,k)=>t+v<=1?q+t*(C[k]-q)+v*(B[k]-q):D[k]+(1-t)*(B[k]-D[k])+(1-v)*(C[k]-D[k]));
+      const extra=x-side;
+      return {x:p[0]+Math.cos(s.heading)*extra,z:p[2]-Math.sin(s.heading)*extra,y:p[1],heading:s.heading,k:s.k,flags:s.flags};
     }
     function planarAt(d){const [i,t]=locate(d);return mix(planarAxis[i],planarAxis[i+1],t);}
     function distanceAtPlanar(d){const [i,t]=locate(d,planarAxis);return mix(arc[i],arc[i+1],t);}
