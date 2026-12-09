@@ -1,0 +1,103 @@
+name: Nordschleife alternate playable review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/nordschleife-alternate-playable.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          run-id: 48276011117
+          github-token: ${{ github.token }}
+          path: build/preview
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-width-comparison
+          run-id: 48276816859
+          github-token: ${{ github.token }}
+          path: build/comparison
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-game-scene
+          run-id: 48253921804
+          github-token: ${{ github.token }}
+          path: build/original-scene
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-scene-reference
+          run-id: 48252977831
+          github-token: ${{ github.token }}
+          path: build/source-scene
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1'
+      - name: Assemble matching candidate geometry and materials
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib,shutil
+          p=pathlib.Path("build/preview/assets"); c=pathlib.Path("build/comparison")
+          r=json.loads((c/"geometry-report.json").read_text())
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          assert r["eligibleForComparison"] and not r["verified"]
+          assert sha(p/"road-surface-candidates.json")==r["baseSurfaceSha256"]
+          assert sha(c/"road-surface-candidates.json")==r["alternateSurfaceSha256"]
+          for name in ("cutout","pavement","roadside"):
+              assert json.loads((c/name/"manifest.json").read_text())["surfaceSha256"]==r["alternateSurfaceSha256"]
+              shutil.rmtree(p/name)
+              shutil.copytree(c/name,p/name)
+          shutil.copyfile(c/"road-surface-candidates.json",p/"road-surface-candidates.json")
+          shutil.rmtree(p/"scene")
+          shutil.copytree("build/original-scene",p/"scene")
+          shutil.copyfile(c/"geometry-report.json",p/"width-comparison-report.json")
+          PY
+      - name: Rebuild all surface-dependent geometry
+        run: |
+          python tools/audit-nordschleife-landmarks.py --reference build/preview/assets/reference.json --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/named-sectors.json
+          python tools/build-nordschleife-auxiliary-raceways.py --scene build/preview/assets/scene --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json
+          python tools/refine-nordschleife-karussells.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --landmarks build/preview/assets/named-sectors.json --output build/preview/assets/road-detail.json
+          python tools/build-nordschleife-architecture.py --scene build/preview/assets/scene
+          python tools/build-nordschleife-bridges.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json
+      - name: Test full simulated lap on alternate geometry
+        run: node --test tools/nordschleife-development.test.mjs
+      - name: Bundle alternate review only
+        run: |
+          npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
+          cp tools/nordschleife-preview/index.html build/preview/
+          tools/nordschleife-preview/node_modules/.bin/esbuild tools/nordschleife-preview/preview.js --bundle --format=esm --outfile=build/preview/preview.bundle.js --minify
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("build/preview/index.html")
+          html=p.read_text()
+          html=html.replace("<title>","<title>Alternative Breitenprüfung · ",1)
+          html=html.replace('<body>','<body><div style="position:fixed;right:10px;bottom:10px;z-index:100;background:#201b16;color:white;padding:8px;pointer-events:none">Alternative Breitenkandidaten · nicht vermessen</div>',1)
+          p.write_text(html)
+          PY
+      - run: tools/nordschleife-preview/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test rendering and driving on alternative widths
+        run: |
+          python -m http.server 8765 --directory build/preview > /tmp/preview-http.log 2>&1 &
+          node tools/nordschleife-preview/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-alternate-playable
+          path: build/preview/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-alternate-visual-checks
+          path: build/screenshots/
+          if-no-files-found: warn
