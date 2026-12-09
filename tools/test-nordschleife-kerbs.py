@@ -49,6 +49,15 @@ class TestKerbs(unittest.TestCase):
             self.assertLessEqual(hi,696.)
         rows[:,6]=5.
         self.assertFalse(k.visual_bands(rows,entry,atlas))
+    def test_visual_reference_reuse_requires_unchanged_side_and_source(self):
+        old=np.zeros((501,16));old[:,0]=np.arange(501);old[:,5:7]=4
+        revised=old.copy();revised[140:170,6]=3.5
+        atlas={"sourceAerialSha256":"a","originUTM":[0,0],"stepM":.2,"halfWidthM":12,"size":[120,1270],"textureLengthM":254,"chunkM":250}
+        e={"chunk":0,"startM":0,"endM":250,"sha256":"806aae0acaf84c53fe2581723a8b2cfa7b21a4d62926c54ec482e38dfc185fb5"}
+        self.assertTrue(k.unchanged_visual_reference(revised,old,e,e,atlas,atlas))
+        revised[150,5]=3.5
+        self.assertFalse(k.unchanged_visual_reference(revised,old,e,e,atlas,atlas))
+        self.assertFalse(k.unchanged_visual_reference(old,old,e,e,atlas,{**atlas,"sourceAerialSha256":"b"}))
     def test_mesh_follows_plane_and_clips(self):
         shoulder={"positions":[0,10,0,1,11,0,0,10,1],"uv":[0,0,1,0,0,1]}
         poly=Polygon([(0,0),(.5,0),(0,.5)])
