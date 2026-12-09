@@ -19,4 +19,17 @@ class TerrainWinding(unittest.TestCase):
         idx,flipped,removed=m.orient_exported_triangles(p,[0,2,1,0,2,3])
         self.assertEqual(removed,1)
         self.assertEqual(idx,[0,2,3])
+class TerrainTransitions(unittest.TestCase):
+    def test_verge_and_original_ground(self):
+        for edge,base in [(600.,594.),(594.,600.),(600.,599.8)]:
+            self.assertEqual(m.transition_height(edge,base,0),edge)
+            self.assertEqual(m.transition_height(edge,base,.65),edge)
+            self.assertEqual(m.transition_height(edge,base,18),base)
+            h=np.array([m.transition_height(edge,base,d) for d in np.linspace(0,18,181)])
+            self.assertTrue(np.all(h>=min(edge,base)))
+            self.assertTrue(np.all(h<=max(edge,base)))
+            self.assertTrue(np.all(np.diff(h)*(base-edge)>=-1e-8))
+    def test_large_height_difference_no_immediate_steep_cliff(self):
+        h=np.array([m.transition_height(600,594,d) for d in np.linspace(0,18,181)])
+        self.assertLess(np.max(np.abs(np.diff(h))/.1),.6)
 if __name__=="__main__":unittest.main()
