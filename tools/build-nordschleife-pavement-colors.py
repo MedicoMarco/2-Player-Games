@@ -14,7 +14,7 @@ STEP=.2
 CHUNK=250
 HALF=12.
 WIDTH=120
-HEIGHT=1250
+HEIGHT=1270 # 254 m, including overlap for cross-chunk triangles
 FALLBACK=np.array([85.,89.,90.],dtype=np.float32)
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def save(p,obj):p.write_text(json.dumps(obj,separators=(",",":"),allow_nan=False)+"\n")
@@ -64,7 +64,7 @@ def build(surface,aerial,folder,out):
     entries=[];covered=0;total=0
     for key in range(math.ceil(length/CHUNK)):
         start=key*CHUNK;end=min(length,start+CHUNK)
-        # Pad to the same full 250m UV interval, wrapping the final texture.
+        # Pad beyond 250m to cover the last triangle in each mesh chunk.
         d=(start+(np.arange(HEIGHT)+.5)*STEP)%length
         p=world_points(rows,d,offsets)+origin
         x,z=p[:,:,0],p[:,:,1]
@@ -91,7 +91,7 @@ def build(surface,aerial,folder,out):
         image.save(path,"WEBP",quality=90,method=4)
         entries.append({"chunk":key,"startM":start,"endM":end,"file":path.name,"sha256":sha(path),"coverageFraction":float(valid.mean())})
     if covered/total<.999:raise ValueError(f"Incomplete pavement texture coverage {covered/total:.3%}")
-    return {"schema":1,"status":"registered-aerial-pavement-colors-not-survey","originUTM":surface["originUTM"],"crs":surface["crs"],"stepM":STEP,"chunkM":CHUNK,"halfWidthM":HALF,"size":[WIDTH,HEIGHT],"rowsOrder":"increasing chainage from image top","coreCoverageFraction":covered/total,"chunks":entries,"license":aerial["license"],"attribution":aerial["attribution"],"surfaceVerified":False}
+    return {"schema":1,"status":"registered-aerial-pavement-colors-not-survey","originUTM":surface["originUTM"],"crs":surface["crs"],"stepM":STEP,"chunkM":CHUNK,"halfWidthM":HALF,"size":[WIDTH,HEIGHT],"textureLengthM":HEIGHT*STEP,"rowsOrder":"increasing chainage from image top","coreCoverageFraction":covered/total,"chunks":entries,"license":aerial["license"],"attribution":aerial["attribution"],"surfaceVerified":False}
 
 def main():
     p=argparse.ArgumentParser()
