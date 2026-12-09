@@ -177,7 +177,7 @@ jobs:
         run: |
           python -m pip install 'Pillow==11.3.0'
           python tools/test-nordschleife-kerbs.py
-          python tools/build-nordschleife-kerbs.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --roadside build/preview/assets/roadside --output build/preview/assets/kerbs --visual-reference build/comparison/pavement --visual-reference-surface build/comparison/road-surface-candidates.json
+          python tools/build-nordschleife-kerbs.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --roadside build/preview/assets/roadside --output build/preview/assets/kerbs --visual-reference build/t13/pavement --visual-reference-surface build/t13/road-surface-candidates.json
       - name: Classify persistent shoulder materials
         run: |
           python tools/test-nordschleife-shoulder-materials.py
