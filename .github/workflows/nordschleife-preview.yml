@@ -78,9 +78,15 @@ jobs:
         run: |
           python tools/test-nordschleife-auxiliary-raceways.py
           python tools/build-nordschleife-auxiliary-raceways.py --scene build/preview/assets/scene --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-pavement-colors
+          run-id: 48270572836
+          github-token: ${{ github.token }}
+          path: build/preview/assets/pavement
       - name: Configure review surface
         run: |
-          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file()}))'
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file()}))'
       - name: Test development race and registered surface
         run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
