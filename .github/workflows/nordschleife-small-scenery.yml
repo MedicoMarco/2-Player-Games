@@ -1,0 +1,40 @@
+name: Nordschleife small scenery reference
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/import-nordschleife-small-scenery.py'
+      - '.github/workflows/nordschleife-small-scenery.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-width-comparison
+          run-id: 48276816859
+          github-token: ${{ github.token }}
+          path: build/comparison
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-landscape
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/terrain
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1' 'pyproj==3.7.1' 'requests==2.32.5'
+      - name: Fetch and register mapped scenery
+        run: python tools/import-nordschleife-small-scenery.py --surface build/comparison/road-surface-candidates.json --terrain build/terrain --output build/small-scenery/small-scenery.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-small-scenery-reference
+          path: build/small-scenery/
+          if-no-files-found: error
+          retention-days: 30
