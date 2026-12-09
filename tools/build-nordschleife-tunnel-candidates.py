@@ -13,6 +13,40 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def loadmod():
     spec=importlib.util.spec_from_file_location("bridges",Path(__file__).with_name("build-nordschleife-bridges.py"))
     b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b);return b
+def approach_floor(portal):
+    """Use a stable near-portal approach patch, not a single roof pixel.
+    This is still only a provisional endpoint floor estimate."""
+    samples=portal["samples"]
+    h=np.array([p["groundM"] for p in samples],dtype=float)
+    d=np.array([p["distanceFromPortalM"] for p in samples],dtype=float)
+    if len(h)<5 or not np.isfinite(h).all() or not np.array_equal(d,np.arange(len(h))):return None
+    # Prefer the nearest three consecutive points with <= 0.30 m relief.
+    # A distant valley must not be used to manufacture a portal elevation.
+    for i in range(min(7,len(h)-2)):
+        if np.ptp(h[i:i+3])<=.30:
+            slope=(h[i+2]-h[i])/2
+            if abs(slope)>.12:continue
+            estimate=float(np.median(h[i:i+3])-slope*d[i+1])
+            return {"floorProxyM":estimate,"sampleDistanceM":[int(d[i]),int(d[i+2])],
+                    "source":"native-DGM1-nearest-stable-approach","verified":False}
+    return None
+
+def revised_entry(entry,portals):
+    # Match both endpoints to their original connecting way AND coordinates.
+    # Never substitute a different approach from another mapped tunnel.
+    import copy
+    out=copy.deepcopy(entry);evidence=[]
+    for endpoint in out["endpoints"]:
+        matches=[p for p in portals if p["id"]==out["id"] and endpoint["surfaceConnections"]
+                 and p["surfaceWay"]==endpoint["surfaceConnections"][0]["id"]
+                 and Point(p["samples"][0]["xz"]).distance(Point(endpoint["xz"]))<=.25]
+        if len(matches)!=1:return None
+        e=approach_floor(matches[0])
+        if e is None:return None
+        endpoint["groundElevationM"]=e["floorProxyM"];evidence.append(e)
+    out["approachEvidence"]=evidence
+    return out
+
 def build(b,route,line,entry):
     if not entry.get("mainCrossings"):return None,"outside-main-route-review"
     if line.geom_type!="LineString" or len(entry.get("endpoints",[]))!=2:return None,"geometry"
@@ -62,15 +96,29 @@ def build(b,route,line,entry):
 def main():
     p=argparse.ArgumentParser()
     for arg in ("scene","surface","review","output"):p.add_argument("--"+arg,type=Path,required=True)
+    p.add_argument("--portal-dgm",type=Path)
     a=p.parse_args()
     source=json.loads(a.scene.read_text());surface=json.loads(a.surface.read_text());review=json.loads(a.review.read_text())
     if review["surfaceSha256"]!=sha(a.surface) or review["sceneSha256"]!=sha(a.scene):raise ValueError("Input registration")
+    native=None
+    if a.portal_dgm:
+        native=json.loads(a.portal_dgm.read_text())
+        if native["sourceReviewSha256"]!=sha(a.review) or native["status"]!="native-dgm1-portal-approach-review":raise ValueError("Portal data registration")
     b=loadmod();route=b.Route(np.asarray(surface["rows"],dtype=float))
     features={f["id"]:f for f in source["features"] if f["category"]=="road"}
     a.output.mkdir(parents=True,exist_ok=True)
     report=[]
     for entry in review["tunnels"]:
-        mesh,reason=build(b,route,shape(features[entry["id"]]["geometry"]),entry)
+        line=shape(features[entry["id"]]["geometry"])
+        mesh,reason=build(b,route,line,entry)
+        if native and entry.get("mainCrossings"):
+            refined=revised_entry(entry,native["portals"])
+            if refined is not None:
+                alternate,altreason=build(b,route,line,refined)
+                if alternate is not None:
+                    alternate["approachEvidence"]=refined["approachEvidence"]
+                    alternate["portalDgmSha256"]=sha(a.portal_dgm)
+                    mesh,reason=alternate,None
         if mesh:
             file=entry["id"].replace("/","-")+".json"
             (a.output/file).write_text(json.dumps(mesh,separators=(",",":"),allow_nan=False))
