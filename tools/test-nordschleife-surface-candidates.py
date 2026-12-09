@@ -12,6 +12,20 @@ class TestSurface(unittest.TestCase):
         w,s=surface.cyclic_widths(100,[candidate(96),candidate(4),candidate(40,5,4),candidate(44,5,4),candidate(60,status="ambiguous-needs-review")])
         self.assertEqual(s[0],2);self.assertEqual(s[20],0);self.assertEqual(s[42],2);self.assertEqual(s[60],0)
         np.testing.assert_allclose(w[0],[4,5]);np.testing.assert_allclose(w[20],[4.5,4.5])
+    def test_regularized_width_transition_is_continuous(self):
+        w,s=surface.cyclic_widths(100,[candidate(98,8,7),candidate(2,8,7),candidate(50,3,3)])
+        regularized,change=surface.regularize_widths(w,s,np.full(100,2.0))
+        self.assertLessEqual(np.abs(np.roll(regularized,-1,axis=0)-regularized).max(),.320001)
+        self.assertTrue(np.all(regularized>=2.4))
+        self.assertGreater(change.max(),.35)
+        self.assertEqual(s[20],0)
+    def test_fixed_offset_filter_does_not_mix_changing_widths(self):
+        off=np.arange(-24,25,dtype=float)
+        raw=np.tile(500+.24*off,(32,1))
+        w=np.tile([3.,4.],(32,1))
+        w[16:]=[7.,8.]
+        _,y,smooth=surface.fit_surface(raw,w)
+        np.testing.assert_allclose(smooth,y)
     def test_preserve_nonplanar_cross_section(self):
         off=np.arange(-24,25,dtype=float)
         raw=np.tile(500+.12*off+.007*off**2,(32,1))
