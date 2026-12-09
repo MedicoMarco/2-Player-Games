@@ -113,7 +113,7 @@ def main():
         if sha(f)!=entry["sha256"]:raise ValueError("Candidate checksum")
         obj=json.loads(f.read_text());proposals=[]
         for section in obj["portalSections"]:
-            c=np.asarray(section["centerXZ"]);key=tuple(np.floor((c+origin)/1000).astype(int))
+            c=np.asarray(section["centerXZ"]);key=tuple(int(v) for v in np.floor((c+origin)/1000))
             if key not in tiles:break
             if key not in cache:
                 path=a.cutout/tiles[key]["file"]
