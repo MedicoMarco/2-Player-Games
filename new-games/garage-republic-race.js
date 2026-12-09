@@ -439,13 +439,21 @@
     const grid=BOT_GRID[race.index];
     let desired=Math.min(car.stats.speed*.96,(grid?.pace??track.pace)+disadvantage+Math.sin(car.d/135+car.id)*1.8,
       apexSpeed(car.stats,curve,track.scene===2?.80*p.gravel:1)*(grid?grid.corner+(car.id-2)*.018:.78+car.id*.024));
-    let target=lanes[car.id-1]+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
+    let target=(lanes[car.id-1]??0)+Math.sin(car.d/76+car.id)*.49+Math.sin(clock*.41+car.id)*.36;
     const lead=cars.find(other=>other!==car&&!other.finish&&other.d>car.d&&other.d<car.d+5+car.v*.27&&
       Math.abs(other.x-target)<1.9&&other.v+1<car.v);
     if(lead){
       const pass=clamp(lead.x+(lead.x<=0?2.45:-2.45),-widthAt(track,car.d)+1.25,widthAt(track,car.d)-1.25);
       if(!cars.some(other=>other!==car&&Math.abs(other.d-car.d)<6&&Math.abs(other.x-pass)<1.9))target=pass;
       if(Math.abs(car.x-lead.x)<1.85)desired=Math.min(desired,lead.v+Math.max(0,lead.d-car.d-4.9)*.95);
+    }
+    if(track.nordschleifeDevelopment){
+      // In the development game, adapt lane targets to the asymmetric
+      // road envelope instead of following a fixed GP lane.
+      const margin=1.15;
+      const left=Math.min(track.widthAt(car.d,-1),track.widthAt(car.d+car.v*.6,-1));
+      const right=Math.min(track.widthAt(car.d,1),track.widthAt(car.d+car.v*.6,1));
+      target=clamp(target,-left+margin,right-margin);
     }
     car.v+=clamp(desired-car.v,-Math.min(15,car.stats.brake*.80)*dt,(7.3+car.id*.4+(grid?1.5:0))*clamp(car.stats.power/13,.82,grid?1.4:1.14)*dt);
     car.vx=clamp((target-car.x)*1.25,-2.7,2.7)*clamp(car.v/6,0,1)+car.impactX;
