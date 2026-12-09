@@ -87,9 +87,7 @@ def main():
             if sampled is None:continue
             c=estimate(sampled);c["chainageM"]=float(rows[i,0]);c["sampleIndex"]=int(i);c["sourceFile"]=path.name
             c["approved"]=False
-            existing=found.get(int(i))
-            strength=min(c["leftScore"],c["rightScore"])
-            if existing is None or strength>min(existing["leftScore"],existing["rightScore"]):found[int(i)]=c
+            found.setdefault(int(i),[]).append(c)
             endpoints=xy[i]+np.array([-c["leftM"],c["rightM"]])[:,None]*right[i]
             pixels=[((x-e0)/.2-.5,(n1-z)/.2-.5) for x,z in endpoints]
             color=(255,185,20) if c["status"]=="candidate-needs-review" else (255,65,65)
@@ -97,19 +95,41 @@ def main():
             count+=1
         output=path.stem+"-edges.png";image.save(args.output/output)
         reports.append({"source":path.name,"overlay":output,"samples":count})
-    candidates=sorted(found.values(),key=lambda c:c["sampleIndex"])
+    candidates=[]
+    for i,observations in sorted(found.items()):
+        best=max(observations,key=lambda c:(c["status"]=="candidate-needs-review",min(c["leftScore"],c["rightScore"])))
+        best=best.copy()
+        best["observations"]=len(observations)
+        best["overlapAgreementM"]=round(max(max(abs(o["leftM"]-best["leftM"]),abs(o["rightM"]-best["rightM"])) for o in observations),3)
+        if best["overlapAgreementM"]>.8:best["status"]="ambiguous-needs-review"
+        candidates.append(best)
     if not candidates:raise ValueError("No visible candidate cross sections")
     # Adjacent widths should be locally consistent; disconnected windows
     # are not interpolated into apparently verified missing sections.
     for a,b in zip(candidates[:-1],candidates[1:]):
         if b["sampleIndex"]-a["sampleIndex"]==2 and max(abs(a["leftM"]-b["leftM"]),abs(a["rightM"]-b["rightM"]))>1.5:
             a["status"]=b["status"]="ambiguous-needs-review"
-    result={"schema":1,"status":"unreviewed-edge-candidates","pixelSizeM":.2,
+    # Assess local consistency without interpolating across missing coverage.
+    by_index={c["sampleIndex"]:c for c in candidates}
+    n=len(xy)
+    for c in candidates:
+        nearby=[by_index[(c["sampleIndex"]+j)%n] for j in (-6,-4,-2,2,4,6) if (c["sampleIndex"]+j)%n in by_index]
+        if len(nearby)>=4:
+            l,r=np.median([[v["leftM"],v["rightM"]] for v in nearby],axis=0)
+            deviation=max(abs(c["leftM"]-l),abs(c["rightM"]-r))
+            c["localDeviationM"]=round(float(deviation),3)
+            if deviation>1.0:c["status"]="ambiguous-needs-review"
+        else:c["localDeviationM"]=None
+    expected=(len(xy)+1)//2
+    coverage=len(candidates)/expected
+    if manifest.get("status")=="full-aerial-review-not-survey" and coverage<.999:
+        raise ValueError(f"Full-lap cross-section coverage incomplete: {coverage:.2%}")
+    result={"schema":1,"status":"unreviewed-edge-candidates","coverageFraction":coverage,"pixelSizeM":.2,
             "sourceReferenceSha256":hashlib.sha256(args.reference.read_bytes()).hexdigest(),
             "attribution":manifest["attribution"],"license":manifest["license"],
             "windows":reports,"candidates":candidates,"approvedCount":0,
             "candidateCount":len(candidates),"ambiguousCount":sum(c["status"].startswith("ambiguous") for c in candidates)}
     (args.output/"edge-candidates.json").write_text(json.dumps(result,separators=(",",":"),allow_nan=False)+"\n")
-    print(f"{len(candidates)} candidate cross sections; {result['ambiguousCount']} ambiguous; 0 visually approved")
+    print(f"{len(candidates)} candidate cross sections; {result['ambiguousCount']} ambiguous; 0 visually approved; coverage {coverage:.2%}")
 
 if __name__=="__main__":main()
