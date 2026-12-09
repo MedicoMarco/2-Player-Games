@@ -37,9 +37,7 @@ jobs:
           path: build/preview/assets/scene
       - name: Bundle offline viewer
         run: |
-          cd tools/nordschleife-preview
-          npm install --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.55.0
-          cd ../..
+          npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
           cp build/reference/nordschleife-terrain.json build/preview/assets/reference.json
           cp tools/nordschleife-preview/index.html build/preview/
           tools/nordschleife-preview/node_modules/.bin/esbuild tools/nordschleife-preview/preview.js --bundle --format=esm --outfile=build/preview/preview.bundle.js --minify
