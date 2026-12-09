@@ -19,6 +19,22 @@ REGIONS=[
  (21,-1,210,1100,33,"fbc281f947ed6092e63d35dd455930b62eb6b42d66a3f6cd8f5e56af968603af"),
  (22,-1,50,400,37,"45e7758aa2db6ca5af36f8e5fa01420fd7dc3b646722fbfc008ba14eb9780cb8"),
 ]
+# Second review on the published corrected-elevation package. Use only
+# visually distinguishable asphalt edges, retaining a conservative margin.
+# On the Döttinger Höhe, the grass verge and parallel service areas are
+# not part of the race surface. Avoid ambiguous shadows and pit merges.
+LATE_LAP_REGIONS=[
+ (67,1,400,700,90,"a13e0021bf866d35186cd6f3e855e940515ebe08de4a596825af4d2e3a0c251f"),
+ (72,1,180,1230,91,"b91a0b6506b363f2a396a5f1f00ac29152c11e33523b66df867c93c843020126"),
+ (72,-1,560,1230,24,"b91a0b6506b363f2a396a5f1f00ac29152c11e33523b66df867c93c843020126"),
+ (73,1,20,1240,91,"e98622221fb8cf9c85d9e652e4a8072a8f8bcec2a25e7021e0f5c82cc11e4fe7"),
+ (73,-1,20,1240,23,"e98622221fb8cf9c85d9e652e4a8072a8f8bcec2a25e7021e0f5c82cc11e4fe7"),
+ (74,1,20,1240,91,"7a40b20b6c073141530399bb745f274c21bd1f1fdd217e0fa47e663a1f737e9a"),
+ (74,-1,20,1240,23,"7a40b20b6c073141530399bb745f274c21bd1f1fdd217e0fa47e663a1f737e9a"),
+ (75,1,20,1200,92,"75df7f3ec9d641e656eb320df6d5bfd123786d8449ab68275b00922f94ed61b1"),
+ (76,1,20,940,91,"2d824047d5e0aa739b2b77b0b824f2c489a2f43501abade073ba4330cdcb99a4"),
+ (77,1,20,400,92,"9611936dd49ceb638fc17b31d02fee9c23ead2f1c59d7fdbcfd1f5cd21b0cf9f"),
+]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def save(p,obj):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,separators=(",",":"),allow_nan=False)+"\n")
 def refine(rows,bounds):
@@ -48,10 +64,11 @@ def refine(rows,bounds):
 def main():
     p=argparse.ArgumentParser()
     for arg in ("surface","pavement","output"):p.add_argument("--"+arg,type=Path,required=True)
+    p.add_argument("--late-lap",action="store_true")
     a=p.parse_args();base=json.loads(a.surface.read_text());atlas=json.loads((a.pavement/"manifest.json").read_text())
     if atlas["surfaceSha256"]!=sha(a.surface) or atlas["originUTM"]!=base["originUTM"] or atlas["size"]!=[120,1270] or atlas["stepM"]!=.2 or atlas["chunkM"]!=250:raise ValueError("Unregistered aerial atlas")
     bykey={e["chunk"]:e for e in atlas["chunks"]};bounds=[];evidence=[]
-    for chunk,side,lo,hi,pixel,digest in REGIONS:
+    for chunk,side,lo,hi,pixel,digest in (LATE_LAP_REGIONS if a.late_lap else REGIONS):
         e=bykey[chunk];f=a.pavement/e["file"]
         if e["sha256"]!=digest or sha(f)!=digest:raise ValueError("Manual image revision mismatch")
         with Image.open(f) as im:
@@ -72,6 +89,6 @@ def main():
     base["rows"]=y.tolist();base["sourceHashes"]["baseSurface"]=sha(a.surface)
     base["widthRefinement"]="registered visual envelope corrections, not verified"
     dest=a.output/"road-surface-candidates.json";save(dest,base)
-    report={"status":"visual-envelope-candidate-not-survey","evidence":evidence,"changedProfiles":int(changed.sum()),"maxNarrowingM":float(np.max(x[:,5:7]-y[:,5:7])),"maxWidthRate":rate,"newInvalidSegments":0,"newOverlaps":0,"surfaceSha256":sha(dest),"verified":False}
+    report={"status":"visual-envelope-candidate-not-survey","evidence":evidence,"changedProfiles":int(changed.sum()),"profilesOver14MBefore":int(np.count_nonzero(x[:-1,5]+x[:-1,6]>14)),"profilesOver14MAfter":int(np.count_nonzero(y[:-1,5]+y[:-1,6]>14)),"maxNarrowingM":float(np.max(x[:,5:7]-y[:,5:7])),"maxWidthRate":rate,"newInvalidSegments":0,"newOverlaps":0,"surfaceSha256":sha(dest),"verified":False}
     save(a.output/"width-review.json",report);print(json.dumps(report,indent=2))
 if __name__=="__main__":main()
