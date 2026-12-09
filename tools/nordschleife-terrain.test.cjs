@@ -1,11 +1,17 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const T=require('../new-games/garage-republic-terrain.js');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context=vm.createContext({});
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../new-games/garage-republic-terrain.js'),'utf8'),context);
+const T=context.GarageRepublicTerrain;
+assert.equal(typeof T.validateTile,'function');
+assert.equal(typeof T.createTerrain,'function');
 const make=(e,n)=>({schema:1,stepM:5,size:201,originUTM:[e*1000,n*1000],heightBaseM:300,unitsPerMeter:100,height:Array.from({length:201*201},(_,i)=>10000+((e-354)*200+(i%201))*5+((n-5578)*200+Math.floor(i/201))*3)});
 const manifest={schema:1,crs:'EPSG:25832',verticalDatum:'DHHN2016 (EPSG:7837)',originUTM:[354203,5578188],tiles:[[354,5578],[355,5578]].map(([e,n])=>({tile:[e,n],file:'ground-'+e+'-'+n+'.json'}))};
 test('metric terrain interpolation and common tile borders',()=>{
  const a=T.validateTile(make(354,5578),354,5578),b=T.validateTile(make(355,5578),355,5578);
- assert.equal(T.height(a,354002.5,5578002.5),400.04);
+ assert.ok(Math.abs(T.height(a,354002.5,5578002.5)-400.04)<1e-10);
  for(let n=0;n<=1000;n+=5)assert.equal(T.height(a,355000,5578000+n),T.height(b,355000,5578000+n));
  assert.equal(T.height(a,355001,5578000),null);
 });
