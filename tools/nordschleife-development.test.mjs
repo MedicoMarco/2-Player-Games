@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import '../new-games/garage-republic-model.js';
+import '../new-games/garage-republic-race.js';
+import '../new-games/garage-republic-nordschleife.js';
+const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel,N=globalThis.GarageRepublicNordschleife;
+const profile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
+const asset=JSON.parse(fs.readFileSync('build/preview/assets/road-surface-candidates.json','utf8'));
+const track=N.createTrack(asset);
+test('real candidate track preserves scale, closed lap and finite cross sections',()=>{
+ assert.ok(track.length>20700&&track.length<21050);
+ assert.ok(track.length>track.planarLength);
+ assert.equal(track.sampleCount,10392);
+ assert.deepEqual(track.at(0),track.at(track.length));
+ for(let d=0;d<track.length;d+=7){
+  const s=track.section(d);
+  assert.ok([s.x,s.y,s.z,s.heading,s.k,s.left,s.right,...s.heights].every(Number.isFinite));
+  assert.ok(Math.abs(track.planarAt(track.distanceAtPlanar(track.planarAt(d)))-track.planarAt(d))<1e-5);
+  for(const x of [-s.left,0,s.right]){
+   const p=track.roadAt(d,x);assert.ok([p.x,p.y,p.z].every(Number.isFinite));
+  }
+  assert.equal(R.surfaceAt(track,d,-s.left+.01),'road');assert.equal(R.surfaceAt(track,d,s.right-.01),'road');
+ }
+});
+test('road contact agrees with exact candidate vertices',()=>{
+ for(let i=0;i<track.sampleCount;i+=17){
+  const row=asset.rows[i],d=track.distanceAtPlanar(row[0]);
+  for(let j=0;j<7;j++){
+   const f=(j-3)/3,x=f<0?f*row[5]:f*row[6],p=track.roadAt(d,x);
+   assert.ok(Math.abs(p.x-(row[1]+row[3]*x))<1e-5);
+   assert.ok(Math.abs(p.z-(row[2]+row[4]*x))<1e-5);
+   assert.ok(Math.abs(p.y-(row[7+j]-track.elevationOrigin))<1e-5);
+  }
+ }
+});
+test('development session uses existing physics, no bots or career mutation, allows long lap',()=>{
+ const ids=M.COURSES.map(c=>c.name),count=R.tracks.length;
+ const r=R.createDevelopmentRace(track,profile);assert.equal(r.cars.length,1);assert.equal(r.online,false);
+ r.countdown=0;
+ for(let i=0;i<300;i++)R.step(r,1/60,[R.FLAG.gas]);
+ assert.ok(r.cars[0].d>1);assert.ok(r.cars[0].v>1);
+ r.elapsed=321;R.step(r,.1,[0]);assert.equal(r.done,false);
+ r.cars[0].d=track.length-.1;r.cars[0].v=12;r.cars[0].yaw=0;R.step(r,.1,[R.FLAG.gas]);assert.ok(r.done);assert.ok(r.cars[0].finish>320);
+ assert.deepEqual(M.COURSES.map(c=>c.name),ids);assert.equal(R.tracks.length,count);
+ const normal=R.create(8,[profile],false);normal.countdown=0;normal.elapsed=320;R.step(normal,.1,[0]);assert.ok(normal.done);
+});
