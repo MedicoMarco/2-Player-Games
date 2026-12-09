@@ -11,6 +11,7 @@ try{
  await page.goto('http://127.0.0.1:8765/#'+hash,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
+ assert.ok(init.streamRequests>=1&&!init.streamBusy);
  assert.equal(init.quality,'high');assert.ok(init.nearTrees+init.farTrees>0);
  await page.locator('#graphics-quality').selectOption('low');
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -71,6 +72,8 @@ try{
  finally{await page.keyboard.up('ArrowUp');}
  const drive=await page.evaluate(()=>window.preview.stats());
  console.log('test drive',drive);
+ assert.ok(drive.contactReady,'Loaded contact tiles must allow physics');
+ assert.ok(drive.streamWaitSeconds<2,'Initial test drive must not stall on terrain');
  assert.ok(drive.driveLength>20700&&drive.driveLength<21050&&drive.contactError<.0001&&drive.errors===0);
  await page.screenshot({path:'build/screenshots/test-drive.png'});
  await page.locator('#drive').click();
