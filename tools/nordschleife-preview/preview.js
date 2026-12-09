@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import '../../new-games/garage-republic-model.js';
 import '../../new-games/garage-republic-race.js';
 import '../../new-games/garage-republic-nordschleife.js';
+import '../../new-games/garage-republic-ground-contact.js';
 const el=id=>document.getElementById(id);
 const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const [ref,terrain,sceneData,roadPreview]=await Promise.all([get('assets/reference.json'),get('assets/terrain/manifest.json'),get('assets/scene/manifest.json'),get('assets/road-preview.json')]);
@@ -64,15 +65,20 @@ function point(d){
  return new THREE.Vector3(a[1]+(b[1]-a[1])*t,a[3]+(b[3]-a[3])*t,a[2]+(b[2]-a[2])*t);
 }
 function mesh(pos,idx,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(idx)g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,mat);}
+function indexedGround(pos,idx){
+ const o=mesh(pos,idx,matGround);
+ o.userData.heightAt=globalThis.GarageRepublicGroundContact.createHeightIndex(o.geometry.attributes.position.array,o.geometry.index.array);
+ return o;
+}
 function groundMesh(t){
  if(t.status==='candidate-road-cutout-not-survey'){
   if(!Array.isArray(t.positions)||!Array.isArray(t.indices)||t.positions.length%3||t.indices.length%3||Math.abs(t.coverageErrorM2)>.01)throw Error('Invalid terrain cutout');
-  return mesh(t.positions,t.indices,matGround);
+  return indexedGround(t.positions,t.indices);
  }
  const step=2,n=101,pos=[],idx=[];
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)pos.push(t.originUTM[0]-origin[0]+i*10,t.heightBaseM+t.height[(j*step)*t.size+i*step]/t.unitsPerMeter,t.originUTM[1]-origin[1]+j*10);
  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
- return mesh(pos,idx,matGround);
+ return indexedGround(pos,idx);
 }
 async function applyGroundColor(obj,key){
  const entry=colorIndex.get(key);if(!entry)return;
@@ -361,11 +367,23 @@ function startDriving(){
  vehicle.visible=true;line.visible=false;setPavementMode(true);el('drive').textContent='Testfahrt beenden';el('drive-hud').hidden=false;
  return true;
 }
+function groundContact(d,x){
+ const p=devTrack.roadAt(d,x),section=devTrack.section(d);
+ if(x>=-section.left&&x<=section.right)return p;
+ const e=Math.floor((p.x+origin[0])/1000),n=Math.floor((p.z+origin[1])/1000);
+ // Include neighbours for numerical precision at shared tile edges.
+ let y=null;
+ for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+  const h=activeGround.get((e+i)+','+(n+j))?.userData.heightAt?.(p.x,p.z);
+  if(h!=null&&(y===null||h>y))y=h;
+ }
+ return y===null?{...p,groundMissing:true}:{...p,y:y-devTrack.elevationOrigin-.18,terrainContact:true};
+}
 function poseVehicle(dt){
- const car=driving.cars[0],d=car.d,x=car.x,s=devTrack.roadAt(d,x),baseY=devTrack.elevationOrigin+.18;
+ const car=driving.cars[0],d=car.d,x=car.x,s=groundContact(d,x),baseY=devTrack.elevationOrigin+.18;
  const y=s.y+baseY;
- const front=devTrack.roadAt(d+1.36,x),rear=devTrack.roadAt(d-1.36,x);
- const left=devTrack.roadAt(d,x-.82),right=devTrack.roadAt(d,x+.82);
+ const front=groundContact(d+1.36,x),rear=groundContact(d-1.36,x);
+ const left=groundContact(d,x-.82),right=groundContact(d,x+.82);
  vehicle.position.set(s.x,y,s.z);
  vehicle.rotation.set(-Math.atan2(front.y-rear.y,2.72),s.heading+car.yaw,Math.atan2(right.y-left.y,1.64),'YXZ');
  station=devTrack.planarAt(d);el('distance').value=Math.floor(station);
@@ -425,6 +443,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,groundProbe:(d,x)=>{const p=groundContact(devTrack.distanceAtPlanar(d),x);return {...p,absoluteY:p.y+devTrack.elevationOrigin+.18};},stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(groundContact(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
