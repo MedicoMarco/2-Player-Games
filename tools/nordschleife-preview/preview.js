@@ -28,6 +28,10 @@ const treeGeo=new THREE.ConeGeometry(1,1,7,2),trunkGeo=new THREE.CylinderGeometr
 const lineMat=new THREE.LineBasicMaterial({color:'#e4b124',depthTest:true});
 const roadMat=material('#787b78'),barrierMat=material('#a2aab0');
 const cutoutManifest=candidateConfig.cutout?await get('assets/cutout/manifest.json'):null;
+const colorManifest=candidateConfig.groundColors?await get('assets/colors/manifest.json'):null;
+if(colorManifest&&(colorManifest.status!=='registered-aerial-ground-colors'||colorManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||colorManifest.resolutionM!==1||!colorManifest.northUp))throw Error('Ground color registration mismatch');
+const colorIndex=new Map((colorManifest?.tiles||[]).map(t=>[t.tile.join(','),t]));
+const textureLoader=new THREE.TextureLoader();
 if(cutoutManifest&&(cutoutManifest.status!=='candidate-road-cutout-not-survey'||cutoutManifest.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)))throw Error('Cutout registration mismatch');
 const cutoutIndex=new Map((cutoutManifest?.tiles||[]).map(t=>[t.tile.join(','),t]));
 const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),cutoutIndex.has(t.tile.join(','))?{...cutoutIndex.get(t.tile.join(',')),folder:'cutout'}:t]));
@@ -58,6 +62,20 @@ function groundMesh(t){
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)pos.push(t.originUTM[0]-origin[0]+i*10,t.heightBaseM+t.height[(j*step)*t.size+i*step]/t.unitsPerMeter,t.originUTM[1]-origin[1]+j*10);
  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
  return mesh(pos,idx,matGround);
+}
+async function applyGroundColor(obj,key){
+ const entry=colorIndex.get(key);if(!entry)return;
+ const [e,n]=entry.tile.map(v=>v*1000);
+ const p=obj.geometry.attributes.position,uv=new Float32Array(p.count*2);
+ for(let i=0;i<p.count;i++){
+  uv[i*2]=(p.getX(i)+origin[0]-e)/1000;
+  uv[i*2+1]=(p.getZ(i)+origin[1]-n)/1000;
+ }
+ obj.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ const tex=await textureLoader.loadAsync('assets/colors/'+entry.file);
+ tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ obj.material=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness:1,side:THREE.DoubleSide});
+ obj.userData.ownedGroundMaterial=true;
 }
 function buildingArrays(o,wall,roof){
  const ring=o.rings.map(r=>r.slice(0,-1).map(([x,z])=>new THREE.Vector2(x,z)));
@@ -95,12 +113,12 @@ function sceneMesh(t){
  }
  return group;
 }
-function dispose(obj){obj.traverse(o=>{if(o.geometry&&o.geometry!==treeGeo&&o.geometry!==trunkGeo)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});world.remove(obj);}
+function dispose(obj){obj.traverse(o=>{if(o.geometry&&o.geometry!==treeGeo&&o.geometry!==trunkGeo)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.ownedGroundMaterial){o.material.map.dispose();o.material.dispose();}});world.remove(obj);}
 async function ensure(key,index,active,pending,folder,build){
  if(active.has(key))return;
  if(pending.has(key))return pending.get(key);
  const entry=index.get(key);if(!entry)return;
- const task=(async()=>{const data=await get('assets/'+(entry.folder||folder)+'/'+entry.file);const o=build(data);active.set(key,o);world.add(o);})().finally(()=>pending.delete(key));
+ const task=(async()=>{const data=await get('assets/'+(entry.folder||folder)+'/'+entry.file);const o=build(data);try{if(folder==='terrain')await applyGroundColor(o,key);}catch(e){dispose(o);throw e;}active.set(key,o);world.add(o);})().finally(()=>pending.delete(key));
  pending.set(key,task);return task;
 }
 function nearby(x,z,size,r,index,offset=[0,0]){
@@ -243,6 +261,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
