@@ -35,6 +35,20 @@ class TestKerbs(unittest.TestCase):
         self.assertFalse(k.visual_bands(rows,{**entry,"chunk":1},atlas))
         rows[:,5]=8
         self.assertFalse(k.visual_bands(rows,entry,atlas))
+    def test_visual_right_kerb_is_clipped_to_outside(self):
+        rows=np.zeros((2,16));rows[:,0]=[0,2000];rows[:,5:7]=3.8
+        atlas={"stepM":.2,"halfWidthM":12,"size":[120,1270],"textureLengthM":254}
+        digest="a58317685d6746774e9da38bd1854560cca59f260d8181b8d434f5df00c49b0b"
+        entry={"sha256":digest,"chunk":2,"startM":500,"endM":750}
+        regions=k.visual_bands(rows,entry,atlas)
+        self.assertTrue(regions)
+        for poly,side,lo,hi in regions:
+            self.assertEqual(side,1)
+            self.assertGreaterEqual(poly.bounds[0],79/120-1e-10)
+            self.assertGreaterEqual(lo,640.)
+            self.assertLessEqual(hi,696.)
+        rows[:,6]=5.
+        self.assertFalse(k.visual_bands(rows,entry,atlas))
     def test_mesh_follows_plane_and_clips(self):
         shoulder={"positions":[0,10,0,1,11,0,0,10,1],"uv":[0,0,1,0,0,1]}
         poly=Polygon([(0,0),(.5,0),(0,.5)])
