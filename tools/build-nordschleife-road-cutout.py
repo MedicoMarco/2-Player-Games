@@ -28,7 +28,7 @@ def terrain_height(tile,x,z,origin):
     i,j=min(size-2,int(u)),min(size-2,int(v));f,g=u-i,v-j
     h=tile["_height"]
     return float((1-f)*(1-g)*h[j,i]+f*(1-g)*h[j,i+1]+(1-f)*g*h[j+1,i]+f*g*h[j+1,i+1])
-def boundary_height(x,z,rows,left,right,segments,index,tile,origin):
+def boundary_height(x,z,rows,segments,index,tile,origin):
     # Find nearest exact candidate edge segment, including neighbouring
     # stations. Transition vertices on the cut boundary share road height.
     point=Point(x,z)
@@ -50,6 +50,9 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     bounds=box(x0,z0,x0+1000,z0+1000)
     local=road.intersection(bounds)
     if local.is_empty:return None
+    near=road.buffer(2).intersection(bounds)
+    from shapely.prepared import prep
+    near=prep(near)
     # 5m regular grid everywhere in affected tiles; exact cuts only at
     # intersections. Nonaffected tiles retain original renderer geometry.
     step=5;size=201
@@ -57,10 +60,9 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     def vert(x,z):
         key=(round(float(x),6),round(float(z),6))
         if key in lookup:return lookup[key]
-        y=boundary_height(*key,rows,left,right,edge_segments,edge_index,tile,origin)
+        y=boundary_height(*key,rows,edge_segments,edge_index,tile,origin) if near.intersects(Point(*key)) else terrain_height(tile,*key,origin)
         i=len(positions)//3;lookup[key]=i;positions.extend([round(key[0],5),round(y,4),round(key[1],5)])
         return i
-    from shapely.prepared import prep
     p=prep(local)
     for j in range(size-1):
         for i in range(size-1):
