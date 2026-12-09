@@ -43,6 +43,18 @@ class TestOpenings(unittest.TestCase):
         base=np.full((41,9),10.)
         base[20]=5.
         self.assertIsNone(m.ramp_profile(s,base,10))
+    def test_bounded_fill_keeps_portal_and_end_elevations(self):
+        s=np.linspace(0,10,41)
+        base=np.full((41,9),10.)
+        base[0]=9.6
+        self.assertIsNone(m.ramp_profile(s,base,10.))
+        y=m.ramp_profile(s,base,10.,max_fill=.6)
+        self.assertIsNotNone(y)
+        self.assertTrue(np.allclose(y[0],10.))
+        self.assertTrue(np.allclose(y[-1],base[-1]))
+        self.assertLessEqual(np.max(y-base),.600001)
+        base[0]=9.
+        self.assertIsNone(m.ramp_profile(s,base,10.,max_fill=.6))
     def test_reject_unsupported_ramp(self):
         s=self.section();s["floorM"]=11
         self.assertIsNone(m.opening(s,self.tile(),box(0,0,1,1)))
