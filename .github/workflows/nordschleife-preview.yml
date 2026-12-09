@@ -19,6 +19,7 @@ on:
       - 'tools/test-nordschleife-road-detail.py'
       - 'tools/build-nordschleife-architecture.py'
       - 'tools/build-nordschleife-bridges.py'
+      - 'tools/stage-nordschleife-tunnel-preview.py'
       - 'tools/build-nordschleife-collision.py'
       - 'tools/build-nordschleife-kerbs.py'
       - 'tools/test-nordschleife-kerbs.py'
@@ -199,6 +200,23 @@ jobs:
         run: |
           python tools/test-nordschleife-centerline-comparison.py
           python tools/compare-nordschleife-centerlines.py --surface build/preview/assets/road-surface-candidates.json --csv docs/nordschleife/centerline-osm.csv --output build/preview/assets/centerline-comparison.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-tunnel-review
+          run-id: 48406476573
+          github-token: ${{ github.token }}
+          path: build/tunnels
+      - name: Integrate tested provisional tunnel models without changing the race surface
+        run: |
+          sha256sum build/preview/assets/road-surface-candidates.json build/preview/assets/road-detail.json build/preview/assets/shoulder-materials.json build/preview/assets/collision.json > /tmp/road-sha
+          python tools/stage-nordschleife-tunnel-preview.py --assets build/preview/assets --openings build/tunnels/openings
+          sha256sum -c /tmp/road-sha
+          python - <<'PY'
+          import json
+          m=json.load(open("build/preview/assets/scene/manifest.json"))
+          assert m["counts"]["tunnelStructure"]==3 and m["counts"]["bridgeStructure"]==30
+          assert m["tunnelVisualReview"]["status"]=="provisional-not-survey"
+          PY
       - name: Configure review surface
         run: |
           python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file(),"roadsideDetail":(p/"roadside/manifest.json").is_file(),"collision":(p/"collision.json").is_file(),"kerbs":(p/"kerbs/manifest.json").is_file(),"shoulderMaterials":(p/"shoulder-materials.json").is_file(),"careerProtocol":1,"duelProtocol":1,"smallScenery":(p/"small-scenery.json").is_file(),"curveAudit":(p/"curve-audit.json").is_file(),"centerlineComparison":(p/"centerline-comparison.json").is_file()}))'
