@@ -1,0 +1,47 @@
+name: Nordschleife tunnel evidence review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/review-nordschleife-tunnels.py'
+      - '.github/workflows/nordschleife-tunnel-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-scene-reference
+          run-id: 48252977831
+          github-token: ${{ github.token }}
+          path: build/source-scene
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          run-id: 48398497730
+          github-token: ${{ github.token }}
+          path: build/preview
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1'
+      - name: Register mapped tunnels and their adjacent surface roads
+        run: |
+          python tools/review-nordschleife-tunnels.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --terrain build/preview/assets/terrain --manifest build/preview/assets/scene/manifest.json --output build/tunnels/review.json
+          python - <<'PY'
+          import json
+          r=json.load(open("build/tunnels/review.json"))
+          assert r["count"]==16 and r["verifiedCount"]==0
+          print("Crossing tunnels:",sum(bool(t.get("mainCrossings")) for t in r["tunnels"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-tunnel-review
+          path: build/tunnels/
+          if-no-files-found: error
+          retention-days: 30
