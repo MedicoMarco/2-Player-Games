@@ -9,6 +9,7 @@ on:
       - 'new-games/garage-republic-ground-contact.js'
       - 'new-games/garage-republic-race.js'
       - 'tools/build-nordschleife-road-cutout.py'
+      - 'tools/test-nordschleife-terrain-winding.py'
       - 'tools/build-nordschleife-auxiliary-raceways.py'
       - 'tools/test-nordschleife-auxiliary-raceways.py'
       - 'tools/refine-nordschleife-karussells.py'
@@ -140,6 +141,7 @@ jobs:
       - name: Repair false terrain dips and rebuild consistent road surroundings
         run: |
           python -m pip install 'Pillow==11.3.0'
+          python tools/test-nordschleife-terrain-winding.py
           python tools/refine-nordschleife-grade-dips.py --surface build/preview/assets/road-surface-candidates.json --output build/grade
           cp build/grade/road-surface-candidates.json build/preview/assets/road-surface-candidates.json
           cp build/grade/grade-repair.json build/preview/assets/grade-repair.json
