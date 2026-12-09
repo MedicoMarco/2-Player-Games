@@ -8,7 +8,8 @@ const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel,N=globalT
 const profile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
 const asset=JSON.parse(fs.readFileSync('build/preview/assets/road-surface-candidates.json','utf8'));
 const collision=JSON.parse(fs.readFileSync('build/preview/assets/collision.json','utf8'));
-const track=N.createTrack(asset,null,collision);
+const materials=JSON.parse(fs.readFileSync('build/preview/assets/shoulder-materials.json','utf8'));
+const track=N.createTrack(asset,null,collision,materials);
 test('real candidate track preserves scale, closed lap and finite cross sections',()=>{
  assert.ok(track.length>20700&&track.length<21050);
  assert.ok(track.length>track.planarLength);
@@ -49,7 +50,7 @@ test('development session uses existing physics, no bots or career mutation, all
 
 test('refined local road uses identical geometry in render and driving contact',()=>{
  const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
- const refined=N.createTrack(asset,detail,collision);
+ const refined=N.createTrack(asset,detail,collision,materials);
  assert.equal(refined.length,track.length);
  assert.equal(detail.sectors.length,2);
  assert.ok(refined.detailProfileCount>50);
@@ -69,7 +70,7 @@ test('refined local road uses identical geometry in render and driving contact',
 
 test('complete uninterrupted simulation lap on registered Nordschleife geometry',()=>{
  const detail=JSON.parse(fs.readFileSync('build/preview/assets/road-detail.json','utf8'));
- const refined=N.createTrack(asset,detail,collision);
+ const refined=N.createTrack(asset,detail,collision,materials);
  const session=R.createDevelopmentRace(refined,profile),car=session.cars[0];
  session.countdown=0;car.bot=true;
  let previous=0,visited=0,offroad=0,frames=0;
@@ -174,4 +175,27 @@ test('mapped collision profiles retain a closed and usable gameplay corridor',()
   assert.ok(Math.abs(car.x)<R.barrier(track,car.d,side));
  }
  console.log('Collision coverage',JSON.stringify(collision.counts));
+});
+
+test('persistent shoulder material candidates affect only off-road handling',()=>{
+ assert.ok(materials.counts.asphaltLike>0&&materials.counts.vegetationLike>0);
+ let paved=0,grass=0,unknown=0;
+ for(let i=0;i<track.sampleCount;i+=3){
+  const d=track.distanceAtPlanar(asset.rows[i][0]);
+  for(const side of [-1,1]){
+   const w=track.widthAt(d,side);
+   assert.equal(R.surfaceAt(track,d,side*(w-.01)),'road');
+   for(let j=0;j<6;j++){
+    const x=side*(w+.25+j*.5);
+    const kind=track.shoulderMaterialAt(d,x);
+    if(kind==='runoff'){paved++;assert.equal(R.surfaceAt(track,d,x),'runoff');}
+    else if(kind==='grass'){grass++;assert.equal(R.surfaceAt(track,d,x),'grass');}
+    else unknown++;
+   }
+  }
+ }
+ assert.ok(paved>0&&grass>0&&unknown>0);
+ const bad=structuredClone(materials);bad.rows[10][1]=7;
+ assert.throws(()=>N.createTrack(asset,null,collision,bad),/Invalid shoulder material registration/);
+ console.log('Queried material coverage',JSON.stringify({paved,grass,unknown}));
 });
