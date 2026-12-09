@@ -1,0 +1,46 @@
+name: Nordschleife visual width review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/refine-nordschleife-visual-widths.py'
+      - '.github/workflows/nordschleife-visual-width-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          run-id: 48407821578
+          github-token: ${{ github.token }}
+          path: build/base
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-full-aerial-reference
+          run-id: 48257169216
+          github-token: ${{ github.token }}
+          path: build/aerial
+      - run: python -m pip install 'numpy==2.2.6' 'shapely==2.1.1' 'Pillow==11.3.0'
+      - name: Validate visual width correction without changing centerline
+        run: |
+          python tools/refine-nordschleife-visual-widths.py --surface build/base/assets/road-surface-candidates.json --pavement build/base/assets/pavement --output build/candidate
+      - name: Rebuild registered surface-dependent terrain and textures
+        run: |
+          python tools/build-nordschleife-road-cutout.py --terrain build/base/assets/terrain --surface build/candidate/road-surface-candidates.json --output build/candidate/cutout
+          python tools/build-nordschleife-pavement-colors.py --aerial build/aerial --surface build/candidate/road-surface-candidates.json --output build/candidate/pavement
+          python tools/build-nordschleife-roadside-detail.py --surface build/candidate/road-surface-candidates.json --cutout build/candidate/cutout --pavement build/candidate/pavement --output build/candidate/roadside
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-visual-width-candidate
+          path: build/candidate/
+          if-no-files-found: error
+          retention-days: 30
