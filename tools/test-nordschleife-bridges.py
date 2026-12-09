@@ -30,6 +30,15 @@ class TestBridges(unittest.TestCase):
         self.assertIsNone(b.main_mesh(r,chord))
         following=LineString([(94,0),(100,0),(100,6)])
         self.assertIsNotNone(b.main_mesh(r,following))
+    def test_unresolved_alignment_reports_candidate_not_survey(self):
+        r=route()
+        report=b.unresolved_alignment(r,LineString([(20,6),(40,6)]),8.0,False)
+        self.assertEqual(report["candidateEdgeGapM"],[2.0,2.0])
+        self.assertEqual(report["routeChainageM"],[20.0,30.0,40.0])
+        self.assertEqual(report["midpointXZ"],[30.0,6.0])
+        self.assertEqual(report["lengthM"],20.0)
+        self.assertEqual(report["candidateWidthM"],8.0)
+        self.assertFalse(report["mappedWidthUsed"])
     def test_auxiliary_bridge_clearance(self):
         r=route()
         mesh,reason=b.auxiliary_mesh(r,[(50,500,-15),(50,500,0),(50,500,15)],6)
