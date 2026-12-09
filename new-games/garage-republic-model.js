@@ -87,6 +87,38 @@
   const integer = (...args) => Math.floor(number(...args));
   const makeCar = (model, color = model % COLORS.length) => ({id:'car-' + model, model, color, km:0, wear:0, setup:'balance', parts:{}});
 
+  // Development records are separate from career results and currency.
+  // Records from different geometries are never compared as equal laps.
+  const validSurfaceHash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+  function cleanNordschleife(raw){
+    const out={};
+    for(const [key,value] of Object.entries(raw&&typeof raw==='object'?raw:{}).filter(([k])=>validSurfaceHash(k)).slice(-4)){
+      const models={};
+      for(let i=0;i<MODELS.length;i++){
+        const row=value?.[i];if(!row||typeof row!=='object')continue;
+        const solo=number(row.solo,0,1800),race=number(row.race,0,1800);
+        const bestPlace=integer(row.bestPlace,0,5),wins=integer(row.wins,0,999999),finishes=integer(row.finishes,0,999999);
+        if(solo||race)models[i]={solo:solo>=150?solo:0,race:race>=150?race:0,bestPlace,wins:Math.min(wins,finishes),finishes};
+      }
+      out[key]=models;
+    }
+    return out;
+  }
+  function recordNordschleife(state,surface,model,result){
+    if(!validSurfaceHash(surface)||!Number.isInteger(model)||!MODELS[model]||!result||
+      !Number.isFinite(result.time)||result.time<150||result.time>1800||
+      ![1,5].includes(result.slots)||!Number.isInteger(result.place)||result.place<1||result.place>result.slots)return false;
+    const records=cleanNordschleife(state.nordschleife);
+    const models=records[surface]||{},row=models[model]||{solo:0,race:0,bestPlace:0,wins:0,finishes:0};
+    const kind=result.slots===1?'solo':'race';
+    const value=Math.round(result.time*100)/100;
+    row[kind]=Math.min(row[kind]||value,value);
+    if(result.slots===5){row.bestPlace=Math.min(row.bestPlace||result.place,result.place);row.finishes=Math.min(999999,row.finishes+1);if(result.place===1)row.wins=Math.min(row.finishes,row.wins+1);}
+    models[model]=row;delete records[surface];records[surface]=models;
+    state.nordschleife=cleanNordschleife(records);
+    return true;
+  }
+
   function load(raw) {
     const source = [1,2,3,4].includes(raw?.version) ? raw : {};
     const legacy = source.version === 1;
@@ -117,7 +149,7 @@
     return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
       selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
-      avatar:avatarOf(source.avatar),results, cars, job,inventory:{new:cleanCounts(source.inventory?.new,Object.keys(UPGRADES)),old:cleanCounts(source.inventory?.old,Object.keys(PART_LABELS))}};
+      avatar:avatarOf(source.avatar),results, cars, job,nordschleife:cleanNordschleife(source.nordschleife),inventory:{new:cleanCounts(source.inventory?.new,Object.keys(UPGRADES)),old:cleanCounts(source.inventory?.old,Object.keys(PART_LABELS))}};
   }
 
   // Stable course IDs are used by saves, online packets and track geometry.
@@ -280,5 +312,5 @@
   }
 
   root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,CAREER_ORDER,careerRank,courseUnlocked,careerAdvanced,clamp,load,unlocked,carOf,
-    capacity,garagePrice,partPrice,stockSurcharge,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,avatarOf,cardOf,validCard};
+    capacity,garagePrice,partPrice,stockSurcharge,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,recordNordschleife,cleanNordschleife,avatarOf,cardOf,validCard};
 })(globalThis);
