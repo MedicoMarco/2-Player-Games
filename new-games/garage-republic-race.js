@@ -247,13 +247,26 @@
 
   // Explicit opt-in; not part of career, saves, online matching or published
   // course IDs. The development viewer can exercise the existing physics.
-  function createDevelopmentRace(track,profile){
+  function createDevelopmentRace(track,profile,opponents=false){
     if(!track?.nordschleifeDevelopment||typeof track.roadAt!=='function'||!Number.isFinite(track.length)||track.length<=0)throw Error('Development track required');
-    const race=create(8,[profile],false);
+    const spec=M.validSpec(profile);if(!spec)throw Error('Invalid development vehicle');
+    const race=create(8,[spec],false);
     race.track=track;
-    race.cars=race.cars.slice(0,1);
-    const car=race.cars[0];
-    car.stats=M.tune(profile,track);car.d=0;car.x=0;
+    if(!opponents)race.cars=race.cars.slice(0,1);
+    const player=race.cars[0];
+    player.stats=M.tune(spec,track);player.d=0;player.x=0;
+    if(opponents){
+      // Stagger the five cars on the actual candidate road, even when the
+      // start area is narrower than the usual GP grid. No career payouts.
+      for(let i=1;i<race.cars.length;i++){
+        const car=race.cars[i];
+        car.profile={...spec,color:(spec.color+i)%M.COLORS.length,upgrades:[...spec.upgrades]};
+        car.stats=M.tune(car.profile,track);
+        car.d=-i*8;
+        const margin=M.MODELS[spec.model].size[0]/2+.2;
+        car.x=clamp(i%2?1.5:-1.5,-track.widthAt(car.d,-1)+margin,track.widthAt(car.d,1)-margin);
+      }
+    }
     race.development=true;
     return race;
   }
