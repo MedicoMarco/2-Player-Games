@@ -1,0 +1,91 @@
+name: Publish Nordschleife development assets
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful Nordschleife 3D review run ID
+        required: true
+        default: '48261342504'
+  workflow_run:
+    workflows: ['Nordschleife 3D review']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: nordschleife-site-assets
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.id >= 48261342504)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SOURCE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Confirm trusted successful review
+        run: |
+          case "$SOURCE_RUN" in ''|*[!0-9]*) exit 1;; esac
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > /tmp/review-run.json
+          python - <<'PY'
+          import json, os
+          r=json.load(open("/tmp/review-run.json"))
+          assert r["conclusion"]=="success" and r["head_branch"]=="main"
+          assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          assert r["name"]=="Nordschleife 3D review" and r["id"]>=48261342504
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+          path: build/publish-nordschleife
+      - name: Verify package and stage static development assets
+        id: stage
+        run: |
+          python - <<'PY'
+          import json, pathlib, os, shutil, hashlib
+          src=pathlib.Path("build/publish-nordschleife")
+          dst=pathlib.Path("new-games/nordschleife-development")
+          cfg=json.loads((src/"assets/review-config.json").read_text())
+          assert all(cfg.get(k) for k in ("candidateSurface","cutout","groundColors","landmarks"))
+          assert "id=\"sector\"" in (src/"index.html").read_text()
+          assert (src/"preview.bundle.js").stat().st_size>10000
+          assert json.loads((src/"assets/named-sectors.json").read_text())["mappedCount"]==31
+          surface=json.loads((src/"assets/road-surface-candidates.json").read_text())
+          assert surface["status"]=="unreviewed-road-surface-candidate" and not surface["heightVerified"]
+          for f in src.rglob("*"):
+              assert not f.is_symlink()
+              if f.is_file(): assert f.stat().st_size<25*1024*1024
+          source=int(os.environ["SOURCE_RUN"])
+          marker=dst/"release.json"
+          # Automatically install only the first complete version. Later
+          # updates require an explicit workflow dispatch; never downgrade.
+          if marker.exists():
+              old=json.loads(marker.read_text())["sourceRun"]
+              if os.environ["GITHUB_EVENT_NAME"]!="workflow_dispatch" or old>=source:
+                  print("Existing version retained")
+                  with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
+                  raise SystemExit(0)
+          if dst.exists():shutil.rmtree(dst)
+          shutil.copytree(src,dst)
+          # Large diagnostic lateral profile is not needed by the runtime.
+          (dst/"assets/terrain/lateral-ground.json").unlink(missing_ok=True)
+          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=true\n")
+          print("Staged",sum(f.is_file() for f in dst.rglob("*")),"files")
+          PY
+      - name: Commit only the validated development asset directory
+        if: steps.stage.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- new-games/nordschleife-development/
+          git diff --cached --stat
+          git commit -m "Install unranked Nordschleife development package from run $SOURCE_RUN"
+          git push origin HEAD:main
