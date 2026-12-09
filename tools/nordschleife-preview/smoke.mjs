@@ -11,6 +11,7 @@ try{
  const init=await page.evaluate(()=>window.preview.stats());
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
+ assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
  for(const name of ['Caracciola-Karussell','Kleines Karussell','Pflanzgarten','Brünnchen']){
    const value=await page.locator('#sector optgroup').evaluateAll((groups,name)=>groups.find(g=>g.label===name)?.querySelector('option')?.value,name);
    assert.notEqual(value,undefined);
