@@ -75,7 +75,11 @@ def drape(poly,ground):
                     if piece.area<1e-8:continue
                     for t in constrained_delaunay_triangles(piece).geoms:
                         if t.area<1e-8:continue
-                        for px,pz in list(t.exterior.coords)[:3]:
+                        vertices=list(t.exterior.coords)[:3]
+                        (ax,az),(bx,bz),(cx,cz)=vertices
+                        if (bz-az)*(cx-ax)-(bx-ax)*(cz-az)<0:
+                            vertices[1],vertices[2]=vertices[2],vertices[1]
+                        for px,pz in vertices:
                             u=(px-x)/STEP;v=(pz-z)/STEP
                             y=d+(1-u)*(c-d)+(1-v)*(b-d) if upper else a+u*(b-a)+v*(c-a)
                             result.extend([round(px,4),round(y+.075,4),round(pz,4)])
@@ -99,7 +103,7 @@ def main():
         chunk=json.loads(path.read_text())
         for obj in chunk["objects"]:
             if obj["type"]!="road" or obj.get("subtype")!="raceway":continue
-            if obj.get("bridge") or obj.get("tunnel"):
+            if any(obj.get(k) not in (None,"no","false","0",False) for k in ("bridge","tunnel")):
                 counts["unresolvedGradeSeparated"]+=1;continue
             points=[(x,z) for x,y,z in obj["points"]]
             if len(points)<2:continue
