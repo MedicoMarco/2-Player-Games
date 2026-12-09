@@ -27,6 +27,7 @@ const sun=new THREE.DirectionalLight('#fff0d4',2.1);sun.position.set(-600,1100,5
 const material=(color)=>new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});
 const matGround=material('#788959'),matWall=material('#c5b9a2'),matRoof=material('#626164');
 const treeMat=material('#365d37'),trunkMat=material('#695342');
+const standConcrete=material('#b7b8b2'),standSeats=material('#4f626d'),standTrim=material('#5c6366'),windowMat=material('#384d58'),garageDoorMat=material('#7c8486'),facadeTrim=material('#999d9c');
 const treeGeo=new THREE.ConeGeometry(1,1,7,2),trunkGeo=new THREE.CylinderGeometry(.13,.21,1,5);
 const lineMat=new THREE.LineBasicMaterial({color:'#e4b124',depthTest:true});
 const roadMat=material('#787b78'),auxiliaryRoadMat=material('#575b5c'),barrierMat=material('#a2aab0'),fenceMat=material('#758078'),concreteMat=material('#b5b3a9');
@@ -91,6 +92,39 @@ function buildingArrays(o,wall,roof){
  const tris=THREE.ShapeUtils.triangulateShape(ring[0],ring.slice(1)),all=ring.flat();
  for(const tri of tris)for(const i of tri)roof.push(all[i].x,o.roofY,all[i].y);
 }
+// Inferred facade details only; never change a mapped footprint or roof height.
+function facadeArrays(o,windows,doors,trim){
+ const named=o.name||'',type=o.building||'';
+ const hotel=type==='hotel',workshop=/Werkstätten|Technische Abnahme|Box 77/.test(named)||type==='garage'||type==='industrial';
+ const tower=/Tower/.test(named),publicHall=/Ring Boulevard|Welcome-Center/.test(named);
+ if(!hotel&&!workshop&&!tower&&!publicHall)return;
+ const h=o.roofY-o.baseY,ring=o.rings[0];if(h<2.8||ring.length<4)return;
+ let signed=0;for(let i=0;i<ring.length-1;i++)signed+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];
+ for(let i=0;i<ring.length-1;i++){
+  const a=ring[i],b=ring[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<2)continue;
+  const nx=Math.sign(signed)*dz/len*.026,nz=-Math.sign(signed)*dx/len*.026;
+  function panel(out,x0,x1,y0,y1){
+   if(x1<=x0||y1<=y0)return;
+   const v=(x,y)=>[a[0]+dx*x/len+nx,y,a[1]+dz*x/len+nz];
+   const A=v(x0,y0),B=v(x1,y0),C=v(x0,y1),D=v(x1,y1);
+   out.push(...A,...B,...C,...B,...D,...C);
+  }
+  const base=o.baseY,roof=o.roofY;
+  if(workshop){
+   const bays=Math.floor(len/3.5);
+   for(let j=0;j<bays;j++){const x=(j+.5)*len/bays;panel(doors,x-1.22,x+1.22,base+.25,Math.min(base+2.9,roof-.55));}
+   if(h>4.5)panel(windows,.5,len-.5,roof-2.1,roof-.85);
+  }else{
+   const floors=Math.max(1,Math.floor(h/3.2)),bays=Math.max(1,Math.floor(len/(hotel?2.8:3.3)));
+   for(let floor=0;floor<floors;floor++){
+    const y=base+(floor+.5)*h/floors,half=Math.min(.72,h/floors*.27);
+    for(let j=0;j<bays;j++){const x=(j+.5)*len/bays,w=Math.min(len/bays*.36,hotel?.83:1.28);panel(windows,x-w,x+w,y-half,y+half);}
+    if(floor>0)panel(trim,.05,len-.05,base+floor*h/floors-.07,base+floor*h/floors+.07);
+   }
+  }
+  panel(trim,.05,len-.05,roof-.18,roof-.045);
+ }
+}
 function ribbon(points,width,lift,out){
  for(let i=0;i+1<points.length;i++){
   const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz);if(l<.001)continue;
@@ -125,15 +159,25 @@ function barrierArrays(o,rails,fences,concrete){
  }
 }
 function sceneMesh(t){
- const group=new THREE.Group(),trees=[],walls=[],roofs=[],roads=[],auxiliary=[],rails=[],fences=[],concrete=[];
+ const group=new THREE.Group(),trees=[],walls=[],roofs=[],roads=[],auxiliary=[],rails=[],fences=[],concrete=[],stand=[[],[],[]],windows=[],doors=[],trim=[];
+ let architectureObjects=0;
  for(const o of t.objects){
   if(o.type==='tree')trees.push(o);
-  else if(o.type==='building')buildingArrays(o,walls,roofs);
+  else if(o.type==='building'){buildingArrays(o,walls,roofs);facadeArrays(o,windows,doors,trim);}
+  else if(o.type==='architecture'){
+   if(o.style!=='grandstand'||!o.meshes)throw Error('Invalid architecture');
+   for(const [i,key] of ['concrete','seat','trim'].entries()){
+    const p=o.meshes[key];if(!Array.isArray(p)||p.length%9)throw Error('Invalid architecture mesh');
+    for(const v of p)stand[i].push(v);
+   }
+   architectureObjects++;
+  }
   else if(o.type==='road'&&!o.bridge&&!o.tunnel&&o.subtype!=='raceway')ribbon(o.points,o.width||4,.12,roads);
   else if(o.type==='auxiliaryRaceway'){if(!Array.isArray(o.positions)||o.positions.length%9)throw Error('Invalid auxiliary raceway mesh');for(const p of o.positions)auxiliary.push(p);}
   else if(o.type==='barrier')barrierArrays(o,rails,fences,concrete);
  }
- for(const [p,m] of [[walls,matWall],[roofs,matRoof],[roads,roadMat],[auxiliary,auxiliaryRoadMat],[rails,barrierMat],[fences,fenceMat],[concrete,concreteMat]])if(p.length)group.add(mesh(p,null,m));
+ for(const [p,m] of [[walls,matWall],[roofs,matRoof],[roads,roadMat],[auxiliary,auxiliaryRoadMat],[rails,barrierMat],[fences,fenceMat],[concrete,concreteMat],[stand[0],standConcrete],[stand[1],standSeats],[stand[2],standTrim],[windows,windowMat],[doors,garageDoorMat],[trim,facadeTrim]])if(p.length)group.add(mesh(p,null,m));
+ group.userData.architectureObjects=architectureObjects;group.userData.facadeTriangles=(windows.length+doors.length+trim.length)/9;
  if(trees.length){
   const crowns=new THREE.InstancedMesh(treeGeo,treeMat,trees.length),trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,trees.length);
   const obj=new THREE.Object3D(),color=new THREE.Color();
@@ -352,6 +396,6 @@ renderer.setAnimationLoop(now=>{
  }
  renderer.render(world,camera);
 });
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,pavementChunks:pavementIndex.size,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,detailProfiles:devTrack?.detailProfileCount||0,realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.texture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
