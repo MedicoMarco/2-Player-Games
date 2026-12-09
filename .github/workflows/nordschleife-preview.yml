@@ -17,6 +17,8 @@ on:
       - 'tools/build-nordschleife-collision.py'
       - 'tools/build-nordschleife-kerbs.py'
       - 'tools/test-nordschleife-kerbs.py'
+      - 'tools/build-nordschleife-shoulder-materials.py'
+      - 'tools/test-nordschleife-shoulder-materials.py'
       - 'tools/test-nordschleife-bridges.py'
       - 'tools/build-nordschleife-roadside-detail.py'
       - 'tools/nordschleife-development.test.mjs'
@@ -115,9 +117,13 @@ jobs:
           python -m pip install 'Pillow==11.3.0'
           python tools/test-nordschleife-kerbs.py
           python tools/build-nordschleife-kerbs.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --roadside build/preview/assets/roadside --output build/preview/assets/kerbs
+      - name: Classify persistent shoulder materials
+        run: |
+          python tools/test-nordschleife-shoulder-materials.py
+          python tools/build-nordschleife-shoulder-materials.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --output build/preview/assets/shoulder-materials.json
       - name: Configure review surface
         run: |
-          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file(),"roadsideDetail":(p/"roadside/manifest.json").is_file(),"collision":(p/"collision.json").is_file(),"kerbs":(p/"kerbs/manifest.json").is_file()}))'
+          python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file(),"roadsideDetail":(p/"roadside/manifest.json").is_file(),"collision":(p/"collision.json").is_file(),"kerbs":(p/"kerbs/manifest.json").is_file(),"shoulderMaterials":(p/"shoulder-materials.json").is_file()}))'
       - name: Test development race and registered surface
         run: node --test tools/nordschleife-development.test.mjs
       - name: Bundle offline viewer
