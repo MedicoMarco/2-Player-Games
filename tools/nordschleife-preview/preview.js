@@ -19,6 +19,7 @@ const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel;
 const defaultProfile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
 const launchParams=new URLSearchParams(location.hash.slice(1));
 const launchToken=launchParams.get('session'),launchSurface=launchParams.get('surface');
+const careerLaunch=launchParams.get('career')==='1'&&!!launchToken&&window.parent!==window;
 let lapSequence=0,lapResultSent=false,fullLap=false;
 let vehicleProfile=defaultProfile;
 try{vehicleProfile=M.validSpec(JSON.parse(new URLSearchParams(location.hash.slice(1)).get('vehicle')||'null'))||defaultProfile;}catch{}
@@ -384,16 +385,16 @@ function stopDriving(){
  fullLap=false;el('lap-result').hidden=true;
  for(const rig of rivalRigs)rig.group.visible=false;
  driving=null;keys.clear();refreshMask();vehicle.visible=false;line.visible=!realisticRoad;
- el('drive').textContent='Testfahrt starten';el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=false;
+ el('drive').textContent='Testfahrt starten';el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=careerLaunch;
 }
 function startDriving(){
  if(!devTrack||!ready||loadBusy)return false;
  playing=false;el('play').textContent='Vorschau abspielen';el('play').disabled=true;
- const opponents=el('race-opponents').checked;
+ const opponents=careerLaunch||el('race-opponents').checked;
  if(opponents)station=0;
  fullLap=station<.001;lapResultSent=false;lapSequence++;
  el('lap-result').hidden=true;
- driving=R.createDevelopmentRace(devTrack,vehicleProfile,opponents);
+ driving=R.createDevelopmentRace(devTrack,vehicleProfile,opponents,careerLaunch);
  driving.cars[0].d=devTrack.distanceAtPlanar(station);
  if(opponents){
   for(const car of driving.cars.slice(1)){
@@ -467,8 +468,13 @@ function publishLapResult(){
  const minutes=Math.floor(verdict.time/60),seconds=(verdict.time%60).toFixed(2).padStart(5,'0');
  out.textContent=(driving.cars.length>1?'Platz '+verdict.place+' / '+driving.cars.length+' · ':'')+minutes+':'+seconds+(fullLap?' · vollständige Runde':' · Teilstreckenübung, keine Bestzeit');
  if(fullLap&&window.parent!==window&&launchToken&&launchSurface===cutoutManifest?.surfaceSha256&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
-  window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length},location.origin);
+  window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length,career:careerLaunch},location.origin);
  }
+}
+if(careerLaunch){
+ el('race-opponents').checked=true;el('race-opponents').disabled=true;
+ for(const id of ['sector','distance','back','forward','mode','play'])el(id).hidden=true;
+ el('vehicle-info').textContent+=' · Karrierefinale: erster vollständiger Rennlauf wird gewertet.';
 }
 el('drive').disabled=!devTrack;
 el('drive').onclick=()=>{if(driving){stopDriving();move(station);}else startDriving();};
@@ -502,7 +508,7 @@ if(landmarkData){
 }
 el('distance').max=Math.floor(length);el('distance').addEventListener('change',e=>move(+e.target.value));el('distance').addEventListener('input',e=>move(+e.target.value,false));
 el('back').onclick=()=>move(station-100);el('forward').onclick=()=>move(station+100);el('mode').onclick=()=>{mode=1-mode;move(station,false);};
-el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Vorschau pausieren':'Vorschau abspielen';};
+el('play').onclick=()=>{if(careerLaunch)return;playing=!playing;el('play').textContent=playing?'Vorschau pausieren':'Vorschau abspielen';};
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 let last=performance.now(),lastLoaded=0;
 renderer.setAnimationLoop(now=>{
