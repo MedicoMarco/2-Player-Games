@@ -192,7 +192,7 @@
       if(!M.recordNordschleife(state,s.surface,s.model,m))return;
       s.lastLap=m.lap;
       let amount=0;
-      if(s.career&&!s.settled&&m.slots===5&&m.lap===1){
+      if(s.career&&!s.settled&&m.career===true&&m.slots===5){
         s.settled=true;
         amount=M.settleNordschleifeFinal(state,s.carId,m);
       }
