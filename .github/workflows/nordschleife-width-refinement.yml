@@ -1,0 +1,58 @@
+name: Nordschleife continuous width refinement
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/refine-nordschleife-widths.py'
+      - '.github/workflows/nordschleife-width-refinement.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  refine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-terrain-reference
+          run-id: 48250997822
+          github-token: ${{ github.token }}
+          path: build/reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-landscape
+          run-id: 48252492408
+          github-token: ${{ github.token }}
+          path: build/terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-full-edge-candidates
+          run-id: 48257169216
+          github-token: ${{ github.token }}
+          path: build/edges
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-surface-candidates
+          run-id: 48259472203
+          github-token: ${{ github.token }}
+          path: build/surface
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-pavement-colors
+          run-id: 48270572836
+          github-token: ${{ github.token }}
+          path: build/pavement
+      - run: python -m pip install 'numpy==2.2.6' 'Pillow==11.3.0'
+      - name: Evaluate longitudinal image evidence and build alternate surface
+        run: python tools/refine-nordschleife-widths.py --reference build/reference/nordschleife-terrain.json --lateral build/terrain/lateral-ground.json --edges build/edges/edge-candidates.json --surface build/surface/road-surface-candidates.json --pavement build/pavement --output build/refined
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-alternate-width-surface
+          path: build/refined/
+          if-no-files-found: error
+          retention-days: 30
