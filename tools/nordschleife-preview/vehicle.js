@@ -48,8 +48,9 @@ export function createVehicle(model,profile,modelIndex){
  const upper=H*(formula?.39:gravel?.58:.51);
  const half=W*.5;
  loft([[-L*.50,half*shape[4],ride,upper*.76],[-L*.42,half*shape[3],ride,upper*.93],[-axle,half*shape[3],ride,upper],[-L*.03,half*shape[2],ride,upper*.95],[axle,half*shape[1],ride,upper*.9],[L*.43,half*shape[1]*.87,ride,upper*.67],[L*.50,half*shape[0],ride,upper*.54]],paint);
- const cabinBack=-L*shape[7],cabinFront=L*(.5-shape[8]),cw=half*shape[5];
- loft([[cabinBack,cw*.83,upper*.96,upper*1.04],[cabinBack+L*.12,cw,upper*.98,H*.91],[cabinFront-L*.08,cw*.87,upper*.98,H],[cabinFront+L*.16,cw*.89,upper*.96,upper*1.04]],glass);
+ const cabinBack=-L*shape[7],cabinFront=L*(.5-shape[8])+L*.16,cw=half*shape[5];
+ const cabinSpan=cabinFront-cabinBack;
+ loft([[cabinBack,cw*.83,upper*.96,upper*1.04],[cabinBack+cabinSpan*.28,cw,upper*.98,H*.91],[cabinBack+cabinSpan*.68,cw*.87,upper*.98,H],[cabinFront,cw*.89,upper*.96,upper*1.04]],glass);
  if(!formula&&modelIndex!==6)box(cw*1.65,.045,Math.max(.22,(cabinFront-cabinBack)*.55),paint,0,H*.975,(cabinFront+cabinBack)/2);
  const axleX=half-tireWidth*.5;
  for(const z of [-axle,axle])for(const side of [-1,1]){
