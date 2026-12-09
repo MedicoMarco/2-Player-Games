@@ -187,7 +187,34 @@
     // about:blank and embedded test harnesses do not have a resolvable base URL.
     let nordschleifeUrl=null;
     try{const u=new URL('./new-games/nordschleife-development/index.html',document.baseURI);if(['http:','https:'].includes(u.protocol)&&u.origin===location.origin)nordschleifeUrl=u;}catch{}
-    let nordschleifeRequest=0,nordschleifeSession=null;
+    let nordschleifeRequest=0,nordschleifeSession=null,duelPackage=null,remoteDuelPackage=null,duelSession=null;
+    const duelIndex=-1;
+    const duelKey=p=>p&&p.duelProtocol===1&&Number.isSafeInteger(p.sourceRun)&&/^[a-f0-9]{64}$/.test(p.surfaceSha256||'')?p.sourceRun+':'+p.surfaceSha256:null;
+    async function checkDuelPackage(){
+      try{if(!nordschleifeUrl)return null;const res=await fetch(new URL('release.json',nordschleifeUrl),{cache:'no-store',credentials:'same-origin'});if(!res.ok)return null;const p=await res.json();return p.status==='development-only'&&duelKey(p)?p:null;}catch{return null;}
+    }
+    function duelSend(s,kind,payload={}){if(s?.frame.isConnected)s.frame.contentWindow.postMessage({type:'gr-nordschleife-duel',session:s.token,kind,...payload},nordschleifeUrl.origin);}
+    function duelMaybeStart(){const s=duelSession;if(seat||scene!=='nordschleife-duel'||!s||s.started||!s.localLoaded||!s.remoteLoaded)return;s.started=true;dispatch({type:'duel-go',round:roundId,key:s.key});duelSend(s,'start');s.note.textContent='Gemeinsamer Rennstart · ohne Karrierewertung';}
+    function onDuelMessage(event){
+      const s=duelSession,m=event.data;
+      if(scene!=='nordschleife-duel'||!s||!s.frame.isConnected||event.source!==s.frame.contentWindow||event.origin!==nordschleifeUrl?.origin||m?.type!=='gr-nordschleife-duel'||m.session!==s.token)return;
+      if(m.kind==='ready'){s.localLoaded=true;if(seat)dispatch({type:'duel-loaded',round:roundId,key:s.key});else duelMaybeStart();return;}
+      if(!s.started)return;
+      if(seat&&m.kind==='input'&&Number.isInteger(m.mask)&&m.mask>=0&&m.mask<=63)dispatch({type:'duel-input',round:roundId,key:s.key,mask:m.mask},true);
+      if(!seat&&m.kind==='frame'&&m.state&&Array.isArray(m.state.cars)&&m.state.cars.length===2)dispatch({type:'duel-frame',round:roundId,key:s.key,state:m.state},!m.state.done);
+    }
+    root.addEventListener('message',onDuelMessage);
+    function launchDuel(profiles,key){
+      if(!duelPackage||duelKey(duelPackage)!==key||!nordschleifeUrl)return;
+      releaseInputs();clearInput();
+      setScene('nordschleife-duel',mast('Nordschleife','Online-Duell · keine Karrierewertung','<button type="button" data-action="leave-online">Online verlassen</button>')+'<section class="gr-event-office" data-duel-holder></section>');
+      const holder=panel.querySelector('[data-duel-holder]'),note=document.createElement('p'),frame=document.createElement('iframe');
+      note.textContent='Warte auf beide geladenen Streckenpakete …';
+      const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
+      const url=new URL(nordschleifeUrl.href);url.hash=new URLSearchParams({duel:'1',seat:String(seat),session:token,surface:duelPackage.surfaceSha256,cars:JSON.stringify(profiles),raceMode:mode}).toString();
+      duelSession={frame,token,key,localLoaded:false,remoteLoaded:false,started:false,note};
+      frame.title='Nordschleife Online-Duell';frame.src=url.href;frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';frame.setAttribute('sandbox','allow-scripts allow-same-origin');holder.append(note,frame);
+    }
     function onNordschleifeResult(event){
       const s=nordschleifeSession,m=event.data;
       if(scene!=='nordschleife'||!s||!s.frame.isConnected||event.origin!==nordschleifeUrl?.origin||event.source!==s.frame.contentWindow||m?.type!=='gr-nordschleife-result'||m.session!==s.token||m.surface!==s.surface||m.model!==s.model||!Number.isSafeInteger(m.lap)||m.lap<=s.lastLap)return;
@@ -566,14 +593,14 @@
 
     function lobby() {
       if(!peer)return;
-      localReady=false;remoteMask=0;
+      duelSession=null;localReady=false;remoteMask=0;remoteDuelPackage=null;
       const car=stateCore(), blocked=state.job?.car===car.id;
       setScene('lobby',`${mast('Online-Rennen',R.findMode(mode).name+' · Startaufstellung')}
         <section class="gr-online-card">
           <h2>Dein Startplatz</h2><p>Beide fahren mit ihrem eigenen Wagen. Online-Rennen verändern die Karrierewertung und Kasse nicht.</p>
           <label class="gr-label">Dein Fahrzeug<select data-car>${carSelect(state,car.id,state.job?.car)}</select></label>
           ${seat===0?`<label class="gr-label">Strecke<select data-track>
-            ${M.CAREER_ORDER.map(i=>`<option value="${i}" ${i===activeTrack?'selected':''}>${M.COURSES[i].series} · ${M.COURSES[i].name}</option>`).join('')}</select></label>`:
+            ${M.CAREER_ORDER.map(i=>`<option value="${i}" ${i===activeTrack?'selected':''}>${M.COURSES[i].series} · ${M.COURSES[i].name}</option>`).join('')}${['sprint','time'].includes(mode)?`<option value="-1" ${activeTrack===duelIndex?'selected':''} ${duelPackage?'':'disabled'}>Nordschleife · 20,8 km</option>`:''}</select></label>`:
             '<p data-online-course>Der Gastgeber wählt die Strecke.</p>'}
           ${blocked?'<p>Dieser Wagen ist noch auf der Werkstattbühne.</p>':''}
           <div class="gr-online-status"><strong data-status-local>Nicht startbereit</strong><span data-status-remote>Gegner wartet</span></div>
@@ -581,8 +608,9 @@
             <button type="button" data-action="leave-online">Online verlassen</button></div>
         </section>`);
       dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
-      if(!seat)dispatch({type:'course',index:activeTrack,mode,version:R.VERSION});
+      if(!seat)dispatch({type:'course',index:activeTrack,mode,version:R.VERSION,key:activeTrack===duelIndex?duelKey(duelPackage):null});
       syncLobby();
+      checkDuelPackage().then(p=>{if(scene!=='lobby')return;duelPackage=p;const opt=panel.querySelector('[data-track] option[value="-1"]');if(opt)opt.disabled=!p;syncLobby();});
     }
     function syncLobby() {
       if(scene!=='lobby')return;
@@ -590,17 +618,21 @@
       panel.querySelector('[data-status-remote]').textContent=remoteReady?'Gegner ist bereit':remoteVersion&&remoteVersion!==R.VERSION?'Beide Spieler brauchen die aktuelle Version':'Gegner wartet';
       panel.querySelector('[data-action=ready]').textContent=localReady?'Bereitschaft zurücknehmen':'Startbereit';
       const course=panel.querySelector('[data-online-course]');
-      if(course&&roundTrack!==null)course.textContent='Strecke: '+M.COURSES[roundTrack].name;
+      if(course&&roundTrack!==null)course.textContent='Strecke: '+(roundTrack===duelIndex?'Nordschleife':M.COURSES[roundTrack].name);
+      const isDuel=(seat?roundTrack:activeTrack)===duelIndex;
+      if(isDuel){const compatible=!!duelKey(duelPackage)&&(!seat||duelKey(duelPackage)===remoteDuelPackage);panel.querySelector('[data-action=ready]').disabled=!compatible||state.job?.car===state.selected;if(!compatible)panel.querySelector('[data-status-local]').textContent='Gleiche geprüfte Streckenversion erforderlich';}
     }
     function toggleReady() {
       if(state.job?.car===state.selected)return;
+      const isDuel=(seat?roundTrack:activeTrack)===duelIndex;if(isDuel&&(!duelKey(duelPackage)||(seat&&duelKey(duelPackage)!==remoteDuelPackage)))return;
       localReady=!localReady;
-      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null,version:R.VERSION});
+      dispatch({type:'ready',round:roundId,car:localReady?M.spec(stateCore()):null,version:R.VERSION,key:isDuel?duelKey(duelPackage):null});
       syncLobby();maybeStart();
     }
     function maybeStart() {
       if(seat||scene!=='lobby'||!localReady||!remoteReady)return;
       const profiles=[M.spec(stateCore()),remoteReady];
+      if(activeTrack===duelIndex){const key=duelKey(duelPackage);if(!key||remoteDuelPackage!==key)return;roundId++;remoteReady=null;dispatch({type:'start',round:roundId,index:duelIndex,mode,cars:profiles,version:R.VERSION,key});launchDuel(profiles,key);return;}
       roundId++;remoteReady=null;
       dispatch({type:'start',round:roundId,index:activeTrack,mode,cars:profiles,version:R.VERSION});
       loadRace(activeTrack,profiles,true);
@@ -611,18 +643,25 @@
         remoteVersion=message.version===R.VERSION?R.VERSION:-1;
         if(remoteVersion!==R.VERSION){remoteReady=null;syncLobby();return;}
         const ready=message.car===null?null:M.validSpec(message.car);
-        if(ready||message.car===null)remoteReady=ready;
+        if(ready||message.car===null){remoteReady=ready;if(!seat)remoteDuelPackage=typeof message.key==='string'?message.key:null;}
         syncLobby();maybeStart();return;
       }
-      if(message.type==='course'&&seat&&Number.isInteger(message.index)&&M.COURSES[message.index]){
+      if(message.type==='course'&&seat&&Number.isInteger(message.index)&&(M.COURSES[message.index]||message.index===duelIndex)){
         if(message.version!==R.VERSION){remoteVersion=-1;syncLobby();return;}
-        mode=R.findMode(message.mode).id;roundTrack=message.index;syncLobby();return;
+        mode=R.findMode(message.mode).id;roundTrack=message.index;remoteDuelPackage=message.index===duelIndex?message.key:null;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});syncLobby();return;
       }
       if(message.type==='start'&&seat&&scene==='lobby'&&localReady&&message.round===roundId+1&&message.version===R.VERSION
-        &&Number.isInteger(message.index)&&M.COURSES[message.index]&&message.cars?.length===2){
+        &&Number.isInteger(message.index)&&(M.COURSES[message.index]||message.index===duelIndex)&&message.cars?.length===2){
         const host=M.validSpec(message.cars[0]), guest=M.validSpec(message.cars[1]);
         if(!host||!guest||JSON.stringify(guest)!==JSON.stringify(M.spec(stateCore())))return;
+        if(message.index===duelIndex){if(roundTrack!==duelIndex||!['sprint','time'].includes(message.mode)||!duelKey(duelPackage)||message.key!==duelKey(duelPackage))return;roundId=message.round;mode=message.mode;remoteReady=null;launchDuel([host,guest],message.key);return;}
         roundId=message.round;mode=R.findMode(message.mode).id;remoteReady=null;loadRace(message.index,[host,guest],true);return;
+      }
+      if(scene==='nordschleife-duel'){const s=duelSession;if(!s||message.round!==roundId||message.key!==s.key)return;
+        if(!seat&&message.type==='duel-loaded'){s.remoteLoaded=true;duelMaybeStart();}
+        else if(seat&&message.type==='duel-go'&&s.localLoaded&&!s.started){s.started=true;duelSend(s,'start');s.note.textContent='Gemeinsamer Rennstart · ohne Karrierewertung';}
+        else if(s.started&&!seat&&message.type==='duel-input'&&Number.isInteger(message.mask)&&message.mask>=0&&message.mask<=63)duelSend(s,'input',{mask:message.mask});
+        else if(s.started&&seat&&message.type==='duel-frame')duelSend(s,'frame',{state:message.state});return;
       }
       if(scene!=='race'||message.round!==roundId)return;
       if(!seat&&message.type==='input'&&Number.isInteger(message.mask)&&message.mask>=0&&message.mask<=63){
@@ -751,9 +790,9 @@
       }
       if('track' in data&&peer&&!seat){
         const index=Number(event.target.value);
-        if(Number.isInteger(index)&&index>=0&&index<M.COURSES.length){
-          activeTrack=index;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
-          dispatch({type:'course',index,mode,version:R.VERSION});syncLobby();
+        if(Number.isInteger(index)&&((index>=0&&index<M.COURSES.length)||(index===duelIndex&&duelPackage&&['sprint','time'].includes(mode)))){
+          activeTrack=index;remoteReady=null;remoteDuelPackage=null;localReady=false;dispatch({type:'ready',round:roundId,car:null,version:R.VERSION});
+          dispatch({type:'course',index,mode,version:R.VERSION,key:index===duelIndex?duelKey(duelPackage):null});syncLobby();
         }
       }
     });
@@ -875,7 +914,7 @@
       },
       leave(){
         showroom?.leave();
-        nordschleifeSession=null;root.removeEventListener('message',onNordschleifeResult);
+        nordschleifeSession=null;duelSession=null;root.removeEventListener('message',onDuelMessage);root.removeEventListener('message',onNordschleifeResult);
         releaseInputs();root.removeEventListener('keydown',keydown);root.removeEventListener('keyup',keyup);
         root.removeEventListener('blur',releaseInputs);document.removeEventListener('visibilitychange',releaseInputs);
         resizeObserver?.disconnect();root.removeEventListener('resize',queueResize);root.visualViewport?.removeEventListener('resize',queueResize);if(resizeFrame)root.cancelAnimationFrame(resizeFrame);
