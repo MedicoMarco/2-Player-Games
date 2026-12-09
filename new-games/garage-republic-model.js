@@ -119,6 +119,33 @@
     return true;
   }
 
+  const NORDSCHLEIFE_FINAL=Object.freeze({required:2,purse:240000,length:20832.12423558603,minTier:7,minUpgrades:5});
+  function cleanNordschleifeFinal(raw){
+    const finishes=integer(raw?.finishes,0,999999);
+    return {finishes,wins:integer(raw?.wins,0,Math.min(finishes,999999)),bestTime:number(raw?.bestTime,0,1800),bestPlace:integer(raw?.bestPlace,0,5)};
+  }
+  function nordschleifeEligible(state,carId=state.selected){
+    const car=carOf(state,carId);
+    return !!car&&state.job?.car!==car.id&&CAREER_ORDER.every(id=>state.results[id].qualified>=COURSES[id].required)&&
+      MODELS[car.model].tier>=NORDSCHLEIFE_FINAL.minTier&&spec(car).upgrades.length>=NORDSCHLEIFE_FINAL.minUpgrades;
+  }
+  // Same local-save trust model as regular single-player races. Only the
+  // parent game may settle an explicitly started, full five-car finale.
+  function settleNordschleifeFinal(state,carId,result){
+    if(!nordschleifeEligible(state,carId)||result?.slots!==5||!Number.isInteger(result.place)||
+       result.place<1||result.place>5||!Number.isFinite(result.time)||result.time<150||result.time>1800)return 0;
+    const car=carOf(state,carId),r=cleanNordschleifeFinal(state.nordschleifeFinal);
+    r.finishes=Math.min(999999,r.finishes+1);
+    if(result.place===1)r.wins=Math.min(r.finishes,r.wins+1);
+    r.bestTime=Math.min(r.bestTime||result.time,result.time);
+    r.bestPlace=Math.min(r.bestPlace||result.place,result.place);
+    state.nordschleifeFinal=r;
+    const amount=Math.round(NORDSCHLEIFE_FINAL.purse*[1,.70,.50,.32,.20][result.place-1]);
+    state.cash=Math.min(99999999,state.cash+amount);state.races=Math.min(9999999,state.races+1);
+    car.km=Math.min(10000000,car.km+NORDSCHLEIFE_FINAL.length/1000);car.wear=Math.min(85,car.wear+16);
+    return amount;
+  }
+
   function load(raw) {
     const source = [1,2,3,4].includes(raw?.version) ? raw : {};
     const legacy = source.version === 1;
@@ -149,7 +176,7 @@
     return {version:4, cash:integer(source.cash,0,99999999,4000), garage:integer(source.garage,0,2),
       tools:integer(source.tools,0,1), races:integer(source.races,0,9999999),
       selected:cars.some(car => car.id === source.selected) ? source.selected : cars[0].id,
-      avatar:avatarOf(source.avatar),results, cars, job,nordschleife:cleanNordschleife(source.nordschleife),inventory:{new:cleanCounts(source.inventory?.new,Object.keys(UPGRADES)),old:cleanCounts(source.inventory?.old,Object.keys(PART_LABELS))}};
+      avatar:avatarOf(source.avatar),results, cars, job,nordschleife:cleanNordschleife(source.nordschleife),nordschleifeFinal:cleanNordschleifeFinal(source.nordschleifeFinal),inventory:{new:cleanCounts(source.inventory?.new,Object.keys(UPGRADES)),old:cleanCounts(source.inventory?.old,Object.keys(PART_LABELS))}};
   }
 
   // Stable course IDs are used by saves, online packets and track geometry.
@@ -312,5 +339,5 @@
   }
 
   root.GarageRepublicModel = {CURRENCY,COLORS,PAINT_NAMES,MODELS,UPGRADES,SETUPS,AVATAR,COURSES,CAREER_ORDER,careerRank,courseUnlocked,careerAdvanced,clamp,load,unlocked,carOf,
-    capacity,garagePrice,partPrice,stockSurcharge,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,recordNordschleife,cleanNordschleife,avatarOf,cardOf,validCard};
+    capacity,garagePrice,partPrice,stockSurcharge,jobPrice,orderJob,closeJob,buyKit,PART_LABELS,purchase,spec,validSpec,tune,settle,qualifies,recordNordschleife,cleanNordschleife,NORDSCHLEIFE_FINAL,nordschleifeEligible,settleNordschleifeFinal,avatarOf,cardOf,validCard};
 })(globalThis);
