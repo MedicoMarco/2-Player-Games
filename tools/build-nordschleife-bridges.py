@@ -10,7 +10,8 @@ import argparse,json,math,hashlib
 from collections import Counter,defaultdict
 from pathlib import Path
 import numpy as np
-from shapely.geometry import LineString,Point
+from shapely.geometry import LineString,Point,Polygon
+from shapely import constrained_delaunay_triangles
 from shapely.ops import linemerge,unary_union
 from shapely.strtree import STRtree
 
@@ -107,6 +108,80 @@ def auxiliary_mesh(route,points,width):
         strip(R-down,R,N-down,N,structure);strip(L-down,R-down,M-down,N-down,structure)
     return {"deck":top,"structure":structure},None
 
+def polygonparts(g):
+    if g.geom_type=="Polygon" and not g.is_empty:yield g
+    elif hasattr(g,"geoms"):
+        for p in g.geoms:yield from polygonparts(p)
+
+def adjacent_pit_mesh(route,points,width):
+    """Separate an adjacent, nearly parallel mapped pit deck from the
+    primary candidate ribbon. No inferred deck is placed across the road.
+    This is a conservative visual approximation, not a measured bridge."""
+    xy=np.asarray([(p[0],p[2]) for p in points],dtype=float)
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(xy,axis=0),axis=1))]
+    length=s[-1]
+    if not 2<length<350 or np.min(np.diff(s))<.001:return None,"pit-extent"
+    y0,y1=points[0][1]+.18,points[-1][1]+.18
+    if abs(y1-y0)/length>.16:return None,"pit-endpoint-grade"
+    # Check all metre-spaced samples for parallelism, separation, and
+    # a consistent side. A crossing or a centerline on the main road
+    # is not an adjacent pit lane.
+    stations=np.linspace(0,length,int(math.ceil(length))+1)
+    p=np.column_stack([np.interp(stations,s,xy[:,k]) for k in (0,1)])
+    signed=[]
+    for i,pt in enumerate(p):
+        r=route.sample(route.station(pt))
+        normal=r[3:5];normal=normal/max(1e-8,np.linalg.norm(normal))
+        t=p[min(i+1,len(p)-1)]-p[max(0,i-1)]
+        t=t/max(1e-8,np.linalg.norm(t))
+        d=float((pt-r[1:3])@normal);w=r[5 if d<0 else 6]
+        if abs(t@normal)>.42 or abs(d)<w+.1 or abs(d)>w+20:return None,"pit-not-parallel-or-separated"
+        signed.append(d)
+    if min(signed)*max(signed)<=0:return None,"pit-crossing"
+    # Construct the exact candidate main ribbon and clip each pit quad
+    # against it, including a small separation margin. The clipping uses
+    # XY only; vertical levels remain inferred from mapped endpoints.
+    rows=route.rows;left=rows[:,1:3]-rows[:,3:5]*rows[:,5,None];right=rows[:,1:3]+rows[:,3:5]*rows[:,6,None]
+    # Include every intersecting segment, even on a long sparse pit way.
+    area=LineString(xy).buffer(width+2)
+    main=[]
+    for i in range(len(rows)-1):
+        poly=Polygon([left[i],left[i+1],right[i+1],right[i]])
+        if poly.is_valid and poly.intersects(area):main.append(poly)
+    protected=unary_union(main).buffer(.12)
+    tangent=np.empty_like(xy);tangent[0]=xy[1]-xy[0];tangent[-1]=xy[-1]-xy[-2];tangent[1:-1]=xy[2:]-xy[:-2]
+    norms=np.linalg.norm(tangent,axis=1)
+    if np.min(norms)<.001:return None,"pit-degenerate"
+    tangent/=norms[:,None];normal=np.column_stack((tangent[:,1],-tangent[:,0]))
+    L=xy-normal*width/2;R=xy+normal*width/2
+    total=0.;retained=0.;deck=[];structure=[]
+    for i in range(len(xy)-1):
+        q=Polygon([L[i],L[i+1],R[i+1],R[i]])
+        if not q.is_valid or q.area<.01:return None,"pit-invalid-quad"
+        total+=q.area
+        axis=xy[i+1]-xy[i];den=float(axis@axis)
+        def lift(pt,depth=0):
+            x,z=pt;t=float(np.clip((np.asarray(pt)-xy[i])@axis/den,0,1))
+            h=y0+(y1-y0)*(s[i]+t*(s[i+1]-s[i]))/length-depth
+            return np.array([x,h,z])
+        for piece in polygonparts(q.difference(protected)):
+            if piece.area<.01:continue
+            retained+=piece.area
+            for tri in constrained_delaunay_triangles(piece).geoms:
+                if tri.area<1e-8:continue
+                coords=list(tri.exterior.coords)[:3]
+                top=[lift(p) for p in coords]
+                if np.cross(top[1]-top[0],top[2]-top[0])[1]<0:top[1],top[2]=top[2],top[1]
+                for p in top:deck.extend(np.round(p,4).tolist())
+                for p in top[::-1]:structure.extend(np.round(p-np.array([0,.65,0]),4).tolist())
+            for ring in [piece.exterior,*piece.interiors]:
+                for a,b in zip(ring.coords,list(ring.coords)[1:]):
+                    A,B=lift(a),lift(b)
+                    strip(A,A-np.array([0,.65,0]),B,B-np.array([0,.65,0]),structure)
+    # Do not publish a largely severed deck. Reject overly small remnants.
+    if not deck or retained/total<.75:return None,"pit-excessive-clipping"
+    return {"deck":deck,"structure":structure},None
+
 def main():
     p=argparse.ArgumentParser()
     for arg in ("scene","surface"):p.add_argument("--"+arg,type=Path,required=True)
@@ -153,9 +228,14 @@ def main():
             if any(p not in heights for p in coords):
                 counts["unresolvedBridges"]+=1;report.append({"id":ident,"status":"unregistered-intersection-vertex"});continue
             meshes,reason=auxiliary_mesh(route,[(x,heights[x,z],z) for x,z in coords],width)
+            kind="auxiliary-endpoint-height-candidate"
+            if meshes is None and reason=="primary-overlap-or-clearance" and obj.get("name")=="Boxengasse an T13":
+                meshes,reason=adjacent_pit_mesh(route,[(x,heights[x,z],z) for x,z in coords],width)
+                if meshes is not None:
+                    kind="adjacent-pit-clipped-deck-candidate";counts["adjacentPitBridges"]+=1
             if meshes is None:
                 counts["unresolvedBridges"]+=1;report.append({"id":ident,"name":obj.get("name"),"status":reason});continue
-            kind="auxiliary-endpoint-height-candidate";extent=None;counts["auxiliaryBridges"]+=1
+            extent=None;counts["auxiliaryBridges"]+=1
         if not all(len(v)%9==0 and np.isfinite(v).all() for v in meshes.values()):raise ValueError("Invalid bridge mesh")
         # Assign to its original chunk nearest the midpoint. Full objects
         # are retained, avoiding deck seams across chunk boundaries.
