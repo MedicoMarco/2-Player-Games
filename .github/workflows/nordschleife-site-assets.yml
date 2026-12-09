@@ -64,9 +64,14 @@ jobs:
           if [ "$SOURCE_RUN" -ge 48389995373 ]; then
             job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '.jobs[] | select(.conclusion == "success") | select(any(.steps[]; .name == "Validate 3D rendering at multiple stations" and .conclusion == "success")) | .id' | head -n 1)
             if [ -n "$job" ]; then
-              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > /tmp/duel-browser.log
-              if grep -Fq 'Two embedded clients {' /tmp/duel-browser.log; then
-                echo 1 > /tmp/duel-verified
+              # The CLI rejects ANSI control sequences unless explicitly allowed.
+              # Capture logs privately; never print them to the terminal.
+              if gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > /tmp/duel-browser.log; then
+                if grep -Fq 'Two embedded clients {' /tmp/duel-browser.log; then
+                  echo 1 > /tmp/duel-verified
+                fi
+              else
+                echo "Multiplayer evidence unavailable; publishing single-player only."
               fi
             fi
           fi
