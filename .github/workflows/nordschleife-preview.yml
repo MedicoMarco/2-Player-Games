@@ -12,6 +12,8 @@ on:
       - 'tools/build-nordschleife-auxiliary-raceways.py'
       - 'tools/test-nordschleife-auxiliary-raceways.py'
       - 'tools/refine-nordschleife-karussells.py'
+      - 'tools/refine-nordschleife-road-detail.py'
+      - 'tools/test-nordschleife-road-detail.py'
       - 'tools/build-nordschleife-architecture.py'
       - 'tools/build-nordschleife-bridges.py'
       - 'tools/build-nordschleife-collision.py'
@@ -104,6 +106,11 @@ jobs:
           python tools/build-nordschleife-auxiliary-raceways.py --scene build/preview/assets/scene --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json
       - name: Refine local Karussell surface geometry
         run: python tools/refine-nordschleife-karussells.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --landmarks build/preview/assets/named-sectors.json --output build/preview/assets/road-detail.json
+      - name: Refine supported full-route cross-section detail
+        run: |
+          python tools/test-nordschleife-road-detail.py
+          mv build/preview/assets/road-detail.json build/local-road-detail.json
+          python tools/refine-nordschleife-road-detail.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --local build/local-road-detail.json --output build/preview/assets/road-detail.json
       - name: Build mapped grandstand architecture
         run: python tools/build-nordschleife-architecture.py --scene build/preview/assets/scene
       - name: Reconstruct mapped bridge structures
