@@ -128,8 +128,16 @@ def dom_bridge_mesh(route,line,review):
     if len(stations)<3 or values.shape!=(len(stations),11) or not np.isfinite(values).all() or not np.array_equal(stations,np.arange(len(stations))) or not 0<=line.length-stations[-1]<1.01:
         return None,"dom-profile-coverage"
     central=values[:,4:7]
-    if np.max(np.ptp(central,axis=1))>.25:return None,"dom-inconsistent-deck"
     h=np.median(central,axis=1)
+    # A single contaminated endpoint pixel may come from the adjoining
+    # terrain/vegetation. Require two agreeing central samples, and allow
+    # at most one such row at either endpoint, never inside the deck.
+    spread=np.ptp(central,axis=1)
+    noisy=np.flatnonzero(spread>.25)
+    if len(noisy)>1 or any(i not in (0,len(h)-1) for i in noisy):
+        return None,"dom-inconsistent-deck"
+    if np.any(np.sum(np.abs(central-h[:,None])<=.125,axis=1)<2):
+        return None,"dom-inconsistent-deck"
     if np.max(np.abs(np.diff(h)))>.16:return None,"dom-steep-deck"
     # Preserve surveyed upper-surface sample stations; extend only the
     # final sub-metre interval using the last measured elevation.
