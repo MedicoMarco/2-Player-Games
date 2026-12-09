@@ -4,6 +4,9 @@ const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+' '+r
 const [ref,terrain,sceneData,roadPreview]=await Promise.all([get('assets/reference.json'),get('assets/terrain/manifest.json'),get('assets/scene/manifest.json'),get('assets/road-preview.json')]);
 if(roadPreview.status!=='provisional-road-preview-only'||roadPreview.originUTM.some((v,i)=>Math.abs(v-ref.originUTM[i])>.001)||roadPreview.rows.length!==ref.samples.length)throw Error('Road preview registration mismatch');
 const origin=ref.originUTM,rows=ref.samples,length=ref.planarLengthM;
+const candidateConfig=await get('assets/review-config.json');
+const candidateSurface=candidateConfig.candidateSurface?await get('assets/road-surface-candidates.json'):null;
+if(candidateSurface&&(candidateSurface.status!=='unreviewed-road-surface-candidate'||candidateSurface.rows.length!==rows.length||candidateSurface.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||candidateSurface.rows.some((r,i)=>r.length!==16||Math.abs(r[0]-rows[i][0])>.002)))throw Error('Candidate surface registration mismatch');
 if(terrain.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||sceneData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001))throw Error('Asset registration mismatch');
 const world=new THREE.Scene();
 world.background=new THREE.Color('#a9c5d5');world.fog=new THREE.FogExp2('#a9c5d5',.00135);
@@ -102,6 +105,28 @@ async function loadView(){
 const roadPreviewMat=material('#55595a'),edgePreviewMat=material('#d0d0c8');
 const warningMat=new THREE.LineBasicMaterial({color:'#ff6545'});
 const roadGroups=new Map();
+if(candidateSurface){
+ const reviewMaterials=[roadPreviewMat,material('#68615a'),material('#9a5945')];
+ for(let i=0;i<candidateSurface.rows.length-1;i++){
+  const a=candidateSurface.rows[i],b=candidateSurface.rows[i+1],key=Math.floor(a[0]/250);
+  if(!roadGroups.has(key))roadGroups.set(key,{candidate:[[],[],[]],edge:[],warning:[]});
+  const g=roadGroups.get(key);
+  const flags=a[15]|b[15],kind=flags&14?2:flags&1?1:0;
+  function vertex(r,column,lift=.18){
+   const f=(column-3)/3,side=f<0?f*r[5]:f*r[6];
+   return [r[1]+r[3]*side,r[7+column]+lift,r[2]+r[4]*side];
+  }
+  for(let j=0;j<6;j++){
+   const A=vertex(a,j),B=vertex(a,j+1),C=vertex(b,j),D=vertex(b,j+1);
+   g.candidate[kind].push(...A,...C,...B,...B,...C,...D);
+  }
+  if(flags&14)g.warning.push(a[1],a[10]+2,a[2],b[1],b[10]+2,b[2]);
+ }
+ for(const g of roadGroups.values()){
+  g.candidate.forEach((p,i)=>{if(p.length)world.add(mesh(p,null,reviewMaterials[i]));});
+  if(g.warning.length){const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(g.warning,3));world.add(new THREE.LineSegments(geom,warningMat));}
+ }
+}else{
 for(let i=0;i<roadPreview.rows.length-1;i++){
  const a=roadPreview.rows[i],b=roadPreview.rows[i+1];
  const key=Math.floor(a[0]/250);
@@ -121,6 +146,7 @@ for(const g of roadGroups.values()){
  if(g.edge.length)world.add(mesh(g.edge,null,edgePreviewMat));
  if(g.warning.length){const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(g.warning,3));world.add(new THREE.LineSegments(geom,warningMat));}
 }
+}
 const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rows.map(r=>new THREE.Vector3(r[1],r[3]+1.8,r[2]))),lineMat);world.add(line);
 function move(d,load=true){
  station=((d%length)+length)%length;el('distance').value=Math.floor(station);
@@ -136,5 +162,6 @@ el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Vorscha
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 let last=performance.now(),lastLoaded=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&ready){move(station+dt*35,false);if(Math.abs(station-lastLoaded)>75){lastLoaded=station;loadView();}}renderer.render(world,camera);});
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles})};
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface})};
+if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
