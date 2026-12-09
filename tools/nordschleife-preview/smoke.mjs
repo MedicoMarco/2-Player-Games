@@ -8,6 +8,18 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
+ const init=await page.evaluate(()=>window.preview.stats());
+ assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
+ assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
+ for(const name of ['Caracciola-Karussell','Kleines Karussell','Pflanzgarten','Brünnchen']){
+   const value=await page.locator('#sector optgroup').evaluateAll((groups,name)=>groups.find(g=>g.label===name)?.querySelector('option')?.value,name);
+   assert.notEqual(value,undefined);
+   await page.locator('#sector').selectOption(value);
+   await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
+   assert.ok((await page.locator('#sector-review').textContent()).includes(name));
+   assert.ok((await page.evaluate(()=>window.preview.stats())).errors===0);
+   await page.screenshot({path:'build/screenshots/sector-'+name.replace(/[^a-zA-Z0-9-]/g,'_')+'.png'});
+ }
  for(const d of [0,3500,8500,13000,18000]){
    await page.evaluate(d=>window.preview.move(d),d);
    await page.waitForFunction(()=>!document.getElementById('status').textContent.startsWith('Lade'),{},{timeout:90000});
