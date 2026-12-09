@@ -61,7 +61,7 @@ class Tile:
         return {**self.data,"positions":np.round(np.asarray(v).ravel(),5).tolist(),"indices":idx,
                 "portalCutAreaM2":round(removed,5)}
 
-def ramp_profile(stations,base,floor,grade=.18):
+def ramp_profile(stations,base,floor,grade=.18,max_fill=0.):
     """Fit a grade-limited excavation below existing ground, keeping both ends.
     Prefer the straight ramp, then lower it only as much as terrain requires.
     No raising of existing ground or alteration of the racing ribbon.
@@ -70,19 +70,20 @@ def ramp_profile(stations,base,floor,grade=.18):
     end=base[-1];length=s[-1]
     if np.max(np.abs(end-floor))/length>grade+1e-8:return None
     y=floor+(s[:,None]/length)*(end-floor)
-    if np.min(base-y)<-.12:
+    if np.min(base-y)<-max(.12,max_fill):
         # The lower envelope is continuous and grade limited in the
         # longitudinal direction, including across a shallow terrain dip.
-        envelope=np.min(base[None,:,:]+grade*np.abs(s[:,None,None]-s[None,:,None]),axis=1)
+        envelope=np.min(base[None,:,:]+max_fill+grade*np.abs(s[:,None,None]-s[None,:,None]),axis=1)
         y=np.minimum(y,envelope)
         if np.max(np.abs(y[0]-floor))>.00001 or np.max(np.abs(y[-1]-end))>.00001:return None
         # Limit the alternative excavation depth and lateral slope.
         if np.max(base-y)>5.:return None
     if np.max(np.abs(np.diff(y,axis=0))/np.diff(s)[:,None])>grade+1e-7:return None
-    if np.min(base-y)<-.12:return None
+    if np.min(base-y)<-max(.12,max_fill)-1e-8:return None
+    if max_fill and np.max(base-y)>5.:return None
     return y
 
-def opening(section,tile,protected,diagnostics=None):
+def opening(section,tile,protected,diagnostics=None,max_fill=0.):
     c=np.asarray(section["centerXZ"]);n=np.asarray(section["normalXZ"]);d=np.asarray(section["outwardXZ"])
     floor=section["floorM"];w=section["widthM"]/2+.25
     if not np.allclose([np.linalg.norm(n),np.linalg.norm(d),n@d],[1,1,0],atol=.001):return None
@@ -96,7 +97,7 @@ def opening(section,tile,protected,diagnostics=None):
             stations=np.linspace(0,length,int(length*4)+1)
             lateral=np.linspace(-w,w,9)
             base=np.array([[tile.height(p(s,u)) for u in lateral] for s in stations])
-            y=ramp_profile(stations,base,floor)
+            y=ramp_profile(stations,base,floor,max_fill=max_fill)
             if y is None:
                 rejected.append([length,'grade-or-terrain-support']);continue
             if np.max(np.abs(np.diff(y,axis=1))/np.diff(lateral)[None,:])>.35:
@@ -114,7 +115,7 @@ def opening(section,tile,protected,diagnostics=None):
                 def q(a,top):
                     x,z=p(stations[a],lateral[j]);return [x,base[a,j] if top else y[a,j],z]
                 walls.extend(quad(q(i,False),q(i,True),q(i+1,False),q(i+1,True)))
-        return poly,{"ramp":ramp,"retainingWalls":walls,"lengthM":length,"maxGrade":float(np.max(np.abs(np.diff(y,axis=0))/np.diff(stations)[:,None]))}
+        return poly,{"ramp":ramp,"retainingWalls":walls,"lengthM":length,"maxGrade":float(np.max(np.abs(np.diff(y,axis=0))/np.diff(stations)[:,None])),"maxFillM":round(float(max(0.,np.max(y-base))),4),"maxCutM":round(float(max(0.,np.max(base-y))),4),"fillIsProvisional":bool(max_fill)}
     if diagnostics is not None:diagnostics.extend(rejected)
     return None
 
@@ -144,6 +145,10 @@ def main():
                 if sha(path)!=tiles[key]["sha256"]:raise ValueError("Terrain checksum")
                 cache[key]=Tile(json.loads(path.read_text()))
             item=opening(section,cache[key],protected,diagnostics)
+            if item is None:
+                # Preserve all previously accepted cuts. A bounded fill is
+                # a separate visual candidate with retaining walls to ground.
+                item=opening(section,cache[key],protected,diagnostics,max_fill=.6)
             if item is None:break
             poly,mesh=item
             x,z=np.asarray(key)*1000-origin
