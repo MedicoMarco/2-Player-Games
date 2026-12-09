@@ -29,14 +29,14 @@ The initial planar reference alone is not playable. The separate Nordschleife de
 
 - 10,392 unique candidate road profiles; 208 consecutive 100 m audit windows; 31 mapped named areas. The audit flags 5,647 fallback widths, 7,331 source-review profiles, 438 width transitions, 112 grade transitions and 13 crossfall transitions. These flags overlap and are not counts of confirmed defects.
 - DGM1 supplies bare-earth elevation, not independently surveyed asphalt. The full-route detail stage added 222 candidate profiles, retaining the seven existing anchors and both Karussell reconstructions. The maximum added deviation is 0.105 m.
-- Successful 3D review run 48398497730 generated all 30 mapped bridge candidates. The T13 refinement reconstructs two adjacent pit decks; official DOM1 upper-surface profiles support the final overpass. Width, underside thickness and individual appearance remain approximate. Sixteen mapped tunnel sections still lack reliable vertical alignment. Four visually reviewed kerb candidates have illustrative 4 cm relief, not surveyed kerb heights.
+- Successful 3D review run 48398497730 generated all 30 mapped bridge candidates. The T13 refinement reconstructs two adjacent pit decks; official DOM1 upper-surface profiles support the final overpass. Width, underside thickness and individual appearance remain approximate. Three provisional tunnel models including approaches were installed after successful browser and portal-contact tests. Six interiors were generated, but all sixteen mapped tunnel sections lack independently verified vertical alignment. Four previously generated kerb candidates have illustrative 4 cm relief, not surveyed kerb heights; three additional visually annotated stretches are awaiting build verification.
 - The centerline consistency report compares differently processed planar sources with shared OSM ancestry, using rigid registration without rescaling. It cannot certify absolute location or curvature accuracy.
 - The current published package is identified by `new-games/nordschleife-development/release.json`. Only successful browser-tested packages are installed by the site-assets workflow. The live deployment and device FPS require separate verification.
 - The review report distinguishes geometry consistency from survey verification. No 1:1 claim is justified; individual visual checks and multiplayer remain open.
 
 ## Release acceptance — current verified baseline
 
-The latest verified build is 3D review run 48398497730. The installed package is tracked separately in release.json; at the last inspection it still pointed to 48389963816 because the publication job rejected ANSI control sequences in browser logs. Development geometry is still provisional. Do not equate functional acceptance with a surveyed 1:1 reconstruction.
+The verified published baseline is 3D review run 48407821578, containing all 30 bridge candidates, three provisional tunnel models, nine clipped approach-road objects and the enabled career and duel protocols. The installed package is tracked separately in release.json. Development geometry is still provisional. Do not equate functional acceptance with a surveyed 1:1 reconstruction.
 
 The existing 33-item project checklist has 28 functionally completed items in the successful build, including the bridge reconstruction. Publication remains a separate acceptance gate. In addition to the previously accepted 23 items, the following are accepted within the current scope:
 
@@ -50,7 +50,9 @@ Five remaining work items (do not create additional work streams until these are
 1. Multiplayer: automated two-client browser evidence exists; verify the installed package and an actual separate-device peer connection. No career money or rankings.
 2. Widths: T13 local revision tested; fallback/estimated profiles elsewhere remain. Independent width measurements are missing.
 3. Kerbs: four visually reviewed candidate areas implemented; the remaining route and actual kerb dimensions are unresolved.
-4. Tunnels: sixteen mapped sections lack reliable vertical geometry.
+4. Tunnels: three provisional models installed; three more interiors pass the mesh check but not the approach-opening check. Seven mapped sections cross the racing route. Independent vertical evidence is unavailable; repeated ramp variants did not increase the accepted count. Park further speculative tunnel geometry until new evidence is available.
 5. Final reality comparison: reference consistency checked, but OSM-derived references share ancestry and do not independently establish absolute accuracy.
+
+Prioritize the road envelope, visually evidenced kerbs and full-lap gameplay regression before spending further effort on off-track tunnels. Report counts for each remaining task independently; 28/33 is a coarse functional checklist, not a measured percentage of real-world fidelity. Do not silently relax the original 1:1 target or treat provisional estimates as surveyed geometry.
 
 For a playable release, items 2–4 may be explicitly accepted as provisional limitations, not mislabeled as exact geometry. Full 1:1 acceptance requires independent surveyed road and structure data and visual review. Stop expanding unrelated features. A pending CI run is not completed work, and a published repository package is not proof of live deployment.
