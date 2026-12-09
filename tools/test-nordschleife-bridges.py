@@ -24,6 +24,12 @@ class TestBridges(unittest.TestCase):
         self.assertAlmostEqual(y.min(),499.53,places=3)
     def test_reject_adjacent_pit_lane_as_primary(self):
         self.assertIsNone(b.main_mesh(route(),LineString([(20,6),(40,6)])))
+    def test_sparse_bridge_chord_cannot_cut_corner(self):
+        r=route()
+        chord=LineString([(94,0),(100,6)])
+        self.assertIsNone(b.main_mesh(r,chord))
+        following=LineString([(94,0),(100,0),(100,6)])
+        self.assertIsNotNone(b.main_mesh(r,following))
     def test_auxiliary_bridge_clearance(self):
         r=route()
         mesh,reason=b.auxiliary_mesh(r,[(50,500,-15),(50,500,0),(50,500,15)],6)
