@@ -32,6 +32,18 @@ try{
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
  assert.ok(init.auxiliaryRacewayChunks>0,'Expected mapped auxiliary circuit surfaces');
  assert.equal(init.pavementChunks,84);
+ assert.equal(init.centerlineComparisonWindows,208);
+ await page.evaluate(()=>window.preview.move(250));
+ await page.waitForFunction(()=>!window.preview.stats().streamBusy);
+ await page.locator('#aerial-open').click();
+ await page.waitForFunction(()=>document.getElementById('aerial-caption').textContent.includes('40 m Ausschnitt'));
+ assert.equal(await page.locator('#aerial-canvas').evaluate(c=>c.width),720);
+ await page.locator('#aerial-next').click();
+ await page.waitForFunction(()=>document.getElementById('aerial-caption').textContent.includes('290 m der Spielreferenz'));
+ await page.screenshot({path:'build/screenshots/aerial-edge-review.png'});
+ await page.locator('#aerial-close').click();
+ assert.ok(await page.locator('#aerial-dialog').isHidden());
+ await page.waitForFunction(()=>!window.preview.stats().streamBusy);
  assert.ok(init.grandstands>=6,'Expected mapped grandstand meshes');
  assert.ok(init.bridgeStructures>0,'Expected at least one reconstructed bridge');
  assert.ok(init.roadsideChunks>=80,'Expected full-lap roadside detail');
