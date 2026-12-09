@@ -17,6 +17,9 @@ if(candidateSurface&&(candidateSurface.status!=='unreviewed-road-surface-candida
 if(terrain.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||sceneData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001))throw Error('Asset registration mismatch');
 const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel;
 const defaultProfile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
+const launchParams=new URLSearchParams(location.hash.slice(1));
+const launchToken=launchParams.get('session'),launchSurface=launchParams.get('surface');
+let lapSequence=0,lapResultSent=false,fullLap=false;
 let vehicleProfile=defaultProfile;
 try{vehicleProfile=M.validSpec(JSON.parse(new URLSearchParams(location.hash.slice(1)).get('vehicle')||'null'))||defaultProfile;}catch{}
 const selectedModel=M.MODELS[vehicleProfile.model];
@@ -352,6 +355,7 @@ vehicle.visible=false;world.add(vehicle);
 el('vehicle-info').textContent=selectedModel.name+' · '+vehicleProfile.upgrades.length+' Upgrades · '+vehicleProfile.setup;
 const follow=new THREE.Vector3(),look=new THREE.Vector3(),rivalRigs=[];
 function stopDriving(){
+ fullLap=false;el('lap-result').hidden=true;
  for(const rig of rivalRigs)rig.group.visible=false;
  driving=null;keys.clear();refreshMask();vehicle.visible=false;line.visible=!realisticRoad;
  el('drive').textContent='Testfahrt starten';el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=false;
@@ -361,6 +365,8 @@ function startDriving(){
  playing=false;el('play').textContent='Vorschau abspielen';el('play').disabled=true;
  const opponents=el('race-opponents').checked;
  if(opponents)station=0;
+ fullLap=station<.001;lapResultSent=false;lapSequence++;
+ el('lap-result').hidden=true;
  driving=R.createDevelopmentRace(devTrack,vehicleProfile,opponents);
  driving.cars[0].d=devTrack.distanceAtPlanar(station);
  if(opponents){
@@ -408,7 +414,7 @@ function poseVehicle(dt){
  vehicle.rotation.set(-Math.atan2(front.y-rear.y,2*axle),s.heading+car.yaw,Math.atan2(right.y-left.y,2*halfTrack),'YXZ');
  for(const w of vehicleRig.wheels){w.pivot.rotation.y=w.front?car.steering:0;w.roll.rotation.x=(w.roll.rotation.x+car.v*dt/w.radius)%(2*Math.PI);}
  poseRivals(dt);
- station=devTrack.planarAt(d);el('distance').value=Math.floor(station);
+ station=car.finish?devTrack.planarLength:devTrack.planarAt(d);el('distance').value=Math.floor(station);
  const yaw=s.heading+car.yaw,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const p=vehicle.position;
  follow.copy(p).addScaledVector(dir,-10).add(new THREE.Vector3(0,4.5,0));
@@ -417,6 +423,18 @@ function poseVehicle(dt){
  camera.lookAt(look);
  el('station').textContent='Nordschleife · '+(d/1000).toFixed(3)+' / '+(devTrack.length/1000).toFixed(3)+' km';
  el('drive-hud').textContent=(driving.countdown>0?'Start in '+Math.ceil(driving.countdown):Math.round(car.v*3.6)+' km/h · Gang '+car.gear+' · '+driving.elapsed.toFixed(1)+' s')+(driving.cars.length>1?' · Platz '+(R.order(driving).indexOf(car)+1)+' / '+driving.cars.length:'')+(driving.done?(car.finish?' · Ziel erreicht':' · Zeitlimit'):'')+(s.flags?' · unbestätigter Streckenbereich':' · Luftbildkandidat');
+}
+function publishLapResult(){
+ if(!driving?.done||lapResultSent)return;
+ lapResultSent=true;
+ const verdict=R.verdict(driving,0),out=el('lap-result');
+ out.hidden=false;
+ if(!verdict){out.textContent='Zeitlimit erreicht · keine Bestzeit';return;}
+ const minutes=Math.floor(verdict.time/60),seconds=(verdict.time%60).toFixed(2).padStart(5,'0');
+ out.textContent=(driving.cars.length>1?'Platz '+verdict.place+' / '+driving.cars.length+' · ':'')+minutes+':'+seconds+(fullLap?' · vollständige Runde':' · Teilstreckenübung, keine Bestzeit');
+ if(fullLap&&window.parent!==window&&launchToken&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
+  window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length},location.origin);
+ }
 }
 el('drive').disabled=!devTrack;
 el('drive').onclick=()=>{if(driving){stopDriving();move(station);}else startDriving();};
@@ -457,8 +475,8 @@ renderer.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(driving&&ready){
   if(!loadBusy&&!driving.done)R.step(driving,dt,[driveMask]);
-  poseVehicle(dt);
-  if(!loadBusy&&Math.abs(station-loadedStation)>75){loadView();updatePavement();}
+  poseVehicle(dt);publishLapResult();
+  if(!loadBusy&&!driving.done&&Math.abs(station-loadedStation)>75){loadView();updatePavement();}
  }else if(playing&&ready){
   move(station+dt*35,false);
   if(!loadBusy&&Math.abs(station-lastLoaded)>75){lastLoaded=station;loadView();updatePavement();}
