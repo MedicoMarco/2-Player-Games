@@ -162,6 +162,7 @@ jobs:
         run: |
           python -m http.server 8765 --directory build/preview > /tmp/preview-http.log 2>&1 &
           node tools/nordschleife-preview/smoke.mjs
+          node tools/nordschleife-preview/duel-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: nordschleife-3d-preview
