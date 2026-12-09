@@ -11,6 +11,8 @@ on:
       - 'tools/test-nordschleife-auxiliary-raceways.py'
       - 'tools/refine-nordschleife-karussells.py'
       - 'tools/build-nordschleife-architecture.py'
+      - 'tools/build-nordschleife-bridges.py'
+      - 'tools/test-nordschleife-bridges.py'
       - 'tools/nordschleife-development.test.mjs'
       - '.github/workflows/nordschleife-preview.yml'
   workflow_run:
@@ -91,6 +93,10 @@ jobs:
         run: python tools/refine-nordschleife-karussells.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --landmarks build/preview/assets/named-sectors.json --output build/preview/assets/road-detail.json
       - name: Build mapped grandstand architecture
         run: python tools/build-nordschleife-architecture.py --scene build/preview/assets/scene
+      - name: Reconstruct mapped bridge structures
+        run: |
+          python tools/test-nordschleife-bridges.py
+          python tools/build-nordschleife-bridges.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json
       - name: Configure review surface
         run: |
           python -c 'import json,pathlib; p=pathlib.Path("build/preview/assets"); (p/"review-config.json").write_text(json.dumps({"candidateSurface":(p/"road-surface-candidates.json").is_file(),"cutout":(p/"cutout/manifest.json").is_file(),"groundColors":(p/"colors/manifest.json").is_file(),"landmarks":(p/"named-sectors.json").is_file(),"pavementColors":(p/"pavement/manifest.json").is_file(),"roadDetail":(p/"road-detail.json").is_file()}))'
