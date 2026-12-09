@@ -69,12 +69,12 @@ function worldUV(o,period){
  o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
 }
 const grassTexture=surfaceTexture([91,119,72],36,82),asphaltTexture=surfaceTexture([85,91,98],23,196);
-const gravelTexture=surfaceTexture([170,155,128],45,119);
+const gravelTexture=surfaceTexture([224,224,224],43,119);
 const matGround=new THREE.MeshStandardMaterial({color:0xffffff,map:grassTexture,roughness:1,side:THREE.DoubleSide});
 const gameAsphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.96,side:THREE.DoubleSide});
 const gameShoulder=new THREE.MeshStandardMaterial({color:0xffffff,map:gravelTexture,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
 const matWall=material('#c5b9a2'),matRoof=material('#626164');
-const treeMat=material('#365d37'),trunkMat=material('#695342');
+const treeMat=material('#ffffff'),trunkMat=material('#695342');
 const standConcrete=material('#b7b8b2'),standSeats=material('#4f626d'),standTrim=material('#5c6366'),windowMat=material('#384d58'),garageDoorMat=material('#7c8486'),facadeTrim=material('#999d9c');
 const sharedGeometry=forestGeometry;
 const qualityProfiles={high:{pixel:1.7,near:340,sceneRadius:2,roadRadius:4},balanced:{pixel:1.25,near:250,sceneRadius:2,roadRadius:3},low:{pixel:1,near:170,sceneRadius:2,roadRadius:2}};
@@ -405,7 +405,7 @@ function syncShoulder(key,e){
   if(d.status!=='aerial-roadside-material-only'||d.chunk!==key||!Array.isArray(d.positions)||!Array.isArray(d.uv)||d.positions.length%9||d.uv.length*3!==d.positions.length*2)throw Error('Invalid roadside detail');
   // A small neutral material transition rather than baking trees and shadows into the ground.
   const mat=gameShoulder.clone();const o=mesh(d.positions,null,mat);worldUV(o,3);
-  const colors=[];for(let i=0;i<d.uv.length;i+=2){const u=d.uv[i],v=d.uv[i+1],stationM=key*250+(1-v)*pavementManifest.textureLengthM;const offset=(u-.5)*2*pavementManifest.halfWidthM;const m=devTrack.shoulderMaterialAt?.(devTrack.distanceAtPlanar(stationM),offset);const col=new THREE.Color(m==='runoff'?'#ffffff':'#799567');colors.push(col.r,col.g,col.b);}o.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));mat.vertexColors=true;
+  const colors=[];for(let i=0;i<d.uv.length;i+=2){const u=d.uv[i],v=d.uv[i+1],stationM=key*250+(1-v)*pavementManifest.textureLengthM;const offset=(u-.5)*2*pavementManifest.halfWidthM;const m=devTrack.shoulderMaterialAt?.(devTrack.distanceAtPlanar(stationM),offset);const col=new THREE.Color(m==='runoff'?'#b4a386':'#637f4e');colors.push(col.r,col.g,col.b);}o.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));mat.vertexColors=true;
   e.shoulder=o;world.add(o);
  }).catch(err=>{errors++;console.error(err);}).finally(()=>{e.shoulderPending=null;});
 }
@@ -533,8 +533,12 @@ function poseVehicle(dt){
  station=car.finish?devTrack.planarLength:devTrack.planarAt(d);el('distance').value=Math.floor(station);
  const yaw=s.heading+car.yaw,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const p=vehicle.position;
- follow.copy(p).addScaledVector(dir,-7.2).add(new THREE.Vector3(0,3.0,0));
- look.copy(p).addScaledVector(dir,13).add(new THREE.Vector3(0,1.45,0));
+ // Align camera pitch with the filtered road grade, not with a fixed
+ // horizontal plane. Preserve a metre-scale height above the racing line.
+ const d0=devTrack.at(d-7),d1=devTrack.at(d+13);
+ const grade=Math.max(-.18,Math.min(.18,(d1.y-d0.y)/Math.max(1,Math.hypot(d1.x-d0.x,d1.z-d0.z))));
+ follow.copy(p).addScaledVector(dir,-7.2).add(new THREE.Vector3(0,3.0-7.2*grade,0));
+ look.copy(p).addScaledVector(dir,13).add(new THREE.Vector3(0,1.45+13*grade,0));
  if(!driveCameraReady){camera.position.copy(follow);driveCameraReady=true;}else camera.position.lerp(follow,1-Math.exp(-dt*7));
  camera.lookAt(look);
  el('station').textContent='Nordschleife · '+(d/1000).toFixed(3)+' / '+(devTrack.length/1000).toFixed(3)+' km';
