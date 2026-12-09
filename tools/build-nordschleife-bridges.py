@@ -110,6 +110,24 @@ def auxiliary_mesh(route,points,width):
         strip(R-down,R,N-down,N,structure);strip(L-down,R-down,M-down,N-down,structure)
     return {"deck":top,"structure":structure},None
 
+def unresolved_alignment(route,line,width,mapped):
+    """Report source geometry and its relation to the candidate road.
+    These values guide independent image/survey review; they are not measurements
+    of the actual deck and never change the road or relax clearance checks.
+    """
+    stations=np.linspace(0,line.length,max(2,int(math.ceil(line.length))+1))
+    gaps=[];chainage=[]
+    for s in stations:
+        p=line.interpolate(float(s))
+        at=route.station((p.x,p.y));row=route.sample(at)
+        offset=float((np.array([p.x,p.y])-row[1:3])@row[3:5])
+        gaps.append(abs(offset)-row[5 if offset<0 else 6])
+        chainage.append(at)
+    return {"lengthM":round(float(line.length),3),"candidateWidthM":width,
+            "mappedWidthUsed":mapped,"midpointXZ":[round(float(v),3) for v in line.interpolate(.5,normalized=True).coords[0]],
+            "routeChainageM":[round(float(v),3) for v in (chainage[0],chainage[len(chainage)//2],chainage[-1])],
+            "candidateEdgeGapM":[round(float(min(gaps)),3),round(float(max(gaps)),3)]}
+
 def polygonparts(g):
     if g.geom_type=="Polygon" and not g.is_empty:yield g
     elif hasattr(g,"geoms"):
@@ -212,7 +230,8 @@ def main():
             for x,y,z in o["points"]:heights[(x,z)]=y
             line=LineString(coords)
             if line.length>.1:lines.append(line)
-        if not lines:continue
+        if not lines:
+            counts["unresolvedBridges"]+=1;report.append({"id":ident,"name":obj.get("name"),"status":"no-valid-map-segments"});continue
         merged=unary_union(lines)
         if merged.geom_type=="MultiLineString":merged=linemerge(merged)
         pieces=list(lineparts(merged))
@@ -236,7 +255,7 @@ def main():
                 if meshes is not None:
                     kind="adjacent-pit-clipped-deck-candidate";counts["adjacentPitBridges"]+=1
             if meshes is None:
-                counts["unresolvedBridges"]+=1;report.append({"id":ident,"name":obj.get("name"),"status":reason});continue
+                counts["unresolvedBridges"]+=1;report.append({"id":ident,"name":obj.get("name"),"status":reason,**unresolved_alignment(route,line,width,mapped)});continue
             extent=None;counts["auxiliaryBridges"]+=1
         if not all(len(v)%9==0 and np.isfinite(v).all() for v in meshes.values()):raise ValueError("Invalid bridge mesh")
         # Assign to its original chunk nearest the midpoint. Full objects
@@ -252,4 +271,5 @@ def main():
     m["counts"]["bridgeStructure"]=counts["primaryBridges"]+counts["auxiliaryBridges"]
     m["gradeSeparated"]={"status":"mapped-bridge-candidates-not-survey","counts":dict(counts),"report":report,"surfaceSha256":sha(a.surface),"heightVerified":False}
     save(mf,m);print(json.dumps(m["gradeSeparated"]["counts"],indent=2))
+    print(json.dumps({"unresolvedBridgeReview":[r for r in report if not r["status"].endswith("-candidate") and r["status"]!="primary-candidate-structure" and not r["status"].startswith("tunnel-")]},indent=2))
 if __name__=="__main__":main()
