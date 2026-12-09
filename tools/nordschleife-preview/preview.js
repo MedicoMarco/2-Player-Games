@@ -23,9 +23,15 @@ const defaultProfile={model:0,color:0,wear:0,setup:'grip',upgrades:[]};
 const launchParams=new URLSearchParams(location.hash.slice(1));
 const launchToken=launchParams.get('session'),launchSurface=launchParams.get('surface');
 const careerLaunch=launchParams.get('career')==='1'&&!!launchToken&&window.parent!==window;
+const duelLaunch=launchParams.get('duel')==='1'&&!!launchToken&&window.parent!==window&&!careerLaunch;
+const duelSeat=duelLaunch&&launchParams.get('seat')==='1'?1:0;
+let duelProfiles=null,duelStarted=false,duelRemoteMask=0,duelRemoteAt=0,duelNetAt=0;
+if(duelLaunch){try{duelProfiles=JSON.parse(launchParams.get('cars')).map(p=>M.validSpec(p));}catch{}if(!Array.isArray(duelProfiles)||duelProfiles.length!==2||duelProfiles.some(p=>!p))throw Error('Invalid duel profiles');}
+const duelPost=(kind,payload={})=>window.parent.postMessage({type:'gr-nordschleife-duel',session:launchToken,kind,...payload},location.origin);
 let lapSequence=0,lapResultSent=false,fullLap=false,careerCompleted=false;
 let vehicleProfile=defaultProfile;
 try{vehicleProfile=M.validSpec(JSON.parse(new URLSearchParams(location.hash.slice(1)).get('vehicle')||'null'))||defaultProfile;}catch{}
+if(duelLaunch)vehicleProfile=duelProfiles[duelSeat];
 const selectedModel=M.MODELS[vehicleProfile.model];
 const detailData=candidateConfig.roadDetail?await get('assets/road-detail.json'):null;
 const collisionData=candidateConfig.collision?await get('assets/collision.json'):null;
@@ -263,7 +269,7 @@ let streamKey='',streamRequests=0,streamWaitSeconds=0,streamFailure=false;
 const contactKeys=(p)=>nearby(p.x,p.z,1000,0,terrainIndex,origin);
 function canAdvance(){
  if(!ready||streamFailure)return false;
- const car=driving?.cars[0];if(!car)return false;
+ const car=driving?.cars[duelSeat];if(!car)return false;
  const p=devTrack.roadAt(car.d,car.x),ahead=devTrack.roadAt(car.d+Math.max(12,car.v*.4),car.x);
  return [p,ahead].every(q=>contactKeys(q).some(k=>activeGround.has(k)));
 }
@@ -432,17 +438,17 @@ function stopDriving(){
  el('drive').textContent=careerCompleted?'Zum Rennkalender zurückkehren':careerLaunch?'Finale starten':'Testfahrt starten';el('drive').disabled=careerCompleted;el('drive-hud').hidden=true;el('play').disabled=false;el('race-opponents').disabled=careerLaunch;
 }
 function startDriving(){
- if(!devTrack||!ready||loadBusy||careerCompleted)return false;
+ if(!devTrack||!ready||loadBusy||careerCompleted||(duelLaunch&&!duelStarted))return false;
  playing=false;el('play').textContent='Vorschau abspielen';el('play').disabled=true;
  const opponents=careerLaunch||el('race-opponents').checked;
  if(opponents)station=0;
  fullLap=station<.001;lapResultSent=false;lapSequence++;
  el('lap-result').hidden=true;
- driving=R.createDevelopmentRace(devTrack,vehicleProfile,opponents,careerLaunch);
+ driving=duelLaunch?R.createNordschleifeDuel(devTrack,duelProfiles,launchParams.get('raceMode')==='time'?'time':'sprint'):R.createDevelopmentRace(devTrack,vehicleProfile,opponents,careerLaunch);
  driving.cars[0].d=devTrack.distanceAtPlanar(station);
- if(opponents){
-  for(const car of driving.cars.slice(1)){
-   if(!rivalRigs[car.id-1]){const rig=createVehicle(M.MODELS[car.profile.model],car.profile,car.profile.model);rivalRigs[car.id-1]=rig;world.add(rig.group);}
+ if(opponents||duelLaunch){
+  for(const car of driving.cars.filter(c=>c.id!==duelSeat)){
+   if(!rivalRigs[duelLaunch?0:car.id-1]){const rig=createVehicle(M.MODELS[car.profile.model],car.profile,car.profile.model);rivalRigs[duelLaunch?0:car.id-1]=rig;world.add(rig.group);}
   }
   loadView();
  }driveCameraReady=false;
@@ -470,9 +476,8 @@ function groundContact(d,x){
  return y===null?{...p,groundMissing:true}:{...p,y:y-devTrack.elevationOrigin-.18,terrainContact:true,kerbContact};
 }
 function poseRivals(dt){
- const player=driving.cars[0];
- for(const car of driving.cars.slice(1)){
-  const rig=rivalRigs[car.id-1];if(!rig)continue;
+ for(const car of driving.cars.filter(c=>c.id!==duelSeat)){
+  const rig=rivalRigs[duelLaunch?0:car.id-1];if(!rig)continue;
   const p=groundContact(car.d,car.x),near=Math.hypot(p.x-vehicle.position.x,p.z-vehicle.position.z)<300;
   rig.group.visible=near;
   if(!near)continue;
@@ -484,7 +489,7 @@ function poseRivals(dt){
  }
 }
 function poseVehicle(dt){
- const car=driving.cars[0],d=car.d,x=car.x,s=groundContact(d,x),baseY=devTrack.elevationOrigin+.18;
+ const car=driving.cars[duelSeat],d=car.d,x=car.x,s=groundContact(d,x),baseY=devTrack.elevationOrigin+.18;
  const y=s.y+baseY;
  const axle=vehicleRig.axle,halfTrack=vehicleRig.track/2;
  const front=groundContact(d+axle,x),rear=groundContact(d-axle,x);
@@ -506,15 +511,25 @@ function poseVehicle(dt){
 function publishLapResult(){
  if(!driving?.done||lapResultSent)return;
  lapResultSent=true;
- const verdict=R.verdict(driving,0),out=el('lap-result');
+ const verdict=R.verdict(driving,duelSeat),out=el('lap-result');
  out.hidden=false;
  if(!verdict){out.textContent='Zeitlimit erreicht · keine Bestzeit';return;}
  const minutes=Math.floor(verdict.time/60),seconds=(verdict.time%60).toFixed(2).padStart(5,'0');
  out.textContent=(driving.cars.length>1?'Platz '+verdict.place+' / '+driving.cars.length+' · ':'')+minutes+':'+seconds+(fullLap?' · vollständige Runde':' · Teilstreckenübung, keine Bestzeit');
  if(careerLaunch&&fullLap){careerCompleted=true;out.textContent+=' · Für das nächste gewertete Rennen zum Rennkalender zurückkehren.';}
- if(fullLap&&window.parent!==window&&launchToken&&launchSurface===cutoutManifest?.surfaceSha256&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
+ if(!duelLaunch&&fullLap&&window.parent!==window&&launchToken&&launchSurface===cutoutManifest?.surfaceSha256&&/^[a-f0-9]{64}$/.test(launchSurface||'')){
   window.parent.postMessage({type:'gr-nordschleife-result',session:launchToken,surface:launchSurface,lap:lapSequence,model:vehicleProfile.model,time:verdict.time,place:verdict.place,slots:driving.cars.length,career:careerLaunch},location.origin);
  }
+}
+if(duelLaunch){
+ for(const id of ['sector','distance','back','forward','mode','play','drive','race-opponents','aerial-open','curve-audit'])el(id).hidden=true;
+ el('vehicle-info').textContent+=' · Online-Duell · Warte auf gemeinsamen Start';
+ addEventListener('message',e=>{
+  const m=e.data;if(e.source!==window.parent||e.origin!==location.origin||m?.type!=='gr-nordschleife-duel'||m.session!==launchToken)return;
+  if(m.kind==='start'&&!duelStarted&&ready&&!loadBusy){duelStarted=true;station=0;startDriving();}
+  else if(m.kind==='input'&&!duelSeat&&Number.isInteger(m.mask)&&m.mask>=0&&m.mask<=63){duelRemoteMask=m.mask;duelRemoteAt=performance.now();}
+  else if(m.kind==='frame'&&duelSeat&&driving)R.receive(driving,m.state);
+ });
 }
 if(careerLaunch){
  el('drive').textContent='Finale starten';el('race-opponents').checked=true;el('race-opponents').disabled=true;
@@ -551,10 +566,10 @@ if(landmarkData){
   elReview.textContent=entry.sector+' — OSM-Kandidat, nicht visuell bestätigt. Quellenobjekt '+entry.sourceId+'; '+entry.unconfirmedWidthCount+' unsichere Querprofile im Prüfbereich.';
  });
 }
-const aerialReview=careerLaunch?null:setupAerialReview({button:el('aerial-open'),dialog:el('aerial-dialog'),canvas:el('aerial-canvas'),caption:el('aerial-caption'),previous:el('aerial-previous'),next:el('aerial-next'),close:el('aerial-close'),manifest:pavementManifest,index:pavementIndex,track:devTrack,getStation:()=>station,onMove:d=>{if(!driving)move(d);}});
-if(careerLaunch)el('aerial-open').hidden=true;
+const aerialReview=careerLaunch||duelLaunch?null:setupAerialReview({button:el('aerial-open'),dialog:el('aerial-dialog'),canvas:el('aerial-canvas'),caption:el('aerial-caption'),previous:el('aerial-previous'),next:el('aerial-next'),close:el('aerial-close'),manifest:pavementManifest,index:pavementIndex,track:devTrack,getStation:()=>station,onMove:d=>{if(!driving)move(d);}});
+if(careerLaunch||duelLaunch)el('aerial-open').hidden=true;
 const auditSelect=el('curve-audit');
-if(curveAudit&&!careerLaunch){
+if(curveAudit&&!careerLaunch&&!duelLaunch){
  const ranked=curveAudit.windows.map((w,i)=>({w,i})).sort((a,b)=>b.w.priority-a.w.priority||a.i-b.i);
  for(const {i,w} of ranked){
   const opt=document.createElement('option');opt.value=String(i);
@@ -578,11 +593,13 @@ function setQuality(value){
 }
 el('graphics-quality').value=quality;el('graphics-quality').onchange=e=>setQuality(e.target.value);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
-let last=performance.now(),lastLoaded=0;
+let last=performance.now(),lastLoaded=0,duelReadySent=false;
 renderer.setAnimationLoop(now=>{
  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+ if(duelLaunch&&ready&&!loadBusy&&!duelReadySent){if(launchSurface!==cutoutManifest?.surfaceSha256)throw Error('Duel package surface mismatch');duelReadySent=true;duelPost('ready');}
  if(driving&&ready){
-  if(!driving.done){if(canAdvance())R.step(driving,dt,[driveMask]);else streamWaitSeconds+=dt;}
+  if(!driving.done){if(duelLaunch){if(!duelSeat)R.step(driving,dt,[driveMask,performance.now()-duelRemoteAt<700?duelRemoteMask:0]);}else if(canAdvance())R.step(driving,dt,[driveMask]);else streamWaitSeconds+=dt;}
+  if(duelLaunch){duelNetAt+=dt;if(duelNetAt>=.055){duelNetAt=0;if(duelSeat)duelPost('input',{mask:driveMask});else duelPost('frame',{state:R.frame(driving)});}}
   poseVehicle(dt);publishLapResult();
   if(!loadBusy&&!driving.done&&Math.abs(station-loadedStation)>75){loadView(false);updatePavement();}
  }else if(playing&&ready){
