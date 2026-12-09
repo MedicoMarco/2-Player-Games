@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/nordschleife-tunnel-visual.yml'
       - 'tools/stage-nordschleife-tunnel-preview.py'
+      - 'tools/nordschleife-preview/preview.js'
 permissions:
   contents: read
   actions: read
@@ -64,6 +65,12 @@ jobs:
               assert.equal(stats.bridgeStructures,30);
               assert.equal(stats.errors,0);
               await page.screenshot({path:'build/screenshots/'+t.id.replace('/','-')+'.png'});
+              for(let i=0;i<2;i++){
+                const probe=await page.evaluate(({id,i})=>window.preview.reviewTunnelPortal(id,i),{id:t.id,i});
+                assert.ok(Number.isFinite(probe.groundM)&&Math.abs(probe.groundM-probe.floorM)<2);
+                await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                await page.screenshot({path:'build/screenshots/'+t.id.replace('/','-')+'-portal-'+i+'.png'});
+              }
               console.log(t.id,stats.visibleTunnels,stats.triangles);
             }
             assert.deepEqual(errors,[]);
