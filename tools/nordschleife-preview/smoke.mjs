@@ -6,9 +6,13 @@ const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshade
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+ const profile={model:1,color:2,wear:7,setup:'grip',upgrades:['engine','tires']};
+ const hash=new URLSearchParams({vehicle:JSON.stringify(profile)});
+ await page.goto('http://127.0.0.1:8765/#'+hash,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.previewReady,{},{timeout:90000});
  const init=await page.evaluate(()=>window.preview.stats());
+ assert.equal(init.vehicleModel,1);assert.equal(init.vehicleUpgradeCount,2);
+ assert.ok((await page.locator('#vehicle-info').textContent()).includes('2 Upgrades'));
  let terrainProbes=0;
  assert.equal(init.landmarkCount,31);assert.ok(init.sectorOptions>=31);
  assert.ok(init.groundColorTiles===30&&init.texturedGround>0&&init.cutoutTiles>0);
