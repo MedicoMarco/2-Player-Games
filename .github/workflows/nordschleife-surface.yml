@@ -39,8 +39,8 @@ jobs:
           path: build/terrain
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ github.event_name == 'workflow_run' && 'nordschleife-full-edge-candidates' || 'nordschleife-road-edge-candidates' }}
-          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48256759109' }}
+          name: nordschleife-full-edge-candidates
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || '48257169216' }}
           github-token: ${{ github.token }}
           path: build/edges
       - name: Reconstruct explicitly unverified seven-point road cross sections
