@@ -48,6 +48,9 @@ jobs:
         run: |
           python -m pip install 'pyproj==3.7.1' 'rasterio==1.4.3' 'requests==2.32.5'
           python tools/review-nordschleife-tunnel-portal-dgm.py --scene build/source-scene/scene.json --review build/tunnels/review.json --cache build/dgm-cache --output build/tunnels/portal-dgm.json
+      - name: Rebuild tunnel candidates using native approach evidence
+        run: |
+          python tools/build-nordschleife-tunnel-candidates.py --scene build/source-scene/scene.json --surface build/preview/assets/road-surface-candidates.json --review build/tunnels/review.json --portal-dgm build/tunnels/portal-dgm.json --output build/tunnels/refined-candidates
       - uses: actions/upload-artifact@v4
         with:
           name: nordschleife-tunnel-review
