@@ -61,25 +61,48 @@ class Tile:
         return {**self.data,"positions":np.round(np.asarray(v).ravel(),5).tolist(),"indices":idx,
                 "portalCutAreaM2":round(removed,5)}
 
-def opening(section,tile,protected):
+def ramp_profile(stations,base,floor,grade=.18):
+    """Fit a grade-limited excavation below existing ground, keeping both ends.
+    Prefer the straight ramp, then lower it only as much as terrain requires.
+    No raising of existing ground or alteration of the racing ribbon.
+    """
+    s=np.asarray(stations,dtype=float);base=np.asarray(base,dtype=float)
+    end=base[-1];length=s[-1]
+    if np.max(np.abs(end-floor))/length>grade+1e-8:return None
+    y=floor+(s[:,None]/length)*(end-floor)
+    if np.min(base-y)<-.12:
+        # The lower envelope is continuous and grade limited in the
+        # longitudinal direction, including across a shallow terrain dip.
+        envelope=np.min(base[None,:,:]+grade*np.abs(s[:,None,None]-s[None,:,None]),axis=1)
+        y=np.minimum(y,envelope)
+        if np.max(np.abs(y[0]-floor))>.00001 or np.max(np.abs(y[-1]-end))>.00001:return None
+        # Limit the alternative excavation depth and lateral slope.
+        if np.max(base-y)>5.:return None
+    if np.max(np.abs(np.diff(y,axis=0))/np.diff(s)[:,None])>grade+1e-7:return None
+    if np.min(base-y)<-.12:return None
+    return y
+
+def opening(section,tile,protected,diagnostics=None):
     c=np.asarray(section["centerXZ"]);n=np.asarray(section["normalXZ"]);d=np.asarray(section["outwardXZ"])
     floor=section["floorM"];w=section["widthM"]/2+.25
     if not np.allclose([np.linalg.norm(n),np.linalg.norm(d),n@d],[1,1,0],atol=.001):return None
-    for length in (6.,8.,10.,12.,15.):
+    rejected=[]
+    for length in (6.,8.,10.,12.,15.,7.,9.,11.,13.,14.,16.,18.,20.):
         def p(s,u):return c+d*s+n*u
         poly=Polygon([p(0,-w),p(length,-w),p(length,w),p(0,w)])
-        if protected.intersects(poly):continue
+        if protected.intersects(poly):
+            rejected.append([length,'protected-ribbon']);continue
         try:
-            end=np.array([tile.height(p(length,u)) for u in (-w,0,w)])
-            if np.max(np.abs(end-floor))/length>.18:continue
-            # Ground profile along the outer edges must stay above the ramp;
-            # otherwise the model would create unsupported floating walls.
             stations=np.linspace(0,length,int(length*4)+1)
             lateral=np.linspace(-w,w,9)
             base=np.array([[tile.height(p(s,u)) for u in lateral] for s in stations])
-            y=np.array([floor+(s/length)*(np.interp(lateral,[-w,0,w],end)-floor) for s in stations])
-            if np.min(base-y)<-.12:continue
-        except ValueError:continue
+            y=ramp_profile(stations,base,floor)
+            if y is None:
+                rejected.append([length,'grade-or-terrain-support']);continue
+            if np.max(np.abs(np.diff(y,axis=1))/np.diff(lateral)[None,:])>.35:
+                rejected.append([length,'cross-slope']);continue
+        except ValueError:
+            rejected.append([length,'missing-terrain']);continue
         ramp=[];walls=[]
         for i in range(len(stations)-1):
             for j in range(len(lateral)-1):
@@ -91,7 +114,8 @@ def opening(section,tile,protected):
                 def q(a,top):
                     x,z=p(stations[a],lateral[j]);return [x,base[a,j] if top else y[a,j],z]
                 walls.extend(quad(q(i,False),q(i,True),q(i+1,False),q(i+1,True)))
-        return poly,{"ramp":ramp,"retainingWalls":walls,"lengthM":length,"maxGrade":float(np.max(np.abs(end-floor))/length)}
+        return poly,{"ramp":ramp,"retainingWalls":walls,"lengthM":length,"maxGrade":float(np.max(np.abs(np.diff(y,axis=0))/np.diff(stations)[:,None]))}
+    if diagnostics is not None:diagnostics.extend(rejected)
     return None
 
 def main():
@@ -111,7 +135,7 @@ def main():
         if not entry["candidate"]:continue
         f=a.candidates/entry["file"]
         if sha(f)!=entry["sha256"]:raise ValueError("Candidate checksum")
-        obj=json.loads(f.read_text());proposals=[]
+        obj=json.loads(f.read_text());proposals=[];diagnostics=[]
         for section in obj["portalSections"]:
             c=np.asarray(section["centerXZ"]);key=tuple(int(v) for v in np.floor((c+origin)/1000))
             if key not in tiles:break
@@ -119,7 +143,7 @@ def main():
                 path=a.cutout/tiles[key]["file"]
                 if sha(path)!=tiles[key]["sha256"]:raise ValueError("Terrain checksum")
                 cache[key]=Tile(json.loads(path.read_text()))
-            item=opening(section,cache[key],protected)
+            item=opening(section,cache[key],protected,diagnostics)
             if item is None:break
             poly,mesh=item
             x,z=np.asarray(key)*1000-origin
@@ -127,7 +151,7 @@ def main():
             if any(poly.intersects(q) for q in holes.get(key,[])):break
             proposals.append((key,poly,mesh))
         if len(proposals)!=2:
-            reports.append({"id":entry["id"],"accepted":False,"reason":"approach-opening-conflict-or-grade"});continue
+            reports.append({"id":entry["id"],"accepted":False,"reason":"approach-opening-conflict-or-grade","failedPortalIndex":len(proposals),"lengthTrials":diagnostics});continue
         if proposals[0][1].intersects(proposals[1][1]):
             reports.append({"id":entry["id"],"accepted":False,"reason":"overlapping-openings"});continue
         for key,poly,mesh in proposals:holes.setdefault(key,[]).append(poly)
