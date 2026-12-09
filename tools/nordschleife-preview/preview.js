@@ -539,7 +539,19 @@ function poseVehicle(dt){
  const grade=Math.max(-.18,Math.min(.18,(d1.y-d0.y)/Math.max(1,Math.hypot(d1.x-d0.x,d1.z-d0.z))));
  follow.copy(p).addScaledVector(dir,-7.2).add(new THREE.Vector3(0,3.0-7.2*grade,0));
  look.copy(p).addScaledVector(dir,13).add(new THREE.Vector3(0,1.45+13*grade,0));
+ // Prevent the chase camera from dipping into embankments on hill crests.
+ const groundAtCamera=(x,z)=>{
+  const e=Math.floor((x+origin[0])/1000),n=Math.floor((z+origin[1])/1000);
+  let y=-Infinity;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const h=activeGround.get((e+i)+','+(n+j))?.userData.heightAt?.(x,z);
+   if(Number.isFinite(h))y=Math.max(y,h);
+  }
+  return y;
+ };
+ follow.y=Math.max(follow.y,groundAtCamera(follow.x,follow.z)+.75);
  if(!driveCameraReady){camera.position.copy(follow);driveCameraReady=true;}else camera.position.lerp(follow,1-Math.exp(-dt*7));
+ camera.position.y=Math.max(camera.position.y,groundAtCamera(camera.position.x,camera.position.z)+.75);
  camera.lookAt(look);
  el('station').textContent='Nordschleife · '+(d/1000).toFixed(3)+' / '+(devTrack.length/1000).toFixed(3)+' km';
  el('drive-hud').textContent=(driving.countdown>0?'Start in '+Math.ceil(driving.countdown):Math.round(car.v*3.6)+' km/h · Gang '+car.gear+' · '+driving.elapsed.toFixed(1)+' s')+(driving.cars.length>1?' · Platz '+(R.order(driving).indexOf(car)+1)+' / '+driving.cars.length:'')+(driving.done?(car.finish?' · Ziel erreicht':' · Zeitlimit'):'')+(s.flags?' · unbestätigter Streckenbereich':' · Luftbildkandidat');
