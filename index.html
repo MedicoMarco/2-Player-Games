@@ -1081,28 +1081,58 @@ let b={x:0,y:0,z:20,vx:0,vy:0,vz:0,tp:0,rot:0,last:0,bs:0},st='srv',sv=0,tm=0,ac
 const aim=(tp,pw,tx,ty)=>{let v=(340+220*pw)*(V.td?.72:1),T,vz;for(let k=0;k<9;k++){T=Math.hypot(ty-b.y,tx-b.x)/v;vz=(490.5*T*T-b.z)/T;const tn=T*Math.abs(137-b.y)/Math.abs(ty-b.y);if(b.z+vz*tn-490.5*tn*tn>=20)break;v*=.88}b.vx=(tx-b.x)/T;b.vy=(ty-b.y)/T;b.vz=vz;b.tp=tp};
 const pt=w=>{rl=0;s[w]++;if(s[w]>=G&&s[w]-s[1-w]>=2){fin(w+1);return}st='pt';mt=1.3;msg=nm(w)+' punktet!';snd(w?500:700,.2,'triangle')};
 const nxt=()=>{const t=s[0]+s[1];sv=(s[0]>=G-1&&s[1]>=G-1?t:t>>1)%2;st='srv';tm=0};
+// Input velocity is measured in table coordinates from actual pointer samples,
+ // not from how far the paddle still has to travel to catch the cursor.
+ const readSwipe=(p,t,ux,uy,h)=>{
+  p.swipeAge=(p.swipeAge??1)+h;
+  if(!t){p.sample=null;return}
+  const prev=p.sample,stamp=t.m;
+  if(!Number.isFinite(stamp))return;
+  const view=[V.td,V.sw,V.por].join('/');
+  if(!prev||prev.view!==view||prev.id!==t.id||(t.d&&!prev.down)){p.sample={x:ux,y:uy,m:stamp,id:t.id,down:!!t.d,view};p.svx=p.svy=0;p.swipeAge=1;return}
+  if(stamp>prev.m){const dt=(stamp-prev.m)/1000,dx=ux-prev.x,dy=uy-prev.y;
+   if(dt>.25){p.svx=p.svy=0;p.swipeAge=1}
+   else if(Math.hypot(dx,dy)>.15){const sec=Math.max(.006,dt);p.svx=dx/sec;p.svy=dy/sec;p.swipeAge=0}
+   p.sample={x:ux,y:uy,m:stamp,id:t.id,down:!!t.d,view}
+  }else if(!t.d)prev.down=false;
+ };
+ const strokeVector=(p)=>p.pointerControl?(p.swipeAge<=.105?{x:p.svx||0,y:p.svy||0}:{x:0,y:0}):{x:p.vx,y:p.vy};
+ // Preserve the measured direction and scale horizontal speed with the gesture.
+ // Gravity is solved for a useful landing depth, but never changes the horizontal vector.
+ const swipeShot=(ball,i,vx,vy)=>{
+  const d=i?-1:1,mag=Math.hypot(vx,vy),power=cl(mag/620,0,1);
+  const speed=230+Math.min(mag,850)*.48;
+  const ux=mag>=18?vx/mag:0,uy=mag>=18?vy/mag:d;
+  const forward=uy*d,depth=58+67*power,goal=137+d*depth;
+  const distance=(goal-ball.y)*d,along=speed*forward;
+  // Account for the same horizontal drag used by the fixed-step simulation.
+  const fraction=.1*distance/Math.max(1,along);
+  const T=forward>.12&&distance>0&&fraction<.95?cl(-Math.log1p(-fraction)/.1,.20,1.30):.42;
+  return {vx:ux*speed,vy:uy*speed,vz:(490.5*T*T-ball.z)/T,tp:0,pw:power}
+ };
+ const humanShot=(p,i)=>{const v=strokeVector(p),q=swipeShot(b,i,v.x,v.y);b.vx=q.vx;b.vy=q.vy;b.vz=q.vz;b.tp=q.tp;return q.pw};
 const step=h=>{
 pd.forEach((p,i)=>{let M=250,dir=0;
-if(i&&S.cpu){ai.t-=h;if(ai.t<=0){ai.t=LV([.45,.3,.15]);const t=b.vy>0&&b.last==0?(262-b.y)/b.vy:0;ai.tx=t>0?cl(b.x+b.vx*t,-80,80):0}
-p.tx=ai.tx+ai.e;p.ty=262;M=LV([130,170,220])}
-else{const t=inp(i),a=kx(i),k=ky(i);
+if(i&&S.cpu){ai.t-=h;if(ai.t<=0){ai.t=LV([.45,.3,.17]);const t=b.vy>0&&b.last==0?(262-b.y)/b.vy:0;ai.tx=t>0?cl(b.x+b.vx*t,-80,80):0}
+p.tx=ai.tx+ai.e;p.ty=262;M=LV([130,170,210])}
+else{const t=inp(i),a=kx(i),k=ky(i);p.pointerControl=!!t&&(!(a||k)||(i&&ON));if(p.pointerControl){let [ux,uy]=ttInv(t.x,t.y);if(i&&ON){ux=-ux;uy=274-uy}readSwipe(p,t,ux,uy,h)}else readSwipe(p,null,0,0,h);
 if(V.sw){if(a||k){p.tx+=k*190*h;p.ty+=a*190*h}else if(t){const[ux,uy]=ttInv(t.x,t.y);p.tx=ux;p.ty=uy;M=700;dir=1}}
 else if(!(i&&ON)&&(a||k)){p.tx+=a*190*h;p.ty-=k*190*h}
 else if(t){/* direkte Steuerung: Schläger folgt Maus/Finger */const[ux,uy]=ttInv(t.x,t.y);if(i&&ON){p.tx=-ux;p.ty=274-uy}else{p.tx=ux;p.ty=uy}M=700;dir=1}
-else if(t&&t.d){const jx=t.x-t.x0,jy=t.y-t.y0,l=Math.hypot(jx,jy);if(l>10){const m=Math.min(1,l/60);p.tx+=jx/l*m*190*h;p.ty-=jy/l*m*190*h}}}
+else{}}
 p.tx=cl(p.tx,-95,95);p.ty=cl(p.ty,i?149:-50,i?324:125);
 const f=dir?1:Math.min(1,h*30),k2=dir?1/h:12;p.vx+=(cl((p.tx-p.x)*k2,-M,M)-p.vx)*f;p.vy+=(cl((p.ty-p.y)*k2,-M,M)-p.vy)*f;p.x=cl(p.x+p.vx*h,-95,95);p.y=cl(p.y+p.vy*h,i?149:-50,i?324:125);
 p.z+=(cl(b.z,6,38)-p.z)*Math.min(1,h*10)});
 if(st=='pt'){mt-=h;if(mt<=0)nxt();return}
 if(st=='srv'){const p=pd[sv],d=sv?-1:1;b.x=p.x;b.y=p.y+d*12;b.z=20+Math.sin(tm*5)*1.5;b.vx=b.vy=b.vz=0;tm+=h;
-if(sv&&S.cpu?tm>.9:tm>.5&&((sv&&ON?0:kx(sv)||ky(sv))||inp(sv))){b.last=sv;b.bs=0;aim(0,.3,rnd(-35,35),137+d*rnd(70,110));st='play';snd(500,.05)}return}
+if(sv&&S.cpu?tm>.9:tm>.5&&((sv&&ON?0:kx(sv)||ky(sv))||inp(sv))){b.last=sv;b.bs=0;if(sv&&S.cpu)aim(0,.3,rnd(-35,35),137+d*rnd(70,110));else humanShot(p,sv);st='play';snd(500,.05)}return}
 const oy=b.y;b.vx*=1-.1*h;b.vy*=1-.1*h;b.vz-=g*h+b.tp*35*h*Math.abs(b.vy)/400;b.x+=b.vx*h;b.y+=b.vy*h;b.z+=b.vz*h;b.rot+=h*(b.vy*(b.tp>=0?1:-1)*.05+b.vx*.03);
 if((oy-137)*(b.y-137)<0&&b.z<NH+2&&Math.abs(b.x)<80){b.y=137+(oy>137?2:-2);b.vy*=-.3;b.vx*=.5;snd(160,.08)}
 if(b.z<=0&&b.vz<0&&Math.abs(b.x)<76.25&&b.y>=0&&b.y<=L){b.z=0;b.vz*=-.87;b.vy+=(b.vy>0?1:-1)*b.tp*30;b.tp*=.5;snd(300,.04,'triangle');rp.push({x:b.x,y:b.y,t:0});const sd=b.y<137?0:1;if(sd==b.last){pt(1-b.last);return}if(++b.bs>=2){pt(b.last);return}}
 if(b.z<-40||Math.abs(b.y-137)>420||Math.abs(b.x)>400){b.bs>0?pt(b.last):pt(1-b.last);return}
 pd.forEach((p,i)=>{const d=i?-1:1;if(st!='play'||b.last==i||b.bs<1||b.vy*d>=0||Math.abs(b.y-p.y)>16||Math.abs(b.x-p.x)>26||Math.abs(b.z-p.z)>22)return;
-const pw=cl(Math.hypot(p.vx,p.vy)/250,0,1),fw=cl(p.vy*d/250,-1,1);if(++rl>=10&&!window.NOFIN&&(!ON||ON.role==0))ach('tt_rally','Tischtennis: 10er-Ballwechsel');b.last=i;b.bs=0;
-aim(fw*1.2,pw,cl((b.x-p.x)*2+p.vx*.45-b.x*.2+(i&&S.cpu?ai.e:0),-62,62),137+d*(50+70*pw));ai.e=rnd(-1,1)*LV([50,32,12]);
+let pw=cl(Math.hypot(p.vx,p.vy)/250,0,1);const fw=cl(p.vy*d/250,-1,1);if(++rl>=10&&!window.NOFIN&&(!ON||ON.role==0))ach('tt_rally','Tischtennis: 10er-Ballwechsel');b.last=i;b.bs=0;
+if(i&&S.cpu)aim(fw*1.2,pw,cl((b.x-p.x)*2+p.vx*.45-b.x*.2+ai.e,-62,62),137+d*(50+70*pw));else pw=humanShot(p,i);ai.e=rnd(-1,1)*LV([50,32,14]);
 const a=pr(b.x,b.y,b.z);spark(a[0],a[1],'#fff',9);snd(420+pw*300,.06)})};
 return{update(dt){if(!window.NOFIN){const td=!ON&&!S.cpu,por=!ON&&S.cpu!==2&&wantPor();if(!!V.td!=td||!!V.por!=por)setView()}rp.forEach(r=>r.t+=dt);while(rp.length&&rp[0].t>.45)rp.shift();ac+=Math.min(dt,.05);while(ac>=1/120){step(1/120);ac-=1/120}if(first>0)first-=dt;if(ON&&ON.role==0&&ON.send){const k=v=>Math.round(v*10)/10;ON.send({tn:{b:[k(b.x),k(b.y),k(b.z),k(b.rot)],p:pd.map(q=>[k(q.x),k(q.y),k(q.z),k(q.vx)]),s,sv,st,msg,G,nm:[nm(0),nm(1)]}})}},
 inputPlayer:(x,y)=>S.cpu?0:V.sw?(x<400?0:1):y>ttProj(0,137,0)[1]?0:1,
