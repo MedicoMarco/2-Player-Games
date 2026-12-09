@@ -92,7 +92,7 @@ function updateTreeLod(force=false){
  }
 }
 const lineMat=new THREE.LineBasicMaterial({color:'#e4b124',depthTest:true});
-const roadMat=material('#787b78'),auxiliaryRoadMat=material('#575b5c'),barrierMat=material('#a2aab0'),fenceMat=material('#758078'),concreteMat=material('#b5b3a9'),bridgeDeckMat=material('#575b60'),bridgeStructureMat=material('#8f9494');
+const roadMat=material('#787b78'),auxiliaryRoadMat=material('#575b5c'),barrierMat=new THREE.MeshStandardMaterial({color:'#a9b0b3',roughness:.48,metalness:.48,side:THREE.DoubleSide}),fenceMat=material('#758078'),concreteMat=material('#b5b3a9'),bridgeDeckMat=material('#575b60'),bridgeStructureMat=material('#8f9494');
 const cutoutManifest=candidateConfig.cutout?await get('assets/cutout/manifest.json'):null;
 if(detailData&&detailData.surfaceSha256!==cutoutManifest?.surfaceSha256)throw Error('Detailed surface checksum mismatch');
 if(collisionData&&collisionData.surfaceSha256!==cutoutManifest?.surfaceSha256)throw Error('Collision surface checksum mismatch');
@@ -212,23 +212,46 @@ function barrierArrays(o,rails,fences,concrete){
  const isRail=['guard_rail','crash_barrier'].includes(subtype);
  const isFence=['fence','chain_link','wire_fence','gate','lift_gate'].includes(subtype);
  const target=isRail?rails:isFence?fences:concrete;
- function strip(a,b,low,high){
-  target.push(a[0],a[1]+low,a[2],b[0],b[1]+low,b[2],b[0],b[1]+high,b[2],a[0],a[1]+low,a[2],b[0],b[1]+high,b[2],a[0],a[1]+high,a[2]);
- }
- for(let i=0;i<o.points.length-1;i++){
-  const a=o.points[i],b=o.points[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+ const points=o.points;
+ if(points.length<2)return;
+ // Shared cross-section orientation avoids open seams between consecutive
+ // segments. Dimensions are illustrative metric profiles, not surveyed.
+ const normal=i=>{
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+  const dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1;
+  return [dz/len,-dx/len];
+ };
+ const normals=points.map((_,i)=>normal(i));
+ const v=(p,n,s,h)=>[p[0]+n[0]*s,p[1]+h,p[2]+n[1]*s];
+ const quad=(a,b,c,d)=>target.push(...a,...c,...b,...b,...c,...d);
+ const section=(a,b,na,nb,profile)=>{
+  for(let k=0;k<profile.length;k++){
+   const [s0,h0]=profile[k],[s1,h1]=profile[(k+1)%profile.length];
+   quad(v(a,na,s0,h0),v(a,na,s1,h1),v(b,nb,s0,h0),v(b,nb,s1,h1));
+  }
+ };
+ // Corrugated double-wave steel profile with real depth, not flat ribbons.
+ const beam=[[-.055,0],[.045,0],[.085,.06],[.025,.13],[.085,.20],[.045,.26],[-.055,.26],[-.025,.20],[-.065,.13],[-.025,.06]];
+ const shifted=(shape,h)=>shape.map(([s,y])=>[s,y+h]);
+ const lower=shifted(beam,.34),upper=shifted(beam,.67);
+ const wall=[[-.29,0],[.29,0],[.20,.34],[.13,.91],[-.13,.91],[-.20,.34]];
+ const wire=h=>[[-.009,h-.009],[.009,h-.009],[.009,h+.009],[-.009,h+.009]];
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],na=normals[i],nb=normals[i+1],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
   if(len<.001)continue;
-  if(isRail){strip(a,b,.38,.72);strip(a,b,.74,.92);}
-  else if(isFence){strip(a,b,.08,.12);strip(a,b,1.52,1.57);strip(a,b,.77,.80);}
-  else strip(a,b,0,.9);
-  if(isRail||isFence){
-   const spacing=isRail?2:2.5,count=Math.max(1,Math.ceil(len/spacing));
-   const width=isRail?.10:.055,high=isRail?.97:1.60;
-   for(let j=0;j<count;j++){
-    const t=j/count,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;
-    const px=dx/len*width*.5,pz=dz/len*width*.5;
-    strip([x-px,y,z-pz],[x+px,y,z+pz],0,high);
-   }
+  if(isRail){section(a,b,na,nb,lower);section(a,b,na,nb,upper);}
+  else if(isFence){for(const h of [.12,.77,1.55])section(a,b,na,nb,wire(h));}
+  else section(a,b,na,nb,wall);
+  if(!isRail&&!isFence)continue;
+  const count=Math.max(1,Math.ceil(len/(isRail?2:2.5))),half=isRail?.055:.035,high=isRail?.99:1.62;
+  const n=[dz/len,-dx/len],ux=dx/len,uz=dz/len;
+  for(let j=0;j<count;j++){
+   const t=j/count,x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;
+   // Rectangular steel supports extend into terrain to avoid floating.
+   const p=[x-ux*half,y,z-uz*half],q=[x+ux*half,y,z+uz*half];
+   section(p,q,n,n,[[-half,-.12],[half,-.12],[half,high],[-half,high]]);
+   const top=[v(p,n,-half,high),v(p,n,half,high),v(q,n,-half,high),v(q,n,half,high)];
+   quad(...top);
   }
  }
 }
