@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import '../../new-games/garage-republic-model.js';
+import '../../new-games/garage-republic-race.js';
+import '../../new-games/garage-republic-nordschleife.js';
 const el=id=>document.getElementById(id);
 const get=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const [ref,terrain,sceneData,roadPreview]=await Promise.all([get('assets/reference.json'),get('assets/terrain/manifest.json'),get('assets/scene/manifest.json'),get('assets/road-preview.json')]);
@@ -8,6 +11,8 @@ const candidateConfig=await get('assets/review-config.json');
 const candidateSurface=candidateConfig.candidateSurface?await get('assets/road-surface-candidates.json'):null;
 if(candidateSurface&&(candidateSurface.status!=='unreviewed-road-surface-candidate'||candidateSurface.rows.length!==rows.length||candidateSurface.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||candidateSurface.rows.some((r,i)=>r.length!==16||Math.abs(r[0]-rows[i][0])>.002)))throw Error('Candidate surface registration mismatch');
 if(terrain.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001)||sceneData.originUTM.some((v,i)=>Math.abs(v-origin[i])>.001))throw Error('Asset registration mismatch');
+const R=globalThis.GarageRepublicRace,M=globalThis.GarageRepublicModel;
+const devTrack=candidateSurface?globalThis.GarageRepublicNordschleife.createTrack(candidateSurface):null;
 const world=new THREE.Scene();
 world.background=new THREE.Color('#a9c5d5');world.fog=new THREE.FogExp2('#a9c5d5',.00135);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -26,6 +31,13 @@ const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),t]));
 const sceneIndex=new Map(sceneData.chunks.map(t=>[t.chunk.join(','),t]));
 const activeGround=new Map(),activeScene=new Map(),pendingGround=new Map(),pendingScene=new Map();
 let station=0,mode=0,playing=false,request=0,ready=false,errors=0;
+let driving=null,driveMask=0,driveCameraReady=false,loadedStation=0,loadBusy=false;
+const keys=new Set();
+const flagKeys={ArrowUp:R.FLAG.gas,KeyW:R.FLAG.gas,ArrowDown:R.FLAG.brake,KeyS:R.FLAG.brake,ArrowLeft:R.FLAG.left,KeyA:R.FLAG.left,ArrowRight:R.FLAG.right,KeyD:R.FLAG.right,ShiftLeft:R.FLAG.shift,ShiftRight:R.FLAG.shift,KeyR:R.FLAG.recover};
+function refreshMask(){driveMask=0;for(const key of keys)driveMask|=flagKeys[key]||0;}
+addEventListener('keydown',e=>{if(driving&&flagKeys[e.code]){e.preventDefault();keys.add(e.code);refreshMask();}});
+addEventListener('keyup',e=>{if(flagKeys[e.code]){if(driving)e.preventDefault();keys.delete(e.code);refreshMask();}});
+addEventListener('blur',()=>{keys.clear();refreshMask();});
 function point(d){
  d=((d%length)+length)%length;
  let lo=0,hi=rows.length-1;
@@ -90,15 +102,15 @@ function nearby(x,z,size,r,index,offset=[0,0]){
  return keys;
 }
 async function loadView(){
- const generation=++request,p=point(station),g=nearby(p.x,p.z,1000,1,terrainIndex,origin),s=nearby(p.x,p.z,250,2,sceneIndex);
+ const generation=++request,p=point(station);loadBusy=true;const g=nearby(p.x,p.z,1000,1,terrainIndex,origin),s=nearby(p.x,p.z,250,2,sceneIndex);
  el('status').textContent='Lade sichtbare Geländekacheln und Landschaft …';
  try{
   await Promise.all([...g.map(k=>ensure(k,terrainIndex,activeGround,pendingGround,'terrain',groundMesh)),...s.map(k=>ensure(k,sceneIndex,activeScene,pendingScene,'scene',sceneMesh))]);
   if(generation!==request)return;
   for(const [k,o] of activeGround)if(!g.includes(k)){dispose(o);activeGround.delete(k);}
   for(const [k,o] of activeScene)if(!s.includes(k)){dispose(o);activeScene.delete(k);}
-  ready=true;el('status').textContent=activeGround.size+' Geländekacheln · '+activeScene.size+' Objektabschnitte geladen';window.previewReady=true;
- }catch(e){errors++;el('status').textContent='Datenfehler: '+e.message;console.error(e);}
+  ready=true;loadedStation=station;el('status').textContent=activeGround.size+' Geländekacheln · '+activeScene.size+' Objektabschnitte geladen';window.previewReady=true;
+ }catch(e){errors++;el('status').textContent='Datenfehler: '+e.message;console.error(e);}finally{if(generation===request)loadBusy=false;}
 }
 // Preview-only road: no surface in flagged intervals. Geometry keeps
 // its real-world scale; the nominal 9m width remains an assumption.
@@ -149,6 +161,7 @@ for(const g of roadGroups.values()){
 }
 const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rows.map(r=>new THREE.Vector3(r[1],r[3]+1.8,r[2]))),lineMat);world.add(line);
 function move(d,load=true){
+ if(driving)stopDriving();
  station=((d%length)+length)%length;el('distance').value=Math.floor(station);
  const p=point(station),a=point(station-8),b=point(station+8),dir=b.clone().sub(a);dir.y=0;dir.normalize();
  if(mode===0){camera.position.copy(p).addScaledVector(dir,-35).add(new THREE.Vector3(0,21,0));camera.lookAt(p.clone().addScaledVector(dir,48));}
@@ -156,12 +169,73 @@ function move(d,load=true){
  el('station').textContent='Nordschleife · '+(station/1000).toFixed(3)+' km · '+p.y.toFixed(1)+' m ü. NHN';
  if(load)loadView();
 }
+// A simple development car, not a finished production vehicle model.
+const vehicle=new THREE.Group(),paint=material('#b42c26'),glass=material('#253b46'),rubber=material('#1a1b1d');
+const wheelRadius=.34;
+function part(geometry,mat,x,y,z){const o=new THREE.Mesh(geometry,mat);o.position.set(x,y,z);vehicle.add(o);return o;}
+part(new THREE.BoxGeometry(1.86,.42,4.35),paint,0,.53,0);
+part(new THREE.BoxGeometry(1.52,.46,1.9),glass,0,.94,-.22);
+part(new THREE.BoxGeometry(1.38,.08,1.7),paint,0,1.19,-.22);
+part(new THREE.BoxGeometry(1.78,.07,.45),paint,0,.83,-1.85);
+const wheels=[];
+for(const x of [-.96,.96])for(const z of [-1.36,1.36]){
+ const o=part(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.23,18),rubber,x,wheelRadius,z);o.rotation.z=Math.PI/2;wheels.push(o);
+}
+vehicle.visible=false;world.add(vehicle);
+const follow=new THREE.Vector3(),look=new THREE.Vector3();
+function stopDriving(){
+ driving=null;keys.clear();refreshMask();vehicle.visible=false;line.visible=true;
+ el('drive').textContent='Testfahrt starten';el('drive-hud').hidden=true;el('play').disabled=false;
+}
+function startDriving(){
+ if(!devTrack||!ready||loadBusy)return false;
+ playing=false;el('play').textContent='Vorschau abspielen';el('play').disabled=true;
+ driving=R.createDevelopmentRace(devTrack,{model:0,color:0,wear:0,setup:'grip',upgrades:[]});
+ driving.cars[0].d=devTrack.distanceAtPlanar(station);driveCameraReady=false;
+ vehicle.visible=true;line.visible=false;el('drive').textContent='Testfahrt beenden';el('drive-hud').hidden=false;
+ return true;
+}
+function poseVehicle(dt){
+ const car=driving.cars[0],d=car.d,x=car.x,s=devTrack.roadAt(d,x),baseY=devTrack.elevationOrigin+.18;
+ const y=s.y+baseY;
+ const front=devTrack.roadAt(d+1.36,x),rear=devTrack.roadAt(d-1.36,x);
+ const left=devTrack.roadAt(d,x-.82),right=devTrack.roadAt(d,x+.82);
+ vehicle.position.set(s.x,y,s.z);
+ vehicle.rotation.set(-Math.atan2(front.y-rear.y,2.72),s.heading+car.yaw,Math.atan2(right.y-left.y,1.64),'YXZ');
+ station=devTrack.planarAt(d);el('distance').value=Math.floor(station);
+ const yaw=s.heading+car.yaw,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const p=vehicle.position;
+ follow.copy(p).addScaledVector(dir,-10).add(new THREE.Vector3(0,4.5,0));
+ look.copy(p).addScaledVector(dir,14).add(new THREE.Vector3(0,1.3,0));
+ if(!driveCameraReady){camera.position.copy(follow);driveCameraReady=true;}else camera.position.lerp(follow,1-Math.exp(-dt*7));
+ camera.lookAt(look);
+ el('station').textContent='Nordschleife · '+(d/1000).toFixed(3)+' / '+(devTrack.length/1000).toFixed(3)+' km';
+ el('drive-hud').textContent=(driving.countdown>0?'Start in '+Math.ceil(driving.countdown):Math.round(car.v*3.6)+' km/h · Gang '+car.gear+' · '+driving.elapsed.toFixed(1)+' s')+(s.flags?' · unbestätigter Streckenbereich':' · Luftbildkandidat');
+}
+el('drive').disabled=!devTrack;
+el('drive').onclick=()=>{if(driving){stopDriving();move(station);}else startDriving();};
+for(const b of document.querySelectorAll('[data-key]')){
+ const key=b.dataset.key;
+ b.addEventListener('pointerdown',e=>{if(!driving)return;b.setPointerCapture(e.pointerId);keys.add(key);refreshMask();});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>{keys.delete(key);refreshMask();});
+}
 el('distance').max=Math.floor(length);el('distance').addEventListener('change',e=>move(+e.target.value));el('distance').addEventListener('input',e=>move(+e.target.value,false));
 el('back').onclick=()=>move(station-100);el('forward').onclick=()=>move(station+100);el('mode').onclick=()=>{mode=1-mode;move(station,false);};
 el('play').onclick=()=>{playing=!playing;el('play').textContent=playing?'Vorschau pausieren':'Vorschau abspielen';};
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 let last=performance.now(),lastLoaded=0;
-renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&ready){move(station+dt*35,false);if(Math.abs(station-lastLoaded)>75){lastLoaded=station;loadView();}}renderer.render(world,camera);});
-window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface})};
+renderer.setAnimationLoop(now=>{
+ const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+ if(driving&&ready){
+  if(!loadBusy&&!driving.done)R.step(driving,dt,[driveMask]);
+  poseVehicle(dt);
+  if(!loadBusy&&Math.abs(station-loadedStation)>75)loadView();
+ }else if(playing&&ready){
+  move(station+dt*35,false);
+  if(!loadBusy&&Math.abs(station-lastLoaded)>75){lastLoaded=station;loadView();}
+ }
+ renderer.render(world,camera);
+});
+window.preview={move,stats:()=>({ready,errors,ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,driving:!!driving,driveLength:devTrack?.length,driveDistance:driving?.cars[0].d,driveSpeed:driving?.cars[0].v,contactError:driving?Math.abs(vehicle.position.y-(devTrack.roadAt(driving.cars[0].d,driving.cars[0].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Grau: Luftbildkandidat oder kurze Interpolation. Braun: geschätzte Breite. Rotbraun/rot: auffällige Geländehöhen oder Querneigung. Alle Oberflächen unbestätigt.';
 move(0);
