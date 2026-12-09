@@ -1,4 +1,4 @@
-# Nordschleife — phase 1 (planar reference only)
+# Nordschleife — development reference and review
 
 Target: the standalone, full clockwise 20,832 m Nordschleife with T13 start/finish. Retain the already playable GP circuit and represent the physical GP connections in the landscape. The 25,378 m 24-hour layout is a separate configuration, not the standalone lap.
 
@@ -6,7 +6,7 @@ Target: the standalone, full clockwise 20,832 m Nordschleife with T13 start/fini
 - Official length/start line: https://nuerburgring.de/info/nuerburgring/records
 - Raw source: centerline-osm.csv; 4,144 samples, nominal 5 m spacing, including a closing segment of about 3.5 m. Polygonal length approximately 20,717.05 m (0.55% below the official nominal distance). Upstream declares planar, Gaussian-smoothed data; no elevation. Source start registration and road boundaries are NOT verified.
 - Data © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright. Upstream: https://github.com/pfyhr/kerbhopping/blob/main/tracks/nordschleife.csv (blob 9b810cb73ab14e6020859d451fc97bb5736cddc9).
-- Terrain/orthophoto acquisition: https://lvermgeo.rlp.de/geodaten-geoshop/open-data/ (DGM1 1 m, DOP20 20 cm; retain actual acquisition date, attribution and licence). These raster files have NOT been downloaded or sampled.
+- Terrain/orthophoto acquisition: https://lvermgeo.rlp.de/geodaten-geoshop/open-data/ (DGM1 1 m, DOP20 20 cm; retain actual acquisition date, attribution and licence). The development build now uses sampled DGM1 and registered DOP20 imagery; the initial reference below remains planar.
 
 ## Generate and check the reference
 Run from the repository root:
@@ -16,11 +16,20 @@ node --test tools/prepare-nordschleife.test.mjs
 ```
 This produces a metric, closed planar reference without arbitrarily scaling coordinates to force the nominal distance. Survey validation additionally accepts an optional JSON file containing source, license, referenceSampleCount, referenceLengthM, t13ChainageM and samples: [chainage, absolute elevation, left half-width, right half-width, crossfall ratio] for each point. Passing this plausibility gate does not independently verify survey quality.
 
-## Remaining game work — not implemented yet
+## Original development checklist (historical)
 1. Acquire georeferenced source centerline and asphalt edges, establish a common metre-based coordinate system and register T13. Reconcile planimetric versus 3D chainage and independently check curve radii against imagery. Survey both asphalt edges, not only nominal track width. Use dense sampling at tight curves and crest/sag transitions.
 2. Sample DGM1 and separate bridge decks from bare-earth terrain; verify with orthophotos and other licensed evidence. Add continuous elevation, crossfall, local surface undulations and both banked concrete carousels. Small surface irregularities below terrain-grid resolution require separately measured data; do not invent them and call them surveyed.
 3. Audit sections in lap order: T13, Hatzenbach/Hocheichen, Quiddelbacher Höhe/Flugplatz, Schwedenkreuz/Aremberg, Fuchsröhre/Adenauer Forst, Metzgesfeld/Kallenhard, Wehrseifen/Breidscheid, Ex-Mühle/Bergwerk, Kesselchen/Klostertal, Caracciola-Karussell, Hohe Acht/Wippermann, Eschbach/Brünnchen, Eiskurve/Pflanzgarten, Schwalbenschwanz/Kleines Karussell, Galgenkopf/Döttinger Höhe, Antoniusbuche/Tiergarten/Hohenrain. Independently validate the crest, dips, banked geometry and object placement in each.
 4. Build world-registered forest boundaries, clearings, terrain, roads, bridges, fencing, guardrails, kerbs, grandstands, marshal buildings, access areas, buildings and GP approach from licensed geodata and imagery. Avoid recycling GP-distance-based furniture and runoff zones onto the Nordschleife. Preserve GP geometry and save IDs.
 5. Integrate with race/model/road renderer only after the data is ready: separate track type and scene, asymmetric road widths, track-relative and world-space terrain, mesh/road occlusion, road elevation and collision consistency, bounded per-frame rendering. Include offline and online sprint/time, career progression and saved-game compatibility. Verify whole-lap tests and actual driving views on desktop/mobile before claiming playable or accurately reproduced.
 
-No runtime course is registered by this phase. The GP renderer contains GP-specific scenery; inserting the planar reference into its course list would incorrectly reuse that scenery and omit the real elevations. Do not label this reference a 1:1 recreation.
+The initial planar reference alone is not playable. The separate Nordschleife development package now provides the playable 3D route and a gated career finale without renumbering existing courses.
+
+## Current evidence and limitations
+
+- 10,392 unique candidate road profiles; 208 consecutive 100 m audit windows; 31 mapped named areas. The audit flags 5,647 fallback widths, 7,331 source-review profiles, 438 width transitions, 112 grade transitions and 13 crossfall transitions. These flags overlap and are not counts of confirmed defects.
+- DGM1 supplies bare-earth elevation, not independently surveyed asphalt. The full-route detail stage added 222 candidate profiles, retaining the seven existing anchors and both Karussell reconstructions. The maximum added deviation is 0.105 m.
+- 27 of 30 mapped bridge candidates rendered; the additional adjacent pit-deck method has not resolved the remaining three. Sixteen mapped tunnel sections lack reliable vertical alignment. Painted kerb detection has not yielded confirmed geometry.
+- The centerline consistency report compares differently processed planar sources with shared OSM ancestry, using rigid registration without rescaling. It cannot certify absolute location or curvature accuracy.
+- The current published package is identified by `new-games/nordschleife-development/release.json`. Only successful browser-tested packages are installed by the site-assets workflow. The live deployment and device FPS require separate verification.
+- The review report distinguishes geometry consistency from survey verification. No 1:1 claim is justified; individual visual checks and multiplayer remain open.
