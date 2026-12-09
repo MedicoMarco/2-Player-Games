@@ -73,21 +73,33 @@ jobs:
           run-id: 48276816859
           github-token: ${{ github.token }}
           path: build/comparison
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-t13-alternate-review
+          run-id: 48395403437
+          github-token: ${{ github.token }}
+          path: build/t13
       - name: Install registered improved width assets
         run: |
           python -m pip install 'shapely==2.1.1'
           python - <<'PY'
           import json,hashlib,pathlib,shutil
-          c=pathlib.Path("build/comparison"); p=pathlib.Path("build/preview/assets")
+          c=pathlib.Path("build/comparison"); t=pathlib.Path("build/t13"); p=pathlib.Path("build/preview/assets")
           r=json.loads((c/"geometry-report.json").read_text())
+          q=json.loads((t/"T13-review.json").read_text())
           sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
           assert r["eligibleForComparison"] and not r["verified"]
           assert sha(c/"road-surface-candidates.json")==r["alternateSurfaceSha256"]
+          assert sha(t/"road-surface-candidates.json")==q["surfaceSha256"]
+          assert not q["verified"] and q["newInvalidSegments"]==q["newOverlaps"]==0 and q["changedProfiles"]>0
+          assert json.loads((t/"road-surface-candidates.json").read_text())["sourceHashes"]["baseSurface"]==r["alternateSurfaceSha256"]
+          assert json.loads((t/"scene/manifest.json").read_text())["counts"]["bridgeStructure"]>=29
           for name in ("cutout","pavement","roadside"):
-              assert json.loads((c/name/"manifest.json").read_text())["surfaceSha256"]==r["alternateSurfaceSha256"]
-              shutil.copytree(c/name,p/name)
-          shutil.copyfile(c/"road-surface-candidates.json",p/"road-surface-candidates.json")
+              assert json.loads((t/name/"manifest.json").read_text())["surfaceSha256"]==q["surfaceSha256"]
+              shutil.copytree(t/name,p/name)
+          shutil.copyfile(t/"road-surface-candidates.json",p/"road-surface-candidates.json")
           shutil.copyfile(c/"geometry-report.json",p/"width-comparison-report.json")
+          shutil.copyfile(t/"T13-review.json",p/"T13-review.json")
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -126,7 +138,7 @@ jobs:
         run: |
           python -m pip install 'Pillow==11.3.0'
           python tools/test-nordschleife-kerbs.py
-          python tools/build-nordschleife-kerbs.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --roadside build/preview/assets/roadside --output build/preview/assets/kerbs
+          python tools/build-nordschleife-kerbs.py --surface build/preview/assets/road-surface-candidates.json --pavement build/preview/assets/pavement --roadside build/preview/assets/roadside --output build/preview/assets/kerbs --visual-reference build/comparison/pavement --visual-reference-surface build/comparison/road-surface-candidates.json
       - name: Classify persistent shoulder materials
         run: |
           python tools/test-nordschleife-shoulder-materials.py
@@ -137,6 +149,28 @@ jobs:
           run-id: 48315340843
           github-token: ${{ github.token }}
           path: build/preview/assets
+      - name: Revalidate mapped small scenery against revised ribbon
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          import numpy as np
+          from shapely.geometry import Polygon,Point
+          from shapely.strtree import STRtree
+          p=pathlib.Path("build/preview/assets")
+          f=p/"small-scenery.json"; d=json.loads(f.read_text())
+          surface=p/"road-surface-candidates.json"; s=json.loads(surface.read_text())
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          assert d["surfaceSha256"]==sha(pathlib.Path("build/comparison/road-surface-candidates.json"))
+          assert d["originUTM"]==s["originUTM"]
+          rows=np.asarray(s["rows"],dtype=float)
+          xy=rows[:,1:3]; n=rows[:,3:5]
+          left=xy-n*rows[:,5,None]; right=xy+n*rows[:,6,None]
+          ribbon=[Polygon([left[i],left[i+1],right[i+1],right[i]]) for i in range(len(rows)-1)]
+          index=STRtree(ribbon)
+          assert all(len(index.query(Point(o["p"][0],o["p"][2]).buffer(2),predicate="intersects"))==0 for o in d["objects"])
+          d["previousSurfaceSha256"]=d["surfaceSha256"]; d["surfaceSha256"]=sha(surface)
+          f.write_text(json.dumps(d,separators=(",",":"),allow_nan=False)+"\n")
+          PY
       - name: Audit full route candidate geometry
         run: python tools/audit-nordschleife-curves.py --surface build/preview/assets/road-surface-candidates.json --detail build/preview/assets/road-detail.json --landmarks build/preview/assets/named-sectors.json --output build/preview/assets/curve-audit.json
       - name: Compare second metric centerline
