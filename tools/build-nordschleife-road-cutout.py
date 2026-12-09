@@ -44,6 +44,19 @@ def boundary_height(x,z,rows,segments,index,tile,origin):
     base=terrain_height(tile,x,z,origin)
     f=min(1.,dist/2.);f=f*f*(3-2*f)
     return float(y+(base-y)*f)
+def orient_exported_triangles(positions,indices):
+    # Orient AFTER quantization, including the float32 conversion performed
+    # by WebGL. Narrow cut-boundary slivers can flip after rounding.
+    v=np.asarray(positions,dtype=np.float32).reshape(-1,3).astype(float)
+    idx=np.asarray(indices,dtype=int).reshape(-1,3).copy()
+    t=v[idx]
+    y=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])[:,1]
+    inverted=y<0
+    idx[inverted,1:]=idx[inverted,1:][:,::-1]
+    # Remove only projected zero-area faces; they have no ground coverage.
+    valid=y!=0
+    return idx[valid].ravel().tolist(),int(inverted.sum()),int((~valid).sum())
+
 def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     tile["_height"]=np.array(tile["height"],dtype=float).reshape(tile["size"],tile["size"])/tile["unitsPerMeter"]+tile["heightBaseM"]
     x0,z0=np.asarray(tile["originUTM"])-origin
@@ -90,11 +103,13 @@ def build_tile(tile,entry,origin,road,rows,left,right,edge_segments,edge_index):
     # Verify the exported, rounded triangle coordinates (not only Shapely's
     # source polygons). Mixed winding caused dark or sharply lit slivers
     # where regular terrain met the cutout around the racing surface.
-    v=np.asarray(positions,dtype=float).reshape(-1,3)
+    indices,flipped,degenerate=orient_exported_triangles(positions,indices)
+    v=np.asarray(positions,dtype=np.float32).reshape(-1,3).astype(float)
     t=v[np.asarray(indices,dtype=int).reshape(-1,3)]
     y=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])[:,1]
-    if np.any(y < -1e-8):raise ValueError("Inverted terrain triangles")
-    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut,"coverageErrorM2":round(area-expected,7),"invertedTriangles":0}
+    if np.any(y<=0):raise ValueError("Invalid exported terrain triangles")
+    if abs(y.sum()*.5-expected)>.5:raise ValueError("Quantized terrain coverage error")
+    return {"schema":1,"status":"candidate-road-cutout-not-survey","tile":entry["tile"],"positions":positions,"indices":indices,"cutCells":cut,"coverageErrorM2":round(area-expected,7),"invertedTriangles":0,"reorientedAfterQuantization":flipped,"zeroAreaFacesRemoved":degenerate}
 def main():
     p=argparse.ArgumentParser()
     for arg in ("terrain","surface","output"):p.add_argument("--"+arg,type=Path,required=True)
