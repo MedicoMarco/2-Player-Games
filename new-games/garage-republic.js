@@ -253,14 +253,16 @@
         const note=document.createElement('p');note.textContent='Vorläufige Fahrbahn und Landschaft. Kein Preisgeld, keine Karrierewertung.';
         const frame=document.createElement('iframe');
         const url=new URL(nordschleifeUrl.href);
+        // Reload the validated package revision rather than a cached iframe.
+        url.searchParams.set('v',String(info.sourceRun));
         // Only a validated vehicle specification is handed over, not save
         // data, account information or a career settlement authority.
         const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('');
         url.hash=new URLSearchParams({vehicle:JSON.stringify(spec),session:token,surface:info.surfaceSha256,career:career?'1':'0'}).toString();
         nordschleifeSession={frame,token,surface:info.surfaceSha256,model:spec.model,lastLap:0,note,career,carId:car.id,settled:false};
-        frame.title='Nordschleife Entwicklungs-Testfahrt';frame.src=url.href;
+        frame.title='Nordschleife Testfahrt · Version '+info.sourceRun;frame.src=url.href;
         const record=state.nordschleife?.[info.surfaceSha256]?.[spec.model];
-        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · '+(career?'Karrierefinale · fünf Fahrzeuge · eine vollständige Runde.':'Vorläufige Strecke ohne Karrierewertung.')+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'');
+        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · '+(career?'Karrierefinale · fünf Fahrzeuge · eine vollständige Runde.':'Vorläufige Strecke ohne Karrierewertung.')+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'')+' · Build '+info.sourceRun;
         frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         holder.append(note,frame);
