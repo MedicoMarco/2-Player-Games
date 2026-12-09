@@ -184,11 +184,13 @@
 
     // The full-size Nordschleife remains an isolated, unranked development
     // session until its road surface and visual details are reviewed.
-    const nordschleifeUrl=new URL('./new-games/nordschleife-development/index.html',document.baseURI);
+    // about:blank and embedded test harnesses do not have a resolvable base URL.
+    let nordschleifeUrl=null;
+    try{const u=new URL('./new-games/nordschleife-development/index.html',document.baseURI);if(['http:','https:'].includes(u.protocol)&&u.origin===location.origin)nordschleifeUrl=u;}catch{}
     let nordschleifeRequest=0,nordschleifeSession=null;
     function onNordschleifeResult(event){
       const s=nordschleifeSession,m=event.data;
-      if(scene!=='nordschleife'||!s||!s.frame.isConnected||event.origin!==nordschleifeUrl.origin||event.source!==s.frame.contentWindow||m?.type!=='gr-nordschleife-result'||m.session!==s.token||m.surface!==s.surface||m.model!==s.model||!Number.isSafeInteger(m.lap)||m.lap<=s.lastLap)return;
+      if(scene!=='nordschleife'||!s||!s.frame.isConnected||event.origin!==nordschleifeUrl?.origin||event.source!==s.frame.contentWindow||m?.type!=='gr-nordschleife-result'||m.session!==s.token||m.surface!==s.surface||m.model!==s.model||!Number.isSafeInteger(m.lap)||m.lap<=s.lastLap)return;
       if(!M.recordNordschleife(state,s.surface,s.model,m))return;
       s.lastLap=m.lap;
       let amount=0;
@@ -211,6 +213,7 @@
       setScene('nordschleife',`${mast('Nordschleife',career?'Karrierefinale · vorläufige Geometrie':'Ungewertete Entwicklungs-Testfahrt','<button type="button" data-action="events">Zurück zum Rennkalender</button>')}
         <section class="gr-event-office" data-nordschleife-status role="status"><p>Prüfe verfügbares Streckenpaket …</p></section>`);
       try{
+        if(!nordschleifeUrl)throw Error('Streckenpaket benötigt eine HTTP(S)-Spielseite');
         const marker=new URL('release.json',nordschleifeUrl);
         const response=await fetch(marker,{cache:'no-store',credentials:'same-origin'});
         if(!response.ok)throw Error('Paket nicht verfügbar');
