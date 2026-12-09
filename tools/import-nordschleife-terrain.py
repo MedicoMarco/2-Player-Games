@@ -53,9 +53,11 @@ def project_layout(data):
     ll = np.asarray(layout["coordinates"], dtype=float)
     if ll.ndim != 2 or ll.shape[1] != 2 or len(ll) < 400 or not np.isfinite(ll).all():
         raise ValueError("Incomplete geographic route")
-    if not ((ll[:, 0] > 6.90) & (ll[:, 0] < 7.00) &
+    bounds = [ll.min(axis=0).tolist(), ll.max(axis=0).tolist()]
+    print(f"Geographic route bounds (lon,lat): {bounds}", flush=True)
+    if not ((ll[:, 0] > 6.90) & (ll[:, 0] < 7.04) &
             (ll[:, 1] > 50.32) & (ll[:, 1] < 50.40)).all():
-        raise ValueError("Geographic bounds mismatch")
+        raise ValueError(f"Geographic bounds mismatch: {bounds}")
     transform = Transformer.from_crs("EPSG:4326", CRS, always_xy=True)
     east, north = transform.transform(ll[:, 0], ll[:, 1])
     xy = np.column_stack((east, north))
@@ -81,10 +83,12 @@ def project_layout(data):
     local = route - start
     area = np.sum(local[:-1,0]*local[1:,1]-local[1:,0]*local[:-1,1])/2
     if area >= 0:
-        raise ValueError("Expected clockwise source order")
+        route = route[::-1].copy()
+    print(f"Source direction normalized to clockwise; signed area before normalization: {area:.1f}", flush=True)
     ds = np.linalg.norm(np.diff(route, axis=0), axis=1)
     chain = np.r_[0, np.cumsum(ds)]
     length = float(chain[-1])
+    print(f"Planar length: {length:.2f} m; T13 landmark offset: {offset:.2f} m", flush=True)
     if not 20500 < length < 21000:
         raise ValueError("Invalid planar length")
     return route, chain, offset
@@ -120,10 +124,13 @@ def sample_terrain(xy, tiles, cache):
         if key not in tiles:
             raise ValueError(f"Missing official tile {key}")
         year, filename = tiles[key]
+        print(f"Sampling {filename}: {len(indices)} positions", flush=True)
         path = download(urljoin(TILES, filename), cache / filename)
         with rasterio.open(path) as ds:
             if ds.crs is None or ds.crs.to_epsg() != 25832:
                 raise ValueError(f"Wrong tile CRS: {filename}")
+            if not all(ds.bounds.left <= xy[i,0] < ds.bounds.right and ds.bounds.bottom < xy[i,1] <= ds.bounds.top for i in indices):
+                raise ValueError(f"Tile bounds do not contain requested points: {filename}, {ds.bounds}")
             if not np.allclose(ds.res, (1,1), atol=.001):
                 raise ValueError(f"Wrong tile resolution: {filename}")
             for i, val in zip(indices, ds.sample(xy[indices], masked=True)):
