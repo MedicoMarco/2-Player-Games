@@ -128,10 +128,32 @@ jobs:
           python tools/refine-nordschleife-road-detail.py --surface build/preview/assets/road-surface-candidates.json --lateral build/preview/assets/terrain/lateral-ground.json --local build/local-road-detail.json --output build/preview/assets/road-detail.json
       - name: Build mapped grandstand architecture
         run: python tools/build-nordschleife-architecture.py --scene build/preview/assets/scene
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-bridge-dom-review
+          run-id: 48397294560
+          github-token: ${{ github.token }}
+          path: build/dom
+      - name: Validate DOM1 evidence
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("build/dom")
+          a=json.loads((p/"source.json").read_text()); b=json.loads((p/"bridge-review.json").read_text())
+          assert a["sha256"]==b["sourceSha256"] and a["license"]=="dl-de/by-2-0"
+          assert b["id"]=="way/29898554" and len(b["profiles"])==65
+          PY
       - name: Reconstruct mapped bridge structures
         run: |
           python tools/test-nordschleife-bridges.py
-          python tools/build-nordschleife-bridges.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json
+          python tools/build-nordschleife-bridges.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json --dom-review build/dom/bridge-review.json
+          python - <<'PY'
+          import json
+          m=json.load(open("build/preview/assets/scene/manifest.json"))
+          assert m["counts"]["bridgeStructure"]==30
+          assert m["gradeSeparated"]["counts"].get("unresolvedBridges",0)==0
+          assert m["gradeSeparated"]["counts"].get("domBridges",0)==1
+          PY
       - name: Derive registered gameplay barrier limits
         run: python tools/build-nordschleife-collision.py --scene build/preview/assets/scene --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/collision.json
       - name: Reconstruct candidate painted kerbs
