@@ -276,3 +276,19 @@ test('full-route detail preserves all original anchors and rejects unsupported p
  assert.equal(N.createTrack(asset,detail,collision,materials).length,track.length);
  console.log('Full-route refinement coverage',JSON.stringify(report));
 });
+
+test('geometry audit covers every reference sample exactly once and links all named areas',()=>{
+ const audit=JSON.parse(fs.readFileSync('build/preview/assets/curve-audit.json','utf8'));
+ assert.equal(audit.sampleCount,track.sampleCount);
+ assert.equal(audit.verifiedCount,0);
+ assert.equal(audit.windows.length,Math.ceil(track.planarLength/100));
+ assert.equal(audit.windows.reduce((sum,w)=>sum+w.sampleCount,0),track.sampleCount);
+ assert.equal(audit.namedAreas.length,31);
+ for(const [i,w] of audit.windows.entries()){
+  assert.equal(w.startM,i*100);
+  assert.ok(w.endM>w.startM&&w.endM<=w.startM+100+.001);
+  assert.equal(w.verified,false);
+  for(const [k,v] of Object.entries(w.reviewCounts))assert.ok(Number.isInteger(v)&&v>=0&&v<=w.sampleCount,k);
+ }
+ for(const area of audit.namedAreas)assert.ok(area.windowIndices.length&&area.windowIndices.every(i=>i>=0&&i<audit.windows.length));
+});
