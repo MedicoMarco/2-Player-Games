@@ -7,7 +7,7 @@
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const wrap=(v,l)=>((v%l)+l)%l;
   const angle=v=>wrap(v+Math.PI,2*Math.PI)-Math.PI;
-  function createTrack(asset,detail=null,collision=null){
+  function createTrack(asset,detail=null,collision=null,materials=null){
     if(asset?.schema!==1||asset.status!=='unreviewed-road-surface-candidate'||
       asset.crs!=='EPSG:25832'||asset.verticalDatum!=='DHHN2016 (EPSG:7837)'||
       !Array.isArray(asset.originUTM)||asset.originUTM.length!==2||!asset.originUTM.every(Number.isFinite)||
@@ -28,6 +28,12 @@
         r[1]<rows[i][5]+.149||r[2]<rows[i][6]+.149||r[1]>24.01||r[2]>24.01||
         ![0,1,2].includes(r[3])||![0,1,2].includes(r[4]))||
       barriers.at(-1).slice(1).some((v,i)=>v!==barriers[0][i+1])))throw Error('Invalid collision registration');
+    const materialRows=materials?.rows;
+    if(materials&&(materials.schema!==1||materials.status!=='aerial-shoulder-material-candidates'||
+      materials.originUTM?.length!==2||materials.originUTM.some((v,i)=>v!==asset.originUTM[i])||
+      materials.stepM!==.5||materials.binsPerSide!==6||!Array.isArray(materialRows)||materialRows.length!==rows.length||
+      materialRows.some((r,i)=>!Array.isArray(r)||r.length!==13||Math.abs(r[0]-rows[i][0])>.001||r.slice(1).some(v=>![0,1,2].includes(v)))||
+      materialRows.at(-1).slice(1).some((v,i)=>v!==materialRows[0][i+1])))throw Error('Invalid shoulder material registration');
     const detailed=new Map();
     if(detail){
       if(detail.schema!==1||detail.status!=='local-dgm1-road-detail-candidates'||detail.columns!==25||
@@ -95,6 +101,15 @@
       originUTM:asset.originUTM.slice(),sampleCount:n,at:d=>({...center(d),heading:heading(d),k:curvatureAt(d)}),
       section,roadAt,columnsAt,vertexAt,detailProfileCount:detailed.size,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
       gradeAt:d=>{const a=center(d-4),b=center(d+4);return (b.y-a.y)/Math.max(.1,Math.hypot(b.x-a.x,b.z-a.z));},
+      shoulderMaterialAt:materialRows?(d,x)=>{
+        const [i,t]=locate(d),side=x<0?-1:1,j=side<0?5:6;
+        const w=mix(rows[i][j],rows[i+1][j],t),delta=Math.abs(x)-w;
+        if(delta<=0||delta>=3)return null;
+        const col=1+(side>0?6:0)+Math.floor(delta/.5);
+        // Return a candidate only if both neighbouring stations agree.
+        const a=materialRows[i][col],b=materialRows[i+1][col];
+        return a===b?(a===1?'runoff':a===2?'grass':null):null;
+      }:null,
       collisionAt:barriers?(d,side)=>{
         const [i,t]=locate(d),a=barriers[i],b=barriers[i+1],j=side<0?1:2;
         return {distance:mix(a[j],b[j],t),source:a[j+2]===b[j+2]?a[j+2]:2};
