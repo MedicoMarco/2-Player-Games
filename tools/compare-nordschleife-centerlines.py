@@ -66,13 +66,21 @@ def compare(surface,source):
         if mask.any():windows.append({"startM":start,"endM":min(float(rows[-1,0]),start+100),"sampleCount":int(mask.sum()),**stats(dist[mask]),"verified":False})
     if sum(w["sampleCount"] for w in windows)!=len(target)-1:raise ValueError("Coverage mismatch")
     return {"schema":1,"status":"shared-source-planar-consistency-not-survey","originUTM":surface["originUTM"],"method":"rigid rotation and translation, trimmed nearest-point registration; no scaling","sourceDirection":direction,"sourceLengthM":sourceLine.length,"targetLengthM":targetLine.length,"targetToSource":stats(dist),"sourceToTarget":stats(reverse),"windows":windows,"verified":False}
+def read_planar_csv(path):
+    # Skip arbitrary upstream comment preambles; validate the real header.
+    import io
+    lines=[line.strip() for line in path.read_text().splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    if not lines or lines[0]!="s_m,x_m,y_m,psi_rad,kappa_1pm":raise ValueError("Unexpected planar reference header")
+    raw=np.loadtxt(io.StringIO("\n".join(lines[1:])),delimiter=",",ndmin=2)
+    if raw.shape[1]!=5 or len(raw)<4000 or not np.isfinite(raw).all() or not np.allclose(raw[:,0],np.arange(len(raw))*5,atol=.001,rtol=0):raise ValueError("Unexpected planar reference")
+    return raw
+
 def main():
     p=argparse.ArgumentParser()
     for arg in ("surface","csv","output"):p.add_argument("--"+arg,type=Path,required=True)
     a=p.parse_args()
     surface=json.loads(a.surface.read_text())
-    raw=np.loadtxt(a.csv,delimiter=",",comments="#",skiprows=7)
-    if raw.shape[1]!=5 or len(raw)<4000:raise ValueError("Unexpected planar reference")
+    raw=read_planar_csv(a.csv)
     report=compare(surface,raw[:,1:3])
     report.update(surfaceSha256=sha(a.surface),sourceSha256=sha(a.csv),sourceAttribution="© OpenStreetMap contributors, ODbL 1.0; pfyhr/kerbhopping")
     a.output.write_text(json.dumps(report,separators=(",",":"),allow_nan=False)+"\n")
