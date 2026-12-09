@@ -217,6 +217,7 @@
         const info=await response.json();
         if(info.status!=='development-only'||!Number.isSafeInteger(info.sourceRun)||!/^[a-f0-9]{64}$/.test(info.surfaceSha256||''))throw Error('Ungültiges Paket');
         if(scene!=='nordschleife'||request!==nordschleifeRequest||!panel.isConnected)return;
+        if(career&&info.careerProtocol!==1){panel.querySelector('[data-nordschleife-status]').textContent='Das Karrierefinale benötigt das neue geprüfte Streckenpaket. Die Testfahrt ist weiterhin verfügbar.';return;}
         const holder=panel.querySelector('[data-nordschleife-status]');
         holder.replaceChildren();
         const note=document.createElement('p');note.textContent='Vorläufige Fahrbahn und Landschaft. Kein Preisgeld, keine Karrierewertung.';
