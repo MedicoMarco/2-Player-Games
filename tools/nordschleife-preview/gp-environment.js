@@ -36,8 +36,8 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
  // The near GP ribbon covers only 414 m along the race direction.
  // Render the rest of the real circuit where it is visible across valleys,
  // hairpins and parallel sections, without drawing a second near ribbon.
- const distantRoad=[];
- const roadPoint=(d,x)=>{const p=track.roadAt(d,x);return [p.x,p.y+.015,p.z];};
+ const distantRoad=[],roadPoints=new Map();
+ const roadPoint=(d,x)=>{const key=d+':'+x;if(roadPoints.has(key))return roadPoints.get(key);const p=track.roadAt(d,x),v=[p.x,p.y+.015,p.z];roadPoints.set(key,v);return v;};
  for(let d=0;d<track.length;d+=12){
   const next=Math.min(track.length,d+12),mid=track.at((d+next)/2);
   const l=track.widthAt(d,-1),r=track.widthAt(d,1),nl=track.widthAt(next,-1),nr=track.widthAt(next,1);
@@ -47,6 +47,7 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
   band(r-.22,r-.12,nr-.22,nr-.12,'#f2eee0');
   distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:Math.max(l,r,nl,nr)+12,faces});
  }
+ roadPoints.clear();
  return function environmentForFrame(){
   const current=[...activeGround.values(),...activeScene.values()];
   if(environment&&current.length===previous.length&&current.every((v,i)=>v===previous[i]))return environment;
