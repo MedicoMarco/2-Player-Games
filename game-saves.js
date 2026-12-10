@@ -1,7 +1,7 @@
 /* Independent, lossless account saves. Existing statistics and Factory Empire retain their own paths. */
 (function(root){
 'use strict';
-const fields={traffic:['trafficCleared','trafficStars'],parking:['parkingCleared'],atlas:['puzzleAtlas'],drift:['driftJourney','driftGhost'],race:['driftRace'],garage:['garageRepublic','garageCamera','garageOpen'],spot:['sdn'],critter:['critterLeague']};
+const fields={traffic:['trafficCleared','trafficStars'],parking:['parkingCleared'],atlas:['puzzleAtlas'],drift:['driftJourney','driftGhost'],race:['driftRace'],garage:['garageRepublic','garageCamera','garageOpen'],spot:['sdn']};
 const pulse={pulseDrafts:'pulse-drafts-v1:',pulseStructures:'pulse-structures-v1:',pulseIcons:'pulse-icons-v1:'};
 const ids=[...Object.keys(fields),...Object.keys(pulse)];
 const byteSize=s=>new TextEncoder().encode(s).length;
@@ -106,15 +106,6 @@ function mergeProgress(id,local,remote,localEdits=false){
   const x=a.driftRace,y=b.driftRace;
   return JSON.stringify({driftRace:{...x,...y,tour:max(x.tour,y.tour),school:Array.from({length:6},(_,i)=>best(x.school?.[i],y.school?.[i])),free:Array.from({length:3},(_,i)=>best(x.free?.[i],y.free?.[i]))}});
  }
- if(id==='critter'){
-  const x=a.critterLeague,y=b.critterLeague;
-  if(!x||!y)return JSON.stringify(x?a:y?b:{});
-  const cleared=Math.max(0,Math.min(24,max(x.cleared,y.cleared)));
-  const preferred=localEdits?x:x.cleared>=y.cleared?x:y;
-  const ids=['ember','brook','fern','bolt','manta','moss','flare','pearl','thorn','nova','frost','bloom'].filter((_,i)=>Math.max(0,(i-3)*2)<=cleared);
-  const team=[...new Set([...(Array.isArray(preferred.team)?preferred.team:[]).filter(id=>ids.includes(id)),...ids])].slice(0,3);
-  return JSON.stringify({critterLeague:{cleared,team}});
- }
  if(id==='spot')return JSON.stringify({sdn:[...new Set([...(a.sdn||[]),...(b.sdn||[])])].sort()});
  if(id==='drift'){
   const x=a.driftJourney,y=b.driftJourney,ga=a.driftGhost,gb=b.driftGhost;
@@ -127,7 +118,7 @@ function mergeProgress(id,local,remote,localEdits=false){
  }
  return null;
 }
-const mergeable=new Set(['traffic','parking','atlas','race','drift','spot','critter']);
+const mergeable=new Set(['traffic','parking','atlas','race','drift','spot']);
 
 async function load(q,id){
  if(loading)await recover(q,id);
