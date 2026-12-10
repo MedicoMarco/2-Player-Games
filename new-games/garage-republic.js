@@ -262,7 +262,7 @@
         nordschleifeSession={frame,token,surface:info.surfaceSha256,model:spec.model,lastLap:0,note,career,carId:car.id,settled:false};
         frame.title='Nordschleife Testfahrt · Version '+info.sourceRun;frame.src=url.href;
         const record=state.nordschleife?.[info.surfaceSha256]?.[spec.model];
-        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · '+(career?'Karrierefinale · fünf Fahrzeuge · eine vollständige Runde.':'Vorläufige Strecke ohne Karrierewertung.')+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'')+' · Build '+info.sourceRun;
+        note.textContent=M.MODELS[spec.model].name+' · '+spec.upgrades.length+' Upgrades · '+(career?'Karrierefinale · fünf Fahrzeuge · eine vollständige Runde.':'Vorläufige Strecke ohne Karrierewertung.')+(record?' Persönliche Bestzeit: '+time(record.solo)+' · Rennbestzeit: '+time(record.race):'')+' · '+(info.renderProtocol===2?'GP-Renderer geprüft':'Bisherige Entwicklungsansicht')+' · Build '+info.sourceRun;
         frame.style.cssText='display:block;width:100%;height:clamp(420px,72vh,900px);border:0;border-radius:10px;background:#131c20';
         frame.setAttribute('sandbox','allow-scripts allow-same-origin');
         holder.append(note,frame);
