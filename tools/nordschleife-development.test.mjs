@@ -324,6 +324,26 @@ test('two-player Nordschleife sessions replicate state after the legacy race lim
  assert.equal(R.receive(legacy,legacyFrame),false);
 });
 
+test('rendering stations retain the full registered centerline and lap seam',()=>{
+ const stations=track.stationsBetween(0,track.length);
+ assert.equal(stations.length,track.sampleCount+1);
+ assert.equal(stations[0],0);
+ assert.equal(stations.at(-1),track.length);
+ for(let i=0;i<stations.length-1;i++){
+  const p=track.roadAt(stations[i],0),row=asset.rows[i];
+  assert.ok(Math.hypot(p.x-row[1],p.z-row[2])<1e-5,'Centerline station '+i);
+  assert.ok(Math.abs(p.y+track.elevationOrigin-row[10])<1e-5,'Elevation station '+i);
+  assert.ok(stations[i+1]>stations[i]&&stations[i+1]-stations[i]<7);
+ }
+ for(const [from,to] of [[-25,35],[track.length-25,track.length+35]]){
+  const window=track.stationsBetween(from,to);
+  assert.equal(window[0],from);
+  assert.equal(window.at(-1),to);
+  assert.ok(window.some(d=>Math.abs(d-Math.round(d/track.length)*track.length)<1e-7));
+  for(let i=1;i<window.length;i++)assert.ok(window[i]>window[i-1]&&window[i]-window[i-1]<7);
+ }
+});
+
 test('native GP camera projects correctly oriented metric lanes across the entire Nordschleife',async()=>{
  for(const part of ['work','detail','car-render','art','scenery','road']){
   await import('../new-games/garage-republic-'+part+'.js');
