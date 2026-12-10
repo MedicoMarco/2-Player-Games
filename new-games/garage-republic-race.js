@@ -21,8 +21,18 @@
   function gpEdge(track,d,side){
     const t=lapD(track,d),sgn=side<0?-1:1,w=track.nordschleifeDevelopment?track.widthAt(d,sgn):widthAt(track,d);
     if(track.nordschleifeDevelopment&&track.collisionAt){
-      const limit=track.collisionAt(d,sgn).distance,asphalt=Math.min(w+.7,limit);
-      return {road:w,kerb:0,asphalt,gravel:asphalt,grass:limit,barrier:limit,pit:0};
+      const limit=track.collisionAt(d,sgn).distance,kerb=Math.min(track.kerbAt?.(d,sgn)||0,Math.max(0,limit-w));
+      // Registered shoulder bins cover the first three metres outside the
+      // race surface. Only a continuous classified paved strip extends the
+      // margin; don't turn isolated paved objects into broad asphalt runoff.
+      let paved=0,classified=false;
+      for(let i=0;i<6;i++){
+        const material=track.shoulderMaterialAt?.(d,sgn*(w+(i+.5)*.5));
+        if(material==='runoff'){paved=(i+1)*.5;classified=true;}
+        else{if(material==='grass')classified=true;break;}
+      }
+      const asphalt=Math.min(w+Math.max(kerb,classified?paved:.7),limit);
+      return {road:w,kerb,asphalt,gravel:asphalt,grass:limit,barrier:limit,pit:0};
     }
     let asphalt=.7,gravel=0,grass=3.0,kerb=0;
     for(const [from,to,s,a,g,v,k] of track.runoffZones||[]){
@@ -48,6 +58,7 @@
     if(!track.geoReference||track.drag)return Math.abs(x)>widthAt(track,d)-.77?'grass':track.scene===2?'dirt':'road';
     const e=gpEdge(track,d,Math.sign(x)),a=Math.abs(x);
     if(a<=e.road)return 'road';
+    if(track.nordschleifeDevelopment&&a<=e.road+e.kerb)return 'kerb';
     const classified=track.nordschleifeDevelopment?track.shoulderMaterialAt?.(d,x):null;
     if(classified)return classified;
     return a<=e.road+e.kerb?'kerb':a<=e.asphalt?'runoff':a<=e.gravel?'gravel':'grass';
