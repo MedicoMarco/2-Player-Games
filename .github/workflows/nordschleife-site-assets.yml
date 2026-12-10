@@ -59,6 +59,7 @@ jobs:
       - name: Confirm multiplayer browser evidence
         run: |
           echo 0 > /tmp/duel-verified
+          echo 0 > /tmp/gp-verified
           # Earlier successful builds may contain a duel protocol flag but
           # predate the actual two-client smoke test. Never advertise those.
           if [ "$SOURCE_RUN" -ge 48389995373 ]; then
@@ -69,6 +70,12 @@ jobs:
               if gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > /tmp/duel-browser.log; then
                 if grep -Fq 'Two embedded clients {' /tmp/duel-browser.log; then
                   echo 1 > /tmp/duel-verified
+                fi
+                # Only successful tests of the actual native GP driving canvas
+                # qualify. A bundled renderer or a diagnostic screenshot alone
+                # is not evidence that the game uses it.
+                if grep -Fq 'Native GP driving verified {' /tmp/duel-browser.log || grep -Fq "raceRenderer: 'native-gp'" /tmp/duel-browser.log; then
+                  echo 1 > /tmp/gp-verified
                 fi
               else
                 echo "Multiplayer evidence unavailable; publishing single-player only."
@@ -96,8 +103,14 @@ jobs:
           marker=dst/"release.json"
           # Install newer validated revisions, never downgrade or replay.
           # The installed development package stays isolated from career.
+          gp_verified=pathlib.Path("/tmp/gp-verified").read_text().strip()=="1"
           if marker.exists():
-              old=json.loads(marker.read_text())["sourceRun"]
+              previous=json.loads(marker.read_text())
+              old=previous["sourceRun"]
+              if previous.get("renderProtocol",0)>=2 and not gp_verified:
+                  print("Retaining native GP renderer: incoming package lacks verified GP browser evidence")
+                  with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
+                  raise SystemExit(0)
               if old>=source:
                   print("Existing version retained")
                   with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
@@ -113,7 +126,7 @@ jobs:
           index.write_text(index.read_text().replace('src="./preview.bundle.js"',f'src="./preview.bundle.js?v={source}"'))
           # Large diagnostic lateral profile is not needed by the runtime.
           (dst/"assets/terrain/lateral-ground.json").unlink(missing_ok=True)
-          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":1 if cfg.get("duelProtocol")==1 and pathlib.Path("/tmp/duel-verified").read_text().strip()=="1" else 0,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
+          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"renderProtocol":2 if gp_verified else 1,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":1 if cfg.get("duelProtocol")==1 and pathlib.Path("/tmp/duel-verified").read_text().strip()=="1" else 0,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=true\n")
           print("Staged",sum(f.is_file() for f in dst.rglob("*")),"files")
           PY
