@@ -33,6 +33,20 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
   }
   const result=[...groups.values()];cache.set(mesh,result);return result;
  }
+ // The near GP ribbon covers only 414 m along the race direction.
+ // Render the rest of the real circuit where it is visible across valleys,
+ // hairpins and parallel sections, without drawing a second near ribbon.
+ const distantRoad=[];
+ const roadPoint=(d,x)=>{const p=track.roadAt(d,x);return [p.x,p.y+.015,p.z];};
+ for(let d=0;d<track.length;d+=12){
+  const next=Math.min(track.length,d+12),mid=track.at((d+next)/2);
+  const l=track.widthAt(d,-1),r=track.widthAt(d,1),nl=track.widthAt(next,-1),nr=track.widthAt(next,1);
+  const faces=[],band=(a,b,c,e,color)=>faces.push({points:[roadPoint(d,a),roadPoint(d,b),roadPoint(next,e),roadPoint(next,c)],color,lod:0});
+  band(-l,0,-nl,0,'#555b5d');band(0,r,0,nr,'#555b5d');
+  band(-l+.12,-l+.22,-nl+.12,-nl+.22,'#f2eee0');
+  band(r-.22,r-.12,nr-.22,nr-.12,'#f2eee0');
+  distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:Math.max(l,r,nl,nr)+12,faces});
+ }
  return function environmentForFrame(){
   const current=[...activeGround.values(),...activeScene.values()];
   if(environment&&current.length===previous.length&&current.every((v,i)=>v===previous[i]))return environment;
@@ -50,7 +64,7 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
     trees.push(tree);const key=coord(x,z);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(tree);
    }
   }
-  environment={terrain,terrainFar:[],ground,elevated,distantRoad:[],buildingShadows:[],
+  environment={terrain,terrainFar:[],ground,elevated,distantRoad,buildingShadows:[],
     groundHeight:(x,z)=>{const h=groundHeight(x,z);return Number.isFinite(h)?h-origin:0;},
     vegetation:{trees,shrubs:[],cells,cellSize}};
   return environment;
