@@ -1,0 +1,32 @@
+# Robot Forge – Entwicklungsgrundlage
+
+**Status: Konzept abgeschlossen; Implementierung nicht begonnen (0 %).**
+Dieses Verzeichnis dokumentiert die Ergebnisse der sechs Fragerunden mit 113 Fragen. Es ist die zentrale Planungsgrundlage für das eigenständige 3D-Spiel innerhalb Play2Gether. Alle Mechaniken betreffen ausschließlich das fiktive Videospiel.
+
+## Einstieg
+
+1. [MASTER_SPEC.md](MASTER_SPEC.md) – verbindliche Anforderungen, Zielumfang, aufgelöste Widersprüche und Prioritäten.
+2. [GAME_DESIGN.md](GAME_DESIGN.md) – Editor, Steuerung, virtuelle Arenaduelle, Garage, Karriere, Forschung, Multiplayer.
+3. [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) – Architektur, Speichermodell, Netzwerk, Performance und Quellen.
+4. [ART_DIRECTION.md](ART_DIRECTION.md) – visuelle Richtung, UI und Audio.
+5. [CONTENT_PLAN.md](CONTENT_PLAN.md) – geplante Bauteilgruppen, Arenen, KI-Gegner und Ligen.
+6. [TASKS.md](TASKS.md) – Entwicklungsphasen mit Abnahmekriterien.
+7. [TEST_PLAN.md](TEST_PLAN.md) – Qualitätssicherung, Regression, Geräte- und Netzwerktests.
+
+## Regeln für die spätere Implementierung
+
+- Erst nach ausdrücklichem Entwicklungsauftrag beginnen.
+- Zuerst Phase 0: bestehende Play2Gether-Architektur prüfen. Robot Forge isolieren, bestehende Spiele und Kontodaten schützen.
+- Grundsysteme und kleiner spielbarer Meilenstein vor finaler Grafik und Inhaltsproduktion. Jede Phase erst nach erfüllten Abnahmekriterien abschließen.
+- Priorität: Stabilität, Spielgefühl, Performance, Grafik, Umfang. Dies ist ein vorgeschlagener Entscheidungsrahmen, keine zusätzliche Nutzervorgabe.
+- Spezifikationsänderungen dokumentieren; Tests und Status wahrheitsgemäß aktualisieren.
+- Keine realen Bauanleitungen; nur abstrahierte virtuelle Spielmechaniken.
+- Keine künstlichen Wartezeiten, verpflichtenden täglichen Aufgaben oder Zufallskäufe.
+
+## Noch offene technische Entscheidungen
+
+Serverhosting und Betriebskosten; genaue Hardware-Referenzgeräte; Benchmarks der Browserphysik; exakte Punktbudgets, Ökonomie und Forschungswerte; verbindliches Matchmaking und Timeout-Wertung. 80 Bauteiltypen, 60 Gegner, sechs Arenen und fünf Ligen sind Planungswerte innerhalb der gewählten Zielbereiche, nicht getestete oder implementierte Inhalte.
+
+Erster interner Meilenstein: 3D-Editor, 8–12 Platzhaltertypen, Testgelände, eine Arena, KI-Duell, PC-/Tablet-Eingaben und lokale Entwurfsspeicherung. Details siehe TASKS und TEST_PLAN.
+
+**Dieses Verzeichnis enthält nur Dokumentation.** Kein Menüeintrag, kein Spielcode und kein Server-Deployment.
