@@ -57,7 +57,11 @@ def build(surface,lateral,landmarks):
             if change>.03:active+=1
             offsets=np.where(np.linspace(-1,1,N)<0,np.linspace(-1,1,N)*r[5],np.linspace(-1,1,N)*r[6])
             slopes.extend(np.abs(np.diff(h)/np.diff(offsets)).tolist())
-            details[str(int(i))]=np.round(h,3).tolist()
+            # Preserve the registered boundary and center elevations exactly;
+            # width-refined source rows can carry four decimal places.
+            export=np.round(h,3)
+            export[[0,N//2,-1]]=r[[7,10,13]]
+            details[str(int(i))]=export.tolist()
         sectors.append({"name":name,"sourceId":candidate["sourceId"],"mappedExtentM":[round(start,3),round(end,3)],"profileCount":len(idx),"changedProfiles":active,"maxDetailDeltaM":round(maxchange,3),"maxLocalCrossfallRatio":round(max(slopes),4),"verified":False})
     return {"schema":1,"status":"local-dgm1-road-detail-candidates","originUTM":surface["originUTM"],"columns":N,"sourceSpacingM":1,"sourceLongitudinalSpacingM":2,"sectors":sectors,"profiles":details,"surfaceVerified":False}
 def main():
