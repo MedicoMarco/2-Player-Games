@@ -46,12 +46,18 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight,
  const roadPoint=(d,x)=>{const key=d+':'+x;if(roadPoints.has(key))return roadPoints.get(key);const p=track.roadAt(d,x),v=[p.x,p.y+.015,p.z];roadPoints.set(key,v);return v;};
  for(let d=0;d<track.length;d+=12){
   const next=Math.min(track.length,d+12),mid=track.at((d+next)/2);
-  const l=track.widthAt(d,-1),r=track.widthAt(d,1),nl=track.widthAt(next,-1),nr=track.widthAt(next,1);
-  const faces=[],band=(a,b,c,e,color)=>faces.push({points:[roadPoint(d,a),roadPoint(d,b),roadPoint(next,e),roadPoint(next,c)],color,lod:0});
-  band(-l,0,-nl,0,'#555b5d');band(0,r,0,nr,'#555b5d');
-  band(-l+.12,-l+.22,-nl+.12,-nl+.22,'#f2eee0');
-  band(r-.22,r-.12,nr-.22,nr-.12,'#f2eee0');
-  distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:Math.max(l,r,nl,nr)+12,faces});
+  const stations=track.stationsBetween(d,next),faces=[],markings=[];
+  let radius=0;
+  for(let i=0;i<stations.length-1;i++){
+   const s=stations[i],t=stations[i+1];
+   const l=track.widthAt(s,-1),r=track.widthAt(s,1),nl=track.widthAt(t,-1),nr=track.widthAt(t,1);
+   const band=(out,a,b,c,e,color)=>out.push({points:[roadPoint(s,a),roadPoint(s,b),roadPoint(t,e),roadPoint(t,c)],color,lod:0});
+   band(faces,-l,0,-nl,0,'#555b5d');band(faces,0,r,0,nr,'#555b5d');
+   band(markings,-l+.12,-l+.22,-nl+.12,-nl+.22,'#f2eee0');
+   band(markings,r-.22,r-.12,nr-.22,nr-.12,'#f2eee0');
+  }
+  for(const face of faces)for(const p of face.points)radius=Math.max(radius,Math.hypot(p[0]-mid.x,p[1]-mid.y,p[2]-mid.z));
+  distantRoad.push({d,next,center:[mid.x,mid.y,mid.z],radius:radius+.1,faces:faces.concat(markings)});
  }
  roadPoints.clear();
  return function environmentForFrame(){
