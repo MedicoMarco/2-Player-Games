@@ -156,6 +156,21 @@ const terrainIndex=new Map(terrain.tiles.map(t=>[t.tile.join(','),cutoutIndex.ha
 const sceneIndex=new Map(sceneData.chunks.map(t=>[t.chunk.join(','),t]));
 const activeGround=new Map(),activeScene=new Map(),pendingGround=new Map(),pendingScene=new Map();
 if(devTrack){
+ // Registered kerb candidates are chainages in planar metres; the GP
+ // race renderer operates in 3D arc metres. Convert once, not every frame.
+ const ranges=(kerbManifest?.ranges||[]).map(r=>({side:r.side,from:devTrack.distanceAtPlanar(r.fromM),to:devTrack.distanceAtPlanar(r.toM)}));
+ devTrack.kerbAt=(d,side)=>{
+  const t=((d%devTrack.length)+devTrack.length)%devTrack.length;
+  let width=0;
+  for(const r of ranges){
+   if(r.side!==side)continue;
+   const distance=Math.min(...[-devTrack.length,0,devTrack.length].map(shift=>Math.max(r.from-(t+shift),t+shift-r.to,0)));
+   // Nominal GP-style stripe, limited to the visually identified region.
+   // The actual kerb geometry is illustrative, not surveyed.
+   if(distance<1.5)width=Math.max(width,.65*(1-distance/1.5));
+  }
+  return width;
+ };
  devTrack.gpEnvironment=createGPEnvironment(devTrack,activeGround,activeScene,sceneryGround);
  devTrack.gpGroundHeight=(x,z)=>{const h=sceneryGround(x,z);return Number.isFinite(h)?h-devTrack.elevationOrigin:null;};
 }
