@@ -1,13 +1,13 @@
 // Convert the registered, streamed Nordschleife assets to the native
 // Garage Republic GP renderer's world-space face and vegetation format.
 // No independent camera, textures, control conventions or invented GP map.
-export function createGPEnvironment(track,activeGround,activeScene,groundHeight){
+export function createGPEnvironment(track,activeGround,activeScene,groundHeight,smallScenery=null){
  const cache=new WeakMap(),origin=track.elevationOrigin,cellSize=64;
- let previous=[],environment=null;
+ let previous=[],environment=null,previousSceneryRevision=-1;
  const coord=(x,z)=>Math.floor(x/cellSize)+':'+Math.floor(z/cellSize);
  const rel=(x,y,z)=>[x,y-origin,z];
- function chunks(mesh,terrain){
-  if(cache.has(mesh))return cache.get(mesh);
+ function chunks(mesh,terrain,matrix=null){
+  if(!matrix&&cache.has(mesh))return cache.get(mesh);
   const a=mesh.geometry.attributes.position.array,indices=mesh.geometry.index?.array;
   const n=indices?indices.length:a.length/3,groups=new Map();
   const colors=mesh.material?.color;
@@ -16,7 +16,13 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
   const srgb=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055));
   if(!terrain&&colors){base[0]=srgb(colors.r);base[1]=srgb(colors.g);base[2]=srgb(colors.b);}
   const vertices=[];
-  const point=i=>vertices[i]||(vertices[i]=rel(a[i*3],a[i*3+1],a[i*3+2]));
+  const point=i=>{
+   if(vertices[i])return vertices[i];
+   const x=a[i*3],y=a[i*3+1],z=a[i*3+2];
+   // Small registered props are nested under translated/rotated groups.
+   // Their local vertex coordinates must be transformed to map metres.
+   return vertices[i]=matrix?rel(matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12],matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13],matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14]):rel(x,y,z);
+  };
   for(let i=0;i<n;i+=3){
    const p=[point(indices?indices[i]:i),point(indices?indices[i+1]:i+1),point(indices?indices[i+2]:i+2)];
    const x=(p[0][0]+p[1][0]+p[2][0])/3,z=(p[0][2]+p[1][2]+p[2][2])/3;
@@ -31,7 +37,7 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
    const color='#'+base.map(v=>Math.max(0,Math.min(255,v+shade)).toString(16).padStart(2,'0')).join('');
    g.faces.push({points:p,color,lod:0});
   }
-  const result=[...groups.values()];cache.set(mesh,result);return result;
+  const result=[...groups.values()];if(!matrix)cache.set(mesh,result);return result;
  }
  // The near GP ribbon covers only 414 m along the race direction.
  // Render the rest of the real circuit where it is visible across valleys,
@@ -50,8 +56,9 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
  roadPoints.clear();
  return function environmentForFrame(){
   const current=[...activeGround.values(),...activeScene.values()];
-  if(environment&&current.length===previous.length&&current.every((v,i)=>v===previous[i]))return environment;
-  previous=current;
+  const revision=smallScenery?.userData.gpRevision||0;
+  if(environment&&revision===previousSceneryRevision&&current.length===previous.length&&current.every((v,i)=>v===previous[i]))return environment;
+  previous=current;previousSceneryRevision=revision;
   const terrain=[],ground=[],elevated=[],trees=[],cells=new Map();
   for(const mesh of activeGround.values())terrain.push(...chunks(mesh,true));
   for(const group of activeScene.values()){
@@ -65,7 +72,19 @@ export function createGPEnvironment(track,activeGround,activeScene,groundHeight)
     trees.push(tree);const key=coord(x,z);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(tree);
    }
   }
-  environment={terrain,terrainFar:[],ground,elevated,distantRoad,buildingShadows:[],
+  // Import the existing modelled benches, lamps, signs and shelters at
+  // their mapped positions. They share the GP depth pass with buildings.
+  let sceneryCount=0;
+  if(smallScenery){
+   smallScenery.updateMatrixWorld(true);
+   for(const obj of smallScenery.children){
+    if(!Number.isFinite(groundHeight(obj.position.x,obj.position.z)))continue;
+    obj.traverse(mesh=>{
+     if(mesh.isMesh&&mesh.geometry){elevated.push(...chunks(mesh,false,mesh.matrixWorld.elements));sceneryCount++;}
+    });
+   }
+  }
+  environment={terrain,terrainFar:[],ground,elevated,distantRoad,buildingShadows:[],sceneryCount,
     groundHeight:(x,z)=>{const h=groundHeight(x,z);return Number.isFinite(h)?h-origin:0;},
     vegetation:{trees,shrubs:[],cells,cellSize}};
   return environment;
