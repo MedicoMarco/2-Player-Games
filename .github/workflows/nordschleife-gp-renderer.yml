@@ -1,0 +1,60 @@
+name: Nordschleife GP renderer validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/nordschleife-gp-renderer.yml'
+      - 'tools/nordschleife-preview/**'
+      - 'new-games/garage-republic-road.js'
+      - 'new-games/garage-republic-car-render.js'
+      - 'new-games/garage-republic-scenery.js'
+      - 'new-games/garage-republic-art.js'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nordschleife-gp-renderer
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reuse the already validated installed geometry
+        run: |
+          mkdir -p build/preview
+          cp -a new-games/nordschleife-development/. build/preview/
+          rm -f build/preview/release.json
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("build/preview/assets")
+          assert json.loads((p/"cutout/manifest.json").read_text())["surfaceSha256"]==hashlib.sha256((p/"road-surface-candidates.json").read_bytes()).hexdigest()
+          PY
+      - name: Bundle the native GP rendering path
+        run: |
+          npm install --prefix tools/nordschleife-preview --no-save --no-package-lock three@0.180.0 esbuild@0.25.9 playwright@1.56.1
+          cp tools/nordschleife-preview/index.html build/preview/
+          tools/nordschleife-preview/node_modules/.bin/esbuild tools/nordschleife-preview/preview.js --bundle --format=esm --outfile=build/preview/preview.bundle.js --minify
+      - name: Install browser
+        run: tools/nordschleife-preview/node_modules/.bin/playwright install --with-deps chromium
+      - name: Validate 3D rendering at multiple stations
+        run: |
+          python -m http.server 8765 --directory build/preview > /tmp/preview-http.log 2>&1 &
+          node tools/nordschleife-preview/smoke.mjs
+          node tools/nordschleife-preview/duel-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nordschleife-3d-preview
+          path: build/preview/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nordschleife-visual-checks
+          path: build/screenshots/
+          if-no-files-found: warn
