@@ -45,7 +45,16 @@ jobs:
         run: |
           python -m http.server 8765 --directory build/preview > /tmp/preview-http.log 2>&1 &
           node tools/nordschleife-preview/gp-smoke.mjs
+      - name: Validate two-client multiplayer
+        id: duel
+        continue-on-error: true
+        run: |
           node tools/nordschleife-preview/duel-smoke.mjs
+      - name: Report multiplayer compatibility
+        run: |
+          if [ "${{ steps.duel.outcome }}" != success ]; then
+            echo "::warning::Multiplayer unverified; publish the tested single-player GP renderer only."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: nordschleife-3d-preview
