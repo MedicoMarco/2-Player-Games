@@ -1,0 +1,58 @@
+// Convert the registered, streamed Nordschleife assets to the native
+// Garage Republic GP renderer's world-space face and vegetation format.
+// No independent camera, textures, control conventions or invented GP map.
+export function createGPEnvironment(track,activeGround,activeScene,groundHeight){
+ const cache=new WeakMap(),origin=track.elevationOrigin,cellSize=64;
+ let previous=[],environment=null;
+ const coord=(x,z)=>Math.floor(x/cellSize)+':'+Math.floor(z/cellSize);
+ const rel=(x,y,z)=>[x,y-origin,z];
+ function chunks(mesh,terrain){
+  if(cache.has(mesh))return cache.get(mesh);
+  const a=mesh.geometry.attributes.position.array,indices=mesh.geometry.index?.array;
+  const n=indices?indices.length:a.length/3,groups=new Map();
+  const colors=mesh.material?.color;
+  const base=terrain?[91,119,72]:colors?[Math.round(colors.r*255),Math.round(colors.g*255),Math.round(colors.b*255)]:[120,125,120];
+  // Three material colors are linear; convert back to sRGB for Canvas.
+  const srgb=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055));
+  if(!terrain&&colors){base[0]=srgb(colors.r);base[1]=srgb(colors.g);base[2]=srgb(colors.b);}
+  const vertices=[];
+  const point=i=>vertices[i]||(vertices[i]=rel(a[i*3],a[i*3+1],a[i*3+2]));
+  for(let i=0;i<n;i+=3){
+   const p=[point(indices?indices[i]:i),point(indices?indices[i+1]:i+1),point(indices?indices[i+2]:i+2)];
+   const x=(p[0][0]+p[1][0]+p[2][0])/3,z=(p[0][2]+p[1][2]+p[2][2])/3;
+   const key=coord(x,z);
+   let g=groups.get(key);
+   if(!g){g={center:[x,p[0][1],z],radius:0,faces:[]};groups.set(key,g);}
+   for(const v of p)g.radius=Math.max(g.radius,Math.hypot(v[0]-g.center[0],v[2]-g.center[2]),Math.abs(v[1]-g.center[1]));
+   const dx=p[1][0]-p[0][0],dy=p[1][1]-p[0][1],dz=p[1][2]-p[0][2];
+   const ex=p[2][0]-p[0][0],ey=p[2][1]-p[0][1],ez=p[2][2]-p[0][2];
+   const nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex,mag=Math.hypot(nx,ny,nz)||1;
+   const shade=terrain?Math.round((Math.abs(ny)/mag-1)*15+5*Math.sin(x*.022+z*.037)+4*Math.cos(x*.043-z*.019)):0;
+   const color='#'+base.map(v=>Math.max(0,Math.min(255,v+shade)).toString(16).padStart(2,'0')).join('');
+   g.faces.push({points:p,color,lod:0});
+  }
+  const result=[...groups.values()];cache.set(mesh,result);return result;
+ }
+ return function environmentForFrame(){
+  const current=[...activeGround.values(),...activeScene.values()];
+  if(environment&&current.length===previous.length&&current.every((v,i)=>v===previous[i]))return environment;
+  previous=current;
+  const terrain=[],ground=[],elevated=[],trees=[],cells=new Map();
+  for(const mesh of activeGround.values())terrain.push(...chunks(mesh,true));
+  for(const group of activeScene.values()){
+   for(const mesh of group.children){
+    if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry||mesh.userData.gpSkip)continue;
+    (mesh.userData.gpGround?ground:elevated).push(...chunks(mesh,false));
+   }
+   for(const t of group.userData.gpTrees||[]){
+    const [x,y,z]=t.p,h=t.height,kind=t.leafType==='needleleaved'||(t.leafType!=='broadleaved'&&t.variant%6<2)?'fir':'oak';
+    const tree={x,y:y-origin,z,h,r:h*(kind==='fir'?.19:.31),kind,variant:t.variant};
+    trees.push(tree);const key=coord(x,z);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(tree);
+   }
+  }
+  environment={terrain,terrainFar:[],ground,elevated,distantRoad:[],buildingShadows:[],
+    groundHeight:(x,z)=>{const h=groundHeight(x,z);return Number.isFinite(h)?h-origin:0;},
+    vegetation:{trees,shrubs:[],cells,cellSize}};
+  return environment;
+ };
+}
