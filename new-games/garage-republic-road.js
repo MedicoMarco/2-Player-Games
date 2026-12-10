@@ -225,7 +225,10 @@
     // at discrete GPS/spline vertices without changing driving physics.
     const tangent=track.at(car.d-4),future=track.at(car.d+4);
     const heading=Math.atan2(future.x-tangent.x,future.z-tangent.z)+car.yaw;
-    const px=at.x+Math.cos(at.heading)*car.x,pz=at.z-Math.sin(at.heading)*car.x;
+    const contact=track.nordschleifeDevelopment?track.roadAt(car.d,car.x):null;
+    const px=contact?contact.x:at.x+Math.cos(at.heading)*car.x,pz=contact?contact.z:at.z-Math.sin(at.heading)*car.x;
+    const surface=contact&&Math.abs(car.x)>track.widthAt(car.d,Math.sign(car.x))?track.gpGroundHeight?.(px,pz):null;
+    const baseY=Number.isFinite(surface)?surface:contact?contact.y:at.y;
     const curve=track.at(car.d+Math.min(65,13+speed*.79));
     const lead=R.roundAngle(curve.heading-heading),speedMix=M.clamp(speed/64,0,1);
     const ls=M.clamp(car.steering*5.5+Math.sin(lead)*1.1,-1.25,1.25);
@@ -234,13 +237,17 @@
     const pitch=M.clamp((ahead.y-back.y)/26,-.21,.21);
     const desired={
       x:px-Math.sin(heading)*behind+Math.cos(heading)*(chase?ls:0),
-      y:at.y+(chase?2.75+Math.min(1.09,speed*.024):view==='hood'?1.09:1.55),
+      y:baseY+(chase?2.75+Math.min(1.09,speed*.024):view==='hood'?1.09:1.55),
       z:pz-Math.cos(heading)*behind-Math.sin(heading)*(chase?ls:0),
       yaw:heading+(chase?M.clamp(lead*.40,-.28,.28):M.clamp(lead*.065,-.075,.075)),
       horizon:(chase?224:view==='hood'?232:238)+pitch*75-(chase?Math.abs(ls):0),
       focal:(chase?555:536)-speedMix*(reducedMotion?31:chase?102:88),
       roll:reducedMotion?0:M.clamp((car.steering*.050+lead*.014+(car.roll||0)*.15)*M.clamp(speed/16,0,1),-.025,.025)*(chase?1:.50)
     };
+    if(track.nordschleifeDevelopment&&chase){
+      const ground=track.gpGroundHeight?.(desired.x,desired.z);
+      if(Number.isFinite(ground))desired.y=Math.max(desired.y,ground+.75);
+    }
     if(!rig)return {...desired};
     const origin=[at.x,at.y,at.z],previous=rig.origin;
     const teleport=previous&&Math.hypot(origin[0]-previous[0],origin[2]-previous[2])>Math.max(28,speed*Math.min(.2,dt)*3+8);
@@ -257,6 +264,10 @@
       rig.focal+=(desired.focal-rig.focal)*smooth(3.8);
       rig.roll+=(desired.roll-rig.roll)*smooth(4.2);
       if(reducedMotion)rig.roll=0;
+    }
+    if(track.nordschleifeDevelopment&&chase){
+      const ground=track.gpGroundHeight?.(rig.x,rig.z);
+      if(Number.isFinite(ground))rig.y=Math.max(rig.y,ground+.75);
     }
     rig.view=view;rig.origin=origin;
     return Object.fromEntries([...Object.keys(desired),'view'].map(key=>[key,rig[key]]));
@@ -317,16 +328,23 @@
       let t=cache?.get(d);
       if(!t){
         const p=renderStation(track,d);
-        t={...p,nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading)};
+        t={...p,nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading),...(track.nordschleifeDevelopment?{rawCache:new Map(),left:track.widthAt(d,-1),right:track.widthAt(d,1)}:{})};
         cache?.set(d,t);
       }
       const raw=(s,h=0)=>{
-        const exact=track.nordschleifeDevelopment?track.roadAt(d,s):null;
-        const x=exact?exact.x:t.x+t.co*s,z=exact?exact.z:t.z-t.si*s;
-        const ground=exact&&Math.abs(s)>track.widthAt(d,Math.sign(s))?track.gpGroundHeight?.(x,z):null;
-        const y=Number.isFinite(ground)?ground:exact?exact.y:t.y;
-        const dx=x-pose.x,dz=z-pose.z;
-        return {x:cos*dx-sin*dz,y:pose.y-y-h,z:sin*dx+cos*dz};
+        // Adjacent road, edge lines, shoulders and barriers repeatedly
+        // project the same world vertex. Sample it once per camera frame.
+        let v=t.rawCache?.get(s);
+        if(!v){
+          const exact=track.nordschleifeDevelopment?track.roadAt(d,s):null;
+          const x=exact?exact.x:t.x+t.co*s,z=exact?exact.z:t.z-t.si*s;
+          const ground=exact&&(s< -t.left||s>t.right)?track.gpGroundHeight?.(x,z):null;
+          const y=Number.isFinite(ground)?ground:exact?exact.y:t.y;
+          const dx=x-pose.x,dz=z-pose.z;
+          v={x:cos*dx-sin*dz,y:pose.y-y,z:sin*dx+cos*dz};
+          t.rawCache?.set(s,v);
+        }
+        return h?{...v,y:v.y-h}:v;
       };
       const v=raw(side,height),forward=v.z,scale=focal/Math.max(PIX_NEAR,forward);
       return {x:W*.5+v.x*scale,y:horizon+v.y*scale,z:forward,s:scale,dx:v.x,dy:v.y,
@@ -1878,7 +1896,8 @@
     // already behind the camera. Never discard such visible corner pieces.
     for(const side of [-1,1]){
       const e=renderEdge(track,dist,side),n=renderEdge(track,next,side);
-      const depth=gpSurfaceDepth(p,q,side*e.road,side*Math.max(e.barrier+9,e.pitOuter||0),side*n.road,side*Math.max(n.barrier+9,n.pitOuter||0));
+      const extra=track.nordschleifeDevelopment?0:9;
+      const depth=gpSurfaceDepth(p,q,side*e.road,side*Math.max(e.barrier+extra,e.pitOuter||0),side*n.road,side*Math.max(n.barrier+extra,n.pitOuter||0));
       if(depth!==null)layers.push({depth,kind:'margin',from:dist,to:next,paint:()=>gpMargins(c,track,p,q,dist,next,[side])});
     }
     const depth=gpSurfaceDepth(p,q,-l,r,-nl,nr);
