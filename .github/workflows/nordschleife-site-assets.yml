@@ -11,7 +11,7 @@ on:
         required: true
         default: 'latest'
   workflow_run:
-    workflows: ['Nordschleife 3D review']
+    workflows: ['Nordschleife 3D review', 'Nordschleife GP renderer validation']
     types: [completed]
     branches: [main]
 permissions:
@@ -48,7 +48,7 @@ jobs:
           r=json.load(open("/tmp/review-run.json"))
           assert r["conclusion"]=="success" and r["head_branch"]=="main"
           assert r["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
-          assert r["name"]=="Nordschleife 3D review" and r["id"]>=48261342504
+          assert r["name"] in ("Nordschleife 3D review","Nordschleife GP renderer validation") and r["id"]>=48261342504
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -109,6 +109,8 @@ jobs:
               raise SystemExit(0)
           if dst.exists():shutil.rmtree(dst)
           shutil.copytree(src,dst)
+          index=dst/"index.html"
+          index.write_text(index.read_text().replace('src="./preview.bundle.js"',f'src="./preview.bundle.js?v={source}"'))
           # Large diagnostic lateral profile is not needed by the runtime.
           (dst/"assets/terrain/lateral-ground.json").unlink(missing_ok=True)
           marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":1 if cfg.get("duelProtocol")==1 and pathlib.Path("/tmp/duel-verified").read_text().strip()=="1" else 0,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
