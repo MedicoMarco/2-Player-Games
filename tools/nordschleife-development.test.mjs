@@ -323,3 +323,24 @@ test('two-player Nordschleife sessions replicate state after the legacy race lim
  const legacyFrame=R.frame(legacy);legacyFrame.elapsed=32100;
  assert.equal(R.receive(legacy,legacyFrame),false);
 });
+
+test('native GP camera projects correctly oriented metric lanes across the entire Nordschleife',async()=>{
+ for(const part of ['work','detail','car-render','art','scenery','road']){
+  await import('../new-games/garage-republic-'+part+'.js');
+ }
+ const Road=globalThis.GarageRepublicRoad;
+ const session=R.createDevelopmentRace(track,profile),car=session.cars[0];
+ let count=0,minSeparation=Infinity;
+ for(let d=0;d<track.length;d+=25){
+  car.d=d;car.x=0;car.yaw=0;car.v=30;
+  const {project}=Road.space(session,car,'chase',{},1/60,false);
+  const a=project(d+4,-1),b=project(d+4,1);
+  assert.ok([a.x,b.x,a.z,b.z].every(Number.isFinite),'Projection at '+d);
+  assert.ok(a.z>1.18&&b.z>1.18,'Road ahead must be in front of camera at '+d);
+  assert.ok(a.x<b.x,'Inverted lateral projection at '+d);
+  const left=track.roadAt(d+4,-1),right=track.roadAt(d+4,1);
+  assert.ok(Math.abs(Math.hypot(right.x-left.x,right.z-left.z)-2)<.02,'Incorrect metric width at '+d);
+  minSeparation=Math.min(minSeparation,b.x-a.x);count++;
+ }
+ console.log('Native GP route projection',JSON.stringify({count,minSeparation}));
+});
