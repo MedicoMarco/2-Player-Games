@@ -35,7 +35,11 @@ jobs:
       - name: Resolve latest successful review when requested
         run: |
           if [ "$SOURCE_RUN" = latest ]; then
-            selected=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nordschleife-preview.yml/runs?branch=main&status=success&per_page=30" --jq '[.workflow_runs[] | select(.head_repository.full_name == .repository.full_name and .conclusion == "success")] | max_by(.id) | .id')
+            selected=$(
+              for workflow in nordschleife-preview.yml nordschleife-gp-renderer.yml; do
+                gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=success&per_page=30" --jq '.workflow_runs[] | select(.head_repository.full_name == .repository.full_name and .conclusion == "success") | .id'
+              done | sort -n | tail -n 1
+            )
             case "$selected" in ''|null|*[!0-9]*) exit 1;; esac
             echo "SOURCE_RUN=$selected" >> "$GITHUB_ENV"
           fi
@@ -60,105 +64,22 @@ jobs:
         run: |
           echo 0 > /tmp/duel-verified
           echo 0 > /tmp/gp-verified
-          # Earlier successful builds may contain a duel protocol flag but
-          # predate the actual two-client smoke test. Never advertise those.
           if [ "$SOURCE_RUN" -ge 48389995373 ]; then
             job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '.jobs[] | select(.conclusion == "success") | select(any(.steps[]; .name == "Validate 3D rendering at multiple stations" and .conclusion == "success")) | .id' | head -n 1)
             if [ -n "$job" ]; then
-              # The CLI rejects ANSI control sequences unless explicitly allowed.
-              # Capture logs privately; never print them to the terminal.
               if gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > /tmp/duel-browser.log; then
-                if [ "$(python -c 'import json;print(json.load(open("/tmp/review-run.json"))["name"])')" = 'Nordschleife GP renderer validation' ]; then
-                  if grep -Eq 'Z Native GP multiplayer verified successfully
-                # Only successful tests of the actual native GP driving canvas
-                # qualify. A bundled renderer or a diagnostic screenshot alone
-                # is not evidence that the game uses it.
                 if grep -Fq 'Native GP driving verified {' /tmp/duel-browser.log || grep -Fq "raceRenderer: 'native-gp'" /tmp/duel-browser.log; then
                   echo 1 > /tmp/gp-verified
                 fi
-              else
-                echo "Multiplayer evidence unavailable; publishing single-player only."
-              fi
-            fi
-          fi
-      - name: Verify package and stage static development assets
-        id: stage
-        run: |
-          python - <<'PY'
-          import json, pathlib, os, shutil, hashlib
-          src=pathlib.Path("build/publish-nordschleife")
-          dst=pathlib.Path("new-games/nordschleife-development")
-          cfg=json.loads((src/"assets/review-config.json").read_text())
-          assert all(cfg.get(k) for k in ("candidateSurface","cutout","groundColors","landmarks"))
-          assert "id=\"sector\"" in (src/"index.html").read_text()
-          assert (src/"preview.bundle.js").stat().st_size>10000
-          assert json.loads((src/"assets/named-sectors.json").read_text())["mappedCount"]==31
-          surface=json.loads((src/"assets/road-surface-candidates.json").read_text())
-          assert surface["status"]=="unreviewed-road-surface-candidate" and not surface["heightVerified"]
-          for f in src.rglob("*"):
-              assert not f.is_symlink()
-              if f.is_file(): assert f.stat().st_size<25*1024*1024
-          source=int(os.environ["SOURCE_RUN"])
-          marker=dst/"release.json"
-          # Install newer validated revisions, never downgrade or replay.
-          # The installed development package stays isolated from career.
-          gp_verified=pathlib.Path("/tmp/gp-verified").read_text().strip()=="1"
-          if marker.exists():
-              previous=json.loads(marker.read_text())
-              old=previous["sourceRun"]
-              if previous.get("renderProtocol",0)>=2 and not gp_verified:
-                  print("Retaining native GP renderer: incoming package lacks verified GP browser evidence")
-                  with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
-                  raise SystemExit(0)
-              if old>=source:
-                  print("Existing version retained")
-                  with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
-                  raise SystemExit(0)
-          scene=json.loads((src/"assets/scene/manifest.json").read_text())
-          if not scene.get("auxiliaryRaceways",{}).get("counts",{}).get("chunks"):
-              print("Older development package retained until auxiliary geometry passes")
-              with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=false\n")
-              raise SystemExit(0)
-          if dst.exists():shutil.rmtree(dst)
-          shutil.copytree(src,dst)
-          index=dst/"index.html"
-          index.write_text(index.read_text().replace('src="./preview.bundle.js"',f'src="./preview.bundle.js?v={source}"'))
-          # Large diagnostic lateral profile is not needed by the runtime.
-          (dst/"assets/terrain/lateral-ground.json").unlink(missing_ok=True)
-          marker.write_text(json.dumps({"status":"development-only","sourceRun":source,"renderProtocol":2 if gp_verified else 1,"careerProtocol":cfg.get("careerProtocol",0),"duelProtocol":1 if cfg.get("duelProtocol")==1 and pathlib.Path("/tmp/duel-verified").read_text().strip()=="1" else 0,"surfaceSha256":hashlib.sha256((dst/"assets/road-surface-candidates.json").read_bytes()).hexdigest()},indent=2)+"\n")
-          with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("changed=true\n")
-          print("Staged",sum(f.is_file() for f in dst.rglob("*")),"files")
-          PY
-      - name: Commit only the validated development asset directory
-        if: steps.stage.outputs.changed == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f -- new-games/nordschleife-development/
-          git diff --cached --stat
-          git commit -m "Install unranked Nordschleife development package from run $SOURCE_RUN"
-          # Other game updates may land while this large asset package stages.
-          # Rebase unrelated changes, failing on conflicts rather than overriding.
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then exit 0; fi
-            git fetch origin main
-            git rebase origin/main
-          done
-          exit 1
- /tmp/duel-browser.log; then
+                if [ "$(python -c 'import json;print(json.load(open("/tmp/review-run.json"))["name"])')" = 'Nordschleife GP renderer validation' ]; then
+                  if grep -Fq 'Z Native GP multiplayer verified successfully' /tmp/duel-browser.log; then
                     echo 1 > /tmp/duel-verified
                   fi
                 elif grep -Fq 'Two embedded clients {' /tmp/duel-browser.log; then
                   echo 1 > /tmp/duel-verified
                 fi
-                # Only successful tests of the actual native GP driving canvas
-                # qualify. A bundled renderer or a diagnostic screenshot alone
-                # is not evidence that the game uses it.
-                if grep -Fq 'Native GP driving verified {' /tmp/duel-browser.log || grep -Fq "raceRenderer: 'native-gp'" /tmp/duel-browser.log; then
-                  echo 1 > /tmp/gp-verified
-                fi
               else
-                echo "Multiplayer evidence unavailable; publishing single-player only."
+                echo "Browser evidence unavailable; publishing single-player only."
               fi
             fi
           fi
