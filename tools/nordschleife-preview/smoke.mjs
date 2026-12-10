@@ -93,7 +93,17 @@ try{
  await page.keyboard.down('ArrowUp');
  try{await page.waitForFunction(()=>window.preview.stats().driveDistance>3&&window.preview.stats().driveSpeed>1,{},{timeout:90000});}
  finally{await page.keyboard.up('ArrowUp');}
+ await page.waitForFunction(()=>window.preview.stats().gpFrameCount>=3,{},{timeout:90000});
+ assert.ok(await page.locator('#gp-race-view').isVisible(),'The actual GP canvas must be visible while racing');
+ assert.equal(await page.locator('#view canvas').first().isVisible(),false,'Do not display the old 3D renderer during gameplay');
  const drive=await page.evaluate(()=>window.preview.stats());
+ assert.equal(drive.raceRenderer,'native-gp');
+ await page.keyboard.down('ArrowLeft');
+ try{await page.waitForFunction(()=>window.preview.stats().steeringInput<-.05,{},{timeout:90000});}
+ finally{await page.keyboard.up('ArrowLeft');}
+ await page.keyboard.down('ArrowRight');
+ try{await page.waitForFunction(()=>window.preview.stats().steeringInput>.05,{},{timeout:90000});}
+ finally{await page.keyboard.up('ArrowRight');}
  console.log('test drive',drive);
  assert.ok(drive.contactReady,'Loaded contact tiles must allow physics');
  assert.ok(drive.streamWaitSeconds<2,'Initial test drive must not stall on terrain');
