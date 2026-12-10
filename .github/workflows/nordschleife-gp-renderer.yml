@@ -6,6 +6,8 @@ on:
       - '.github/workflows/nordschleife-gp-renderer.yml'
       - 'tools/nordschleife-preview/**'
       - 'new-games/garage-republic-road.js'
+      - 'new-games/garage-republic-race.js'
+      - 'new-games/garage-republic-nordschleife.js'
       - 'new-games/garage-republic-car-render.js'
       - 'new-games/garage-republic-scenery.js'
       - 'new-games/garage-republic-art.js'
