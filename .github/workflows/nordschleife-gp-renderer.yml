@@ -16,7 +16,7 @@ permissions:
   actions: read
 concurrency:
   group: nordschleife-gp-renderer
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-24.04
