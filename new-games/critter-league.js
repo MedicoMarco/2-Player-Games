@@ -80,10 +80,10 @@ function apply(m,action){
  }
  m.turns++;
  // Finite match limit and endgame pressure prevent defensive stalemates.
- if(m.turns>=36&&m.turns%2===0){m.teams.forEach(t=>t.forEach(u=>{if(u.hp>0)u.hp=Math.max(0,u.hp-5)}));log+=' · Arena-Energie sinkt.'}
+ if(m.turns>=24&&m.turns%2===0){m.teams.forEach(t=>t.forEach(u=>{if(u.hp>0)u.hp=Math.max(0,u.hp-7)}));log+=' · Arena-Energie sinkt.'}
  for(let i=0;i<2;i++){if(current(m,i).hp<=0){const next=m.teams[i].findIndex(x=>x.hp>0);if(next>=0)m.active[i]=next}}
  const counts=m.teams.map(t=>live(t).length),totals=m.teams.map(t=>t.reduce((s,u)=>s+u.hp,0));
- if(counts[0]===0||counts[1]===0||m.turns>=72){m.winner=totals[0]===totals[1]?-1:totals[0]>totals[1]?0:1}
+ if(counts[0]===0||counts[1]===0||m.turns>=50){m.winner=totals[0]===totals[1]?-1:totals[0]>totals[1]?0:1}
  m.log=[log,...m.log].slice(0,4);m.turn=q;return true;
 }
 function evaluate(m,p){
@@ -99,7 +99,7 @@ function chooseAI(m,weak=false){
   if(!weak&&n.winner===null){const replies=actions(n);if(replies.length)value=Math.min(...replies.map(x=>{const z=copy(n);apply(z,x);return evaluate(z,p)}))*.7+own*.3}
   // Avoid repeated pointless switches and guards at full charge.
   if(action.startsWith('swap'))value-=weak?9:5;
-  if(action==='guard'&&current(m,p).energy>=3)value-=12;
+  if(action==='guard')value-=current(m,p).energy>=3?20:5;
   return {action,value};
  }).sort((a,b)=>b.value-a.value);
  if(weak&&rank.length>1&&m.turns%6===1&&rank[0].value-rank[1].value<25)return rank[1].action;
@@ -129,9 +129,9 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   if(variant===0)circle(0,18,6,'#a1aa63');if(variant===1)path([[-9,10],[0,6],[9,10],[0,24]],'#a1aa63');if(variant===2){circle(-11,16,4,'#a1aa63');circle(11,16,4,'#a1aa63')}if(variant===3)line(-12,16,12,16,'#a1aa63',4);
   c.restore();
  }
- function persist(){if(preview)return;settings.critterLeague=normalize({...progress,team});save()}
+ function persist(){if(preview)return;progress=normalize({...progress,team});settings.critterLeague=progress;save()}
  function start(){if(kind==='campaign'&&stage>progress.cleared)return;const a=kind==='local'?cleanTeam(team):cleanTeam(team,unlocked(progress.cleared).map(x=>x.id));const b=kind==='campaign'?teams[stage].team:cleanTeam(enemy);match=makeMatch(a,b,{difficulty:kind==='campaign'?stage:23,mode:kind});mode='match';aiDelay=0;awarded=false;notice=''}
- function pick(id){const t=selection===1?enemy:team;if(t.includes(id)){notice='Bereits im Team.';return}const index=t.length<3?t.length:Math.max(0,Math.min(2,slot));t[index]=id;if(selection===0&&kind!=='local')persist();notice=byId[id].name+' ist jetzt im Team.'}
+ function pick(id){const t=selection===1?enemy:team;const index=Math.max(0,Math.min(2,slot)),old=t.indexOf(id);if(old===index){notice='Bereits auf diesem Platz.';return}if(old>=0){[t[old],t[index]]=[t[index],t[old]]}else t[index]=id;if(selection===0&&kind!=='local')persist();notice=byId[id].name+' ist jetzt im Team.'}
  let slot=0;
  function setKind(k){kind=k;selection=0;slot=0;team=k==='local'?cleanTeam(team):cleanTeam(progress.team,unlocked(progress.cleared).map(x=>x.id));if(k!=='local')enemy=teams[Math.min(stage,23)].team.slice()}
  function finish(){
@@ -171,7 +171,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
  }
  function unitPanel(p,x,y){const u=current(match,p),d=byId[u.id];round(x,y,295,58,9,'#203d36','#698779');txt(d.name+' · '+types[d.type],x+12,y+15,14,colors[d.type],900);txt(u.hp+'/'+d.hp+' HP',x+283,y+15,12,'#f6ead1',700,'right');round(x+12,y+29,271,9,4,'#102b28');if(u.hp>0)round(x+12,y+29,271*u.hp/d.hp,9,4,u.hp<d.hp*.3?'#e98d7e':'#8fc69a');for(let i=0;i<4;i++)circle(x+18+i*19,y+48,5,i<u.energy?'#f3d48f':'#47615a');txt(u.shield?'Schild '+u.shield:'Ladung',x+283,y+48,10,'#b7d0bf',600,'right')}
  function drawMatch(){
-  header(kind==='campaign'?teams[stage].name:kind==='local'?'Lokales Duell':'Freies Match','ZUG '+match.turns+' / 72');
+  header(kind==='campaign'?teams[stage].name:kind==='local'?'Lokales Duell':'Freies Match','ZUG '+match.turns+' / 50');
   unitPanel(0,22,77);unitPanel(1,483,77);
   // Arena: layered hills and stone dais.
   rect(22,144,756,179,'#304e43');path([[22,220],[140,150],[240,214],[380,157],[520,220],[650,146],[778,210],[778,323],[22,323]],'#416759');path([[22,270],[155,206],[280,266],[420,209],[590,260],[700,205],[778,244],[778,323],[22,323]],'#557b62');
@@ -187,7 +187,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   txt(d.desc,22,420,12,'#c2d6c3');txt('Reserve wechseln (kostet einen Zug)',558,342,10,'#b1c6b6',700);
   match.teams[p].forEach((u,i)=>{const x=558+i*73;round(x,358,69,65,8,i===match.active[p]?'#607c65':'#28443b',u.hp>0?'#829c80':'#395049');creature(byId[u.id],x+34,380,.35);txt(u.hp+' HP',x+34,410,10,u.hp?'#f6ead1':'#81918b',700,'center')});
   button(22,437,142,31,'Match verlassen');
-  txt('Glut > Hain > Welle > Glut · Schutz hält einen Zug.',174,452,11,'#b1c6b6');
+  txt('Glut > Hain > Welle > Glut · Ab Zug 24 sinkt die Arena-Energie.',174,452,11,'#b1c6b6');
   if(mode==='result'){
    rect(0,0,800,480,'#102b28d9');round(142,95,516,296,18,'#243f36','#d5dca0');
    const won=match.winner===0;txt(match.winner===-1?'UNENTSCHIEDEN':kind==='local'?'SPIELER '+(match.winner+1)+' GEWINNT':won?'MATCH GEWONNEN':'MATCH VERLOREN',400,137,25,'#f3d48f',900,'center');
