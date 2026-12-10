@@ -622,6 +622,7 @@ Deutschland</p>
 <script src="./new-games/schiffe-versenken.js?v=4"></script>
 <script src="./new-games/traffic-network.js?v=1"></script>
 <script src="./new-games/traffic-control.js?v=2"></script>
+<script src="./new-games/core-expedition.js?v=1"></script>
 <script src="./new-games/parking-art.js?v=5"></script>
 <script src="./new-games/precision-parking.js?v=7"></script>
 <script src="./new-games/drift-route.js?v=2"></script>
@@ -656,7 +657,7 @@ Deutschland</p>
 <script src="./blackjack.js?v=2"></script>
 <script src="./blackjack-online.js"></script>
 <script src="./blackjack-table.js?v=2"></script>
-<script src="./game-saves.js?v=2"></script>
+<script src="./game-saves.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s),W=800,H=480,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),now=()=>performance.now();
 let S={vm:'auto',cpu:0,d:1,t:5,snd:1,anim:1,theme:'auto',ori:'a',side:0,st:{},fav:[],rec:[],cat:'all',ach:{},pl:0,sk:[0,0]},B='#3b82f6',R='#ef4444';
@@ -6279,7 +6280,7 @@ const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnl
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
 const cupInfo=()=>'Cup: '+S.t+' zufällige Spiele, jederzeit beendbar · Haken wählt die Spiele ('+sel.size+')';
 let factoryPreviewEnabled=false;
-function start(id,sk,{preview=false,mode}={}){if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
+function start(id,sk,{preview=false,mode}={}){if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit','coreexpedition'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,4);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
 cur=id==='driftduell'&&mode==='race'?makeDriftRace():id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();
 $('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();intro();olUpdateGame();if(sk)go()}
 function showOv(h){const o=$('#ov');o.innerHTML=h;o.style.display='flex';ON&&ON.role==0&&ON.send&&ON.send({o:h})}
@@ -6336,6 +6337,12 @@ GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
   solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
   mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
+if(window.CoreExpedition)GAMES.push({id:'coreexpedition',n:'Core Expedition',ic:'💎',cat:'Strategie',
+ d:'Erkunde 16 taktische Karten mit begrenzter Energie, birg drei Kerne und finde den besten Weg zum Portal. Sammle Kristalle, wähle deine Ausrüstung und erkunde neue prozedurale Karten.',
+ sub:'Solo · 16 Missionen · Freie Expedition',search:'mine bergbau erkundung strategie puzzle kristalle roguelite',
+ solo:true,soloOnly:true,localOnly:true,campaign:true,
+ h:'Klicke benachbarte Felder oder nutze WASD/Pfeile · Z: Rückgängig · R: Neustart · L: Kartenwahl',
+ mk:()=>CoreExpedition.create({ctx:c,settings:S,save,sound:snd,preview:!!window.NOFIN})});
 for(const game of [
   {id:'trafficcontrol',engine:TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
     d:'Regle den Verkehr in acht Stadtteilen, verhindere Rückstau und lass Rettungswagen durch.',h:'Kreuzung antippen oder 1–6 · X Zeitraffer · P Pause · R Neustart · L Levelwahl'},
