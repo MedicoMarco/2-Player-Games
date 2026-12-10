@@ -20,6 +20,7 @@ const roster=[
 const byId=Object.fromEntries(roster.map(x=>[x.id,x]));
 const starter=roster.slice(0,3).map(x=>x.id);
 const leagues=['Wiesen-Cup','Küsten-Cup','Kristall-Cup','Wald-Cup','Vulkan-Cup','Meisterliga'];
+const rules=[{name:'Standardarena',desc:'Normale Regeln',sky:'#304e43',far:'#416759',near:'#557b62',floor:'#8c9d77'},{name:'Gezeiten',desc:'Alle 6 Züge: +1 Ladung für beide aktiven Critter',sky:'#274759',far:'#38667b',near:'#5c8e9f',floor:'#86abb0'},{name:'Kristallfeld',desc:'Schutzschilde sind um 4 Punkte stärker',sky:'#3b3959',far:'#57547f',near:'#7970a1',floor:'#a9a2c2'},{name:'Waldheilung',desc:'Reserven regenerieren nach jeder Runde 2 HP',sky:'#264b36',far:'#426e43',near:'#619358',floor:'#a0ba78'},{name:'Glutarena',desc:'Jeder direkte Treffer verursacht 2 zusätzliche HP Verlust',sky:'#5b3537',far:'#925142',near:'#b66b4b',floor:'#ba9064'},{name:'Meisterarena',desc:'Typenvorteile und Nachteile sind stärker',sky:'#353949',far:'#585a7a',near:'#85819c',floor:'#b0a7b7'}];
 const rivals=['Pia','Nico','Mika','Jona','Lina','Toni','Kaya','Noah'];
 const teams=[
  [0,2,1],[1,1,2],[2,0,3],[3,2,1],
@@ -43,6 +44,9 @@ function member(id){const d=byId[id];return{id,hp:d.hp,energy:2,shield:0}}
 function makeMatch(a,b,{difficulty=23,mode='campaign'}={}){
  return {teams:[cleanTeam(a).map(member),cleanTeam(b).map(member)],active:[0,0],turn:0,turns:0,winner:null,mode,difficulty,log:['Beide Teams sind bereit.']};
 }
+const arena=m=>rules[m.mode==='campaign'?Math.min(5,Math.floor(m.difficulty/4)):0];
+const factor=(m,a,b)=>arena(m)===rules[5]?(a===b?1:(a+2)%3===b?1.45:.70):adv(a,b);
+const direct=(m,n)=>n+(arena(m)===rules[4]?2:0);
 const copy=m=>({...m,teams:m.teams.map(t=>t.map(x=>({...x}))),active:m.active.slice(),log:m.log.slice()});
 const current=(m,p)=>m.teams[p][m.active[p]];
 const live=t=>t.filter(x=>x.hp>0);
@@ -62,16 +66,16 @@ function apply(m,action){
  const p=m.turn,q=1-p,a=current(m,p),b=current(m,q),d=byId[a.id],e=byId[b.id];let log='';
  // Old protection lasts through the opponent's next attack only.
  a.shield=0;
- if(action==='basic'){const n=hit(b,d.atk*adv(d.type,e.type));a.energy=Math.min(4,a.energy+1);log=d.name+' nutzt Impuls · −'+n+' HP'}
- else if(action==='guard'){a.shield=11;a.energy=Math.min(4,a.energy+2);log=d.name+' schützt sich und lädt auf.'}
+ if(action==='basic'){const n=hit(b,direct(m,d.atk*factor(m,d.type,e.type)));a.energy=Math.min(4,a.energy+1);log=d.name+' nutzt Impuls · −'+n+' HP'}
+ else if(action==='guard'){a.shield=11+(arena(m)===rules[2]?4:0);a.energy=Math.min(4,a.energy+2);log=d.name+' schützt sich und lädt auf.'}
  else if(action.startsWith('swap')){m.active[p]=Number(action.slice(4));log=byId[current(m,p).id].name+' kommt ins Feld.'}
  else{
   a.energy-=d.cost;const n=d.power,fx=d.effect;
   if(fx==='heal'){heal(a,n);log=d.name+' regeneriert sich.'}
   else if(fx==='teamheal'){m.teams[p].forEach(t=>heal(t,n));log=d.name+' regeneriert das Team.'}
   else{
-   const dealt=hit(b,n*adv(d.type,e.type),fx==='pierce');log=d.name+' · '+d.skill+' · −'+dealt+' HP';
-   if(fx==='shield')a.shield=d.id==='moss'?18:13;
+   const dealt=hit(b,direct(m,n*factor(m,d.type,e.type)),fx==='pierce');log=d.name+' · '+d.skill+' · −'+dealt+' HP';
+   if(fx==='shield')a.shield=(d.id==='moss'?18:13)+(arena(m)===rules[2]?4:0);
    if(fx==='drain')b.energy=Math.max(0,b.energy-1);
    if(fx==='splash')m.teams[q].forEach((t,i)=>{if(i!==m.active[q]&&t.hp>0)hit(t,7,true)});
    if(fx==='chargehit')a.energy=Math.min(4,a.energy+1);
@@ -79,6 +83,8 @@ function apply(m,action){
   }
  }
  m.turns++;
+ if(arena(m)===rules[1]&&m.turns%6===0)for(let i=0;i<2;i++){const u=current(m,i);if(u.hp>0)u.energy=Math.min(4,u.energy+1)}
+ if(arena(m)===rules[3]&&m.turns%2===0)for(let i=0;i<2;i++)m.teams[i].forEach((u,j)=>{if(j!==m.active[i])heal(u,2)});
  // Finite match limit and endgame pressure prevent defensive stalemates.
  if(m.turns>=24&&m.turns%2===0){m.teams.forEach(t=>t.forEach(u=>{if(u.hp>0)u.hp=Math.max(0,u.hp-7)}));log+=' · Arena-Energie sinkt.'}
  for(let i=0;i<2;i++){if(current(m,i).hp<=0){const next=m.teams[i].findIndex(x=>x.hp>0);if(next>=0)m.active[i]=next}}
@@ -89,7 +95,7 @@ function apply(m,action){
 function evaluate(m,p){
  if(m.winner!==null)return m.winner===-1?0:m.winner===p?10000:-10000;
  const q=1-p,side=i=>m.teams[i].reduce((sum,u)=>sum+u.hp+u.energy*2+(u.hp>0?18:0),0)+current(m,i).shield*.75;
- const a=current(m,p),b=current(m,q);return side(p)-side(q)+(adv(byId[a.id].type,byId[b.id].type)-1)*16;
+ const a=current(m,p),b=current(m,q);return side(p)-side(q)+(factor(m,byId[a.id].type,byId[b.id].type)-1)*16;
 }
 function chooseAI(m,weak=false){
  const p=m.turn,opts=actions(m);if(!opts.length)return null;
@@ -150,7 +156,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   if(kind==='campaign'){
    for(let i=0;i<24;i++){let x=22+(i%6)*72,y=145+Math.floor(i/6)*48;button(x,y,65,41,(i<progress.cleared?'✓ ':'')+(i+1),i<=progress.cleared,i===stage)}
    txt(leagues[Math.floor(stage/4)]+' · Gegner '+rivals[stage%rivals.length],22,352,14,'#f3d48f',800);
-   txt('Neue Critter und Cups durch Siege.',22,379,12,'#b1c6b6');
+   txt(rules[Math.floor(stage/4)].desc,22,379,11,'#b1c6b6');
   }else{
    txt('TEAM 1',22,151,12,'#e1ead5',800);txt('TEAM 2',22,245,12,'#e1ead5',800);
    [team,enemy].forEach((t,p)=>t.forEach((id,i)=>{const x=22+i*139,y=166+p*94;round(x,y,130,66,9,'#28443e','#607b6b');creature(byId[id],x+34,y+33,.48);txt(byId[id].name,x+66,y+33,12,'#f3eee1',800)}));
@@ -174,9 +180,9 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   header(kind==='campaign'?teams[stage].name:kind==='local'?'Lokales Duell':'Freies Match','ZUG '+match.turns+' / 50');
   unitPanel(0,22,77);unitPanel(1,483,77);
   // Arena: layered hills and stone dais.
-  rect(22,144,756,179,'#304e43');path([[22,220],[140,150],[240,214],[380,157],[520,220],[650,146],[778,210],[778,323],[22,323]],'#416759');path([[22,270],[155,206],[280,266],[420,209],[590,260],[700,205],[778,244],[778,323],[22,323]],'#557b62');
+  const ar=arena(match);rect(22,144,756,179,ar.sky);path([[22,220],[140,150],[240,214],[380,157],[520,220],[650,146],[778,210],[778,323],[22,323]],ar.far);path([[22,270],[155,206],[280,266],[420,209],[590,260],[700,205],[778,244],[778,323],[22,323]],ar.near);
   for(let i=0;i<13;i++){const x=48+i*57,y=270+(i%3)*10;path([[x-8,y+18],[x,y-13],[x+10,y+18]],'#73967a')}
-  [210,590].forEach(x=>{c.beginPath();c.ellipse(x,279,112,25,0,0,Math.PI*2);c.fillStyle='#8c9d77';c.fill();c.strokeStyle='#c2cc9c';c.lineWidth=2;c.stroke()});
+  [210,590].forEach(x=>{c.beginPath();c.ellipse(x,279,112,25,0,0,Math.PI*2);c.fillStyle=ar.floor;c.fill();c.strokeStyle='#c2cc9c';c.lineWidth=2;c.stroke()});
   creature(byId[current(match,0).id],210,235,1.35,1);creature(byId[current(match,1).id],590,235,1.35,-1);
   txt(match.log[0],400,309,14,'#fff0cb',800,'center');
   const p=match.turn,a=current(match,p),d=byId[a.id],human=kind==='local'||p===0,opts=actions(match);
@@ -187,7 +193,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   txt(d.desc,22,420,12,'#c2d6c3');txt('Reserve wechseln (kostet einen Zug)',558,342,10,'#b1c6b6',700);
   match.teams[p].forEach((u,i)=>{const x=558+i*73;round(x,358,69,65,8,i===match.active[p]?'#607c65':'#28443b',u.hp>0?'#829c80':'#395049');creature(byId[u.id],x+34,380,.35);txt(u.hp+' HP',x+34,410,10,u.hp?'#f6ead1':'#81918b',700,'center')});
   button(22,437,142,31,'Match verlassen');
-  txt('Glut > Hain > Welle > Glut · Ab Zug 24 sinkt die Arena-Energie.',174,452,11,'#b1c6b6');
+  txt(ar.name+' · '+ar.desc,174,452,11,'#b1c6b6');
   if(mode==='result'){
    rect(0,0,800,480,'#102b28d9');round(142,95,516,296,18,'#243f36','#d5dca0');
    const won=match.winner===0;txt(match.winner===-1?'UNENTSCHIEDEN':kind==='local'?'SPIELER '+(match.winner+1)+' GEWINNT':won?'MATCH GEWONNEN':'MATCH VERLOREN',400,137,25,'#f3d48f',900,'center');
@@ -219,6 +225,6 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
  if(preview){kind='campaign';stage=2;match=makeMatch(starter,teams[2].team);mode='match'}
  return {draw,update,click,key,debug:()=>({mode,kind,stage,team:team.slice(),progress:normalize(progress),match:match&&copy(match)})}
 }
-const api={roster,teams,types,normalize,unlocked,makeMatch,actions,apply,chooseAI,copy,create,adv};
+const api={roster,teams,types,rules,normalize,unlocked,makeMatch,actions,apply,chooseAI,copy,create,adv};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.CritterLeague=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
