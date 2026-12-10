@@ -171,7 +171,7 @@ if(devTrack){
   }
   return width;
  };
- devTrack.gpEnvironment=createGPEnvironment(devTrack,activeGround,activeScene,sceneryGround);
+ devTrack.gpEnvironment=createGPEnvironment(devTrack,activeGround,activeScene,sceneryGround,smallScenery);
  devTrack.gpGroundHeight=(x,z)=>{const h=sceneryGround(x,z);return Number.isFinite(h)?h-devTrack.elevationOrigin:null;};
 }
 let station=0,mode=0,playing=false,request=0,ready=false,errors=0;
@@ -437,6 +437,7 @@ async function loadView(force=true){
    const h=sceneryGround(obj.position.x,obj.position.z);
    if(h!==null)obj.position.y=h;
   }
+  smallScenery.userData.gpRevision=(smallScenery.userData.gpRevision||0)+1;
   updateTreeLod(true);invalidateInspection();ready=true;loadedStation=at;el('status').textContent=activeGround.size+' Geländekacheln · '+activeScene.size+' Objektabschnitte geladen';window.previewReady=true;
  }catch(e){if(generation===request){streamFailure=true;streamKey='';errors++;el('status').textContent='Datenfehler: '+e.message;console.error(e);}}finally{if(generation===request)loadBusy=false;}
 }
