@@ -30,7 +30,9 @@ function makeRun(seed,level,module){
 }
 function cost(r,x,y){const t=r.t[idx(x,y)];return t==='rough'&&r.module!==1?2:1}
 function score(r){return r.cores*100+r.gems*(r.module===3?50:r.module===2?18:30)+r.energy*4}
-function medal(r){return r.status!=='win'?0:score(r)>=580?3:score(r)>=450?2:1}
+const goldTargets=[550,540,540,500,460,480,620,530,450,590,520,490,490,450,460,450];
+function targets(r){const gold=goldTargets[Math.max(0,Math.min(15,r.level))];return {gold,silver:Math.round(gold*.8/10)*10}}
+function medal(r){const {gold,silver}=targets(r);return r.status!=='win'?0:score(r)>=gold?3:score(r)>=silver?2:1}
 function move(r,x,y){
  if(r.status!=='play'||!within(x,y)||Math.abs(x-r.x)+Math.abs(y-r.y)!==1)return false;
  const i=idx(x,y),tile=r.t[i];if(tile==='rock'||(tile==='exit'&&r.cores<3))return false;
@@ -111,7 +113,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
   text('Energie',521,125,14,'#e4f0ed',700);text(r.energy+' / '+gear[r.module].energy,760,125,15,'#a1e4d1',800,'right');round(521,140,239,9,4,'#314851');if(r.energy)round(521,140,239*r.energy/gear[r.module].energy,9,4,r.energy<7?'#f1a08a':'#82d6b7');
   text('Kerne',521,176,14,'#e4f0ed',700);for(let i=0;i<3;i++){circle(651+i*37,176,12,i<r.cores?'#a1e4d1':'#314851');diamond(651+i*37,176,5,8,i<r.cores?'#fff':'#536a71')}
   text('Kristalle',521,208,14,'#e4f0ed',700);text(String(r.gems),760,208,18,'#f6ce77',800,'right');
-  text('Punkte aktuell',521,239,13,'#a4b9bf');text(String(score(r)),760,239,20,'#e4f0ed',900,'right');
+  text('Punkte · Gold '+targets(r).gold,521,239,13,'#a4b9bf');text(String(score(r)),760,239,20,'#e4f0ed',900,'right');
   line(521,261,760,261,'#36515a');text('Normales Feld: 1 Energie',521,279,12);text('Geröll: 2 · Akku: +7 · Fels: blockiert',521,299,11,'#a4b9bf');text('Portal öffnet nach 3 Kernen.',521,319,12,'#a4b9bf');
   button(521,343,112,39,'Rückgängig',!!undo);button(641,343,119,39,'Kartenwahl');button(521,390,239,39,'Neu starten');
   text(notice||'Klick / WASD / Pfeile · Z: Rückgängig',24,463,12,'#a4b9bf');
@@ -120,7 +122,7 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
    text(r.status==='win'?'MISSION ERFÜLLT':'EXPEDITION BEENDET',400,129,24,r.status==='win'?'#a1e4d1':'#f1b6a3',900,'center');
    text(r.status==='win'?'★'.repeat(medal(r))+'☆'.repeat(3-medal(r)):'Keine Energie für den nächsten Schritt',400,177,r.status==='win'?42:15,'#f6ce77',700,'center');
    text(r.status==='win'?score(r)+' Punkte · '+r.energy+' Restenergie':r.cores+' von 3 Kernen geborgen',400,219,18,'#e4f0ed',700,'center');
-   text(r.status==='win'?'3 Sterne ab 580 · 2 Sterne ab 450':'Du kannst den letzten Schritt zurücknehmen.',400,248,13,'#a4b9bf',500,'center');
+   text(r.status==='win'?'3 Sterne ab '+targets(r).gold+' · 2 Sterne ab '+targets(r).silver:'Du kannst den letzten Schritt zurücknehmen.',400,248,13,'#a4b9bf',500,'center');
    button(190,273,420,42,'Kartenwahl',true,true);button(190,325,204,42,'Erneut versuchen');button(406,325,204,42,r.status==='win'?'Nächste Karte':'Rückgängig',r.status==='win'?(!free&&level<15):!!undo);
   }
  }
@@ -142,5 +144,5 @@ function create({ctx:c,settings,save=()=>{},sound=()=>{},preview=false}){
  if(preview){free=false;level=0;module=0;start()}
  return {update(){},draw,click,key,debug:()=>({mode,level,module,free,progress,r:JSON.parse(JSON.stringify(r))})};
 }
-const api={create,generate,makeRun,move,score,medal,levelSeed,normalize,gear,names};if(typeof module==='object'&&module.exports)module.exports=api;else root.CoreExpedition=api;
+const api={create,generate,makeRun,move,score,medal,targets,levelSeed,normalize,gear,names};if(typeof module==='object'&&module.exports)module.exports=api;else root.CoreExpedition=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
