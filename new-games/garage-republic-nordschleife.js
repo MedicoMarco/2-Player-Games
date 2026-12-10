@@ -92,6 +92,23 @@
       const extra=x-side;
       return {x:p[0]+Math.cos(s.heading)*extra,z:p[2]-Math.sin(s.heading)*extra,y:p[1],heading:s.heading,k:s.k,flags:s.flags};
     }
+    // Return the registered cross-section stations in physical metres.
+    // Unwrap across the start/finish line; never substitute a uniform
+    // drawing lattice for the measured-coordinate geometry.
+    function stationsBetween(from,to){
+      if(!Number.isFinite(from)||!Number.isFinite(to)||to<from||to-from>length*2)throw Error('Invalid station interval');
+      const result=[from];
+      for(let lap=Math.floor(from/length);lap<=Math.floor(to/length);lap++){
+        const base=lap*length,lower=from-base,upper=to-base;
+        let lo=0,hi=n;
+        while(lo<hi){const m=(lo+hi)>>1;if(arc[m]<=lower+1e-8)lo=m+1;else hi=m;}
+        for(let i=lo;i<n&&arc[i]<upper-1e-8;i++){
+          const d=base+arc[i];if(d>result.at(-1)+1e-8)result.push(d);
+        }
+      }
+      if(to>result.at(-1)+1e-8)result.push(to);
+      return result;
+    }
     function planarAt(d){const [i,t]=locate(d);return mix(planarAxis[i],planarAxis[i+1],t);}
     function distanceAtPlanar(d){const [i,t]=locate(d,planarAxis);return mix(arc[i],arc[i+1],t);}
     return {name:'Nordschleife · Entwicklung',series:'Geometrieprüfung',setting:'Eifel · vorläufige Referenz',surface:'Asphalt',
@@ -99,7 +116,7 @@
       nordschleifeDevelopment:true,circuit:true,target:1,limit:1800,required:1,purse:0,pace:42,
       turns:[],hills:[],runoffZones:[],cornerMarkers:[],
       originUTM:asset.originUTM.slice(),sampleCount:n,at:d=>({...center(d),heading:heading(d),k:curvatureAt(d)}),
-      section,roadAt,columnsAt,vertexAt,detailProfileCount:detailed.size,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
+      section,roadAt,columnsAt,vertexAt,stationsBetween,detailProfileCount:detailed.size,planarAt,distanceAtPlanar,curvatureAt,heightAt:d=>center(d).y,
       gradeAt:d=>{const a=center(d-4),b=center(d+4);return (b.y-a.y)/Math.max(.1,Math.hypot(b.x-a.x,b.z-a.z));},
       shoulderMaterialAt:materialRows?(d,x)=>{
         const [i,t]=locate(d),side=x<0?-1:1,j=side<0?5:6;
