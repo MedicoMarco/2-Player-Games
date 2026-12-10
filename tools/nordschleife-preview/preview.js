@@ -54,13 +54,14 @@ const gpCanvas=document.createElement('canvas');gpCanvas.id='gp-race-view';gpCan
 gpCanvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#182320';
 el('view').appendChild(gpCanvas);
 let gpContext=null,gpQualityName=null,gpRig={},gpView='chase',gpMotion=[],gpFrameCount=0,gpPreviewRace=null,gpPreviewStamp='';
+let gpAdaptive=Road.gpQualityController(),gpRenderQuality='high',gpLastRender=0,gpRenderMs=0;
 let inspectionDirty=true;
 const invalidateInspection=()=>{inspectionDirty=true;};
 const embeddedGame=window.parent!==window;
 document.body.classList.toggle('gp-embedded',embeddedGame);
 function resizeGP(){
- if(gpQualityName===quality&&gpContext)return;
- const scale=Road.gpQuality(quality).scale;gpQualityName=quality;
+ if(gpQualityName===gpRenderQuality&&gpContext)return;
+ const scale=Road.gpQuality(gpRenderQuality).scale;gpQualityName=gpRenderQuality;
  gpCanvas.width=Math.round(A.VW*scale);gpCanvas.height=Math.round(A.VH*scale);
  gpContext=gpCanvas.getContext('2d',{alpha:false});gpContext.setTransform(scale,0,0,scale,0,0);
 }
@@ -70,6 +71,7 @@ function setGPDriving(on){
  gpCanvas.hidden=!useGP;renderer.domElement.hidden=useGP;
  gpCanvas.style.display=useGP?'block':'none';renderer.domElement.style.display=useGP?'none':'block';
  gpRig={};gpMotion=driving?driving.cars.map(car=>({spin:0,speed:car.v,accel:0})):[];gpView='chase';
+ gpAdaptive=Road.gpQualityController(quality);gpRenderQuality=quality;gpLastRender=0;
  gpPreviewStamp='';invalidateInspection();if(useGP)resizeGP();
 }
 const camera=new THREE.PerspectiveCamera(58,1,.25,2500);
@@ -751,17 +753,17 @@ el('back').onclick=()=>move(station-100);el('forward').onclick=()=>move(station+
 el('play').onclick=()=>{if(careerLaunch)return;playing=!playing;el('play').textContent=playing?'Vorschau pausieren':'Vorschau abspielen';};
 function setQuality(value){
  if(!qualityProfiles[value])return;
- quality=value;renderer.setPixelRatio(Math.min(qualityProfiles[quality].pixel,devicePixelRatio));resize();updateTreeLod(true);updatePavement();
+ quality=value;gpAdaptive=Road.gpQualityController(value);gpRenderQuality=value;renderer.setPixelRatio(Math.min(qualityProfiles[quality].pixel,devicePixelRatio));resize();updateTreeLod(true);updatePavement();
 }
 el('graphics-quality').value=quality;el('graphics-quality').onchange=e=>setQuality(e.target.value);
 function resize(){invalidateInspection();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 let last=performance.now(),lastLoaded=0,duelReadySent=false;
 renderer.setAnimationLoop(now=>{
- const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+ const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.2,elapsed);last=now;
  if(duelLaunch&&ready&&!loadBusy&&!duelReadySent){if(launchSurface!==cutoutManifest?.surfaceSha256)throw Error('Duel package surface mismatch');duelReadySent=true;duelPost('ready');}
  if(driving&&ready){
   if(!driving.done){if(duelLaunch){if(!duelSeat)R.step(driving,dt,[driveMask,performance.now()-duelRemoteAt<700?duelRemoteMask:0]);}else if(canAdvance())R.step(driving,dt,[driveMask]);else streamWaitSeconds+=dt;}
-  if(duelLaunch){duelNetAt+=dt;if(duelNetAt>=.055){duelNetAt=0;if(duelSeat)duelPost('input',{mask:driveMask});else duelPost('frame',{state:R.frame(driving)});}}
+  if(duelLaunch){duelNetAt+=elapsed;if(duelNetAt>=.055){duelNetAt=0;if(duelSeat)duelPost('input',{mask:driveMask});else duelPost('frame',{state:R.frame(driving)});}}
   poseVehicle(dt);publishLapResult();
   if(!loadBusy&&!driving.done&&Math.abs(station-loadedStation)>75){loadView(false);updatePavement();}
  }else if(playing&&ready){
@@ -771,7 +773,14 @@ renderer.setAnimationLoop(now=>{
  if(ready){updateTreeLod();const p=point(station);for(const obj of smallScenery.children)obj.visible=Math.hypot(obj.position.x-p.x,obj.position.z-p.z)<650;}
  if(driving&&ready){
   resizeGP();
-  Road.road(gpContext,driving,duelSeat,gpView,{rig:gpRig,motion:gpMotion,dt,quality,racingLine:true});
+  const before=performance.now(),interval=gpLastRender?before-gpLastRender:0;gpLastRender=before;
+  Road.road(gpContext,driving,duelSeat,gpView,{rig:gpRig,motion:gpMotion,dt,quality:gpRenderQuality,racingLine:true});
+  gpRenderMs=performance.now()-before;
+  // Adaptive visual quality only, never modify collision or track scale.
+  // Very slow software-rendered frames must also trigger the quality gate.
+  const level=gpAdaptive.sample(gpRenderMs,Math.min(249,interval));
+  const order=['low','balanced','high'];
+  gpRenderQuality=order[Math.min(order.indexOf(quality),order.indexOf(level))];
   gpFrameCount++;
  }else if(embeddedGame&&ready&&devTrack){
   // The actual in-game entry screen also uses GP, rather than displaying
@@ -804,6 +813,6 @@ window.preview={move,reviewTunnelPortal,gpProjectionProbe:()=>{
  const {project}=Road.space(race,race.cars[0],'chase',{},1/60,false);
  const left=project(12,-2),right=project(12,2);
  return {left:left.x,right:right.x,depthLeft:left.z,depthRight:right.z};
-},groundProbe:(d,x)=>{const p=groundContact(devTrack.distanceAtPlanar(d),x);return {...p,absoluteY:p.y+devTrack.elevationOrigin+.18};},stats:()=>({ready,errors,quality,curveAuditWindows:curveAudit?.windowCount||0,centerlineComparisonWindows:centerlineComparison?.windows.length||0,curveAuditSamples:curveAudit?.sampleCount||0,smallSceneryCount:smallScenery.userData.objectCount,visibleSmallScenery:smallScenery.children.filter(o=>o.visible).length,groundedTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedTrees||0),0),groundedBarrierPoints:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedBarriers||0),0),streamRequests,streamWaitSeconds,streamBusy:loadBusy,contactReady:canAdvance(),drawCalls:renderer.info.render.calls,pixelRatio:renderer.getPixelRatio(),broadleafTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.broadleafCount||0),0),coniferTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.coniferCount||0),0),nearTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.crowns.visible?g.userData.treeLod.count:0),0),farTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.far.visible?g.userData.treeLod.count:0),0),ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,vehicleModel:vehicleProfile.model,vehicleUpgradeCount:vehicleProfile.upgrades.length,vehicleBounds:vehicle.userData.bounds,vehicleWheelbase:vehicle.userData.wheelbase,vehicleWheelCount:vehicleRig.wheels.length,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,tunnelStructures:sceneData.counts.tunnelStructure||0,visibleTunnels:[...activeScene.values()].reduce((s,g)=>s+(g.userData.tunnelObjects||0),0),visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,kerbChunks:kerbIndex.size,kerbRanges:kerbManifest?.ranges.length||0,shoulderMaterialCounts:materialData?.counts||null,visibleKerbs:[...pavementMeshes.values()].filter(e=>e.kerb).length,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,mappedCollisionSamples:(collisionData?.counts.leftMapped||0)+(collisionData?.counts.rightMapped||0),realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.mesh.visible&&e.mesh.material.map===asphaltTexture).length,visualStyle:realisticRoad?'gp-materials':'review',raceRenderer:driving||embeddedGame?'native-gp':'inspection-3d',gpFrameCount,steeringInput:driving?.cars[duelSeat].steering,driveLateral:driving?.cars[duelSeat].x,aerialSurfaceTextures:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length+[...pavementMeshes.values()].filter(e=>e.mesh.material.map&&e.mesh.material.map!==asphaltTexture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.gameGroundMaterial).length,driving:!!driving,opponents:driving?driving.cars.length-1:0,visibleRivals:rivalRigs.filter(r=>r.group.visible).length,driveLength:devTrack?.length,duelLaunch,duelSeat,duelStarted,duelElapsed:duelLaunch?driving?.elapsed:null,driveDistance:driving?.cars[duelSeat].d,driveSpeed:driving?.cars[duelSeat].v,contactError:driving?Math.abs(vehicle.position.y-(groundContact(driving.cars[duelSeat].d,driving.cars[duelSeat].x).y+devTrack.elevationOrigin+.18)):null})};
+},groundProbe:(d,x)=>{const p=groundContact(devTrack.distanceAtPlanar(d),x);return {...p,absoluteY:p.y+devTrack.elevationOrigin+.18};},stats:()=>({ready,errors,quality,curveAuditWindows:curveAudit?.windowCount||0,centerlineComparisonWindows:centerlineComparison?.windows.length||0,curveAuditSamples:curveAudit?.sampleCount||0,smallSceneryCount:smallScenery.userData.objectCount,visibleSmallScenery:smallScenery.children.filter(o=>o.visible).length,groundedTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedTrees||0),0),groundedBarrierPoints:[...activeScene.values()].reduce((s,g)=>s+(g.userData.groundedBarriers||0),0),streamRequests,streamWaitSeconds,streamBusy:loadBusy,contactReady:canAdvance(),drawCalls:renderer.info.render.calls,pixelRatio:renderer.getPixelRatio(),broadleafTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.broadleafCount||0),0),coniferTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.coniferCount||0),0),nearTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.crowns.visible?g.userData.treeLod.count:0),0),farTrees:[...activeScene.values()].reduce((s,g)=>s+(g.userData.treeLod?.far.visible?g.userData.treeLod.count:0),0),ground:activeGround.size,scene:activeScene.size,station,triangles:renderer.info.render.triangles,candidateSurface:!!candidateSurface,vehicleModel:vehicleProfile.model,vehicleUpgradeCount:vehicleProfile.upgrades.length,vehicleBounds:vehicle.userData.bounds,vehicleWheelbase:vehicle.userData.wheelbase,vehicleWheelCount:vehicleRig.wheels.length,cutoutTiles:cutoutIndex.size,groundColorTiles:colorIndex.size,auxiliaryRacewayChunks:sceneData.auxiliaryRaceways?.counts?.chunks||0,grandstands:sceneData.architecture?.counts?.grandstands||0,bridgeStructures:sceneData.counts.bridgeStructure||0,unresolvedBridges:sceneData.gradeSeparated?.counts?.unresolvedBridges||0,unresolvedTunnels:sceneData.gradeSeparated?.counts?.unresolvedTunnels||0,tunnelStructures:sceneData.counts.tunnelStructure||0,visibleTunnels:[...activeScene.values()].reduce((s,g)=>s+(g.userData.tunnelObjects||0),0),visibleBridges:[...activeScene.values()].reduce((s,o)=>s+(o.userData.bridgeObjects||0),0),visibleGrandstands:[...activeScene.values()].reduce((s,o)=>s+(o.userData.architectureObjects||0),0),facadeTriangles:[...activeScene.values()].reduce((s,o)=>s+(o.userData.facadeTriangles||0),0),pavementChunks:pavementIndex.size,roadsideChunks:shoulderIndex.size,kerbChunks:kerbIndex.size,kerbRanges:kerbManifest?.ranges.length||0,shoulderMaterialCounts:materialData?.counts||null,visibleKerbs:[...pavementMeshes.values()].filter(e=>e.kerb).length,visibleRoadside:[...pavementMeshes.values()].filter(e=>e.shoulder?.visible).length,detailProfiles:devTrack?.detailProfileCount||0,mappedCollisionSamples:(collisionData?.counts.leftMapped||0)+(collisionData?.counts.rightMapped||0),realisticRoad,pavementTextures:[...pavementMeshes.values()].filter(e=>e.mesh.visible&&e.mesh.material.map===asphaltTexture).length,visualStyle:realisticRoad?'gp-materials':'review',raceRenderer:driving||embeddedGame?'native-gp':'inspection-3d',gpFrameCount,gpRenderQuality,gpRenderMs,steeringInput:driving?.cars[duelSeat].steering,driveLateral:driving?.cars[duelSeat].x,aerialSurfaceTextures:[...activeGround.values()].filter(o=>o.userData.ownedGroundMaterial).length+[...pavementMeshes.values()].filter(e=>e.mesh.material.map&&e.mesh.material.map!==asphaltTexture).length,landmarkCount:landmarkData?.mappedCount||0,sectorOptions:sectorOptions.length,texturedGround:[...activeGround.values()].filter(o=>o.userData.gameGroundMaterial).length,driving:!!driving,opponents:driving?driving.cars.length-1:0,visibleRivals:rivalRigs.filter(r=>r.group.visible).length,driveLength:devTrack?.length,duelLaunch,duelSeat,duelStarted,duelElapsed:duelLaunch?driving?.elapsed:null,driveDistance:driving?.cars[duelSeat].d,driveSpeed:driving?.cars[duelSeat].v,contactError:driving?Math.abs(vehicle.position.y-(groundContact(driving.cars[duelSeat].d,driving.cars[duelSeat].x).y+devTrack.elevationOrigin+.18)):null})};
 if(candidateSurface)el('road-legend').textContent='Spielgrafik mit eigenständigen Materialien. Luftbilder dienen ausschließlich der Referenzprüfung. Geometrie vorläufig.';
 setPavementMode(true);move(0);
