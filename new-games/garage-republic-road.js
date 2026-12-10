@@ -79,7 +79,7 @@
     const light=.84+.18*vertical+.06*axis;
     gpFaceLight.set(face,light);return light;
   }
-  const xyz=(p,side)=>({x:p.dx+p.nx*side,y:p.dy,z:p.z+p.dz*side});
+  const xyz=(p,side)=>p.lateralPoint?p.lateralPoint(side):({x:p.dx+p.nx*side,y:p.dy,z:p.z+p.dz*side});
   const PIX_NEAR=1.18;
   const vergeDrop=span=>M.clamp(span*.21,0,2.4);
   function clipped(points){
@@ -183,7 +183,7 @@
     for(const side of sides){
       const a=renderEdge(track,d,side),b=renderEdge(track,next,side),cell=((d%track.length)+track.length)%track.length,alt=Math.floor(cell/18)%2;
       const band=(from,to,col)=>gpStrip(c,p,q,[from(a),to(a)],[from(b),to(b)],side,gpTone(col,(p.z+q.z)*.5));
-      band(e=>e.road,e=>e.barrier+9,alt?'#71834f':'#70824e');
+      band(e=>e.road,e=>e.barrier+(track.nordschleifeDevelopment?0:9),alt?'#71834f':'#70824e');
       band(e=>e.road,e=>e.asphalt,alt?'#767d79':'#757c78');
       band(e=>e.asphalt,e=>e.gravel,alt?'#b5a487':'#b4a386');
       band(e=>e.gravel,e=>e.barrier,alt?'#70824f':'#6f814e');
@@ -320,12 +320,17 @@
         t={...p,nx:Math.cos(p.heading-yaw),dz:Math.sin(yaw-p.heading)};
         cache?.set(d,t);
       }
-      const dx=t.x+t.co*side-pose.x,dz=t.z-t.si*side-pose.z;
-      const forward=sin*dx+cos*dz;
-      const scale=focal/Math.max(PIX_NEAR,forward);
-      const horizontal=cos*dx-sin*dz, vertical=pose.y-t.y-height;
-      return {x:W*.5+horizontal*scale,y:horizon+vertical*scale,z:forward,s:scale,dx:horizontal,dy:vertical,
-        h:horizon,nx:t.nx,dz:t.dz,focal,trackWidth:t.w};
+      const raw=(s,h=0)=>{
+        const exact=track.nordschleifeDevelopment?track.roadAt(d,s):null;
+        const x=exact?exact.x:t.x+t.co*s,z=exact?exact.z:t.z-t.si*s;
+        const ground=exact&&Math.abs(s)>track.widthAt(d,Math.sign(s))?track.gpGroundHeight?.(x,z):null;
+        const y=Number.isFinite(ground)?ground:exact?exact.y:t.y;
+        const dx=x-pose.x,dz=z-pose.z;
+        return {x:cos*dx-sin*dz,y:pose.y-y-h,z:sin*dx+cos*dz};
+      };
+      const v=raw(side,height),forward=v.z,scale=focal/Math.max(PIX_NEAR,forward);
+      return {x:W*.5+v.x*scale,y:horizon+v.y*scale,z:forward,s:scale,dx:v.x,dy:v.y,
+        h:horizon,nx:t.nx,dz:t.dz,focal,trackWidth:t.w,...(track.nordschleifeDevelopment?{lateralPoint:s=>raw(s,height)}:{})};
     }
     return {project,horizon,yaw,pose};
   }
@@ -550,7 +555,7 @@
   ];
   const gpArchitectureCache=new WeakMap();
   function gpArchitecture(track){
-    if(!track.geoReference||track.drag)return [];
+    if(!track.geoReference||track.drag||track.nordschleifeDevelopment)return [];
     if(gpArchitectureCache.has(track))return gpArchitectureCache.get(track);
     const buildings=[];
     const generic=track.fictionalGP;
@@ -1111,6 +1116,7 @@
   const gpEnvironmentCache=new WeakMap();
   function gpEnvironment(track){
     if(!track.geoReference||track.drag)return null;
+    if(track.nordschleifeDevelopment)return track.gpEnvironment?.()||null;
     if(gpEnvironmentCache.has(track))return gpEnvironmentCache.get(track);
     const buildings=gpArchitecture(track),samples=[];
     for(let d=0;d<track.length;d+=8){
@@ -1481,7 +1487,7 @@
     return countdown>0?'red':elapsed<5?'green':'off';
   }
   function gpFurniture(track){
-    if(!track.geoReference||track.drag)return null;
+    if(!track.geoReference||track.drag||track.nordschleifeDevelopment)return null;
     if(gpFurnitureCache.has(track))return gpFurnitureCache.get(track);
     const env=gpEnvironment(track),objects=[];
     const brakeZones=track.fictionalGP?track.cornerMarkers.map(({d})=>({d,side:track.at(d).k>0?-1:1,offsets:[150,100,50]})):GP_BRAKE_ZONES;
@@ -1867,6 +1873,7 @@
   }
   function gpQueueLocalRoad(c,track,project,section,car,quality,layers,showLine){
     const {dist,next,near:p,far:q}=section,w=p.trackWidth,nw=q.trackWidth;
+    const l=track.nordschleifeDevelopment?track.widthAt(dist,-1):w,r=track.nordschleifeDevelopment?track.widthAt(dist,1):w,nl=track.nordschleifeDevelopment?track.widthAt(next,-1):nw,nr=track.nordschleifeDevelopment?track.widthAt(next,1):nw;
     // The full footprint can intersect the near plane while its centre is
     // already behind the camera. Never discard such visible corner pieces.
     for(const side of [-1,1]){
@@ -1874,15 +1881,15 @@
       const depth=gpSurfaceDepth(p,q,side*e.road,side*Math.max(e.barrier+9,e.pitOuter||0),side*n.road,side*Math.max(n.barrier+9,n.pitOuter||0));
       if(depth!==null)layers.push({depth,kind:'margin',from:dist,to:next,paint:()=>gpMargins(c,track,p,q,dist,next,[side])});
     }
-    const depth=gpSurfaceDepth(p,q,-w,w,-nw,nw);
+    const depth=gpSurfaceDepth(p,q,-l,r,-nl,nr);
     if(depth===null)return;
-    const points=stripPoints(p,q,-w,w);
+    const points=clipped([xyz(p,-l),xyz(p,r),xyz(q,nr),xyz(q,-nl)]).map(v=>[W*.5+v.x*p.focal/v.z,p.h+v.y*p.focal/v.z]);
     if(points.length<3||points.every(v=>v[0]<-70)||points.every(v=>v[0]>W+70)||points.every(v=>v[1]<-65)||points.every(v=>v[1]>H+70))return;
     layers.push({depth,kind:'road',from:dist,to:next,paint(){
       poly(c,points,gpTone('#555b5d',depth,.98+seeded(Math.floor(dist/36))*.04));
       const edge=gpTone(skins[track.scene].line,depth);
-      variableStrip(c,p,q,-w+.17,-w+.23,-nw+.17,-nw+.23,edge);
-      variableStrip(c,p,q,w-.23,w-.17,nw-.23,nw-.17,edge);
+      variableStrip(c,p,q,-l+.17,-l+.23,-nl+.17,-nl+.23,edge);
+      variableStrip(c,p,q,r-.23,r-.17,nr-.23,nr-.17,edge);
       const mask=new Path2D();mask.moveTo(...points[0]);points.slice(1).forEach(v=>mask.lineTo(...v));mask.closePath();
       c.save();c.clip(mask);
       if(depth<178){
@@ -1954,7 +1961,7 @@
     c.translate(-W*.5,-H*.5);
     rect(c,-60,-45,W+120,H+90,gradient(c,0,horizon-20,0,H+60,[[0,skin.fog],[.22,ground[0]],[1,ground[1]]]));
     S.skyOverlay(c,track.scene,horizon,yaw);
-    if(track.geoReference&&!track.drag&&!track.fictionalGP)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
+    if(track.geoReference&&!track.drag&&!track.fictionalGP&&!track.nordschleifeDevelopment)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     if(!track.geoReference)S.horizonTheme(c,theme,horizon,yaw);
     const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
     const distances=track.geoReference?gpRoadDistances(car.d,chase):[];
@@ -1975,8 +1982,8 @@
       // Shared opaque asphalt underlay prevents hairline terrain-colored
       // cracks between antialiased adjacent road polygons.
       const basePath=new Path2D();
-      for(const {near,far} of sections){
-        const points=stripPoints(near,far,-near.trackWidth,near.trackWidth);
+      for(const {near,far,dist,next} of sections){
+        const points=track.nordschleifeDevelopment?clipped([xyz(near,-track.widthAt(dist,-1)),xyz(near,track.widthAt(dist,1)),xyz(far,track.widthAt(next,1)),xyz(far,-track.widthAt(next,-1))]).map(v=>[W*.5+v.x*near.focal/v.z,near.h+v.y*near.focal/v.z]):stripPoints(near,far,-near.trackWidth,near.trackWidth);
         if(points.length<3)continue;
         basePath.moveTo(...points[0]);points.slice(1).forEach(p=>basePath.lineTo(...p));basePath.closePath();
       }
