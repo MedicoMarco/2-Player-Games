@@ -138,6 +138,12 @@ jobs:
           run-id: 48257169216
           github-token: ${{ github.token }}
           path: build/aerial
+      - uses: actions/download-artifact@v4
+        with:
+          name: nordschleife-visual-width-candidate
+          run-id: 48428879469
+          github-token: ${{ github.token }}
+          path: build/late-width
       - name: Repair false terrain dips and rebuild consistent road surroundings
         run: |
           python -m pip install 'Pillow==11.3.0'
@@ -145,6 +151,27 @@ jobs:
           python tools/refine-nordschleife-grade-dips.py --surface build/preview/assets/road-surface-candidates.json --output build/grade
           cp build/grade/road-surface-candidates.json build/preview/assets/road-surface-candidates.json
           cp build/grade/grade-repair.json build/preview/assets/grade-repair.json
+          # Apply the independently tested late-lap edge correction only
+          # after the exact grade-repaired base revision has been recreated.
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil,numpy as np
+          p=pathlib.Path("build/preview/assets")
+          v=pathlib.Path("build/late-width")
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          old=p/"road-surface-candidates.json"
+          new=v/"road-surface-candidates.json"
+          report=json.loads((v/"width-review.json").read_text())
+          a,b=[json.loads(f.read_text()) for f in (old,new)]
+          assert b["sourceHashes"]["baseSurface"]==sha(old)
+          assert sha(new)==report["surfaceSha256"]
+          assert report["changedProfiles"]==378 and report["profilesOver14MBefore"]==270 and report["profilesOver14MAfter"]==29
+          assert report["newInvalidSegments"]==report["newOverlaps"]==0 and not report["verified"]
+          x,y=np.asarray(a["rows"]),np.asarray(b["rows"])
+          assert np.array_equal(x[:,:5],y[:,:5]) and np.array_equal(x[:,10],y[:,10])
+          assert a["originUTM"]==b["originUTM"] and np.all(y[:,5:7]<=x[:,5:7]+1e-6)
+          shutil.copyfile(new,old)
+          shutil.copyfile(v/"width-review.json",p/"late-width-review.json")
+          PY
           rm -rf build/preview/assets/cutout build/preview/assets/pavement build/preview/assets/roadside
           python tools/build-nordschleife-road-cutout.py --terrain build/preview/assets/terrain --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/cutout
           python tools/build-nordschleife-pavement-colors.py --aerial build/aerial --surface build/preview/assets/road-surface-candidates.json --output build/preview/assets/pavement
