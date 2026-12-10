@@ -6,7 +6,7 @@ const profiles=[{model:0,color:0,wear:0,setup:'grip',upgrades:[]},{model:13,colo
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Duel page error',e.message);});
  await page.route('http://127.0.0.1:8765/__duel.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><body style="display:flex"><iframe id="a" style="width:49vw;height:90vh"></iframe><iframe id="b" style="width:49vw;height:90vh"></iframe><script>
  const frames=[document.getElementById('a'),document.getElementById('b')];window.loaded=[false,false];window.counts={input:0,frame:0};window.started=false;
  const send=(i,kind,payload={})=>frames[i].contentWindow.postMessage({type:'gr-nordschleife-duel',session:'test-'+i,kind,...payload},location.origin);
@@ -34,13 +34,27 @@ try{
  assert.ok(await host.locator('#drive').isHidden());
  // Use actual keyboard input with focus in guest iframe (pointer capture
  // is browser controlled; the keyboard event is the reliable path here).
+ // Simulate two independent low-quality clients on one software-rendered
+ // CI browser. Full single-player graphics are already checked separately.
+ await host.locator('#graphics-quality').selectOption('low');
+ await guest.locator('#graphics-quality').selectOption('low');
  await g.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',key:'ArrowUp'})));
- await g.waitForFunction(()=>window.preview.stats().driveDistance>2&&window.preview.stats().driveSpeed>1,{},{timeout:120000});
- await g.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',key:'ArrowUp'})));
+ try{
+  await g.waitForFunction(()=>window.preview.stats().driveDistance>2&&window.preview.stats().driveSpeed>1,{},{timeout:120000});
+ }catch(e){
+  for(const [name,frame] of [['host',h],['guest',g]]){
+   try{const s=await frame.evaluate(()=>window.preview.stats());console.log(name+' duel diagnostics',JSON.stringify({d:s.driveDistance,v:s.driveSpeed,elapsed:s.duelElapsed,frames:s.gpFrameCount,ms:s.gpRenderMs,quality:s.gpRenderQuality,errors:s.errors}));}catch{}
+  }
+  console.log('Duel message counters',JSON.stringify(await page.evaluate(()=>window.counts)));
+  throw e;
+ }finally{await g.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',key:'ArrowUp'})));}
  const a=await h.evaluate(()=>window.preview.stats()),b=await g.evaluate(()=>window.preview.stats());
  assert.ok(Math.abs(a.duelElapsed-b.duelElapsed)<2);
  const counts=await page.evaluate(()=>window.counts);assert.ok(counts.input>0&&counts.frame>0);
  console.log('Two embedded clients',JSON.stringify({host:a.driveDistance,guest:b.driveDistance,counts}));
- await page.screenshot({path:'build/screenshots/duel-two-clients.png'});
+ for(const [name,frame] of [['host',h],['guest',g]]){
+  const png=await frame.locator('#gp-race-view').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+  await fs.writeFile('build/screenshots/duel-'+name+'.png',Buffer.from(png,'base64'));
+ }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}
