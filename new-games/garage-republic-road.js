@@ -101,7 +101,16 @@
   // A fixed world-space lattice prevents road triangles, kerbs and gravel
   // markings from jumping when the camera crosses a distance/LOD threshold.
   // Local edges align with the distant road's 12 m chunks at every frame.
-  function gpRoadDistances(distance,chase){
+  function gpRoadDistances(distance,chase,track){
+    if(track?.nordschleifeDevelopment&&track.stationsBetween){
+      // Use the exact source cross sections, with boundaries aligned to
+      // the remote chunks in each lap (including the shortened last chunk).
+      const boundary=(d,upper)=>{
+        const lap=Math.floor(d/track.length),local=d-lap*track.length;
+        return lap*track.length+Math.min(track.length,(upper?Math.ceil(local/12):Math.floor(local/12))*12);
+      };
+      return track.stationsBetween(boundary(distance-(chase?24:12),false),boundary(distance+414,true));
+    }
     const start=Math.floor((distance-(chase?24:12))/12)*12;
     const end=Math.ceil((distance+414)/12)*12;
     const result=[];
@@ -1428,7 +1437,7 @@
     // Closed circuit: test all equivalent copies around the lap boundary.
     const lap=Math.floor(start/length);
     for(let i=lap-1;i<=lap+2;i++){
-      if(chunk.next+i*length>start&&chunk.d+i*length<end)return false;
+      if(chunk.next+i*length>start+1e-7&&chunk.d+i*length<end-1e-7)return false;
     }
     return true;
   }
@@ -1983,7 +1992,7 @@
     if(track.geoReference&&!track.drag&&!track.fictionalGP&&!track.nordschleifeDevelopment)S.gpHorizon(c,pose);else S.ridge(c,track.scene,horizon,yaw);
     if(!track.geoReference)S.horizonTheme(c,theme,horizon,yaw);
     const start=track.geoReference?Math.floor((car.d-(chase?24:12))/12)*12:Math.floor((car.d-(chase?24:12))/3.5)*3.5;
-    const distances=track.geoReference?gpRoadDistances(car.d,chase):[];
+    const distances=track.geoReference?gpRoadDistances(car.d,chase,track):[];
     let d=start;
     if(track.geoReference)d=distances.at(-1);
     else{
@@ -1991,7 +2000,7 @@
       while(d<end){distances.push(d);d+=d-car.d<93?3.5:d-car.d<229?7:14;}
       distances.push(d);
     }
-    if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers,start,d,quality);
+    if(track.geoReference&&!track.drag)gpEnvironmentDraw(c,track,pose,layers,distances[0],d,quality);
     let far=project(distances.at(-1));
     const rail=track.scene===2?false:true;
     const sections=distances.slice(0,-1).map((dist,i)=>({dist,next:distances[i+1],near:project(dist),far:project(distances[i+1])}));
