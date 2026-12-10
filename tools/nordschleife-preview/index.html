@@ -13,6 +13,17 @@ body.gp-driving #sector-review,body.gp-driving #back,body.gp-driving #forward,
 body.gp-driving #aerial-open,body.gp-driving #pavement-mode,body.gp-driving #play,
 body.gp-driving #race-opponents,body.gp-driving label[for="sector"],
 body.gp-driving #panel>p:has(#road-legend),body.gp-driving #panel>small{display:none!important}
+body.gp-embedded:not(.gp-driving) #legend,
+body.gp-embedded:not(.gp-driving) #vehicle-info,
+body.gp-embedded:not(.gp-driving) #curve-audit,
+body.gp-embedded:not(.gp-driving) #aerial-open,
+body.gp-embedded:not(.gp-driving) #pavement-mode,
+body.gp-embedded:not(.gp-driving) #play,
+body.gp-embedded:not(.gp-driving) #panel>p:has(#road-legend),
+body.gp-embedded:not(.gp-driving) #panel>small{display:none!important}
+body.gp-embedded:not(.gp-driving) #view{bottom:165px}
+body.gp-embedded:not(.gp-driving) #panel{max-width:none;bottom:0;left:0;right:0;padding:8px 12px;border-radius:0}
+body.gp-embedded:not(.gp-driving) #panel [aria-label="Testfahrt-Steuerung"]{display:none}
 body.gp-driving #panel{position:fixed;left:0;right:0;bottom:0;max-width:none;padding:6px 12px;border-radius:0;background:#152128;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 body.gp-driving #panel h1{font-size:13px;margin:0}
 body.gp-driving #panel label:has(#race-opponents){display:none}
