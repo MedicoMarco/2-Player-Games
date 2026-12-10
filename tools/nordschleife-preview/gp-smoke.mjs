@@ -18,7 +18,9 @@ try{
  assert.ok(await child.locator('#gp-race-view').isVisible());
  assert.ok(await child.locator('#view canvas').first().isHidden());
  assert.deepEqual(errors,[]);
- console.log('Native GP entry verified');
+ const projection=await child.evaluate(()=>window.preview.gpProjectionProbe());
+ assert.ok(projection.depthLeft>0&&projection.depthRight>0&&projection.left<projection.right,JSON.stringify(projection));
+ console.log('Native GP entry verified',JSON.stringify(projection));
  await child.locator('#graphics-quality').selectOption('balanced');
  await child.locator('#drive').click();
  await wait(()=>window.preview.stats().gpFrameCount>=3);
