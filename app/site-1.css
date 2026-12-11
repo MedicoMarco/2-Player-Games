@@ -282,3 +282,5 @@ body.onl #rs,body.onl-guest #rs{display:none}
  .fe-offline-report p:nth-of-type(4){animation-delay:.12s}
  @keyframes fe-report-in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 }
+
+body.onl-guest.pongg #gv{display:none}body.onl-guest.pongg #gc{display:block;position:relative;width:100%;height:auto;aspect-ratio:5/3;pointer-events:auto;touch-action:none}
