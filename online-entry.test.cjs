@@ -133,3 +133,33 @@ test('lobby never joins on invalid code, signed-out session, occupied match or a
  const pending=a.api.olLobbyEnter(code);a.OL.me='b';release();
  await assert.rejects(pending,/Konto/);assert.equal(a.calls.some(c=>c[0]==='join'),false);
 });
+
+
+function publicLobbyHarness(){
+ const calls=[],uid='alice',code='A'.repeat(20),now=1700000000000;
+ const LUN={ref:{},code,role:'host',room:{host:uid,status:'lobby',game:'ludo',seats:{0:{k:'p'},1:{k:'open'},2:{k:'open'},3:{k:'off'}}}};
+ const entries={bob:{code:'B'.repeat(20),game:'ludo',players:1,open:2,ts:now},blocked:{code:'C'.repeat(20),game:'ludo',players:1,open:2,ts:now},old:{code:'D'.repeat(20),game:'ludo',players:1,open:2,ts:now-120001},invalid:null};
+ let row=null,seq=0;const intervals=new Map();
+ const query={orderByChild:key=>{calls.push(['order',key]);return query},startAt:ts=>{calls.push(['startAt',ts]);return query},limitToLast:n=>{calls.push(['limit',n]);return query},once:async()=>({val:()=>entries})};
+ const OL={me:uid,db:{ref:path=>path==='lobbyDirectory'?query:{set:async v=>{row=v;calls.push(['set',v])},transaction:async fn=>{const next=fn(row);if(next!==undefined)row=next;return {committed:next!==undefined}}}},blocksReady:true};
+ const source=lobbySource.slice(lobbySource.indexOf('const OL_LOBBY_LEASE='),lobbySource.indexOf('function olLobbyShareButton(){'));
+ const api=new Function('OL','LUN','olLobbyAccount','olLobbyCode','olRoomGame','olAllowed','olNow','olTS','olLobbyShareButton','toast','setInterval','clearInterval',
+ source+'\nreturn {olPublicRoomInfo,olPublicToggle,olPublicStop,olPublicList,olPublicRefresh,active:()=>olPublicRoom,wait:()=>olPublicQueue};'
+ )(OL,LUN,()=>!!OL.me,v=>typeof v==='string'&&/^[A-Z]{20}$/.test(v)?v:null,id=>id==='ludo',id=>id!=='blocked',()=>now,()=>now,()=>{},()=>{},fn=>{intervals.set(++seq,fn);return seq},id=>intervals.delete(id));
+ return {api,LUN,OL,calls,intervals,row:()=>row,setRow:v=>row=v};
+}
+test('room publication defaults to private and is limited to open host lobbies',async()=>{
+ const h=publicLobbyHarness();assert.equal(h.api.active(),null);assert.equal(h.row(),null);
+ h.LUN.role='guest';h.api.olPublicToggle();assert.equal(h.api.active(),null);
+ h.LUN.role='host';h.api.olPublicToggle();await h.api.wait();
+ assert.equal(h.row().code,h.LUN.code);assert.equal(h.row().players,1);assert.equal(h.row().open,2);
+ h.LUN.room.status='play';assert.equal(h.api.olPublicRoomInfo(),null);
+ await h.api.olPublicStop();assert.equal(h.row(),null);assert.equal(h.intervals.size,0);
+});
+test('directory queries stay bounded and omit stale, malformed or locally blocked hosts',async()=>{
+ const h=publicLobbyHarness(),list=await h.api.olPublicList();
+ assert.equal(list.length,1);assert.equal(list[0].code,'B'.repeat(20));assert.equal('uid' in list[0],false);
+ assert.deepEqual(h.calls,[['order','ts'],['startAt',1700000000000-120000],['limit',50]]);
+ h.api.olPublicToggle();await h.api.wait();
+ h.setRow({code:'Z'.repeat(20)});await h.api.olPublicStop();assert.equal(h.row().code,'Z'.repeat(20));
+});
