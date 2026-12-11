@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync('index.html','utf8'),sw=readFileSync('service-worker.js','utf8');
+test('large embedded WebP map is replaced by original separate previews',()=>{
+ assert.ok(Buffer.byteLength(html)<1000000);
+ const names=JSON.parse(html.match(/const PV=new Set\((\[[^\n]+?\])\);/)[1]);
+ assert.equal(names.length,23);
+ assert.equal(readdirSync('previews').length,names.length);
+ for(const id of names){const b=readFileSync('previews/'+id+'.webp');assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP')}
+ assert.match(html,/loading="lazy" decoding="async"/);
+});
+test('lazy game script is absent from startup script tags and startup cache',()=>{
+ assert.doesNotMatch(html,/<script\s+src="\.\/super-bowling\/game\.js/);
+ const m=html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/);
+ assert.deepEqual(JSON.parse(m[1]).superbowling,['./super-bowling/game.js?v=4']);
+ assert.doesNotMatch(sw.match(/const APP_ASSETS = .*?;\n/)[0],/super-bowling/);
+ assert.match(sw.match(/const LAZY_ASSETS = .*?;\n/)[0],/super-bowling/);
+});
+test('service worker caches lazy assets only after requests; shell and asset URLs remain exact offline',async()=>{
+ const app='https://example.test/games/',listeners={},map=new Map();let offline=false,job,network=0;
+ const cache={addAll:async reqs=>{for(const r of reqs)map.set(r.url,new Response('precache '+r.url))},put:async(k,v)=>map.set(typeof k==='string'?k:k.url,v),match:async k=>map.get(typeof k==='string'?k:k.url)?.clone()};
+ vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,caches:{open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');return new Response('network '+r.url)}});
+ listeners.install({waitUntil:v=>job=v});await job;
+ const game=app+'super-bowling/game.js?v=4',preview=app+'previews/blocks.webp';
+ assert.ok(map.has(app));assert.ok(map.has(app+'new-games/garage-republic.js?v=24'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
+ const get=async url=>{job=undefined;listeners.fetch({request:new Request(url),respondWith:v=>job=v});return job?await job:null};
+ assert.equal(await (await get(game)).text(),'network '+game);
+ assert.equal(await (await get(preview)).text(),'network '+preview);
+ offline=true;
+ assert.equal(await (await get(game)).text(),'network '+game);
+ assert.equal(await (await get(preview)).text(),'network '+preview);
+ assert.equal(await get(app+'api/push'),null);
+});

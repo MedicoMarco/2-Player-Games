@@ -27,4 +27,19 @@ jobs:
       - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js
       - run: node --test game-saves.test.cjs
       - run: node updates.test.cjs
-      - run: npm run sync:assets && npm run sync:assets
+      - run: node --test scripts/platform-assets.test.mjs
+      - run: npm run sync:assets && cp service-worker.js /tmp/sw-first.js && npm run sync:assets && cmp /tmp/sw-first.js service-worker.js
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/platform-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node scripts/platform-browser.test.mjs

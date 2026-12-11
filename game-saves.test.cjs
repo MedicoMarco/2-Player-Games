@@ -9,10 +9,10 @@ function client(shared=new Map(),storage=new Map(),choose=()=>null){
  const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>({val:()=>shared.get(path)??null}),transaction:async update=>{
   const next=update(shared.get(path)??null);if(next===undefined)return {committed:false};shared.set(path,next);return {committed:true};
  }});
- const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,prompt:choose};
+ const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,AbortController};
  vm.runInNewContext(source,context,{filename:'game-saves.js'});
  const api=context.GameSaves,db={ref},warnings=[];
- const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t)});
+ const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t),chooseConflict:choose});
  return {api,attach,storage,warnings,shared};
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -81,4 +81,39 @@ test('independent puzzle achievements, race best times and drift records merge w
  assert.equal(race.tour,3);assert.equal(race.school[0],12000);assert.equal(race.school[1],19000);assert.equal(race.free[0],14000);
  const drift=merge('drift',{driftJourney:{banks:20,biomes:['coast'],biomeBest:{coast:200}}},{driftJourney:{banks:10,biomes:['forest'],biomeBest:{coast:180}}}).driftJourney;
  assert.equal(drift.banks,20);assert.deepEqual(drift.biomes,['coast','forest']);assert.equal(drift.biomeBest.coast,200);
+});
+
+test('deferred conflict can be reopened and local choice keeps a backup of the displaced cloud save',async()=>{
+ const shared=new Map(),a=client(shared);let choice=null,calls=0;
+ const b=client(shared,new Map(),()=>{calls++;return choice});
+ try{
+  await a.attach({garageRepublic:{cash:10}});await a.api.flush();
+  const local={garageRepublic:{cash:20}};await b.attach(local);await b.api.flush();
+  assert.equal(calls,1);assert.equal(local.garageRepublic.cash,20);
+  assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,10);
+  choice='1';await b.api.resolveConflicts();await b.api.flush();
+  assert.equal(calls,2);assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,20);
+  const backup=[...b.storage.entries()].find(([k])=>k.startsWith('gs:v1:a:garage:backup:'));
+  assert.ok(backup);assert.equal(JSON.parse(await b.api.unpack(JSON.parse(backup[1]).d)).garageRepublic.cash,10);
+ }finally{a.api.detach();b.api.detach()}
+});
+test('choosing cloud applies the selected revision and backs up local progress',async()=>{
+ const shared=new Map(),a=client(shared),b=client(shared,new Map(),()=> '2');
+ try{
+  await a.attach({garageRepublic:{cash:10}});await a.api.flush();
+  const local={garageRepublic:{cash:20}};await b.attach(local);
+  assert.equal(local.garageRepublic.cash,10);
+  const backup=[...b.storage.entries()].find(([k])=>k.startsWith('gs:v1:a:garage:backup:'));
+  assert.ok(backup);assert.equal(JSON.parse(await b.api.unpack(JSON.parse(backup[1]).d)).garageRepublic.cash,20);
+ }finally{a.api.detach();b.api.detach()}
+});
+test('a remote revision changed during the conflict dialog is never applied silently',async()=>{
+ const shared=new Map(),a=client(shared);
+ const b=client(shared,new Map(),()=>{shared.set('users/a/gameSaves/garage',{r:'changed',d:'j{"garageRepublic":{"cash":30}}'});return '2'});
+ try{
+  await a.attach({garageRepublic:{cash:10}});await a.api.flush();
+  const local={garageRepublic:{cash:20}};await b.attach(local);await b.api.flush();
+  assert.equal(local.garageRepublic.cash,20);
+  assert.equal(shared.get('users/a/gameSaves/garage').r,'changed');
+ }finally{a.api.detach();b.api.detach()}
 });
