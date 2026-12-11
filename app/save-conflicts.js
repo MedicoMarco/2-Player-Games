@@ -49,7 +49,7 @@
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
     const h=el('h2','Cloud-Spielstände');h.id='save-manager-title';
     const status=el('p','');status.setAttribute('role','status');
-    const note=el('p','Tägliche Sicherungen der zentral verwalteten Spielstände bleiben auf diesem Gerät. Exportdateien kannst du separat aufbewahren. Factory Empire, Online-Ranglisten und Koop-Kampagnen haben eigene Speicherpfade.');
+    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire, Online-Ranglisten und Koop-Kampagnen haben weiterhin eigene Speicherpfade.');
     const controls=el('div','','save-conflict-actions');
     const select=el('select');select.setAttribute('aria-label','Spielstand auswählen');
     const list=el('div','','save-conflict-actions');
@@ -74,8 +74,10 @@
       list.replaceChildren(el('p','Status: '+(labels[item?.state]||'Unbekannt')));
       const backups=await api.listBackups(id);
       if(!same()||epoch!==viewEpoch)return;
-      if(!backups.length)list.append(el('p','Noch keine Sicherungen auf diesem Gerät.'));
-      for(const entry of backups)list.append(button((entry.slot==='before'?'Vorheriger Stand':'Tagesbackup')+' · '+fmt(entry.ts),()=>confirmAction('Diesen Stand wiederherstellen? Rekorde und freigeschaltete Level bleiben erhalten.',()=>api.restoreBackup(id,entry.slot))));
+      if(!api.getStatus().cloudBackupsAvailable)list.append(el('p','Cloud-Sicherungen sind derzeit nicht verfügbar. Lokale Sicherungen bleiben erhalten.'));
+      if(item?.cloudBackupLarge)list.append(el('p','Dieser Stand ist für die Cloud-Sicherung zu groß. Lokale Sicherungen bleiben erhalten.'));
+      if(!backups.length)list.append(el('p','Noch keine Sicherungen gefunden.'));
+      for(const entry of backups)list.append(button((entry.source==='cloud'?'Cloud-Backup':entry.slot==='before'?'Vorheriger lokaler Stand':'Lokales Tagesbackup')+' · '+fmt(entry.ts),()=>confirmAction('Diesen Stand wiederherstellen? Automatisch zusammenführbare Rekorde und freigeschaltete Level bleiben erhalten.',()=>api.restoreBackup(id,entry.slot,entry.ts,entry.r))));
     }
     for(const item of initial.items){const o=el('option',item.name);o.value=item.id;select.append(o)}
     select.onchange=()=>{incoming.replaceChildren();void refresh().catch(e=>report(e.message))};
@@ -99,7 +101,7 @@
       if(!Object.keys(parsed).length)incoming.append(el('p','Die Datei enthält keine Spielstände.'));
     });
     controls.append(sync,exportButton,importButton,file);
-    box.append(h,note,status,controls,el('h3','Lokale Sicherungen'),select,list,incoming,button('Schließen',()=>box.close()));
+    box.append(h,note,status,controls,el('h3','Lokale und Cloud-Sicherungen'),select,list,incoming,button('Schließen',()=>box.close()));
     if(!initial.signedIn||initial.loading){for(const b of [sync,exportButton,importButton,select])b.disabled=true;report('Bitte zuerst anmelden und die Spielstände laden.')}
     box.addEventListener('close',()=>{closed=true;box.remove()},{once:true});doc.body.append(box);box.showModal();
     if(initial.signedIn&&!initial.loading)void refresh().catch(e=>report(e.message));
