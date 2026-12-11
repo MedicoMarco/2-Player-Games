@@ -75,7 +75,7 @@ function progCompose(remote,local,baseline){
  // Unchanged preferences must not overwrite edits from another device.
  for(const k of ['sk','oc','fav','rec',...PREF_KEYS]){
   const changed=!progSame(b[k],baseline?.[k]);
-  const v=changed?b[k]:a[k]??b[k];
+  const v=changed?b[k]:Object.hasOwn(a,k)?a[k]:['fav','rec'].includes(k)?[]:b[k];
   if(v!=null)out[k]=v;
  }
  return {...out,rs:br,ts:Math.max(progNum(a.ts),progNum(b.ts),1)};
