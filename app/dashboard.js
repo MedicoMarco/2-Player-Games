@@ -137,7 +137,87 @@ async function refreshPublicLobbies(force=false){
  }catch(error){if(epoch===publicEpoch){publicEntries=[];publicRows.replaceChildren();publicMessage.textContent='Öffentliches Verzeichnis momentan nicht verfügbar. Raumcodes funktionieren weiterhin.';publicLoaded=Date.now()}}
  finally{if(epoch===publicEpoch){publicBusy=false;publicRefresh.disabled=!olLobbyAccount()}}
 }
-lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus,resumePanel,publicPanel);
+const historyPanel=el('section','pd-public-lobbies'),historyHead=el('div','pd-section-head'),historyRows=el('div','pd-public-rows'),historyStatus=el('p','pd-muted','Melde dich an, um deinen lokalen Spielverlauf zu sehen.');
+historyPanel.setAttribute('aria-label','Spielverlauf');historyStatus.setAttribute('role','status');
+const historyClear=button('Verlauf löschen',async()=>{
+ if(!OL.me||historyClear.disabled)return;
+ if(historyClear.dataset.confirm!=='yes'){historyClear.dataset.confirm='yes';historyClear.textContent='Löschen bestätigen';return}
+ const uid=OL.me;historyClear.disabled=true;
+ try{await olHistoryClear(uid);historyAccount=null;await refreshHistory(true)}catch(e){historyStatus.textContent='Verlauf konnte nicht gelöscht werden.'}
+ finally{historyClear.dataset.confirm='';historyClear.textContent='Verlauf löschen';historyClear.disabled=!OL.me}
+});
+historyHead.append(el('h3','','Spielverlauf'),historyClear);
+historyPanel.append(historyHead,el('p','pd-muted','Abgeschlossene Direktmatches auf diesem Gerät. Bis zu fünf Wiederholungen mit jeweils maximal fünf Minuten Spielzustand.'),historyStatus,historyRows);
+let historyAccount=null,historyVersion=-1,historyEpoch=0,historyBusy=false;
+async function refreshHistory(force=false){
+ const uid=OL.me||null;
+ if(historyAccount!==uid){historyAccount=uid;historyEpoch++;historyBusy=false;historyVersion=-1;historyRows.replaceChildren();historyClear.dataset.confirm='';historyClear.textContent='Verlauf löschen';if(replayDialog.open)replayDialog.close()}
+ historyClear.disabled=!uid||historyBusy;
+ if(!uid){historyStatus.textContent='Melde dich an, um deinen lokalen Spielverlauf zu sehen.';return}
+ if(route!=='multi'||cur||historyBusy||(!force&&historyVersion===olHistoryVersion))return;
+ const epoch=++historyEpoch,version=olHistoryVersion;historyBusy=true;historyClear.disabled=true;historyStatus.textContent='Spielverlauf wird geladen …';
+ try{
+  const rows=await olHistoryList(uid);
+  if(epoch!==historyEpoch||uid!==OL.me)return;
+  historyRows.replaceChildren();
+  for(const item of rows){
+   const row=el('article','pd-public-row'),info=el('div','pd-public-info');
+   const label=item.result==='w'?'Sieg':item.result==='l'?'Niederlage':'Unentschieden';
+   info.append(el('strong','',olGameName(item.gid)+' · '+label),el('small','pd-muted',item.opponent+' · '+new Date(item.at).toLocaleString('de-DE')));
+   row.append(info);
+   if(item.replay)row.append(button(item.truncated?'Ausschnitt ansehen':'Wiederholung',()=>openReplay(uid,item.id),'pd-button'));
+   historyRows.append(row)
+  }
+  historyStatus.textContent=rows.length?'Letzte '+rows.length+' abgeschlossene Direktmatches.':'Noch keine abgeschlossenen Direktmatches.';
+  historyVersion=version;
+ }catch(e){if(epoch===historyEpoch){historyStatus.textContent='Lokaler Spielverlauf nicht verfügbar.';historyVersion=version}}
+ finally{if(epoch===historyEpoch){historyBusy=false;historyClear.disabled=!OL.me}}
+}
+const replayDialog=el('dialog','pd-detail pd-replay'),replayShell=el('div','pd-detail-shell'),replayTitle=el('h2','','Wiederholung'),replayNote=el('p','pd-muted'),replayCanvas=el('canvas','pd-replay-canvas'),replayControls=el('div','pd-lobby-actions'),replaySlider=el('input','pd-select'),replayClock=el('span','pd-muted');
+replayTitle.id='pd-replay-title';replayDialog.setAttribute('aria-labelledby',replayTitle.id);replayCanvas.width=800;replayCanvas.height=480;replayCanvas.setAttribute('aria-label','Spielwiederholung');
+replaySlider.type='range';replaySlider.min=0;replaySlider.step=1;replaySlider.value=0;replaySlider.setAttribute('aria-label','Wiedergabeposition');
+let replayRun=null,replayEpoch=0;
+const replayPlay=button('Pause',()=>{if(!replayRun)return;if(replayRun.at>=replayRun.duration)replayRun.at=0;replayRun.play=!replayRun.play;replayRun.last=null;replayPlay.textContent=replayRun.play?'Pause':'Abspielen'});
+const replayClose=button('Schließen',()=>replayDialog.close(),'pd-button');
+replayControls.append(replayPlay,replayClose);replayShell.append(replayTitle,replayNote,replayCanvas,replaySlider,replayClock,replayControls);replayDialog.append(replayShell);document.body.append(replayDialog);
+replayDialog.addEventListener('close',()=>{replayEpoch++;if(replayRun?.raf)cancelAnimationFrame(replayRun.raf);replayRun=null});
+replaySlider.addEventListener('input',()=>{if(replayRun){replayRun.at=Number(replaySlider.value);replayRun.last=null;replayRun.view=null}});
+async function openReplay(uid,id){
+ if(uid!==OL.me||cur||olLobbyBlocked())return;
+ const epoch=++replayEpoch;
+ try{
+  const replay=await olHistoryReplay(uid,id);
+  if(!replay)throw Error('Wiederholung ist nicht mehr verfügbar.');
+  if(root.LazyGames.has(replay.gid)&&!root.LazyGames.ready(replay.gid))await root.LazyGames.load(replay.gid);
+  if(epoch!==replayEpoch||uid!==OL.me||cur||olLobbyBlocked()||route!=='multi')return;
+  const factory=olStateFactory(replay.gid);if(!factory)throw Error('Darstellung konnte nicht geladen werden.');
+  const run={uid,replay,factory,view:null,duration:replay.frames.at(-1).at,at:0,play:true,last:null,raf:null};
+  if(replayRun?.raf)cancelAnimationFrame(replayRun.raf);replayRun=run;
+  replayTitle.textContent=olGameName(replay.gid)+' · Wiederholung';
+  replayNote.textContent=replay.names.join(' – ')+(replay.view==='guest'?' · Empfangene Zustände':' · Host-Zustände')+(replay.truncated?' · Auf die ersten fünf Minuten begrenzt.':'');
+  replaySlider.max=String(run.duration);replaySlider.value='0';replayPlay.textContent='Pause';
+  if(!replayDialog.open)replayDialog.showModal();
+  const g=replayCanvas.getContext('2d');
+  const draw=time=>{
+   if(replayRun!==run||!replayDialog.open)return;
+   if(uid!==OL.me||cur||olLobbyBlocked()){replayDialog.close();return}
+   if(run.play&&run.last!==null)run.at=Math.min(run.duration,run.at+Math.max(0,Math.min(100,time-run.last)));
+   run.last=time;
+   const oldC=c,oldLS=LS,oldON=ON;
+   try{
+    if(!run.view)run.view=factory(replay.t,true);
+    c=g;ON={role:1,names:replay.names};g.setTransform(1,0,0,1,0,0);
+    run.view.netLoad(olReplaySample(replay.frames,run.at,replay.gid));run.view.draw();
+   }catch(e){replayDialog.close();toast('Wiederholung konnte nicht dargestellt werden.');return}
+   finally{c=oldC;LS=oldLS;ON=oldON}
+   replaySlider.value=String(Math.round(run.at));replayClock.textContent=(run.at/1000).toFixed(1)+' / '+(run.duration/1000).toFixed(1)+' s';
+   if(run.at>=run.duration){run.play=false;replayPlay.textContent='Erneut abspielen'}
+   run.raf=requestAnimationFrame(draw)
+  };
+  run.raf=requestAnimationFrame(draw)
+ }catch(e){if(epoch===replayEpoch&&uid===OL.me)toast(e.message||'Wiederholung nicht verfügbar.')}
+}
+lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus,resumePanel,publicPanel,historyPanel);
 sections.multi.append(lobbyPanel,el('h2','','Multiplayer-Spiele'),multiGrid);
 function receiveLobbyLink(){
  const code=olLobbyLinkCode(location.hash);if(!code||cur||olLobbyBlocked())return;
@@ -274,7 +354,7 @@ function navigate(id,{keepSearch=false,focus=false}={}){
  route=id;if(id!=='all'&&!keepSearch)search.value='';
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
- if(id==='multi'){refreshResumePanel();void refreshPublicLobbies()}
+ if(id==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true})}
  window.scrollTo({top:0,behavior:'instant'});
 }
@@ -364,5 +444,5 @@ menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='multi'){refreshResumePanel();void refreshPublicLobbies()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
 })(globalThis);
