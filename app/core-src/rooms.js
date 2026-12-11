@@ -2,6 +2,55 @@
 const LUN={code:'',role:'',seat:-1,ref:null,g:null,room:null,left:0,lastAct:{},actN:0,lastSeq:0,inv:{},endedAt:0};
 const LU_CODES='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const luCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>LU_CODES[b&31]).join('');
+// A reload can resume an existing guest seat; this is not a new reservation.
+const LU_RESUME_KEY='2pg-room-resume-v1';
+const luResumeGame=id=>id==='ludo'||id==='maumau';
+const luResumeNumber=v=>Number.isSafeInteger(v)&&v>=0&&v<Number.MAX_SAFE_INTEGER-1?v:0;
+function luResumeStored(){
+ try{return JSON.parse(sessionStorage.getItem(LU_RESUME_KEY)||'null')}catch(_){return null}
+}
+function luResumeCandidate(){
+ const v=luResumeStored(),now=olNow();
+ if(!v||!OL.me||v.uid!==OL.me||!luResumeGame(v.game)||! /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(v.code)||!Number.isInteger(v.seat)||v.seat<1||v.seat>=(v.game==='ludo'?4:10)||!Number.isFinite(v.at)||v.at>now+60000||now-v.at>=GUEST_GRACE)return null;
+ return {uid:v.uid,code:v.code,game:v.game,seat:v.seat,at:v.at,actN:luResumeNumber(v.actN)};
+}
+function luForgetResume(uid,code){
+ const v=luResumeStored();
+ if(v&&v.uid===uid&&(!code||v.code===code))try{sessionStorage.removeItem(LU_RESUME_KEY)}catch(_){}
+}
+function luRememberGuest(room=LUN.room){
+ if(!OL.me||LUN.role!=='guest'||!LUN.ref||!luResumeGame(room?.game)||!['lobby','play'].includes(room.status)||! /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(LUN.code))return;
+ const s=room.seats?.[LUN.seat];if(s?.k!=='p'||s.uid!==OL.me||LUN.seat<1)return;
+ const existing=luResumeStored(),actN=Math.max(luResumeNumber(LUN.actN),existing?.uid===OL.me&&existing.code===LUN.code?luResumeNumber(existing.actN):0);
+ try{sessionStorage.setItem(LU_RESUME_KEY,JSON.stringify({uid:OL.me,code:LUN.code,game:room.game,seat:LUN.seat,at:olNow(),actN}))}catch(_){}
+}
+function luResumeBounded(p){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('Zeitüberschreitung beim Wiederbeitritt.')),8000);
+  Promise.resolve(p).then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)});
+ });
+}
+async function luResumeGuest(ticket,game,active){
+ const saved=luResumeCandidate(),uid=OL.me,db=OL.db;
+ const same=()=>active()&&OL.me===uid&&OL.db===db&&OL.auth?.currentUser?.uid===uid&&!LUN.ref;
+ if(!saved||!ticket||saved.uid!==ticket.uid||saved.code!==ticket.code||saved.game!==game||saved.seat!==ticket.seat||!same())throw Error('Kein gültiger Wiederbeitritt verfügbar.');
+ const ref=db.ref('rooms/'+saved.code),room=(await luResumeBounded(ref.once('value'))).val();
+ if(!same())throw Error('Konto oder Spiel wurde gewechselt.');
+ const seat=room?.seats?.[saved.seat],now=olNow();
+ if(!room||room.game!==game||room.host===uid||!['lobby','play'].includes(room.status)||seat?.k!=='p'||seat.uid!==uid||!Number.isFinite(room.ts)||now-Number(room.pings?.[room.host]||room.ts)>=ROOM_IDLE||now-Number(room.pings?.[uid]||room.ts)>=GUEST_GRACE){
+  luForgetResume(uid,saved.code);throw Error('Die Partie oder dein ursprünglicher Platz ist nicht mehr verfügbar.');
+ }
+ if(Object.values(room.seats||{}).some(s=>s?.k==='p'&&s.uid!==uid&&OL.BL?.[s.uid]))throw Error('Der Raum enthält einen blockierten Spieler.');
+ if(room.status==='play'){
+  let snap;try{snap=JSON.parse(room.snap).snap}catch(_){}
+  if(!snap||!Number.isSafeInteger(snap.seq)||snap.seq<1)throw Error('Der aktuelle Spielzustand ist noch nicht verfügbar.');
+ }
+ let previous=0;try{previous=luResumeNumber(JSON.parse(room.act?.[uid]||'null')?.n)}catch(_){}
+ // Existing member heartbeat: no seat writes, new admission, or game-state writes.
+ await luResumeBounded(db.ref().update({['rooms/'+saved.code+'/pings/'+uid]:olTS(),['expiry/rooms/'+saved.code]:olTS()}));
+ if(!same())throw Error('Konto oder Spiel wurde gewechselt.');
+ return {ref,seat:saved.seat,actN:Math.max(previous,saved.actN)};
+}
 async function luReserve(code,game,max){
   const ref=OL.db.ref('rooms/'+code);
   const target=(await ref.child('game').once('value')).val();
@@ -46,6 +95,7 @@ function luCreate(code,data){
 }
 function luObserveRoom(room){
   LUN.room=room;
+  luRememberGuest(room);
   if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   let snap=null;
   try{snap=JSON.parse(room?.snap||'null')?.snap}catch(_){}
@@ -72,6 +122,7 @@ function luPulse(){
 function luCleanup(){
   window.gameChat?.stop();
   const {ref:r,code,role,seat}=LUN,me=OL.me,db=OL.db;
+  if(r&&code)luForgetResume(me,code);
   if(LUN.hr){LUN.hr.off();LUN.hr=null}
   LUN.ref=null;LUN.role='';LUN.seat=-1;LUN.room=null;LUN.lastAct={};LUN.lastSeq=0;LUN.code='';LUN.endedAt=0;
   if(typeof olLobbyShareButton==='function')olLobbyShareButton();
