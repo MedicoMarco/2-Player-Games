@@ -822,6 +822,7 @@ function luCreate(code,data){
 }
 function luObserveRoom(room){
   LUN.room=room;
+  if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   let snap=null;
   try{snap=JSON.parse(room?.snap||'null')?.snap}catch(_){}
   const ended=snap?.ph==='end';
@@ -849,6 +850,7 @@ function luCleanup(){
   const {ref:r,code,role,seat}=LUN,me=OL.me,db=OL.db;
   if(LUN.hr){LUN.hr.off();LUN.hr=null}
   LUN.ref=null;LUN.role='';LUN.seat=-1;LUN.room=null;LUN.lastAct={};LUN.lastSeq=0;LUN.code='';LUN.endedAt=0;
+  if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   if(!db||!me)return;
   const changes={};
   for(const u in LUN.inv)changes['invites/'+u+'/'+me]=null;
