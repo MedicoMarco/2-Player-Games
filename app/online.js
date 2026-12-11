@@ -115,7 +115,13 @@ function olLoad(){
           if(!OL.appCheck){const check=firebase.appCheck();check.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LecSkEuAAAAAF4-iz37-Po_I7o5r4N-rGQyTR4_'),true);OL.appCheck=check;}
         }catch(error){OL.appCheckInitError=String(error?.code||error?.name||'initialization-error');console.warn('App Check initialization failed',OL.appCheckInitError);}
         await Promise.all(['auth','database','functions'].filter(service=>!firebase[service]).map(service=>add(base+service+'-compat.js')));
-        OL.auth=firebase.auth();OL.db=firebase.database();res();
+        OL.auth=firebase.auth();OL.db=firebase.database();
+        // User-selected transport fallback, scoped to this browser tab.
+        try{if(sessionStorage.getItem('2pg-db-transport')==='polling'){
+          if(typeof OL.db.INTERNAL?.forceLongPolling==='function'){OL.db.INTERNAL.forceLongPolling();OL.transport='polling'}
+          else OL.transport='polling-unsupported';
+        }}catch(e){OL.transport='polling-unsupported'}
+        res();
       })
       .catch(rej)
   }).catch(e=>{OL.loading=null;throw e});
@@ -153,11 +159,41 @@ function olDiagStop(){
   for(const stop of [...olDiag.stops])stop();
   olDiag.stops.clear();olDiag=null;
 }
+// Repair only this application's cached resources. Never clear localStorage,
+// IndexedDB, cookies, authentication, or game save data.
+let olRepairBusy=false,olRepairError='';
+async function olRepairApp(){
+  if(olRepairBusy||!OL.profileState||OL.sess||OL.out||cur)return;
+  olRepairBusy=true;olRepairError='';olRender();
+  try{
+    if(navigator.serviceWorker){
+      const workerURL=new URL('service-worker.js',document.baseURI).href;
+      const registration=await navigator.serviceWorker.getRegistration(document.baseURI);
+      if(registration&&[registration.active,registration.waiting,registration.installing].some(w=>w?.scriptURL===workerURL)){
+        // Update rather than unregister: preserves existing push subscriptions.
+        await registration.update();
+      }
+    }
+    if(typeof caches!=='undefined'){
+      const keys=await caches.keys();
+      await Promise.all(keys.filter(k=>/^play2gether-pwa-/.test(k)).map(k=>caches.delete(k)));
+    }
+    location.reload();
+  }catch(error){olRepairError='App-Cache konnte nicht vollständig repariert werden ('+olDiagCode(error)+').';olRepairBusy=false;olRender()}
+}
+function olSwitchTransport(){
+  if(!OL.profileState||OL.sess||OL.out||cur)return;
+  try{
+    if(OL.transport==='polling'||OL.transport==='polling-unsupported')sessionStorage.removeItem('2pg-db-transport');
+    else sessionStorage.setItem('2pg-db-transport','polling');
+    location.reload();
+  }catch(error){olRepairError='Verbindungsmodus konnte nicht geändert werden ('+olDiagCode(error)+').';olRender()}
+}
 function olDiagStart(){
   olDiagStop();
   const diag=olDiag={rows:{},stops:new Set(),closed:false};
   olDiagSet(diag,'browser',navigator.onLine===false?'offline':'online (Browser-Angabe)');
-  olDiagSet(diag,'websocket',typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
+  olDiagSet(diag,'websocket',OL.transport==='polling'?'HTTPS-Long-Polling gewählt':OL.transport==='polling-unsupported'?'Long-Polling nicht verfügbar':typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
   const ref=OL.db.ref('.info/connected');
   const changed=s=>olDiagSet(diag,'connection',s.val()===true?'verbunden':'nicht verbunden');
   const denied=e=>olDiagSet(diag,'connection','Fehler ('+olDiagCode(e)+')');
@@ -610,6 +646,9 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
     h='<p><b>'+olEsc(name||'Konto')+'</b> · Anmeldung bestätigt, Profil noch nicht geladen.</p><p role="status">'+olEsc(loading?'Kontodaten werden geladen …':OL.profileError)+'</p>'+
       '<p>Online-Kontakte und Cloud-Abgleich warten auf einen erfolgreichen, sicheren Profilabruf.</p><details open><summary>Verbindungsdiagnose</summary><pre id="ol-diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.55">'+olEsc(olDiagText())+'</pre></details>'+
       (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
+      '<button class="btn g" data-o=profile-repair '+(olRepairBusy?'disabled':'')+'>'+(olRepairBusy?'App-Cache wird repariert …':'App-Cache reparieren')+'</button>'+
+      '<button class="btn g" data-o=profile-transport>'+(OL.transport==='polling'||OL.transport==='polling-unsupported'?'Standardverbindung verwenden':'Alternative HTTPS-Verbindung testen')+'</button>'+
+      (olRepairError?'<p role="alert">'+olEsc(olRepairError)+'</p>':'')+
       '<button class="btn g" data-o=out>Abmelden</button>';
   }else if(OL.view=='delete'){
     t='Account löschen';
@@ -932,6 +971,8 @@ document.addEventListener('click',e=>{
   if(o=='close')olClose();
   else if(o=='retry'){OL.err='';olInit()}
   else if(o=='profile-retry'){const account=OL.auth?.currentUser;if(account)olIn(account)}
+  else if(o=='profile-repair'){olRepairApp()}
+  else if(o=='profile-transport'){olSwitchTransport()}
   else if(o=='m1'||o=='m2'){OL.mode=o=='m1'?'login':'reg';OL.err='';olRender()}
   else if(o=='go')olAuth(OL.mode,($('#olu')||{}).value,($('#olw')||{}).value);
   else if(o=='out')olLogout();
