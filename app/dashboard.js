@@ -66,8 +66,8 @@ const lobbyOpen=button('Lobby einrichten',()=>{if(olLobbyBlocked()){lobbyStatus.
 const lobbyExplain=el('p','pd-muted');
 const describeLobby=()=>{
  const g=olLobbyGames().find(g=>g.id===lobbyGame.value);
- lobbyOpen.textContent=g?.kind==='room'?'Lobby einrichten':g?.kind==='coop'?'Koop-Expedition öffnen':'Freund einladen';
- lobbyExplain.textContent=g?.kind==='room'?'Erstelle einen privaten Raum im Spiel und teile den Raumcode oder Einladungslink.':g?.kind==='coop'?'Wähle einen bestätigten Freund und eure gemeinsame Expedition.':'Wähle einen Freund für eine direkte Online-Partie.';
+ lobbyOpen.textContent=g?.kind==='room'?'Lobby einrichten':g?.kind==='coop'?'Koop-Expedition öffnen':g?.id==='garagerepublic'?'Online-Garagen öffnen':'Freund einladen';
+ lobbyExplain.textContent=g?.kind==='room'?'Erstelle einen privaten Raum im Spiel und teile den Raumcode oder Einladungslink.':g?.kind==='coop'?'Wähle einen bestätigten Freund und eure gemeinsame Expedition.':g?.id==='garagerepublic'?'Öffne die Online-Garagen und wähle einen Mitspieler.':'Wähle einen Freund für eine direkte Online-Partie.';
 };
 lobbyGame.onchange=describeLobby;describeLobby();
 const createBlock=el('div','pd-lobby-block');createBlock.append(el('h3','','Online-Partie starten'),lobbyGameLabel,lobbyExplain,lobbyOpen);
@@ -82,7 +82,7 @@ joinBlock.addEventListener('submit',async e=>{
  const code=joinInput.value;
  try{await olLobbyEnter(code);joinInput.value='';lobbyStatus.textContent='Lobby beigetreten.';
   if(olLobbyLinkCode(location.hash)===olLobbyCode(code)){const url=new URL(location.href);url.hash='';history.replaceState(null,'',url.href)}
- }catch(error){lobbyStatus.textContent=error?.message||'Beitritt fehlgeschlagen.'}
+ }catch(error){lobbyStatus.textContent=error?.message||'Beitritt fehlgeschlagen.';if(cur)toast(lobbyStatus.textContent)}
  finally{joinButton.disabled=false;joinInput.disabled=false}
 });
 lobbyActions.append(createBlock,joinBlock);
