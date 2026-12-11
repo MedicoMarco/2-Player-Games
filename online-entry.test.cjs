@@ -163,3 +163,49 @@ test('directory queries stay bounded and omit stale, malformed or locally blocke
  h.api.olPublicToggle();await h.api.wait();
  h.setRow({code:'Z'.repeat(20)});await h.api.olPublicStop();assert.equal(h.row().code,'Z'.repeat(20));
 });
+
+
+const resumeSource=fs.readFileSync('app/core-src/rooms.js','utf8').split("const LU_RESUME_KEY=")[1].split('async function luReserve(')[0];
+function resumeHarness(game='ludo'){
+ const now=1700000000000,uid='alice',code='A'.repeat(20),calls=[],stored=new Map(),storage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
+ const room={game,host:'bob',ts:now-60000,status:'play',seats:{0:{k:'p',uid:'bob'},1:{k:'p',uid}},pings:{bob:now-1000,alice:now-1000},snap:JSON.stringify({snap:{seq:8}}),act:{alice:JSON.stringify({n:12,a:'roll'})}};
+ const ref={once:async event=>{calls.push(['read',event]);return {val:()=>room}}};
+ const OL={me:uid,auth:{currentUser:{uid}},BL:{},db:{ref:path=>path?ref:{update:async v=>{calls.push(['update',v])}}}};
+ const LUN={ref,code,role:'guest',seat:1,room,actN:15};
+ const api=new Function('OL','LUN','sessionStorage','olNow','olTS','GUEST_GRACE','ROOM_IDLE','setTimeout','clearTimeout','const LU_RESUME_KEY='+resumeSource+'\nreturn {luResumeCandidate,luResumeGuest,luRememberGuest,luForgetResume};')(OL,LUN,storage,()=>now,()=>now,600000,900000,setTimeout,clearTimeout);
+ api.luRememberGuest(room);LUN.ref=null;
+ return {api,OL,LUN,room,ref,stored,calls,uid,code,now};
+}
+test('reload restores original guest seat without reserving or replaying a previous move',async()=>{
+ for(const game of ['ludo','maumau']){
+  const h=resumeHarness(game),ticket=h.api.luResumeCandidate();
+  assert.equal(ticket.game,game);assert.equal(ticket.actN,15);
+  const resumed=await h.api.luResumeGuest(ticket,game,()=>true);
+  assert.equal(resumed.ref,h.ref);assert.equal(resumed.seat,1);assert.equal(resumed.actN,15);
+  assert.deepEqual(h.calls,[['read','value'],['update',{['rooms/'+h.code+'/pings/alice']:h.now,['expiry/rooms/'+h.code]:h.now}]]);
+  h.room.act.alice=JSON.stringify({n:22});
+  assert.equal((await h.api.luResumeGuest(ticket,game,()=>true)).actN,22);
+  h.api.luForgetResume('someone-else',h.code);assert.ok(h.api.luResumeCandidate());
+  h.api.luForgetResume(h.uid,h.code);assert.equal(h.api.luResumeCandidate(),null);
+ }
+});
+test('rejoin rejects lost seats, stale host, invalid snapshot, block, account or game changes',async()=>{
+ for(const change of [
+  h=>h.room.seats[1]={k:'gone',uid:h.uid},
+  h=>h.room.pings.bob=h.now-900000,
+  h=>h.room.pings.alice=h.now-600000,
+  h=>h.room.snap='invalid',
+  h=>h.OL.BL.bob=true,
+  h=>h.OL.auth.currentUser={uid:'other'},
+  h=>h.room.host=h.uid
+ ]){
+  const h=resumeHarness(),ticket=h.api.luResumeCandidate();change(h);
+  await assert.rejects(h.api.luResumeGuest(ticket,'ludo',()=>true));
+  assert.equal(h.calls.some(c=>c[0]==='update'),false);
+ }
+ const h=resumeHarness(),ticket=h.api.luResumeCandidate();
+ await assert.rejects(h.api.luResumeGuest(ticket,'maumau',()=>true));
+ await assert.rejects(h.api.luResumeGuest(ticket,'ludo',()=>false));
+ assert.equal(h.calls.length,0);
+ h.OL.me='other';assert.equal(h.api.luResumeCandidate(),null);
+});
