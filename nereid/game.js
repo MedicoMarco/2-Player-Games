@@ -326,7 +326,7 @@ function nereidGame(){
  function onRoom(value){
   if(!alive||!ref)return;const v=value.val();
   if(!v){toast('Der Raum wurde geschlossen.');toMenu();return}
-  room=v;LUN.room=v;
+  room=v;LUN.room=v;if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   if(v.seats?.[my]?.k!=='p'||v.seats?.[my]?.uid!==OL.me){toast('Du bist nicht mehr in diesem Raum.');toMenu();return}
   if(v.status==='lobby'){
    if(Object.values(v.seats||{}).some(q=>q.uid&&q.uid!==OL.me&&OL.BL?.[q.uid])){toast('Der Raum enthält einen blockierten Spieler.');toMenu();return}
