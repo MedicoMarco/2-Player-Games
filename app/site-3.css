@@ -31,3 +31,5 @@
   #menu #grid>.card .fr-card-btn{min-height:40px;padding:7px 5px}
 }
 
+
+#ol-connection{font-size:12px;line-height:1.35;color:var(--mu,#64748b);padding:4px 8px;border-radius:6px;border:1px solid var(--ln,#64748b);max-width:100%;overflow-wrap:anywhere}#ol-connection[hidden]{display:none!important}#ol-connection[data-state="reconnecting"]{color:var(--tx,#334155);border-color:#b7791f}#ol-connection[data-state="failed"]{border-color:#b45353}
