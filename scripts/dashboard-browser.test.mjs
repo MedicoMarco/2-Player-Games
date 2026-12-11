@@ -91,6 +91,50 @@ try{
  await page.evaluate(()=>{window.__testPad=null;window.dispatchEvent(new Event('gamepaddisconnected'))});
  await nav('updates').click();assert.ok(await page.locator('.pd-update').count()>10);
  await nav('settings').click();assert.ok(await page.locator('.pd-setting-row').count()===44);
+ // Exercise the real save manager with an isolated account and database double.
+ await page.getByRole('button',{name:'Spielstände verwalten'}).click();
+ const manager=page.locator('dialog.save-manager-dialog');
+ await manager.waitFor({state:'visible'});
+ assert.match(await manager.innerText(),/Bitte zuerst anmelden/);
+ await manager.getByRole('button',{name:'Schließen',exact:true}).click();
+ await page.evaluate(async()=>{
+  const uid='browser-test-account',partner='browser-test-partner',id='-0123456789012345678';
+  const shared=new Map(),fixture={v:1,seed:'123456789012',created:Date.now(),players:{p0:{solved:{r0:true}},p1:{solved:{r0:true,r1:true}}}};
+  shared.set('atlasPairs/'+[uid,partner].sort().join('/'),{[id]:fixture});
+  shared.set('atlasPairs/'+[uid,partner].sort().join('/')+'/'+id,fixture);
+  const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>({val:()=>shared.get(path)??null}),transaction:async fn=>{
+   const value=fn(shared.get(path)??null);
+   if(value===undefined)return {committed:false,snapshot:{val:()=>shared.get(path)??null}};
+   if(value===null)shared.delete(path);else shared.set(path,value);
+   return {committed:true,snapshot:{val:()=>value}};
+  }});
+  window.__managerFixture={parkingCleared:3,garageRepublic:{cash:100}};
+  await GameSaves.attach({s:window.__managerFixture,uid,db:{ref},active:()=>true,notify:()=>{},coopFriends:()=>[{uid:partner,name:'Testpartner'}]});
+  await GameSaves.flush();
+ });
+ try{
+  await page.getByRole('button',{name:'Spielstände verwalten'}).click();await manager.waitFor({state:'visible'});
+  const selector=manager.getByLabel('Spielstand auswählen');
+  await selector.selectOption('parking');
+  await manager.getByRole('button',{name:/Lokales Tagesbackup/}).waitFor();
+  await manager.getByRole('button',{name:/Cloud-Backup/}).waitFor();
+  const exported=JSON.stringify({format:'play2gether-game-saves',version:1,games:{parking:{parkingCleared:5}}});
+  await manager.locator('input[type=file]').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(exported)});
+  await manager.getByRole('button',{name:'Precision Parking',exact:true}).click();
+  await manager.getByRole('button',{name:'Bestätigen und vorherigen Stand sichern'}).click();
+  await page.waitForFunction(()=>window.__managerFixture.parkingCleared===5);
+  assert.equal(await page.evaluate(()=>window.__managerFixture.garageRepublic.cash),100);
+  await selector.selectOption('factory');
+  await manager.getByRole('button',{name:'Aktuellen Cloud-Stand öffnen'}).waitFor();
+  await selector.selectOption('coop');
+  assert.equal(await manager.getByRole('button',{name:'Spielstände aus Datei importieren'}).isDisabled(),true);
+  await manager.getByLabel('Rätselpartner auswählen').selectOption('browser-test-partner');
+  await manager.getByRole('button',{name:'Eigenen Fortschritt exportieren'}).waitFor();
+  assert.ok((await manager.innerText()).includes('Du: 1/192 · Partner: 2/192'));
+  assert.equal(await manager.locator('progress').getAttribute('value'),'3');
+  await manager.getByRole('button',{name:'Schließen',exact:true}).click();
+ }finally{await page.evaluate(()=>GameSaves.detach())}
+
  await nav('friends').click();assert.match(await page.locator('.pd-friend-list').innerText(),/Melde dich an/);
  await nav('profile').click();assert.match(await page.locator('.pd-profile').innerText(),/Gastprofil/);
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
