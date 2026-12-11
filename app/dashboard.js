@@ -86,7 +86,37 @@ joinBlock.addEventListener('submit',async e=>{
  finally{joinButton.disabled=false;joinInput.disabled=false}
 });
 lobbyActions.append(createBlock,joinBlock);
-lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus);
+const publicPanel=el('section','pd-public-lobbies'),publicHead=el('div','pd-section-head'),publicRows=el('div','pd-public-rows'),publicMessage=el('p','pd-muted','Melde dich an, um öffentliche Lobbys zu sehen.');
+publicPanel.setAttribute('aria-label','Öffentliche Lobbys');publicMessage.setAttribute('role','status');
+const publicRefresh=button('Aktualisieren',()=>refreshPublicLobbies(true),'pd-button');
+publicHead.append(el('h3','','Öffentliche Lobbys'),publicRefresh);
+publicPanel.append(publicHead,el('p','pd-muted','Nur freiwillig veröffentlichte, offene Spielräume. Private Räume erscheinen hier nicht.'),publicMessage,publicRows);
+let publicEpoch=0,publicAccount=null,publicLoaded=0,publicBusy=false,publicEntries=[];
+function paintPublicLobbies(){
+ publicRows.replaceChildren();
+ for(const entry of publicEntries.filter(v=>v.ts>=olNow()-120000)){
+  const row=el('article','pd-public-row'),info=el('div','pd-public-info');
+  info.append(el('strong','',olGameName(entry.game)),el('small','pd-muted',entry.players+' Spieler · '+entry.open+' freie Plätze'));
+  const join=button('Beitreten',()=>{if(route!=='multi'||publicAccount!==OL.me)return;joinInput.value=entry.code;joinBlock.requestSubmit()},'pd-primary');
+  row.append(info,join);publicRows.append(row)
+ }
+ if(publicLoaded&&!publicRows.children.length)publicMessage.textContent='Aktuell keine offenen öffentlichen Lobbys.';
+}
+async function refreshPublicLobbies(force=false){
+ const account=olLobbyAccount()?OL.me:null;
+ if(account!==publicAccount){publicAccount=account;publicEpoch++;publicBusy=false;publicLoaded=0;publicEntries=[];publicRows.replaceChildren()}
+ publicRefresh.disabled=!account||publicBusy;
+ if(!account){publicMessage.textContent='Melde dich an, um öffentliche Lobbys zu sehen.';return}
+ if(route!=='multi'||cur||publicBusy)return;
+ if(!force&&publicLoaded&&Date.now()-publicLoaded<30000){paintPublicLobbies();return}
+ const epoch=++publicEpoch;publicBusy=true;publicRefresh.disabled=true;publicMessage.textContent='Öffentliche Lobbys werden geladen …';
+ try{
+  const result=await olPublicList();if(epoch!==publicEpoch||publicAccount!==OL.me||route!=='multi')return;
+  publicEntries=result;publicLoaded=Date.now();publicMessage.textContent=result.length?'Offene Räume · aktualisiert gerade eben':'Aktuell keine offenen öffentlichen Lobbys.';paintPublicLobbies();
+ }catch(error){if(epoch===publicEpoch){publicEntries=[];publicRows.replaceChildren();publicMessage.textContent='Öffentliches Verzeichnis momentan nicht verfügbar. Raumcodes funktionieren weiterhin.';publicLoaded=Date.now()}}
+ finally{if(epoch===publicEpoch){publicBusy=false;publicRefresh.disabled=!olLobbyAccount()}}
+}
+lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus,publicPanel);
 sections.multi.append(lobbyPanel,el('h2','','Multiplayer-Spiele'),multiGrid);
 function receiveLobbyLink(){
  const code=olLobbyLinkCode(location.hash);if(!code||cur||olLobbyBlocked())return;
@@ -223,6 +253,7 @@ function navigate(id,{keepSearch=false,focus=false}={}){
  route=id;if(id!=='all'&&!keepSearch)search.value='';
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
+ if(id==='multi')void refreshPublicLobbies();
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true})}
  window.scrollTo({top:0,behavior:'instant'});
 }
@@ -312,5 +343,5 @@ menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='multi')void refreshPublicLobbies();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
 })(globalThis);
