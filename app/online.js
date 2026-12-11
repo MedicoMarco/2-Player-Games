@@ -716,7 +716,7 @@ function olInvites(){
 async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
-  const account=OL.me;if(window.LazyGames.has(gid)&&!window.LazyGames.ready(gid)){try{await window.LazyGames.load(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;}
+  const account=OL.me,assets=gid==='cup'?'spot':gid;if(window.LazyGames.has(assets)&&!window.LazyGames.ready(assets)){try{await window.LazyGames.load(assets)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;}
   if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
@@ -780,7 +780,7 @@ async function olAcceptOnce(u){
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
     if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
-    const account=OL.me;if(window.LazyGames.has(m.game)&&!window.LazyGames.ready(m.game)){await window.LazyGames.load(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;}
+    const account=OL.me,assets=m.game==='cup'?'spot':m.game;if(window.LazyGames.has(assets)&&!window.LazyGames.ready(assets)){await window.LazyGames.load(assets);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;}
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
     await olGuest(v.mid,Object.assign(m,{gc}));
@@ -941,7 +941,7 @@ function olRound(){
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
   if(ss.boardDuel){
     ss.round++;
-    cur=makeNewDuel(gdef.engine,c,ss);
+    cur=makeNewDuel(gdef.engine(),c,ss);
     ON.send({duelStart:ss.round});
   }else cur=gdef.mk();
   if(ss.drift)ON.send({driftStart:cur.seed});
@@ -1088,7 +1088,7 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
     if(ss.dead||m.duelStart!==ss.round+1)return;
     ss.round=m.duelStart;olGuestRoundStarted(ss);
     const game=GAMES.find(g=>g.id===ss.gid);
-    ss.duelGame=makeNewDuel(game.engine,$('#gc').getContext('2d'),ss,()=>{});
+    ss.duelGame=makeNewDuel(game.engine(),$('#gc').getContext('2d'),ss,()=>{});
     $('#ov').style.display='none';$('#hint').textContent=game.h;
     return;
   }

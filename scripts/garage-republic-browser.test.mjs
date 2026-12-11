@@ -15,7 +15,10 @@ const assetPattern=/new-games\/garage-republic(?:-[a-z-]+)?\.(?:js|css)\?v=\d+/g
 const assets=[...new Set(index.match(assetPattern)||[])];
 assert.equal(assets.length,11);
 assert.deepEqual([...assets].sort(),[...new Set(worker.match(assetPattern)||[])].sort(),'Service worker and HTML must use identical asset versions');
-const scripts=assets.filter(s=>s.includes('.js?')).map(s=>s.split('?')[0]);
+const manifest=JSON.parse(index.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]);
+const eagerScripts=[...index.matchAll(/<script src="\.\/(new-games\/garage-republic(?:-[a-z-]+)?\.js\?v=\d+)"><\/script>/g)].map(m=>m[1]);
+const scripts=[...eagerScripts,...manifest.garagerepublic.map(s=>s.slice(2))].map(s=>s.split('?')[0]);
+assert.equal(scripts.length,10,'All Garage Republic scripts must load in runtime dependency order');
 const styles=assets.filter(s=>s.includes('.css?')).map(s=>s.split('?')[0]);
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={motion:[],renderer:'Chromium headless; software WebGL permitted; timings not representative of device FPS',scenes:[],ui:[],errors:[]};

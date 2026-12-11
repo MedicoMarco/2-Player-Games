@@ -46,16 +46,16 @@ function makeNewDuel(engine, ctx=c, session=null, onEnd=fin){
 }
 
 const newDuels=[
-  {id:'viergewinnt',engine:VierGewinnt,n:'Vier gewinnt',ic:'🟡',d:'Lass Steine fallen und bring vier in eine Reihe.',
+  {id:'viergewinnt',engine:()=>VierGewinnt,n:'Vier gewinnt',ic:'🟡',d:'Lass Steine fallen und bring vier in eine Reihe.',
     rules:'Wählt abwechselnd eine Spalte. Der Stein fällt nach unten. Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Brett voll, endet die Partie unentschieden.',
     h:'Spalte antippen · 1–7 · oder Pfeiltasten und Enter'},
-  {id:'schiffeversenken',engine:SchiffeVersenken,n:'Schiffe versenken',ic:'⚓',d:'Verstecke deine Flotte und finde die fünf Schiffe deines Gegners.',
+  {id:'schiffeversenken',engine:()=>SchiffeVersenken,n:'Schiffe versenken',ic:'⚓',d:'Verstecke deine Flotte und finde die fünf Schiffe deines Gegners.',
     rules:'Platziere fünf Schiffe waagerecht oder senkrecht. Bis zur Bestätigung kannst du jedes Schiff ziehen und drehen. Wähle im Gefecht erst ein Zielfeld und bestätige den Schuss. Lies den gegnerischen Trefferbericht, bevor du neu zielst. Wer die gegnerische Flotte zuerst versenkt, gewinnt.',
     h:'Aufstellung: ziehen · R drehen · F bereit. Gefecht: Zielfeld antippen oder mit Enter wählen · F feuern.'}
 ];
 for(const game of newDuels){
   RULES[game.id]=game.rules;
-  GAMES.push({...game,cat:'Strategie',boardDuel:true,sub:'2 Spieler · Computer · Online',mk:()=>makeNewDuel(game.engine)});
+  GAMES.push({...game,cat:'Strategie',boardDuel:true,sub:'2 Spieler · Computer · Online',mk:()=>makeNewDuel(game.engine())});
 }
 
 GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',

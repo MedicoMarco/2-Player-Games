@@ -42,3 +42,5 @@ The main HTML has no executable inline scripts. `app/core-src/` contains ten ord
 ### Heavy game loading
 
 Factory Empire (except the shared save runtime and yard helper), Abyss Protocol, and Garage Republic's driving renderer, scenery, showroom and game entry point are deferred. Garage Republic's shared model, race definitions and cover art remain eager for friend invitation labels and cover generation. Factory Empire and Abyss Protocol use their existing embedded cover artwork until opened. Online invitations load required engines before signalling; room joins await startup. Already fetched assets remain available in the active service-worker cache; an uncached game needs a connection.
+
+Drift Duell and its Race mode, Vier gewinnt, Schiffe versenken and the procedural Fehlersuche renderer are deferred as well. Online Cup invitations preload the deferred Fehlersuche engine before signalling; other direct invitations load their own engines. The shared drawing and save code stays available. The Garage Republic browser test follows the actual eager script tags and ordered lazy manifest rather than the order in which paths appear in the HTML text.

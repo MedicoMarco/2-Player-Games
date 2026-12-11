@@ -40,3 +40,9 @@ test('all executable scripts are external and lazy groups have no eager duplicat
  assert.doesNotMatch(html.match(/content="script-src[^"]+/)[0],/unsafe-inline|unsafe-eval/);
  for(const urls of Object.values(config))for(const url of urls){assert.ok(!html.includes('<script src="'+url+'">'),url);assert.ok(!sw.match(/const APP_ASSETS = .*?;\n/)[0].includes(url.slice(2)),url)}
 });
+
+test('spot engine is absent from the startup bundle and retained as a deferred classic script',()=>{
+ assert.doesNotMatch(core,/const SDW=768,SDH=576/);
+ assert.match(readFileSync('app/games/spot.js','utf8'),/const SDW=768,SDH=576/);
+ assert.match(core,/mk:\(\)=>spot\(\)/);
+});
