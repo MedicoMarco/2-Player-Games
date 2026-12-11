@@ -39,5 +39,70 @@
     });
     const job=tail.then(show,show);tail=job.catch(()=>null);return job;
   }
-  root.GameSaveConflictUI={choose};
+  // Separate, explicit recovery UI. Never import an entire file silently.
+  function openManager(){
+    const api=root.GameSaves;
+    if(!doc||!api||doc.querySelector('.save-manager-dialog'))return;
+    const initial=api.getStatus(),account=initial.account;
+    const box=doc.createElement('dialog');box.className='save-conflict-dialog save-manager-dialog';
+    box.setAttribute('aria-labelledby','save-manager-title');
+    const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+    const h=el('h2','Cloud-Spielstände');h.id='save-manager-title';
+    const status=el('p','');status.setAttribute('role','status');
+    const note=el('p','Tägliche Sicherungen der zentral verwalteten Spielstände bleiben auf diesem Gerät. Exportdateien kannst du separat aufbewahren. Factory Empire, Online-Ranglisten und Koop-Kampagnen haben eigene Speicherpfade.');
+    const controls=el('div','','save-conflict-actions');
+    const select=el('select');select.setAttribute('aria-label','Spielstand auswählen');
+    const list=el('div','','save-conflict-actions');
+    const incoming=el('div','','save-conflict-actions');
+    const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+    let busy=false,closed=false,viewEpoch=0,parsed=null;
+    const same=()=>!closed&&api.getStatus().account===account;
+    const fmt=ts=>new Date(ts).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+    const button=(label,fn)=>{const b=el('button',label,'save-conflict-choice');b.type='button';b.onclick=fn;return b};
+    const report=t=>{if(!closed)status.textContent=t};
+    const handle=async fn=>{if(busy||!same())return;busy=true;try{await fn()}catch(error){report(error?.message||'Aktion fehlgeschlagen.')}finally{busy=false}};
+    const checkAccount=()=>{if(!same())throw Error('Konto wurde gewechselt. Öffne die Verwaltung erneut.')};
+    function confirmAction(label,action){
+      incoming.replaceChildren(el('p',label),button('Bestätigen und vorherigen Stand sichern',()=>handle(async()=>{checkAccount();await action();incoming.replaceChildren();await refresh();report('Lokal wiederhergestellt. Cloud-Abgleich folgt.')})),button('Abbrechen',()=>incoming.replaceChildren()));
+    }
+    async function refresh(){
+      checkAccount();
+      const epoch=++viewEpoch,id=select.value;
+      const s=api.getStatus(),labels={ready:'Bereit',pending:'Abgleich ausstehend',conflict:'Konflikt',offline:'Nicht angemeldet'};
+      if(!s.signedIn||s.loading){list.replaceChildren(el('p','Melde dich an und warte auf den Kontoladevorgang.'));return}
+      const item=s.items.find(x=>x.id===id);
+      list.replaceChildren(el('p','Status: '+(labels[item?.state]||'Unbekannt')));
+      const backups=await api.listBackups(id);
+      if(!same()||epoch!==viewEpoch)return;
+      if(!backups.length)list.append(el('p','Noch keine Sicherungen auf diesem Gerät.'));
+      for(const entry of backups)list.append(button((entry.slot==='before'?'Vorheriger Stand':'Tagesbackup')+' · '+fmt(entry.ts),()=>confirmAction('Diesen Stand wiederherstellen? Rekorde und freigeschaltete Level bleiben erhalten.',()=>api.restoreBackup(id,entry.slot))));
+    }
+    for(const item of initial.items){const o=el('option',item.name);o.value=item.id;select.append(o)}
+    select.onchange=()=>{incoming.replaceChildren();void refresh().catch(e=>report(e.message))};
+    const sync=button('Jetzt synchronisieren',()=>handle(async()=>{checkAccount();await api.flush();await refresh();report('Abgleich ausgeführt. Ausstehende oder Konflikt-Stände sind weiterhin markiert.')}));
+    const exportButton=button('Spielstände exportieren (JSON)',()=>handle(async()=>{
+      const data=await api.exportSaves();checkAccount();
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='play2gether-spielstaende-'+new Date().toISOString().slice(0,10)+'.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      report('Export erstellt.');
+    }));
+    const importButton=button('Spielstände aus Datei importieren',()=>{if(same()&&!busy)file.click()});
+    file.onchange=()=>handle(async()=>{
+      const chosen=file.files?.[0];file.value='';if(!chosen)return;
+      if(chosen.size>8000000)throw Error('Datei ist zu groß.');
+      parsed=api.parseExport(await chosen.text());checkAccount();
+      incoming.replaceChildren(el('p','Wähle einen Spielstand aus der Datei. Andere Spielstände bleiben unverändert.'));
+      for(const item of initial.items.filter(x=>Object.hasOwn(parsed,x.id))){
+        const value=parsed[item.id];
+        incoming.append(button(item.name,()=>confirmAction(item.name+' importieren? Nur dieser Spielstand wird geändert.',()=>api.importSave(item.id,value,account))));
+      }
+      if(!Object.keys(parsed).length)incoming.append(el('p','Die Datei enthält keine Spielstände.'));
+    });
+    controls.append(sync,exportButton,importButton,file);
+    box.append(h,note,status,controls,el('h3','Lokale Sicherungen'),select,list,incoming,button('Schließen',()=>box.close()));
+    if(!initial.signedIn||initial.loading){for(const b of [sync,exportButton,importButton,select])b.disabled=true;report('Bitte zuerst anmelden und die Spielstände laden.')}
+    box.addEventListener('close',()=>{closed=true;box.remove()},{once:true});doc.body.append(box);box.showModal();
+    if(initial.signedIn&&!initial.loading)void refresh().catch(e=>report(e.message));
+  }
+  root.GameSaveConflictUI={choose,openManager};
 })(globalThis);
