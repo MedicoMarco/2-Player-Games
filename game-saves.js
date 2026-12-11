@@ -264,7 +264,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -380,11 +380,116 @@ async function restoreBackup(id,slot,expectedTs=null,expectedRevision=null){
  if(!alive(q))throw Error('Konto wurde gewechselt.');
  return replaceSave(id,raw,q);
 }
+// Factory Empire adapter: preserve its native JSON/sharded cloud protocol.
+const factoryKey=uid=>'2pg_fe_'+uid;
+function factoryRuntime(){
+ if(typeof FactoryRuntime==='undefined')throw Error('Factory-Empire-Speicher nicht verfügbar.');
+ return FactoryRuntime;
+}
+async function factoryRead(q,suffix=''){
+ const k=factoryKey(q.uid)+suffix,runtime=factoryRuntime();
+ let browser=null,indexed=null;
+ try{browser=JSON.parse(localStorage.getItem(k)||'null')}catch(_){}
+ const db=await disk();
+ if(db)try{indexed=(await db.read([k])).get(k)||null}catch(_){}
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ const values=[browser,indexed].filter(v=>runtime.validSave(v));
+ // Equal timestamps with different revisions are not a safe automatic choice.
+ if(values.length===2&&values[0].ts===values[1].ts&&runtime.revision(values[0])!==runtime.revision(values[1]))throw Error('Zwei unterschiedliche lokale Factory-Stände. Bitte im Spiel klären.');
+ return values.sort((a,b)=>b.ts-a.ts)[0]||null;
+}
+async function factoryCloud(q){
+ const runtime=factoryRuntime(),ref=q.db.ref('users/'+q.uid+'/factory');
+ const read=async r=>(await bounded(r.once('value'),10000)).val();
+ const first=await read(ref);
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ const result=await runtime.unpackCloudSave(first,async(rev,index)=>{
+  if(!alive(q))throw Error('Konto wurde gewechselt.');
+  return read(q.db.ref('users/'+q.uid+'/factoryChunks/'+rev+'/p'+index));
+ });
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ const latest=await read(ref);
+ if(!alive(q)||runtime.cloudRevision(latest)!==runtime.cloudRevision(first))throw Error('Cloud-Fabrik wurde inzwischen geändert. Bitte erneut laden.');
+ if(result!==null&&!runtime.validSave(result))throw Error('Unbekannter Factory-Spielstand.');
+ return result;
+}
+async function recordFactoryBackup(uid,value){
+ const q=session;
+ if(!q||!alive(q)||q.uid!==uid||!factoryRuntime().validSave(value))return;
+ const day=Math.floor(Date.now()/DAY),slot=factoryKey(uid)+'.manager-day-'+day%BACKUP_DAYS;
+ if(q.factoryBackupDay===day)return;
+ const existing=await get(slot);
+ if(!alive(q))return;
+ if(existing?.day!==day)await put(slot,{day,ts:Date.now(),value});
+ if(alive(q))q.factoryBackupDay=day;
+}
+async function factorySources(){
+ const q=managerSession(),runtime=factoryRuntime();
+ const entries=[];
+ for(const [id,suffix,label] of [['local','','Lokale Fabrik'],['compatible','.compatible','Kompatibler lokaler Stand'],['recovery','.recovery','Lokaler Wiederherstellungspunkt'],['cloudCopy','.cloud-backup','Gesicherter früherer Cloud-Stand']]){
+  const value=await factoryRead(q,suffix);
+  if(value)entries.push({id,label,ts:value.ts,r:runtime.revision(value),cash:value.m});
+ }
+ for(let i=0;i<BACKUP_DAYS;i++){
+  const record=await get(factoryKey(q.uid)+'.manager-day-'+i);
+  if(runtime.validSave(record?.value))entries.push({id:'day:'+i,label:'Lokales Tagesbackup',ts:record.value.ts,r:runtime.revision(record.value),cash:record.value.m});
+ }
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ // Do not download large factories or all shards on login or when listing local backups.
+ return entries.sort((a,b)=>b.ts-a.ts);
+}
+async function factoryExport(source,expectedRevision=null){
+ const q=managerSession(),runtime=factoryRuntime();
+ let value;
+ const suffixes={local:'',compatible:'.compatible',recovery:'.recovery',cloudCopy:'.cloud-backup'};
+ if(source==='cloud')value=await factoryCloud(q);
+ else if(Object.hasOwn(suffixes,source))value=await factoryRead(q,suffixes[source]);
+ else if(/^day:[0-6]$/.test(source))value=(await get(factoryKey(q.uid)+'.manager-day-'+source.slice(4)))?.value;
+ else throw Error('Unbekannter Factory-Spielstand.');
+ if(!alive(q)||!q.canApply()||!runtime.validSave(value))throw Error('Factory-Spielstand nicht verfügbar.');
+ if(expectedRevision!==null&&runtime.revision(value)!==expectedRevision)throw Error('Spielstand wurde inzwischen geändert. Bitte neu auswählen.');
+ if(source==='cloud')try{await recordFactoryBackup(q.uid,value)}catch(_){}
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ return value;
+}
+function validateFactoryImport(value){
+ const runtime=factoryRuntime();
+ if(!runtime.validSave(value)||!Array.isArray(value.o)||!Number.isFinite(value.m)||value.o.length>200000)throw Error('Ungültiger Factory-Empire-Spielstand.');
+ if(value.o.some(row=>!Array.isArray(row)||!Number.isFinite(row[0])||!Number.isFinite(row[1])||typeof row[2]!=='string'))throw Error('Ungültige Fabrik-Bauteile.');
+ const work=[[value,0]];let count=0;
+ while(work.length){
+  const [v,depth]=work.pop();
+  if(++count>3000000||depth>64)throw Error('Factory-Spielstand ist zu komplex.');
+  if(v&&typeof v==='object')for(const k of Object.keys(v)){
+   if(['__proto__','constructor','prototype'].includes(k))throw Error('Ungültiger Datenschlüssel.');
+   work.push([v[k],depth+1]);
+  }else if(typeof v==='number'&&!Number.isFinite(v))throw Error('Ungültige Zahl.');
+ }
+ if(byteSize(JSON.stringify(value))>32000000)throw Error('Factory-Spielstand ist zu groß.');
+ return value;
+}
+async function stageFactoryRestore(value,account){
+ const q=managerSession();
+ if(q.uid!==account)throw Error('Konto wurde gewechselt.');
+ validateFactoryImport(value);
+ const request={requestedAt:Date.now(),id:revision(),value};
+ // Separate request, never write the current local factory or live cloud manifest.
+ await put(factoryKey(q.uid)+'.manager-restore',request);
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ return request.id;
+}
+async function factoryRestoreRequest(uid){
+ const q=session;
+ if(!q||!alive(q)||q.uid!==uid)return null;
+ const request=await get(factoryKey(uid)+'.manager-restore');
+ if(!alive(q)||!request||!factoryRuntime().validSave(request.value))return null;
+ return request;
+}
 function getStatus(){
  const q=session;
  return {signedIn:!!q&&alive(q),account:q&&alive(q)?q.uid:null,loading,ready:!!q?.ownerReady,cloudBackupsAvailable:!!q&&!q.cloudBackupDisabled,items:ids.map(id=>({id,name:names[id],cloudBackupLarge:!!q?.cloudBackupLarge.has(id),state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
 }
-root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,factorySources,factoryExport,stageFactoryRestore,factoryRestoreRequest,recordFactoryBackup,validateFactoryImport,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 root.document?.getElementById('save-conflicts')?.addEventListener('click',()=>void resolveConflicts());
 if(root.addEventListener){
