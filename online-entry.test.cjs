@@ -100,3 +100,36 @@ test('brief interruption can recover without a restart; leaving cancels timers a
  assert.equal(h.api.olSignalPacket('{"type":"answer","sdp":"old","generation":-1}','answer'),null);
  h.api.olConnectionStop(s);assert.equal(h.timers.size,0);
 });
+
+const lobbySource=fs.readFileSync('app/online.js','utf8').split('/* Central lobby entry:')[1].split('/* ---- Klick-Verteilung ---- */')[0].replace(/^.*?\*\/\n/,'');
+function lobbyHarness({gid='ludo',signedIn=true,blocked=false,read=null}={}){
+ const calls=[],OL={me:signedIn?'a':null,auth:{currentUser:signedIn?{uid:'a'}:null},blocksReady:true,sess:blocked?{}:null};
+ OL.db={ref:path=>({once:async event=>{calls.push(['read',path,event]);if(read)await read();return {val:()=>gid}}})};
+ const api=new Function('OL','GAMES','olOnlineGame','olRoomGame','olOpen','toast','olOpenGame','olClose','toMenu','start','olJoinRoom','URL','location',
+  'let ON=null,cur=null,cup=null,LUN={ref:null};'+lobbySource+'\nreturn {olLobbyCode,olLobbyLink,olLobbyLinkCode,olLobbyGames,olLobbyOpen,olLobbyEnter};'
+ )(OL,[{id:'pong',n:'Pong'},{id:'ludo',n:'Ludo'},{id:'puzzleatlas',n:'Puzzle Atlas'},{id:'fabrik',n:'Factory'}],id=>['pong','ludo','puzzleatlas'].includes(id),id=>['ludo','driftrace'].includes(id),()=>calls.push(['login']),()=>{},id=>calls.push(['open',id]),()=>{},()=>{},(...args)=>calls.push(['start',...args]),async(code,game)=>{calls.push(['join',code,game]);return true},URL,{href:'https://example.test/games/?x=1#old'});
+ return {api,OL,calls};
+}
+test('central lobby validates code, resolves only game identifier and routes to existing room join',async()=>{
+ const h=lobbyHarness(),code='A'.repeat(20);
+ assert.equal(h.api.olLobbyCode('  '+code.toLowerCase()+' '),code);
+ assert.equal(h.api.olLobbyCode('O'.repeat(20)),null);
+ assert.equal(h.api.olLobbyLink(code),'https://example.test/games/#room='+code);
+ assert.equal(h.api.olLobbyLinkCode('#room='+code),code);
+ assert.equal(h.api.olLobbyLinkCode('#room='+code+'&other=1'),null);
+ assert.equal(await h.api.olLobbyEnter(code),true);
+ assert.deepEqual(h.calls,[['read','rooms/'+code+'/game','value'],['join',code,'ludo']]);
+ assert.equal(h.api.olLobbyGames().some(g=>g.id==='driftrace'&&g.kind==='room'),true);
+ assert.equal(h.api.olLobbyGames().some(g=>g.id==='fabrik'),false);
+ h.api.olLobbyOpen('driftrace');assert.deepEqual(h.calls.at(-1),['start','driftduell',0,{mode:'race'}]);
+});
+test('lobby never joins on invalid code, signed-out session, occupied match or account switch',async()=>{
+ const code='A'.repeat(20);
+ for(const options of [{signedIn:false},{blocked:true},{gid:'unknown'}]){
+  const h=lobbyHarness(options);await assert.rejects(h.api.olLobbyEnter(code));assert.equal(h.calls.some(c=>c[0]==='join'),false);
+ }
+ const h=lobbyHarness();await assert.rejects(h.api.olLobbyEnter('../bad'));assert.equal(h.calls.length,0);
+ let release;const gate=new Promise(r=>release=r),a=lobbyHarness({read:()=>gate});
+ const pending=a.api.olLobbyEnter(code);a.OL.me='b';release();
+ await assert.rejects(pending,/Konto/);assert.equal(a.calls.some(c=>c[0]==='join'),false);
+});
