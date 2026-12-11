@@ -49,7 +49,7 @@
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
     const h=el('h2','Cloud-Spielstände');h.id='save-manager-title';
     const status=el('p','');status.setAttribute('role','status');
-    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire, Online-Ranglisten und Koop-Kampagnen haben weiterhin eigene Speicherpfade.');
+    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire ist separat in dieser Verwaltung integriert. Online-Ranglisten und Koop-Kampagnen behalten ihre eigenen Speicherpfade.');
     const controls=el('div','','save-conflict-actions');
     const select=el('select');select.setAttribute('aria-label','Spielstand auswählen');
     const list=el('div','','save-conflict-actions');
@@ -65,11 +65,27 @@
     function confirmAction(label,action){
       incoming.replaceChildren(el('p',label),button('Bestätigen und vorherigen Stand sichern',()=>handle(async()=>{checkAccount();await action();incoming.replaceChildren();await refresh();report('Lokal wiederhergestellt. Cloud-Abgleich folgt.')})),button('Abbrechen',()=>incoming.replaceChildren()));
     }
+    const download=(value,name)=>{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'})),a=el('a');
+      a.href=url;a.download=name+'-'+new Date().toISOString().slice(0,10)+'.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    const prepareFactory=value=>incoming.replaceChildren(el('p','Factory-Empire-Wiederherstellung vorbereiten? Der aktuelle Spielstand bleibt unverändert. Öffne anschließend Factory Empire → Firma → Werkzeuge → Spielstand und wähle den vorbereiteten Stand.'),button('Wiederherstellung vorbereiten',()=>handle(async()=>{checkAccount();await api.stageFactoryRestore(value,account);incoming.replaceChildren();report('Wiederherstellung vorbereitet. Öffne Factory Empire und bestätige sie dort.')})),button('Abbrechen',()=>incoming.replaceChildren()));
+    async function factoryEntry(source,r=null){
+      const value=await api.factoryExport(source,r);checkAccount();
+      incoming.replaceChildren(el('p','Factory Empire · '+fmt(value.ts)+' · '+new Intl.NumberFormat('de-DE').format(value.m)+' €'),button('Diesen Stand exportieren',()=>download(value,'factory-empire')),button('Wiederherstellung auswählen',()=>prepareFactory(value)));
+    }
     async function refresh(){
       checkAccount();
       const epoch=++viewEpoch,id=select.value;
       const s=api.getStatus(),labels={ready:'Bereit',pending:'Abgleich ausstehend',conflict:'Konflikt',offline:'Nicht angemeldet'};
       if(!s.signedIn||s.loading){list.replaceChildren(el('p','Melde dich an und warte auf den Kontoladevorgang.'));return}
+      if(id==='factory'){
+        list.replaceChildren(el('p','Factory Empire nutzt sein bestehendes segmentiertes Cloud-Speicherformat. Cloud-Stände werden nur auf Wunsch geladen.'),button('Aktuellen Cloud-Stand öffnen',()=>handle(()=>factoryEntry('cloud'))));
+        const sources=await api.factorySources();if(!same()||epoch!==viewEpoch)return;
+        for(const entry of sources)list.append(button(entry.label+' · '+fmt(entry.ts),()=>handle(()=>factoryEntry(entry.id,entry.r))));
+        if(!sources.length)list.append(el('p','Noch keine lokalen Factory-Spielstände gefunden.'));
+        return;
+      }
       const item=s.items.find(x=>x.id===id);
       list.replaceChildren(el('p','Status: '+(labels[item?.state]||'Unbekannt')));
       const backups=await api.listBackups(id);
@@ -80,9 +96,10 @@
       for(const entry of backups)list.append(button((entry.source==='cloud'?'Cloud-Backup':entry.slot==='before'?'Vorheriger lokaler Stand':'Lokales Tagesbackup')+' · '+fmt(entry.ts),()=>confirmAction('Diesen Stand wiederherstellen? Automatisch zusammenführbare Rekorde und freigeschaltete Level bleiben erhalten.',()=>api.restoreBackup(id,entry.slot,entry.ts,entry.r))));
     }
     for(const item of initial.items){const o=el('option',item.name);o.value=item.id;select.append(o)}
+    const factoryOption=el('option','Factory Empire');factoryOption.value='factory';select.append(factoryOption);
     select.onchange=()=>{incoming.replaceChildren();void refresh().catch(e=>report(e.message))};
     const sync=button('Jetzt synchronisieren',()=>handle(async()=>{checkAccount();await api.flush();await refresh();report('Abgleich ausgeführt. Ausstehende oder Konflikt-Stände sind weiterhin markiert.')}));
-    const exportButton=button('Spielstände exportieren (JSON)',()=>handle(async()=>{
+    const exportButton=button('Zentrale Spielstände exportieren (JSON)',()=>handle(async()=>{
       const data=await api.exportSaves();checkAccount();
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='play2gether-spielstaende-'+new Date().toISOString().slice(0,10)+'.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -91,8 +108,13 @@
     const importButton=button('Spielstände aus Datei importieren',()=>{if(same()&&!busy)file.click()});
     file.onchange=()=>handle(async()=>{
       const chosen=file.files?.[0];file.value='';if(!chosen)return;
+      if(chosen.size>32000000)throw Error('Datei ist zu groß.');
+      const raw=await chosen.text();checkAccount();
+      if(select.value==='factory'){
+        const value=api.validateFactoryImport(JSON.parse(raw));prepareFactory(value);return;
+      }
       if(chosen.size>8000000)throw Error('Datei ist zu groß.');
-      parsed=api.parseExport(await chosen.text());checkAccount();
+      parsed=api.parseExport(raw);checkAccount();
       incoming.replaceChildren(el('p','Wähle einen Spielstand aus der Datei. Andere Spielstände bleiben unverändert.'));
       for(const item of initial.items.filter(x=>Object.hasOwn(parsed,x.id))){
         const value=parsed[item.id];
