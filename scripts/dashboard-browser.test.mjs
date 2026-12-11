@@ -4,6 +4,34 @@ import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[];
 try{
+ // Hold the final dashboard script to exercise the exact slow-load first-paint window.
+ const slow=await browser.newPage({serviceWorkers:'block',viewport:{width:1024,height:768}});
+ try{
+  let release,requested;
+  const gate=new Promise(r=>release=r),arrived=new Promise(r=>requested=r);
+  await slow.route('**/app/dashboard.js',async route=>{requested();await gate;await route.continue()});
+  await slow.route('https://**/*',r=>r.abort());
+  await slow.goto('http://127.0.0.1:8765/',{waitUntil:'commit'});
+  await arrived;
+  assert.equal(await slow.locator('html').getAttribute('data-pd-boot'),'pending');
+  assert.equal(await slow.locator('#pd-startup').isVisible(),true);
+  assert.equal(await slow.locator('#menu').isVisible(),false);
+  assert.equal(await slow.locator('#grid .card').count(),0,'legacy grid must not be built');
+  release();
+  await slow.waitForFunction(()=>document.documentElement.dataset.pdBoot==='ready');
+  assert.equal(await slow.locator('#pd-startup').isVisible(),false);
+  assert.equal(await slow.locator('#menu').isVisible(),true);
+  assert.equal(await slow.locator('#menu').getAttribute('inert'),null);
+ }finally{await slow.close()}
+ const failed=await browser.newPage({serviceWorkers:'block'});
+ try{
+  await failed.route('**/app/dashboard.js',r=>r.abort());
+  await failed.route('https://**/*',r=>r.abort());
+  await failed.goto('http://127.0.0.1:8765/');
+  assert.equal(await failed.locator('html').getAttribute('data-pd-boot'),'failed');
+  assert.equal(await failed.locator('#menu').isVisible(),false);
+  assert.equal(await failed.locator('#pd-startup-retry').isVisible(),true);
+ }finally{await failed.close()}
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1280,height:900},colorScheme:'dark'});
  page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{window.__testPad=null;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__testPad?[window.__testPad]:[]});Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.resolve()});localStorage.setItem('2pg',JSON.stringify({cpu:0,d:1,t:5,rec:['fabrik','tdefense','pulsecircuit'],high:{'fr-fabrik-units':250,'td-prog':3,'fr-pulse-0':80},fav:[]}))});
