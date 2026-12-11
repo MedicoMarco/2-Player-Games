@@ -1,0 +1,1228 @@
+
+/* ===== Online-Modus: Konto, Freunde, Herausfordern (Firebase) + Spiel per WebRTC =====
+   Einrichtung: siehe ONLINE-SETUP.md. Ohne diese Werte bleibt der Online-Modus aus,
+   alle Offline-Spiele funktionieren ganz normal weiter. */
+const OL_CONFIG={
+  apiKey:"AIzaSyAxc-cOxcn5cz18KVpnmby3znZgkTGQ8oc",
+  authDomain:"play2gether-c4e05.firebaseapp.com",
+  databaseURL:"https://play2gether-c4e05-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"play2gether-c4e05",
+  appId:"1:793044718330:web:78d2fa5447245265e06f43"
+};
+/* STUN reicht für die meisten Netze. Streng gesicherte Netze brauchen zusätzlich einen TURN-Server:
+   {urls:'turn:DEIN-SERVER:443',username:'...',credential:'...'} */
+const OL_ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+const OL_SDK='10.12.2';
+const OL={db:null,auth:null,me:null,name:'',stats:{},P:{},F:{},BL:{},blocksReady:false,RQ:{},INV:{},U:{},tab:'on',view:'main',err:'',busy:0,sent:{},loading:null,hooked:0,unl:null,seen:{},out:null,sess:null,pick:null};
+const olEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const olOK=()=>!!(OL_CONFIG.apiKey&&OL_CONFIG.databaseURL);
+const olTS=()=>firebase.database.ServerValue.TIMESTAMP;
+const olMail=n=>n.toLowerCase()+'@spieler.2pg.invalid';
+const olNameOf=u=>(OL.P[u]&&OL.P[u].name)||(OL.directory?.[u]?.name)||(OL.U[u]&&OL.U[u].name)||(OL.RQ[u]&&OL.RQ[u].name)||(OL.BL[u]&&OL.BL[u].name)||'…';
+const olGameName=id=>{if(id=='cup')return'Cup (zufällige Spiele)';if(id==='driftrace')return'Drift Duell · Race';const g=GAMES.find(x=>x.id==id);return g?g.n:id};
+
+/* ---- Fortschritt im Konto (users/<uid>/progress) ----
+   Erfolge, Siege/Niederlagen, Highscores, Zähler, Favoriten, Farben und einige Einstellungen liegen im Konto.
+   Beim Anmelden wird mit dem Gerät zusammengeführt (nichts geht verloren), danach wird bei jedem save() hochgeladen. */
+const PROG_KEYS=['st','pl','ach','rc','high','stk','gw','hw','sp','ucol','sk','oc','fav','rec'],PREF_KEYS=['snd','anim','theme','d','t'];
+var progT=0,progW=0,progState=null;
+const progOut=()=>{const o={ts:Date.now(),rs:S.prs||0};for(const k of PROG_KEYS.concat(PREF_KEYS))if(S[k]!==undefined&&S[k]!==null)o[k]=S[k];return JSON.parse(JSON.stringify(o))};
+/* Compare canonical RTDB values, ignoring timestamps and absent empty nodes. */
+function progValue(v){
+ if(v==null)return null;
+ if(typeof v!=='object')return v;
+ const entries=Object.keys(v).sort().map(k=>[k,progValue(v[k])]).filter(([,x])=>x!==null);
+ return entries.length?Object.fromEntries(entries):null;
+}
+const progSame=(a,b)=>JSON.stringify(progValue(a))===JSON.stringify(progValue(b));
+function progDelta(previous,next){
+ const out={};
+ for(const k of ['rs',...PROG_KEYS,...PREF_KEYS]){
+  const a=previous?.[k],b=next[k];
+  if(progSame(a,b))continue;
+  if(['st','ach','high','gw'].includes(k)){
+   for(const id of Object.keys(b||{}))if(!progSame(a?.[id],b[id]))out[k+'/'+id]=b[id];
+  }else out[k]=b??null;
+ }
+ if(Object.keys(out).length)out.ts=next.ts;
+ return out;
+}
+function progPush(now){
+ if(typeof OL==='undefined'||!OL.me||!OL.db||!OL.pready||OL.deleting)return;
+ clearTimeout(progT);
+ const state=progState,me=OL.me;
+ if(!state||state.uid!==me)return;
+ const go=()=>{
+  progT=0;
+  if(progState!==state||OL.me!==me||!OL.pready||OL.deleting)return;
+  if(state.busy){state.again=true;return}
+  const data=progOut();
+  const full=!state.ack||(state.ack.rs||0)!==data.rs||!state.ack.ts;
+  const delta=full?null:progDelta(state.ack,data);
+  if(!full&&!Object.keys(delta).length)return;
+  state.busy=true;state.again=false;
+  const ref=OL.db.ref('users/'+me+'/progress');
+  Promise.resolve().then(()=>full?ref.set(data):ref.update(delta)).then(()=>{
+   state.ack=data;progW=0;
+  },e=>{
+   if(progState===state&&!progW){progW=1;toast(/PERMISSION/i.test(String(e&&(e.code||e.message)))?'Konto-Speicherung: Zugriff verweigert – bitte die Datenbank-Regeln prüfen.':'Konto-Speicherung fehlgeschlagen – lokaler Stand bleibt erhalten.')}
+  }).finally(()=>{
+   state.busy=false;
+   if(progState===state&&state.again)progPush(1);
+  });
+ };
+ if(now)go();else progT=setTimeout(go,1500);
+}
+addEventListener('visibilitychange',()=>{if(document.hidden&&progT)progPush(1)});
+addEventListener('pagehide',()=>{if(progT)progPush(1)});
+function progReset(){S.st={};S.pl=0;S.ach={};S.high={};delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.ucol=[];S.sk=[0,0];S.oc=0;S.fav=[];S.rec=[]}
+/* Konto-Stand c (oder null) mit lokalem Stand zusammenführen. Gehört der lokale Stand einem anderen Konto oder wurde der Fortschritt zurückgesetzt, gilt der Konto-Stand. */
+function progMerge(c){
+  c=c&&typeof c=='object'?c:{};
+  const nu=v=>Number.isFinite(+v)?+v:0,mx=(a,b)=>Math.max(nu(a),nu(b)),arr=v=>Array.isArray(v)?v:v&&typeof v=='object'?Object.values(v):[];
+  if((S.puid&&S.puid!==OL.me)||nu(c.rs)>nu(S.prs))progReset();
+  S.prs=mx(S.prs,c.rs);
+  S.ach=S.ach||{};for(const k in (c.ach||{}))if(c.ach[k])S.ach[k]=1;
+  S.st=S.st||{};for(const g in (c.st||{})){const a=S.st[g]||[0,0],b=c.st[g]||[];S.st[g]=[mx(a[0],b[0]),mx(a[1],b[1])]}
+  S.pl=mx(S.pl,c.pl);S.sp=mx(S.sp,c.sp);S.hw=mx(S.hw,c.hw);S.stk=mx(S.stk,c.stk);
+  if(nu(c.rc)>0&&(!S.rc||nu(c.rc)<S.rc))S.rc=nu(c.rc);
+  S.high=S.high||{};for(const k in (c.high||{}))S.high[k]=mx(S.high[k],c.high[k]);
+  S.gw=S.gw||{};for(const k in (c.gw||{}))if(c.gw[k])S.gw[k]=1;
+  S.ucol=[...new Set([...arr(S.ucol),...arr(c.ucol)].map(nu))];
+  S.fav=catalogIds([...arr(S.fav),...arr(c.fav)]);
+  S.rec=catalogIds([...arr(S.rec),...arr(c.rec)]).slice(0,4);
+  /* gewählte Farben und Einstellungen: Konto-Wert hat Vorrang, sonst bleibt der lokale */
+  const ck=arr(c.sk);if(ck.length==2)S.sk=[nu(ck[0]),nu(ck[1])];
+  if(c.oc!=null)S.oc=nu(c.oc);
+  for(const k of PREF_KEYS)if(c[k]!==undefined&&c[k]!==null)S[k]=c[k];
+  S.puid=OL.me;
+  try{localStorage.setItem('2pg',JSON.stringify(S))}catch(e){}
+  try{applyTheme();skin();menu()}catch(e){}
+}
+
+function olLoad(){
+  if(OL.loading)return OL.loading;
+  OL.loading=new Promise((res,rej)=>{
+    if(!olOK())return rej(new Error('cfg'));
+    const add=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('net'));document.head.append(s)});
+    const base='https://www.gstatic.com/firebasejs/'+OL_SDK+'/firebase-';
+    (window.firebase?Promise.resolve():add(base+'app-compat.js'))
+      .then(async()=>{
+        if(!firebase.apps.length)firebase.initializeApp(OL_CONFIG);
+        // Initialize App Check before Auth, Database and Functions are instantiated.
+        try{
+          if(!firebase.appCheck)await add(base+'app-check-compat.js');
+          if(!OL.appCheck){const check=firebase.appCheck();check.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LecSkEuAAAAAF4-iz37-Po_I7o5r4N-rGQyTR4_'),true);OL.appCheck=check;}
+        }catch(error){console.warn('App Check initialization failed',error);}
+        await Promise.all(['auth','database','functions'].filter(service=>!firebase[service]).map(service=>add(base+service+'-compat.js')));
+        OL.auth=firebase.auth();OL.db=firebase.database();res();
+      })
+      .catch(rej)
+  }).catch(e=>{OL.loading=null;throw e});
+  return OL.loading;
+}
+
+async function olInit(){
+  try{await olLoad()}catch(e){OL.err=e.message=='cfg'?'cfg':'net';olRender();return false}
+  OL.err='';
+  if(!OL.hooked){OL.hooked=1;OL.auth.onAuthStateChanged(u=>{if(OL.reg||OL.deleting)return;u?olIn(u):olGone()})}
+  olRender();return true;
+}
+
+async function olIn(u){
+  if(OL.me===u.uid&&OL.unl)return;
+  window.GameSaves?.detach();
+  OL.me=u.uid;
+  OL.pready=0;progState=null;clearTimeout(progT);progT=0;
+  // Do not download the Factory Empire save until the game needs it.
+  const readProfile=async()=>Object.fromEntries(await Promise.all(['name','stats','ad','progress'].map(async key=>[key,(await OL.db.ref('users/'+u.uid+'/'+key).once('value')).val()])));
+  let p=await readProfile();
+  if(!p.name){await new Promise(r=>setTimeout(r,900));p=await readProfile()}
+  if(OL.me!==u.uid)return;
+  // Finish an open local game before restoring account-owned state.
+  if(cur&&!ON)toMenu();
+  try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>OL.me===u.uid&&OL.auth?.currentUser?.uid===u.uid&&!OL.deleting,notify:toast,canApply:()=>!cur})}catch(e){toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
+  if(OL.me!==u.uid)return;
+  OL.name=p?p.name:String(u.email||'?').split('@')[0];OL.stats=(p&&p.stats)||{};
+  /* Adaptive Bot-Stärke pro Spiel: Wert aus dem Account hat Vorrang, lokale Werte ohne Gegenstück werden hochgeladen */
+  try{const ad=(p&&p.ad)||{};S.ar=S.ar||{};S.am=S.am||{};for(const g in ad){const q=ad[g];if(q&&Number.isFinite(q.r)){S.ar[g]=Math.max(0,Math.min(2,q.r));S.am[g]={s:adNum(q.s,.45),d:adNum(q.d,0),n:adNum(q.n,0),k:adNum(q.k,0),v:adNum(q.v,0)}}}
+    const up={};for(const g in S.ar){if(ad[g]||!Number.isFinite(S.ar[g]))continue;const m=S.am[g]||(S.am[g]={s:.3,d:0,n:0,k:0,v:0});up[g]={r:Math.round(S.ar[g]*1000)/1000,s:m.s,d:m.d,n:m.n,k:m.k,v:m.v}}
+    if(Object.keys(up).length)OL.db.ref('users/'+u.uid+'/ad').update(up).catch(()=>{});save()}catch(e){}
+  try{progMerge(p&&p.progress);progState={uid:u.uid,ack:p?.progress||null,busy:false,again:false};OL.pready=1;progPush(1)}catch(e){OL.pready=0}
+  try{localStorage.setItem('2pg_ol','1')}catch(e){}
+  try{OL.BL=(await OL.db.ref('blocked/'+u.uid).once('value')).val()||{};OL.blocksReady=true}catch(e){OL.blocksReady=false;toast('Blockierliste konnte nicht geladen werden. Online-Kontakte sind vorübergehend gesperrt.')}
+  olUpdateGame();olPresence();olListen();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
+}
+function olGone(){
+  window.GameSaves?.detach();
+  stopOutgoingRequests();
+  window.gameNotifications?.signedOut();
+  window.chatModeration?.logout();
+  window.gameChat?.stop();
+  window.directChat?.logout();
+  if(progT)progPush(1);
+  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
+  olBadge();olRender();$('#oli').innerHTML='';
+}
+
+const PRESENCE_IDLE=10*60*1000;
+const INVITE_IDLE=5*60*1000;
+const ONLINE_PULSE=2*60*1000;
+const PRESENCE_RETRY=5000;
+const olNow=()=>Date.now()+(OL.clockOffset||0);
+const olInviteValid=v=>v&&Number(v.ts)>olNow()-INVITE_IDLE;
+function olPresence(){
+  OL.presence?.stop(false);
+  const db=OL.db,me=OL.me,connected=db.ref('.info/connected'),offset=db.ref('.info/serverTimeOffset');
+  let session=null,closed=false,retry=null;
+  const valid=()=>!closed&&OL.me===me&&!OL.deleting;
+  const paths=id=>['presence/'+me+'/tabs/'+id,'expiry/presence/'+me+'/'+id];
+  const directoryPath=id=>'onlineDirectory/'+me+'_'+id;
+  const currentSession=current=>valid()&&session===current;
+  const touch=async()=>{
+    const current=session;
+    if(!currentSession(current)||!current?.ready)return;
+    const [row,lease]=paths(current.id);
+    const game=OL.game;
+    const write=(g,listed)=>{
+      const ts=olTS(),data={name:OL.name,ts,g};
+      const gr=g==='garagerepublic'?cur?.showroomProfile?.():null;
+      if(gr)data.gr=gr;
+      const updates={[row]:data,[lease]:ts};
+      if(listed)updates[directoryPath(current.id)]={uid:me,tab:current.id,ts};
+      return db.ref().update(updates);
+    };
+    try{
+      if(!current.listed){
+        await db.ref(directoryPath(current.id)).onDisconnect().remove();
+        current.listed=true;
+      }
+      if(currentSession(current)&&OL.game===game)await write(game,true);
+    }catch(error){
+      if(error.code!=='PERMISSION_DENIED')throw error;
+      if(!currentSession(current)||OL.game!==game)return;
+      try{await write(game,false)}
+      catch(error){
+        if(!game||error.code!=='PERMISSION_DENIED')throw error;
+        if(currentSession(current)&&OL.game===game)await write(null,false);
+      }
+    }
+  };
+  const retryPulse=current=>{
+    if(!valid()||session!==current||retry!==null)return;
+    retry=setTimeout(()=>{retry=null;pulse()},PRESENCE_RETRY);
+  };
+  const pulse=async()=>{
+    const current=session;
+    if(!valid()||!current||current.pending)return;
+    current.pending=true;
+    try{
+      if(!current.ready){
+        // Each connection uses its own tab ID, including after reconnecting.
+        await db.ref(paths(current.id)[0]).onDisconnect().remove();
+        if(!valid()||session!==current)return;
+        current.ready=true;
+      }
+      await touch();
+    }catch(_){retryPulse(current)}
+    finally{current.pending=false}
+  };
+  const tick=()=>{
+    if(!valid()||!session)return;
+    pulse();luPulse();olInvites();olBadge();
+  };
+  const changed=snap=>{
+    clearTimeout(retry);retry=null;
+    session=snap.val()&&valid()?{id:db.ref('presence/'+me+'/tabs').push().key,ready:false}:null;
+    if(session)tick();
+  };
+  const skew=snap=>{OL.clockOffset=Number(snap.val())||0};
+  const visible=()=>{if(!document.hidden)tick()};
+  const timer=setInterval(tick,ONLINE_PULSE);
+  const stop=remove=>{
+    closed=true;clearTimeout(retry);clearInterval(timer);connected.off('value',changed);offset.off('value',skew);
+    document.removeEventListener('visibilitychange',visible);
+    const old=session;session=null;
+    if(OL.presence?.stop===stop)OL.presence=null;
+    if(!remove||!old?.ready)return Promise.resolve();
+    const [row,lease]=paths(old.id);
+    const removePresence={[row]:null,[lease]:null};
+    if(!old.listed)return db.ref().update(removePresence).catch(()=>{});
+    return db.ref().update({...removePresence,[directoryPath(old.id)]:null})
+      .catch(()=>db.ref().update(removePresence)).catch(()=>{});
+  };
+  OL.presence={touch,stop};
+  document.addEventListener('visibilitychange',visible);
+  offset.on('value',skew);
+  connected.on('value',changed);
+}
+function olUpdateGame(){
+  const game=OL.sess?.cur||OL.sess?.gid||(cur&&gdef?.id)||null;
+  if(OL.game===game)return;
+  OL.game=game;
+  OL.presence?.touch().catch(()=>{});
+}
+function olPaintChatDot(dot){
+  dot.hidden=!(OL.F[dot.dataset.chatPresence]&&olAllowed(dot.dataset.chatPresence)&&OL.P[dot.dataset.chatPresence]);
+}
+function olChatDot(uid){
+  const dot=document.createElement('span');
+  dot.className='chat-presence';
+  dot.dataset.chatPresence=uid||'';
+  dot.title='Online';
+  dot.setAttribute('role','img');
+  dot.setAttribute('aria-label','Online');
+  olPaintChatDot(dot);
+  return dot;
+}
+function olPeerPresence(data){
+  const tabs=Object.values(data?.tabs||{}).filter(v=>Number(v?.ts)>olNow()-PRESENCE_IDLE).sort((a,b)=>b.ts-a.ts);
+  return tabs.find(v=>v.g==='garagerepublic'&&v.gr)||tabs.find(v=>v.g)||tabs[0]||null;
+}
+
+function olListen(){
+  const d=OL.db,me=OL.me,offs=[];
+  function onBlockSetup(){
+    const r=d.ref('blocked/'+me);
+    const changed=s=>{OL.BL=s.val()||{};OL.blocksReady=true;window.FriendRanks?.sync();window.gameChat?.refreshBlocks();syncPresence();directory.sync();olInvites();olBadge()};
+    r.on('value',changed,()=>{OL.blocksReady=false;syncPresence();directory.sync();olCards()});
+    offs.push(()=>r.off('value',changed))
+  }
+  const on=(p,f)=>{const r=d.ref(p),changed=s=>f(s.val()||{});r.on('value',changed);offs.push(()=>r.off('value',changed))};
+  const presence=new Map(),retryAt=new Map();
+  const raw={};
+  let retryTimer=null,closed=false;
+  const refresh=()=>{
+    for(const [u,value] of Object.entries(raw)){
+      const status=olPeerPresence(value);
+      if(status)OL.P[u]=status;else delete OL.P[u];
+    }
+    olUpd();window.luFr&&luFr()
+  };
+  const syncPresence=()=>{
+    if(closed||OL.me!==me)return;
+    for(const u of retryAt.keys())if(!OL.F[u]||!olAllowed(u))retryAt.delete(u);
+    for(const [u,stop] of presence){if(OL.F[u]&&olAllowed(u))continue;stop();presence.delete(u);delete raw[u];delete OL.P[u];delete OL.U[u]}
+    for(const u of Object.keys(OL.F)){
+      if(presence.has(u)||!olAllowed(u)||(retryAt.get(u)||0)>Date.now())continue;
+      const ref=d.ref('presence/'+u);
+      const changed=s=>{retryAt.delete(u);raw[u]=s.val();refresh()};
+      const denied=()=>{
+        delete raw[u];delete OL.P[u];presence.delete(u);refresh();
+        if(closed||!OL.F[u]||!olAllowed(u))return;
+        // A new friendship can arrive locally before the server accepts both entries.
+        retryAt.set(u,Date.now()+PRESENCE_RETRY);
+        if(retryTimer===null)retryTimer=setTimeout(()=>{retryTimer=null;syncPresence()},PRESENCE_RETRY);
+      };
+      presence.set(u,()=>ref.off('value',changed));
+      ref.on('value',changed,denied)
+    }
+    olNames(Object.keys(OL.F).filter(olAllowed));
+    refresh()
+  };
+  offs.push(()=>{closed=true;clearTimeout(retryTimer);for(const stop of presence.values())stop();presence.clear()});
+  const directory=olDirectory(d,me);offs.push(directory.stop);
+  onBlockSetup();
+  on('friends/'+me,v=>{OL.F=v;window.FriendRanks?.sync();syncPresence()});
+  on('requests/'+me,v=>{OL.RQ=v;olUpd();olBadge()});
+  on('invites/'+me,v=>{OL.INV=v;olInvites();olBadge()});
+  const expiryTimer=setInterval(syncPresence,30000);offs.push(()=>clearInterval(expiryTimer));
+  OL.unl=()=>offs.forEach(f=>f());
+}
+function olDirectory(db,me){
+  const peers=new Map();
+  let rows={},query=null,changed=null,closed=false;
+  OL.directory={};OL.directoryReady=false;
+  const refresh=()=>{
+    if(closed||OL.me!==me)return;
+    const users={};
+    for(const {uid,value} of peers.values()){
+      if(!olAllowed(uid)||!(Number(value?.ts)>olNow()-PRESENCE_IDLE))continue;
+      const old=users[uid];
+      const rank=v=>v?.g==='garagerepublic'&&v.gr?2:v?.g?1:0;
+      if(!old||rank(value)>rank(old)||rank(value)===rank(old)&&value.ts>old.ts)users[uid]=value;
+    }
+    OL.directory=users;olUpd(false);
+  };
+  const sync=()=>{
+    if(closed||OL.me!==me)return;
+    const eligible=({uid,tab,ts}={})=>uid&&uid!==me&&olAllowed(uid)&&typeof tab==='string'&&Number(ts)>olNow()-PRESENCE_IDLE;
+    for(const [key,peer] of peers){
+      if(eligible(rows[key]))continue;
+      peer.ref.off('value',peer.changed);peers.delete(key);
+    }
+    for(const [key,row] of Object.entries(rows)){
+      if(!eligible(row)||peers.has(key))continue;
+      const {uid,tab}=row,ref=db.ref('presence/'+uid+'/tabs/'+tab);
+      const peer={uid,ref,value:null,next:0};
+      peer.changed=s=>{peer.value=s.val();refresh()};
+      peers.set(key,peer);
+    }
+    for(const peer of peers.values()){
+      if(peer.next>Date.now())continue;
+      peer.next=Infinity;
+      peer.ref.on('value',peer.changed,()=>{
+        peer.value=null;peer.next=Date.now()+30000;refresh();
+      });
+    }
+    refresh();
+  };
+  const subscribe=()=>{
+    if(query)query.off('value',changed);
+    const ref=query=db.ref('onlineDirectory').orderByChild('ts').startAt(olNow()-PRESENCE_IDLE);
+    changed=s=>{if(query!==ref||closed)return;OL.directoryReady=true;rows=s.val()||{};sync()};
+    ref.on('value',changed,()=>{if(query!==ref||closed)return;OL.directoryReady=false;rows={};sync()});
+  };
+  subscribe();
+  const expire=setInterval(sync,30000),renew=setInterval(subscribe,60000);
+  return {sync,stop(){
+    closed=true;clearInterval(expire);clearInterval(renew);
+    query?.off('value',changed);
+    for(const peer of peers.values())peer.ref.off('value',peer.changed);
+    peers.clear();
+  }};
+}
+function olNames(ids){
+  ids.filter(i=>!OL.U[i]).forEach(i=>{
+    OL.U[i]={name:'…'};
+    const me=OL.me;
+    OL.db.ref('users/'+i+'/name').once('value').then(s=>{
+      if(OL.me===me&&OL.F[i]&&olAllowed(i)){OL.U[i]={name:s.val()||'?'};olUpd()}
+    }).catch(()=>{if(OL.me===me)delete OL.U[i]});
+  });
+}
+function olBadge(){
+  const n=Object.keys(OL.RQ).filter(olAllowed).length+Object.keys(OL.INV).filter(u=>olAllowed(u)&&olInviteValid(OL.INV[u])).length,b=$('#olbd');
+  b.textContent=n;b.classList.toggle('on',n>0);
+}
+
+/* ---- Konto ---- */
+const olMsg=e=>({
+  'functions/not-found':'Die Firebase-Funktion zum Löschen ist noch nicht bereitgestellt.',
+  'functions/internal':'Serverfehler. Bitte erneut versuchen; es wurde kein erfolgreicher Abschluss bestätigt.',
+  'auth/network-request-failed':'Keine Verbindung. Bitte erneut versuchen.',
+  'functions/unauthenticated':'Bitte erneut anmelden und nochmals versuchen.',
+  'auth/requires-recent-login':'Bitte bestätige dein aktuelles Passwort erneut.',
+  'auth/email-already-in-use':'Dieser Name ist schon vergeben.',
+  'registration-name-reserved':'Dieser Name ist bereits reserviert. Bitte wähle einen anderen.',
+  'registration-auth-mismatch':'Die Anmeldung konnte nicht eindeutig bestätigt werden. Bitte erneut versuchen.',
+  'auth/user-not-found':'Benutzername oder Passwort falsch.',
+  'auth/wrong-password':'Benutzername oder Passwort falsch.',
+  'auth/invalid-credential':'Benutzername oder Passwort falsch.',
+  'auth/invalid-login-credentials':'Benutzername oder Passwort falsch.',
+  'auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.',
+  'auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.',
+  'auth/network-request-failed':'Keine Verbindung zum Server.',
+  'auth/operation-not-allowed':'Anmeldung ist im Firebase-Projekt noch nicht aktiviert (E-Mail/Passwort).',
+  'PERMISSION_DENIED':'Zugriff verweigert – bitte die Datenbank-Regeln prüfen.'
+}[e&&(e.code||e.message)]||('Fehler: '+(e&&(e.code||e.message)||e)));
+
+async function olAuth(mode,name,pw){
+  name=(name||'').trim();
+  if(!/^[A-Za-z0-9_-]{3,16}$/.test(name))return OL.err='Name: 3–16 Zeichen (Buchstaben, Zahlen, _ und -).',olRender();
+  if((pw||'').length<(mode==='login'?6:12))return OL.err=mode==='login'?'Das Passwort braucht mindestens 6 Zeichen.':'Neue Passwörter brauchen mindestens 12 Zeichen.',olRender();
+  OL.busy=1;OL.err='';olRender();
+  try{
+    if(mode=='login'){await OL.auth.signInWithEmailAndPassword(olMail(name),pw)}
+    else{
+      const low=name.toLowerCase();
+      OL.reg=1;
+      const cr=await OL.auth.createUserWithEmailAndPassword(olMail(name),pw),uid=cr.user.uid;
+      try{
+        // Refresh credentials before the first RTDB write; Auth and RTDB use separate connections.
+        const token=await cr.user.getIdTokenResult(true);
+        if(token.claims.email!==olMail(name)||OL.auth.currentUser?.uid!==uid)throw new Error('registration-auth-mismatch');
+        const profile=OL.db.ref('users/'+uid),reservation=OL.db.ref('names/'+low);
+        // A successful authenticated read also synchronizes the database connection.
+        const [existing,claimed]=await Promise.all([profile.once('value'),reservation.once('value')]);
+        if(existing.exists()||claimed.exists())throw new Error('registration-name-reserved');
+        await OL.db.ref().update({['names/'+low]:uid,['users/'+uid]:{name,lower:low,created:olTS()}});
+      }catch(e){try{await cr.user.delete()}catch(_){}throw e}
+      OL.reg=0;await olIn(cr.user);
+    }
+  }catch(e){OL.reg=0;OL.err=olMsg(e)}
+  OL.busy=0;olRender();
+}
+async function olLogout(){
+  try{if(progT)progPush(1)}catch(e){}
+  olCancelOut();
+  if(OL.sess)olLeave();
+  if(LUN.ref)toMenu();
+  await Promise.race([OL.presence?.stop(true)||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,2500))]);
+  try{localStorage.removeItem('2pg_ol')}catch(e){}
+  await window.gameNotifications?.logout();
+  if(cur&&!ON)toMenu();
+  await Promise.race([window.GameSaves?.flush()||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,2500))]);
+  try{await window.GameSaves?.leaveAccount()}catch(e){toast('Lokaler Spielstand konnte nicht archiviert werden – Abmeldung abgebrochen.');return}
+  window.GameSaves?.detach();
+  await OL.auth.signOut();
+}
+
+/* ---- Panel (Konto, Online-Liste, Freunde, Anfragen, Spielwahl) ---- */
+OL.open=0;OL.mode='login';OL.t=null;
+function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit();olRender()}
+function olOpenGame(id){
+ if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
+ if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
+ if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
+ if(id==='garagerepublic'){
+  if(!cur?.openShowrooms){if(cur)toMenu();start(id)}
+  cur?.openShowrooms?.();return
+ }
+ if(cur)toMenu();cup=null;
+ if(olRoomGame(id)){
+  olClose();start(id);
+  const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"]');
+  if(create){const section=create.closest('.luon')||create.parentElement;section?.classList.add('online-entry-highlight');create.focus({preventScroll:true});section?.scrollIntoView?.({block:'nearest',behavior:'instant'})}
+  return
+ }
+ OL.quickGame=id;OL.t=S.t;OL.tab='fr';OL.view='main';olOpen()
+}
+function olClose(){if(OL.deleting)return;OL.open=0;OL.quickGame=null;OL.view='main';$('#olp').classList.remove('on')}
+const olStatus=u=>OL.P[u]||OL.directory?.[u];
+const olDot=u=>olStatus(u)?(olStatus(u).g?'busy':'on'):'';
+const olStat=u=>olStatus(u)?(olStatus(u).g?'Spielt gerade: '+olGameName(olStatus(u).g):OL.F[u]?'Frei zum Spielen':'Online'):'Offline';
+
+function olRender(){
+  if(!OL.open)return;
+  let h='',t='🌐 Online';
+  if(OL.err=='cfg')h='<p>Der Online-Modus ist auf dieser Seite noch nicht eingerichtet.</p><p>Betreiber: Die Firebase-Werte in <b>OL_CONFIG</b> eintragen (Anleitung: ONLINE-SETUP.md). Alle Offline-Spiele funktionieren unverändert.</p>';
+  else if(OL.err=='net')h='<p>Keine Verbindung zum Online-Dienst. Prüfe deine Internetverbindung.</p><button class=btn data-o=retry>Erneut versuchen</button>';
+  else if(!OL.auth)h='<p>Verbinde…</p>';
+  else if(!OL.me){
+    const lg=OL.mode=='login';
+    h=`<div class=seg><button data-o=m1 class="${lg?'on':''}">Anmelden</button><button data-o=m2 class="${lg?'':'on'}">Registrieren</button></div>
+<p>${lg?'Melde dich mit deinem Benutzernamen an. Erfolge, Siege und Co. werden dann im Konto gespeichert.':'Wähle einen Benutzernamen und ein Passwort. Eine E-Mail-Adresse brauchst du nicht.'}</p>
+<label>Benutzername<input id=olu maxlength=16 autocomplete=username autocapitalize=off spellcheck=false></label>
+<label>Passwort<input id=olw type=password autocomplete="${lg?'current-password':'new-password'}"></label>
+<div class=olerr>${olEsc(OL.err)}</div>
+<button class=btn data-o=go ${OL.busy?'disabled':''}>${OL.busy?'Bitte warten…':lg?'Anmelden':'Konto erstellen'}</button>
+${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.</p>'}`;
+  }else if(OL.view=='delete'){
+    t='Account löschen';
+    h=`<p><b>Deinen Account „${olEsc(OL.name)}“ endgültig löschen?</b></p><p>Gelöscht werden deine Anmeldung, dein Profil, dein Fortschritt (Erfolge, Siege usw.) und deine Statistik sowie Freunde, Anfragen, Einladungen und Blockierungen in Firebase. Für das Entfernen gespeicherter Chatnachrichten und Meldedaten kontaktiere den Betreiber. Spielräume mit deinen Daten werden geschlossen. Das kann nicht rückgängig gemacht werden.</p><label>Aktuelles Passwort<input id=oldpw type=password autocomplete=current-password ${OL.deleting?'disabled':''}></label><label style="display:block"><input id=oldconfirm type=checkbox style="width:auto"> Ich möchte meinen Account und die zugehörigen Daten endgültig löschen.</label><div class=olerr role=alert>${olEsc(OL.deleteError||'')}</div><button class="btn r" data-o=delete-confirm ${OL.deleting?'disabled':''}>${OL.deleting?'Account wird gelöscht…':'Endgültig löschen'}</button><button class=btn data-o=back ${OL.deleting?'disabled':''}>Abbrechen</button>`;
+  }else if(OL.view=='games'){
+
+    const u=OL.pick;t='Spiel wählen';
+    h=`<p>Gegen <b>${olEsc(olNameOf(u))}</b> – du bist Spieler 1 (blau, links), dein Gegner Spieler 2 (rot, rechts).</p>
+<div class=seg>${[3,5,7].map(v=>`<button data-o=tt data-v=${v} class="${OL.t==v?'on':''}">Ziel ${v}</button>`).join('')}</div>
+<div class=olgames><button data-o=pg data-g=cup>🏆 Cup – zufällige Spiele</button>${GAMES.filter(g=>olDuelGame(g.id)).map(g=>`<button data-o=pg data-g=${g.id}>${g.ic.length<5?g.ic+' ':''}${olEsc(g.n)}</button>`).join('')}</div>
+<button class="btn g" data-o=back style="align-self:flex-start;color:var(--tx);background:var(--bg)">← Zurück</button>`;
+  }else{
+    const s=OL.stats||{},quick=olDuelGame(OL.quickGame)?OL.quickGame:null;
+    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><span>Wähle einen freien Freund. Die Herausforderung startet direkt dieses Spiel.</span><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
+<div style="font-size:12px;color:var(--mu)">☁ Erfolge, Siege, Highscores, Farben und Favoriten werden automatisch in deinem Konto gespeichert.</div>
+<div><button class="btn g" data-o=push hidden>Benachrichtigungen einschalten</button><p class=luhint id=push-status role=status></p></div>
+<div class=seg id=olt></div><div id=oll style="display:flex;flex-direction:column;gap:8px"></div>
+<div style="display:flex;gap:8px"><input id=olf placeholder="Freund per Benutzername hinzufügen" maxlength=16 autocapitalize=off spellcheck=false><button class=btn data-o=addf style="white-space:nowrap">Hinzufügen</button></div>
+<div class=olerr id=olm style="color:var(--mu)"></div><button class="btn r" data-o=delete-open style="align-self:flex-start">Account löschen</button>`;
+  }
+  $('#olp').innerHTML=`<div class=olc><div class=olh><h2>${t}</h2><button data-o=close aria-label="Schließen">✕</button></div><div class=olb>${h}</div></div>`;
+  if(OL.me&&OL.view=='main'){olUpd();window.gameNotifications?.render()}
+}
+
+function olUpd(syncChat=true){
+  window.FriendRanks?.sync();
+  if(syncChat){
+    window.directChat?.sync();
+    document.querySelectorAll('.chat-presence').forEach(olPaintChatDot);
+  }
+  if(!OL.open||!OL.me||OL.view!='main')return;
+  const box=$('#oll'),tb=$('#olt');if(!box||!tb)return;
+  const me=OL.me,online=[...new Set([...Object.keys(OL.P),...Object.keys(OL.directory||{})])].filter(u=>u!=me&&olAllowed(u)),fr=Object.keys(OL.F).filter(olAllowed),rq=Object.keys(OL.RQ).filter(olAllowed);
+  const nOn=online.length,nFr=fr.length;
+  tb.innerHTML=[['on','Online ('+nOn+')'],['fr','Freunde ('+nFr+')'],['rq','Anfragen ('+rq.length+')'],['bl','Blockiert ('+Object.keys(OL.BL).length+')']].map(([k,l])=>`<button data-o=tab data-v=${k} class="${OL.tab==k?'on':''}">${l}</button>`).join('');
+  const row=(u,btns,sub)=>`<div class=olrow><span class="dot ${olDot(u)}"></span><div class=nm>${olEsc(olNameOf(u))}<small>${sub}</small></div><div class=acts>${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${olEsc(u)}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
+  const ch=u=>OL.F[u]&&!OL.P[u]?.g&&!OL.sess&&!OL.out?`<button class=btn data-o=ch data-u=${u}>Herausfordern</button>`:`<button class="btn g" disabled>${OL.P[u]?'Beschäftigt':'Offline'}</button>`;
+  let h='';
+  if(OL.tab=='on'){
+    const l=online.sort((a,b)=>(!!OL.F[b]-!!OL.F[a])||olNameOf(a).localeCompare(olNameOf(b)));
+    h=l.map(u=>row(u,OL.F[u]?ch(u)+'<span title="Freund" style="font-size:18px">★</span>':OL.sent[u]?'<button class="btn g" data-o=req data-u="'+olEsc(u)+'">Angefragt</button>':`<button class="btn g" data-o=req data-u="${olEsc(u)}">＋ Freund</button>`,olEsc(olStat(u)))).join('')
+      ||'<div class=olempty>Gerade ist niemand sonst online.</div>';
+    if(!OL.directoryReady)h+='<div class=olempty>Die vollständige Online-Liste ist momentan nicht verfügbar.</div>';
+  }else if(OL.tab=='fr'){
+    const l=fr.sort((a,b)=>(!!OL.P[b]-!!OL.P[a])||olNameOf(a).localeCompare(olNameOf(b)));
+    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
+      ||'<div class=olempty>Noch keine Freunde. Füge unten jemanden per Benutzername hinzu oder klicke bei „Online“ auf „＋ Freund“.</div>';
+  }else if(OL.tab=='bl'){
+    h=Object.keys(OL.BL).map(u=>row(u,`<button class=btn data-o=unblock data-u="${olEsc(u)}">Entblockieren</button>`,'Blockiert')).join('')||'<div class=olempty>Keine blockierten Spieler.</div>';
+  }else{
+    h=rq.map(u=>row(u,`<button class=btn data-o=af data-u=${u}>Annehmen</button><button class="btn g" data-o=df data-u=${u}>✕</button>`,'möchte dein Freund sein')).join('')
+      ||'<div class=olempty>Keine offenen Anfragen.</div>';
+  }
+  box.innerHTML=h;
+}
+const olNote=m=>{const e=$('#olm');if(e)e.textContent=m};
+
+/* ---- Blockieren und Kontolöschung ---- */
+const olAllowed=u=>OL.blocksReady&&!OL.deleting&&!OL.BL[u];
+// Track only our own outgoing request entries, never another account's inbox.
+const outgoingRequestWatches=new Map(),requestInFlight=new Set();
+function stopOutgoingRequests(){
+  for(const stop of outgoingRequestWatches.values())stop();
+  outgoingRequestWatches.clear();requestInFlight.clear();
+}
+function watchOutgoingRequest(u,me,ref){
+  if(outgoingRequestWatches.has(u))return;
+  const stop=()=>ref.off('value',changed);
+  const clear=()=>{stop();if(outgoingRequestWatches.get(u)===stop)outgoingRequestWatches.delete(u);if(OL.me===me){delete OL.sent[u];olUpd()}};
+  const changed=s=>{if(OL.me!==me||!s.exists()||OL.F[u]||!olAllowed(u)){clear();return}OL.sent[u]=1;olUpd()};
+  outgoingRequestWatches.set(u,stop);
+  ref.on('value',changed,clear);
+}
+function olCanContact(u){
+  if(!OL.me||!u||u===OL.me||!olAllowed(u)){toast('Kontakt ist nicht möglich. Prüfe deine Blockierliste.');return false}
+  return true
+}
+async function olBlock(u,label){
+  const name=label||olNameOf(u);
+  if(!OL.me||!u||u===OL.me||!confirm(name+' blockieren? Die Freundschaft und offene Einladungen werden entfernt.'))return;
+  const me=OL.me,changes={};
+  changes['blocked/'+me+'/'+u]={name,ts:olTS()};
+  for(const p of ['friends','requests','invites']){changes[p+'/'+me+'/'+u]=null;changes[p+'/'+u+'/'+me]=null}
+  try{
+    await OL.db.ref().update(changes);OL.BL[u]={name};delete OL.sent[u];
+    if(OL.out&&OL.out.uid===u)olCancelOut();
+    if(OL.sess&&OL.sess.peer===u&&!OL.sess.live)olLeave('Spieler wurde blockiert.');
+    if(LUN.room&&LUN.room.status!=='play'&&Object.values(LUN.room.seats||{}).some(x=>x.uid===u))toMenu();
+    window.gameChat?.refreshBlocks();
+    olUpd();olCards();olBadge();toast(name+' wurde blockiert.');
+  }catch(e){toast(olMsg(e))}
+}
+async function olUnblock(u){
+  try{await OL.db.ref('blocked/'+OL.me+'/'+u).remove();delete OL.BL[u];window.gameChat?.refreshBlocks();olUpd();olCards();olBadge();toast('Spieler entblockiert. Eine Freundschaft muss neu angefragt werden.')}
+  catch(e){toast(olMsg(e))}
+}
+async function olDeleteAccount(){
+  if(OL.deleting||!OL.auth.currentUser)return;
+  const pw=$('#oldpw'),check=$('#oldconfirm');
+  if(!pw||!pw.value||!check.checked){OL.deleteError='Bitte Passwort eingeben und die Löschung bestätigen.';olRender();return}
+  const password=pw.value,user=OL.auth.currentUser;pw.value='';
+  OL.deleting=true;OL.deleteError='';olRender();
+  let stopped=false;
+  try{
+    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,password));
+    await user.getIdToken(true);
+    window.chatModeration?.logout();window.directChat?.logout();olCancelOut();if(OL.sess)olLeave();if(cur&&cur.leave)toMenu();
+    if(OL.unl)OL.unl();OL.unl=null;stopped=true;
+    const uid=user.uid,db=OL.db;
+    await OL.presence?.stop(true);
+    await window.gameNotifications?.logout();
+    /* Ohne Cloud Function (kostenloser Spark-Plan): Daten im Browser entfernen, dann Account löschen. */
+    const rm=[],low=(OL.name||'').toLowerCase();
+    for(const p of ['friends','requests','invites','blocked']){
+      const data=(await db.ref(p+'/'+uid).once('value')).val()||{};
+      const changes={};
+      for(const o of Object.keys(data)){
+        changes[p+'/'+uid+'/'+o]=null;
+        if(p!=='blocked')changes[p+'/'+o+'/'+uid]=null;
+      }
+      if(Object.keys(changes).length)rm.push(db.ref().update(changes));
+    }
+    /* Profil und Namensreservierung gemeinsam und erst nach erfolgreicher Bereinigung entfernen. */
+    const tabs=(await db.ref('presence/'+uid+'/tabs').once('value')).val()||{};
+    await Promise.all(Object.keys(tabs).map(tab=>db.ref('onlineDirectory/'+uid+'_'+tab).remove().catch(()=>{})));
+    await db.ref('presence/'+uid).remove().catch(()=>{});
+    await Promise.all(rm);
+    await window.LazyGames.load('pulsecircuit');await window.PulseCircuit.removePublished(db,uid); /* Community-Level und eigene Entwürfe entfernen. */
+    const ownRemoval={['users/'+uid]:null};
+    if(low)ownRemoval['names/'+low]=null;
+    await db.ref().update(ownRemoval); /* bei Fehler kein Auth-Konto löschen */
+    await user.delete();
+    try{localStorage.removeItem('2pg_ol')}catch(e){}
+    try{await OL.auth.signOut()}catch(_){}
+    OL.deleting=false;olGone();toast('Dein Anmeldekonto wurde gelöscht.');
+  }catch(e){
+    OL.deleting=false;OL.deleteError=olMsg(e)+' Die Löschung ist nicht als abgeschlossen bestätigt. Du kannst sie erneut versuchen.';
+    if(stopped){OL.blocksReady=false;/* Bei unklarem Serverstatus keine Präsenz/Daten neu anlegen. */}
+    OL.view='delete';olRender();
+  }
+}
+
+/* ---- Freunde ---- */
+async function olAccFr(u){
+  if(!olCanContact(u))return;
+  const me=OL.me;
+  const name=OL.RQ[u]?.name||olNameOf(u);
+  try{
+    await OL.db.ref().update({['friends/'+u+'/'+me]:true,['friends/'+me+'/'+u]:true,['requests/'+me+'/'+u]:null,['requests/'+u+'/'+me]:null});
+    delete OL.sent[u];
+    toast('Jetzt befreundet mit '+name);return true
+  }
+  catch(e){toast(olMsg(e));return false}
+}
+async function olReq(u){
+  if(!olCanContact(u)||requestInFlight.has(u))return false;
+  if(OL.F[u]){toast('Ihr seid bereits befreundet.');return true}
+  if(OL.RQ[u])return olAccFr(u);
+  const me=OL.me,ref=OL.db.ref('requests/'+u+'/'+me);
+  requestInFlight.add(u);OL.sent[u]=1;olUpd();
+  try{
+    // Existing requests are immutable: treat them as pending, not a failed resend.
+    let existing=null;
+    try{existing=await ref.once('value')}catch(e){if(e.code!=='PERMISSION_DENIED')throw e}
+    if(OL.me!==me)return false;
+    if(OL.RQ[u])return await olAccFr(u);
+    if(!existing?.exists()){
+      try{await ref.set({name:OL.name,ts:olTS()})}
+      catch(e){const current=await ref.once('value').catch(()=>null);if(!current?.exists())throw e;existing=current}
+    }
+    if(OL.me!==me)return false;
+    watchOutgoingRequest(u,me,ref);
+    toast(existing?.exists()?'Anfrage ist bereits offen.':'Anfrage gesendet');return true
+  }catch(e){if(OL.me===me){delete OL.sent[u];olUpd();toast(olMsg(e))}return false}
+  finally{requestInFlight.delete(u)}
+}
+async function olRm(u){
+  const me=OL.me;
+  try{await OL.db.ref().update({['friends/'+me+'/'+u]:null,['friends/'+u+'/'+me]:null})}catch(e){toast(olMsg(e))}
+}
+async function olAddName(){
+  const el=$('#olf'),n=(el.value||'').trim().toLowerCase();
+  if(!/^[a-z0-9_-]{3,16}$/.test(n))return olNote('Bitte einen vollständigen Benutzernamen eingeben.');
+  try{
+    const u=(await OL.db.ref('names/'+n).once('value')).val();
+    if(!u)return olNote('Diesen Benutzer gibt es nicht.');
+    if(u==OL.me)return olNote('Das bist du selbst 🙂');
+    if(OL.F[u])return olNote('Ihr seid schon befreundet.');
+    if(!olCanContact(u))return;
+    if(await olReq(u)){el.value='';olNote('Kontakt zu '+n+' angefragt oder bestätigt.')};
+  }catch(e){olNote(olMsg(e))}
+}
+
+/* ---- Herausfordern (Absender = Host = Spieler 1) ---- */
+const olIsRoom=v=>!!v&&/^room:/.test(String(v.mid||''));
+function olWriteInvite(to,invite){
+  const me=OL.me;
+  return OL.db.ref().update({['invites/'+to+'/'+me]:invite,['expiry/invites/'+to+'/'+me]:invite.ts})
+    .then(()=>{if(OL.me===me)window.gameNotifications?.dispatch({kind:'invite',message:invite.mid},[to])});
+}
+
+function olCards(){
+  let h='';
+  if(OL.out)h+=`<div class=olinv><b>Herausforderung an ${olEsc(olNameOf(OL.out.uid))}</b><span>${olEsc(olGameName(OL.out.gid))}${goalOf(OL.out.gid,OL.out.t)?' · '+goalOf(OL.out.gid,OL.out.t):''} – warte auf Antwort…</span><div class=row><button class="btn g" data-o=cx>Abbrechen</button></div></div>`;
+  if(OL.sess&&!OL.sess.live)h+=`<div class=olinv><b>Verbinde mit ${olEsc(OL.sess.names[OL.sess.role?0:1])}…</b><span>${olEsc(olGameName(OL.sess.gid))}</span><div class=row><button class="btn g" data-o=lv>Abbrechen</button></div></div>`;
+  for(const u in OL.INV){if(!olAllowed(u))continue;const v=OL.INV[u];if(!olInviteValid(v))continue;if(olIsRoom(v)){h+=`<div class=olinv><b>${olEsc(v.name)} lädt dich zu „${olEsc(olGameName(v.game))}“ ein!</b><span>Online-Raum ${olEsc(String(v.mid).slice(5))}</span><div class=row><button class=btn data-o=acc data-u=${u}>Beitreten</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`;continue}h+=`<div class=olinv><b>${olEsc(v.name)} fordert dich heraus!</b><span>${olEsc(olGameName(v.game))}${v.game==='garagerepublic'?' · '+olEsc(GarageRepublicRace.MODES.find(m=>m.value===v.t)?.name||'Streckenduell'):''}${goalOf(v.game,+v.t||5)?' · '+goalOf(v.game,+v.t||5):''}</span><div class=row><button class=btn data-o=acc data-u=${u}>Annehmen</button><button class="btn g" data-o=dec data-u=${u}>Ablehnen</button><button class="btn g" data-o=block data-u=${u}>Blockieren</button></div></div>`}
+  $('#oli').innerHTML=h;
+}
+function olInvites(){
+  for(const u in OL.INV){
+    if(!olAllowed(u)||!olInviteValid(OL.INV[u]))continue;
+    const k=u+OL.INV[u].mid;
+    if(!OL.seen[k]){OL.seen[k]=1;snd(660,.12,'triangle');setTimeout(()=>snd(880,.15,'triangle'),130)}
+  }
+  olCards();
+}
+async function olInvite(u,gid,t,{garage=false}={}){
+  if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
+  if(!olCanContact(u))return;
+  if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
+  t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
+  if(OL.out||OL.sess)return;
+  const showroom=gid==='garagerepublic'&&garageVisibleCard(u)?.gr?.open===true;
+  if(!OL.F[u]||OL.P[u]?.g&&!showroom){toast(olNameOf(u)+' ist gerade nicht frei.');return}
+  const me=OL.me,mid=OL.db.ref('matches').push().key;
+  OL.out={mid,uid:u,gid,t,timer:setTimeout(()=>olCancelOut('Keine Antwort von '+olNameOf(u)+'.'),60000)};
+  olClose();olCards();
+  try{
+    const ts=olTS();
+    await OL.db.ref().update({['matches/'+mid]:{host:me,guest:u,hn:OL.name,gn:olNameOf(u),game:gid,t,state:'invited',ts,hc:ocI()},['expiry/matches/'+mid]:ts});
+    if(OL.out?.mid!==mid)return;
+    await olWriteInvite(u,{mid,name:OL.name,game:gid,t,ts:olTS()});
+    if(OL.out?.mid!==mid)return;
+    const r=OL.db.ref('matches/'+mid);OL.out.r=r;
+    r.on('value',s=>{
+      const v=s.val();if(!OL.out||OL.out.mid!=mid||!v)return;
+      if(v.state=='declined')olCancelOut(olNameOf(u)+' hat abgelehnt.');
+      else if(v.state=='accepted'){const o=OL.out;clearTimeout(o.timer);r.off();OL.out=null;olCards();olHost(o,v)}
+    });
+  }catch(e){olCancelOut(olMsg(e))}
+}
+function olCancelOut(msg){
+  const o=OL.out;if(!o)return;
+  clearTimeout(o.timer);if(o.r)o.r.off();OL.out=null;olCards();
+  try{OL.db.ref('invites/'+o.uid+'/'+OL.me).remove();OL.db.ref('matches/'+o.mid).remove()}catch(e){}
+  if(msg)toast(msg);
+}
+async function olDecline(u,quiet){
+  const v=OL.INV[u];if(!v)return;
+  const invite='invites/'+OL.me+'/'+u;
+  try{
+    if(olIsRoom(v))await OL.db.ref(invite).remove();
+    else await OL.db.ref().update({[invite]:null,['matches/'+v.mid+'/state']:'declined'});
+  }catch(e){
+    // Eine bereits zurückgezogene Herausforderung hat keinen aktiven Match-Eintrag mehr.
+    try{await OL.db.ref(invite).remove()}catch(_){if(!quiet)toast(olMsg(e))}
+  }
+  if(!quiet)olCards();
+}
+const olAccepting=new Set();
+async function olAccept(u){
+  if(!olCanContact(u)||olAccepting.size)return;
+  olAccepting.add(u);
+  try{await olAcceptOnce(u)}finally{olAccepting.delete(u)}
+}
+async function olAcceptOnce(u){
+  if(!olCanContact(u))return;
+  const v=OL.INV[u];if(!olInviteValid(v)||OL.sess||OL.out)return;
+  const invite='invites/'+OL.me+'/'+u;
+  if(olIsRoom(v)){
+    olClose();olCards();
+    if(await olJoinRoom(v.code||String(v.mid).slice(5),v.game)){
+      try{await OL.db.ref(invite).remove()}catch(e){toast(olMsg(e))}
+    }
+    return
+  }
+  try{
+    if(typeof RTCPeerConnection!=='function'){toast('Dieser Browser unterstützt keine direkte Online-Verbindung.');return}
+    const path='matches/'+v.mid;
+    const m=(await OL.db.ref(path).once('value')).val();
+    if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
+    if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
+    const gc=ocI();
+    await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
+    await olGuest(v.mid,Object.assign(m,{gc}));
+  }catch(e){toast(olMsg(e))}
+}
+
+/* Einladung in einen Online-Raum annehmen */
+async function olJoinRoom(code,gid){
+  if(!olRoomGame(gid))return false;
+  if(ON||OL.sess){toast('Beende zuerst dein aktuelles Online-Spiel.');return}
+  const race=gid==='driftrace', game=race?'driftduell':gid;
+  if(cur&&gdef?.id===game&&cur.canJoin){
+    if(!cur.canJoin()){toast('Öffne zuerst das Spielmenü oder verlasse den aktuellen Raum.');return}
+  }else{
+    if(cur&&cur.leave)cur.leave();
+    cup=null;start(game,0,race?{mode:'race'}:undefined)
+  }
+  if(cur&&cur.joinCode)return cur.joinCode(code)
+}
+
+/* ---- Klick-Verteilung ---- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-o]');
+  if(!b){if(e.target.id=='olp')olClose();return}
+  const o=b.dataset.o,u=b.dataset.u;
+  if(OL.deleting)return;
+  if(o=='dm'){olClose();directChat.open(u);return}
+  if(o=='block')return olBlock(u);
+  if(o=='unblock')return olUnblock(u);
+  if(o=='delete-open'){OL.view='delete';OL.deleteError='';olRender();return}
+  if(o=='delete-confirm')return olDeleteAccount();
+  if(o=='close')olClose();
+  else if(o=='retry'){OL.err='';olInit()}
+  else if(o=='m1'||o=='m2'){OL.mode=o=='m1'?'login':'reg';OL.err='';olRender()}
+  else if(o=='go')olAuth(OL.mode,($('#olu')||{}).value,($('#olw')||{}).value);
+  else if(o=='out')olLogout();
+  else if(o=='push')window.gameNotifications?.toggle();
+  else if(o=='tab'){OL.tab=b.dataset.v;olUpd()}
+  else if(o=='req')olReq(u);
+  else if(o=='af')olAccFr(u);
+  else if(o=='df')OL.db.ref('requests/'+OL.me+'/'+u).remove();
+  else if(o=='rm'){if(confirm('Freund '+olNameOf(u)+' entfernen?'))olRm(u)}
+  else if(o=='addf')olAddName();
+  else if(o=='ch'){if(olDuelGame(OL.quickGame))olInvite(u,OL.quickGame,OL.t||S.t);else{OL.pick=u;OL.view='games';olRender()}}
+  else if(o=='qt'){OL.t=+b.dataset.v;olRender()}
+  else if(o=='quick-clear'){OL.quickGame=null;olRender()}
+  else if(o=='back'){OL.view='main';olRender()}
+  else if(o=='tt'){OL.t=+b.dataset.v;olRender()}
+  else if(o=='pg')olInvite(OL.pick,b.dataset.g,OL.t||S.t);
+  else if(o=='cx')olCancelOut();
+  else if(o=='lv')olLeave();
+  else if(o=='acc')olAccept(u);
+  else if(o=='dec')olDecline(u);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!='Enter'||!OL.open)return;
+  if(e.target.id=='olf')olAddName();
+  else if(e.target.id=='olu'||e.target.id=='olw')olAuth(OL.mode,$('#olu').value,$('#olw').value);
+  e.stopPropagation();
+},true);
+
+/* ---- Match: Host rechnet das Spiel und streamt das Canvas-Video, Gast sendet nur Eingaben ---- */
+const olSend=(ch,o)=>{try{if(ch&&ch.readyState=='open')ch.send(JSON.stringify(o))}catch(e){}};
+function olIce(ss,v,from){
+  const l=v.ice&&v.ice[from];if(!l)return;
+  for(const k in l){if(ss.seen[k])continue;ss.seen[k]=1;ss.pend.push(l[k])}
+  olFlush(ss);
+}
+function olFlush(ss){
+  if(!ss.ready||ss.flushing)return ss.flushing;
+  ss.flushing=(async()=>{
+    while(ss.pend.length&&OL.sess===ss&&!ss.dead){
+      const candidate=ss.pend.shift();
+      try{await ss.pc.addIceCandidate(candidate)}catch(e){console.warn('ICE candidate rejected',e?.name||'error')}
+    }
+  })().finally(()=>{ss.flushing=null;if(ss.pend.length&&OL.sess===ss&&!ss.dead)olFlush(ss)});
+  return ss.flushing;
+}
+function olSignalError(ss,stage,error){
+  if(OL.sess!==ss||ss.dead)return;
+  console.warn('Online signaling failed:',stage,error?.code||error?.name||'error');
+  const message='Online-Verbindung fehlgeschlagen ('+stage+').';
+  if(ss.live)olOppLeft(message);else olLeave(message+' '+olMsg(error));
+}
+function olWatchSignal(ss,from,description,apply){
+  ss.ref.on('value',async snap=>{
+    if(OL.sess!==ss||ss.dead)return;
+    const v=snap.val();
+    if(!v){if(ss.live)olOppLeft('Der Mitspieler hat das Match verlassen.');else olLeave('Die Einladung ist nicht mehr verfügbar.');return}
+    olIce(ss,v,from);
+    if(!v[description]||ss.remoteStarted)return;
+    ss.remoteStarted=true;
+    try{
+      await ss.pc.setRemoteDescription(JSON.parse(v[description]));
+      if(OL.sess!==ss||ss.dead)return;
+      ss.ready=1;await olFlush(ss);
+      if(OL.sess===ss&&!ss.dead)await apply();
+    }catch(error){olSignalError(ss,description,error)}
+  },error=>olSignalError(ss,'Signalisierung',error));
+}
+
+function olNew(role,mid,gid,names,t){
+  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
+  ss.ref=OL.db.ref('matches/'+mid);
+  ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
+  ss.pc.onicecandidate=e=>{if(e.candidate&&OL.sess===ss&&!ss.dead)Promise.resolve(ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())).catch(error=>olSignalError(ss,'ICE',error))};
+  ss.pc.onconnectionstatechange=()=>{
+    const st=ss.pc.connectionState;if(OL.sess!==ss||ss.dead)return;
+    if(st=='failed')ss.live?olOppLeft('Die Verbindung wurde unterbrochen.'):olLeave('Verbindung fehlgeschlagen. Möglicherweise blockiert das Netzwerk direkte Verbindungen (TURN-Server nötig).');
+    else if(st=='connected'){clearTimeout(ss.dc)}
+    else if(st=='disconnected'){clearTimeout(ss.dc);ss.dc=setTimeout(()=>{if(OL.sess===ss&&ss.pc.connectionState!='connected')ss.live?olOppLeft('Die Verbindung wurde unterbrochen.'):olLeave('Verbindung fehlgeschlagen.')},30000)}
+  };
+  ss.to=setTimeout(()=>{if(OL.sess===ss&&!ss.live)olLeave('Verbindung fehlgeschlagen. Möglicherweise blockiert das Netzwerk direkte Verbindungen (TURN-Server nötig).')},45000);
+  olUpdateGame();olClose();olCards();
+  return ss;
+}
+
+/* ---- Host (Spieler 1, blau, links) ---- */
+async function olHost(o,m){
+  const names=[m.hn||OL.name,m.gn||olNameOf(o.uid)];
+  let ss;try{ss=olNew(0,o.mid,o.gid,names,o.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=o.uid;
+  ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},localAudio:ss.boardDuel||ss.drift||ss.garage,send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
+  S.cpu=0;S.t=o.t;n1=names[0];skin();document.body.classList.add('onl');
+  try{
+    ss.ctl=ss.pc.createDataChannel('ctl');
+    const receive=e=>{if(OL.sess===ss)try{olHostMsg(JSON.parse(e.data))}catch(x){}};
+    ss.ctl.onmessage=receive;
+    if(!ss.boardDuel){
+      if(!ss.drift&&!ss.garage){
+        const st=cv.captureStream(60),tr=st.getVideoTracks()[0];try{tr.contentHint='motion'}catch(e){}
+        ss.snd=ss.pc.addTrack(tr,st);
+      }
+      ss.mv=ss.pc.createDataChannel('mv',{ordered:false,maxRetransmits:0});
+      ss.mv.onmessage=receive;
+    }
+    ss.ctl.onopen=()=>{if(OL.sess===ss)olLive()};
+    olWatchSignal(ss,'g','answer',async()=>{});
+    await ss.pc.setLocalDescription(await ss.pc.createOffer());
+    if(OL.sess===ss)await ss.ref.child('offer').set(JSON.stringify(ss.pc.localDescription));
+  }catch(e){olSignalError(ss,'Angebot',e)}
+}
+function olLive(){
+  const ss=OL.sess;if(!ss||ss.live)return;
+  ss.live=1;clearTimeout(ss.to);
+  const keepReportContext=()=>{
+    if(OL.sess!==ss||ss.dead||ss.ctl?.readyState!=='open')return;
+    OL.db.ref().update({['matches/'+ss.mid+'/ts']:olTS(),['expiry/matches/'+ss.mid]:olTS()}).catch(()=>{});
+  };
+  keepReportContext();ss.reportPulse=setInterval(keepReportContext,120000);
+  if(ss.snd)try{const p=ss.snd.getParameters();p.encodings=[{maxBitrate:3500000,maxFramerate:60}];ss.snd.setParameters(p).catch(()=>{})}catch(e){}
+  olCards();olRound();
+  window.gameChat?.peer(ss);
+}
+function olRound(){
+  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  if(ss.garage){startOnlineGarage(ss);return}
+  if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
+  gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
+  if(ss.boardDuel){
+    ss.round++;
+    cur=makeNewDuel(gdef.engine,c,ss);
+    ON.send({duelStart:ss.round});
+  }else cur=gdef.mk();
+  if(ss.drift)ON.send({driftStart:cur.seed});
+   if(ss.cur==='racing')ON.send({worldVariant:cur.worldVariant});
+  $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=gdef.n;$('#hint').textContent='';cs();olUpdateGame();
+  if(ss.boardDuel){
+    idle=0;t0=now();$('#hint').textContent=gdef.h;$('#ov').style.display='none';return;
+  }
+  idle=1;t0=now();let n=3;
+  const tick=()=>{
+    if(OL.sess!==ss)return;
+    showOv(`<div class=kick>${cup?'Cup · Spiel '+(cup.i+1)+'/'+cup.n:'Online-Match'}</div><h2>${olEsc(gdef.n)}</h2><p style="font-size:18px"><b style="color:${B}">${olEsc(n1)}</b> (Spieler 1, links) gegen <b style="color:${R}">${olEsc(n2())}</b> (Spieler 2, rechts)</p><p style="opacity:.85;max-width:560px;font-size:14px">${olEsc(gdef.h)}</p><p style="font-size:64px;font-weight:800;margin:0">${n||'Los!'}</p>`);
+    if(n--<=0){ss.cd=setTimeout(()=>{if(OL.sess===ss)go()},500);return}
+    ss.cd=setTimeout(tick,900);
+  };
+  tick();
+}
+function olHostMsg(m){
+  const ss=OL.sess;if(!ss||ss.role||ss.dead||!m||typeof m!=='object')return;
+  if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!over&&m.round===ss.round)cur?.receive(m.duel);return}
+  if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
+  if(ss.drift&&Object.hasOwn(m,'driftPaint')){cur?.paint?.(1,m.driftPaint);return}
+  if(olSportsHostInput(ss,m))return;
+  if(!ss.boardDuel&&m.k!==undefined)rKey(String(m.k),m.d?1:0);
+  else if(!ss.boardDuel&&m.p){
+    const id='g'+m.i,x=cl(+m.x||0,-60,W+60),y=cl(+m.y||0,-60,H+60);
+    if(m.p=='d')pDown(1,id,x,y);else if(m.p=='m')pMove(1,id,x,y,!!m.mo);else if(m.p=='u'){pMove(1,id,x,y,false);pUp(1,id)}
+  }else if(m.a=='again')olAgain(1,m.g);
+  else if(m.bye)olOppLeft(olEsc(ss.names[1])+' hat das Spiel verlassen.');
+}
+function olAgain(p,g){
+  const ss=OL.sess;if(!ss||ss.role||ss.dead)return;
+  if(ss.drift)return;
+  if(ss.boardDuel&&!over)return;
+  if(g&&cup&&cup.pool.includes(g)&&!ss.nxt)ss.nxt=g;
+  ss.again[p]=1;
+  if(ss.again[0]&&ss.again[1])return olRound();
+  const ov=$('#ov');if(!ov.querySelector('[data-a=again]'))return;
+  const w=ov.querySelector('.olwait');if(w)w.remove();
+  ov.insertAdjacentHTML('beforeend',`<p class=olwait>${ss.gid=='cup'?'Bereit'+(ss.nxt?' · Nächstes: '+olEsc((GAMES.find(x=>x.id==ss.nxt)||{}).n||''):''):'Revanche'}: ${olEsc(ss.names[0])} ${ss.again[0]?'✓':'…'} · ${olEsc(ss.names[1])} ${ss.again[1]?'✓':'…'}</p>`);
+  ON.send({o:ov.innerHTML});
+}
+function olFin(w){
+  const ss=OL.sess;if(!ss||ss.dead||ss.role||ss.hostResultRecorded||ss.accountUid!==OL.me||![0,1,2].includes(w))return;
+  ss.hostResultRecorded=true;ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
+}
+function olRecord(k){
+  OL.stats[k]=(OL.stats[k]||0)+1;ach('online','Erstes Online-Match');
+  try{OL.db.ref('users/'+OL.me+'/stats/'+k).transaction(v=>(v||0)+1)}catch(e){}
+}
+
+/* ---- Gast (Spieler 2, rot, rechts) ---- */
+async function olGuest(mid,m){
+  const names=[m.hn,m.gn];let ss;try{ss=olNew(1,mid,m.game,names,m.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=m.host;
+  ON={role:1,names,cols:olCols(m.hc,m.gc).map(i=>PAL[i].c),leave:()=>olLeave()};skin();
+  document.body.classList.add('onl-guest');
+  if(ss.boardDuel||ss.drift)document.body.classList.add('duelg');
+  const pc=ss.pc;
+  pc.ontrack=e=>{const v=$('#gv');v.srcObject=e.streams[0]||new MediaStream([e.track]);const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})};
+  pc.ondatachannel=e=>{
+    if(OL.sess!==ss)return;
+    const ch=e.channel;
+    if(ch.label=='ctl'){ss.ctl=ch;ch.onmessage=ev=>{if(OL.sess===ss)try{olGuestMsg(JSON.parse(ev.data))}catch(x){}};ch.onopen=()=>{if(OL.sess===ss)olGuestOpen()};if(ch.readyState=='open')olGuestOpen()}
+    else {
+      ss.mv=ch;
+      if(ss.drift||ss.garage)ch.onmessage=ev=>{if(OL.sess===ss&&!ss.dead)try{const packet=JSON.parse(ev.data);if(ss.garage)receiveOnlineGarage(ss,packet.gr);else ss.driftGame?.receive(packet.driftFrame)}catch(_){}};
+    }
+  };
+  olWatchSignal(ss,'h','offer',async()=>{
+    await pc.setLocalDescription(await pc.createAnswer());
+    if(OL.sess===ss&&!ss.dead)await ss.ref.child('answer').set(JSON.stringify(pc.localDescription));
+  });
+}
+function olGuestOpen(){
+  const ss=OL.sess;if(!ss||ss.live)return;
+  ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;
+  if(ss.garage){startOnlineGarage(ss);olCards();window.gameChat?.peer(ss);return}
+  if(ss.boardDuel||ss.drift){clearInput();cur?.leave?.();cur=null}
+  setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
+  olCards();
+  window.gameChat?.peer(ss);
+}
+// Remote game overlays are untrusted presentation data, never executable page markup.
+function olRemoteOverlay(raw){
+  if(typeof raw!=='string'||raw.length>64000)return false;
+  const template=document.createElement('template');template.innerHTML=raw;
+  const tags=new Set(['DIV','P','H2','H3','H4','B','STRONG','SPAN','SMALL','BUTTON','BR','EM','I','SECTION']);
+  const styleKeys=new Set(['color','background-color','font-size','font-weight','margin','opacity','max-width','text-align','line-height','--b','--r','--c','--end']);
+  const out=document.createDocumentFragment();let count=0;
+  function copy(src,parent,depth){
+    if(depth>20||++count>1500)return;
+    if(src.nodeType===3){parent.append(document.createTextNode(src.textContent||''));return}
+    if(src.nodeType!==1||!tags.has(src.tagName))return;
+    const dest=document.createElement(src.tagName.toLowerCase());
+    const cls=src.getAttribute('class')||'';
+    if(/^[a-zA-Z0-9 _-]{0,160}$/.test(cls))dest.className=cls;
+    for(const key of styleKeys){
+      const value=src.style.getPropertyValue(key).trim();
+      if(value&&value.length<=64&&/^[a-zA-Z0-9 #.%+-]+$/.test(value)&&!/url|expression|var|attr/i.test(value))dest.style.setProperty(key,value);
+    }
+    if(src.tagName==='BUTTON'){
+      dest.type='button';
+      const action=src.getAttribute('data-a'),game=src.getAttribute('data-g');
+      if(action==='leave'||action==='again')dest.dataset.a=action;
+      else if(action==='cg'&&GAMES.some(g=>g.id===game)){dest.dataset.a='cg';dest.dataset.g=game}
+      else dest.disabled=true;
+      if(src.hasAttribute('disabled'))dest.disabled=true;
+    }
+    parent.append(dest);
+    for(const child of src.childNodes)copy(child,dest,depth+1);
+  }
+  for(const child of template.content.childNodes)copy(child,out,0);
+  const ov=$('#ov');ov.replaceChildren(out);ov.style.display='flex';return true;
+}
+// A remote result is accepted once per round; a fresh round needs local consent.
+function olGuestResult(ss,w){
+  if(!ss||!ss.live||ss.dead||ss.role!==1||!ss.accountUid||ss.accountUid!==OL.me||!ss.guestResultArmed||![0,1,2].includes(w))return false;
+  ss.guestResultArmed=false;ss.guestResultRecorded=true;ss.guestRematchRequested=false;
+  olRecord(w===0?'d':w===2?'w':'l');return true;
+}
+function olGuestRematch(ss){
+  if(ss?.guestResultRecorded&&!ss.guestResultArmed&&!ss.dead&&ss.accountUid===OL.me)ss.guestRematchRequested=true;
+}
+function olGuestRoundStarted(ss){
+  if(ss.guestRematchRequested&&ss.guestResultRecorded){
+    ss.guestRematchRequested=false;ss.guestResultArmed=true;ss.guestResultRecorded=false;
+  }
+}
+function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
+  const ss=OL.sess;if(!ss||!ss.role||ss.dead||ss.accountUid!==OL.me)return;
+  if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
+  if(ss.drift&&Object.hasOwn(m,'driftStart')){
+    if(ss.dead||ss.driftGame||!Number.isInteger(m.driftStart)||m.driftStart<0||m.driftStart>4294967295)return;
+    // Keep game-specific settings separate from the guest's saved menu choices.
+    ss.driftGame=DriftDuel.create({ctx:$('#gc').getContext('2d'),settings:S,target:ss.t,names:ss.names,online:true,role:1,mirror:true,seed:m.driftStart,save,sound:snd});
+    $('#hint').textContent=GAMES.find(g=>g.id===ss.gid).h;
+    olSend(ss.ctl,{driftPaint:DriftDuel.paintChoice(S)});
+    return;
+  }
+  if(ss.drift&&Object.hasOwn(m,'driftFrame')){if(!ss.dead)ss.driftGame?.receive(m.driftFrame);return}
+  if(ss.boardDuel&&Object.hasOwn(m,'duelStart')){
+    if(ss.dead||m.duelStart!==ss.round+1)return;
+    ss.round=m.duelStart;olGuestRoundStarted(ss);
+    const game=GAMES.find(g=>g.id===ss.gid);
+    ss.duelGame=makeNewDuel(game.engine,$('#gc').getContext('2d'),ss,()=>{});
+    $('#ov').style.display='none';$('#hint').textContent=game.h;
+    return;
+  }
+  if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!ss.dead&&m.round===ss.round)ss.duelGame?.receive(m.duel);return}
+  if(m.tw!==undefined)pageTurn(m.tw);
+  else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
+  else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
+  else if(m.o!==undefined){if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){olGuestRoundStarted(ss);$('#ov').style.display='none'}else olRemoteOverlay(m.o)}
+  else if(m.s)snd(...m.s);
+  else if(m.res!==undefined)olGuestResult(ss,m.res);
+  else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
+}
+
+/* ---- Ende / Aufräumen ---- */
+function olOppLeft(msg){
+  const ss=OL.sess;if(!ss||ss.dead)return;ss.dead=1;clearTimeout(ss.cd);clearTimeout(ss.to);clearTimeout(ss.dc);clearInterval(ss.reportPulse);window.gameChat?.stop();ss.ref.off();ss.ref.remove().catch(()=>{});
+  if(!ss.role){over=1;idle=0}
+  $('#ov').innerHTML=`<div class=kick>Online-Match</div><h2>${msg}</h2><div><button class="btn r" data-a=leave>Zum Menü</button></div>`;$('#ov').style.display='flex';
+}
+function olLeave(msg){
+  const ss=OL.sess;if(!ss)return;
+  ss.driftGame?.leave();
+  window.gameChat?.stop();
+  OL.sess=null;clearTimeout(ss.to);clearTimeout(ss.cd);clearTimeout(ss.dc);clearInterval(ss.reportPulse);
+  if(!ss.dead)olSend(ss.ctl,{bye:1});
+  try{ss.ref.off()}catch(e){}
+  try{OL.db.ref('matches/'+ss.mid).remove().catch(()=>{})}catch(e){}
+  setTimeout(()=>{try{ss.pc.close()}catch(e){}},300);
+  const o=ON;ON=null;cup=null;TBw=9;skin();pageTurn(9);
+  if(o&&o.s0){S.cpu=o.s0.cpu;S.t=o.s0.t}
+  n1='Spieler 1';over=0;idle=0;
+  document.body.classList.remove('onl','onl-guest','duelg');
+  const v=$('#gv');try{v.srcObject=null}catch(e){}
+  olUpdateGame();olCards();
+  if($('#game').style.display!='none'||cur)toMenu();
+  else{fsOff();menu()}
+  if(msg)toast(msg.replace(/<[^>]+>/g,''));
+}
+
+/* ---- Gast-Eingabe (Video-Fläche), Overlay-Buttons, Start ---- */
+(()=>{
+  const gv=$('#gv'),gc=$('#gc'),gs=()=>OL.sess&&OL.sess.role==1&&OL.sess.live?OL.sess:null;
+  const duelInput=()=>{const s=gs();return s&&!s.dead&&!OL.open&&$('#ov').style.display==='none'?s.duelGame:null};
+  const duelPointers=new Map();
+  gc.addEventListener('pointerdown',e=>{
+    const game=duelInput();if(!game)return;
+    e.preventDefault();
+    const point=cpt(e,gc,W,H);
+    game.click(...point,0,e.pointerId);
+    if(game.dragStart){
+      duelPointers.set(e.pointerId,game);
+      gc.setPointerCapture?.(e.pointerId);
+      game.dragStart(...point,0,e.pointerId);
+    }
+  });
+  gc.addEventListener('pointermove',e=>{
+    const game=duelPointers.get(e.pointerId);
+    if(game&&game===duelInput())game.dragMove?.(...cpt(e,gc,W,H),0,e.pointerId);
+  });
+  const endDuelPointer=(e,cancel)=>{
+    const game=duelPointers.get(e.pointerId);if(!game)return;
+    duelPointers.delete(e.pointerId);
+    if(cancel||game!==duelInput())game.dragCancel?.(0,e.pointerId);
+    else game.dragEnd?.(...cpt(e,gc,W,H),0,e.pointerId);
+  };
+  gc.addEventListener('pointerup',e=>endDuelPointer(e,false));
+  gc.addEventListener('pointercancel',e=>endDuelPointer(e,true));
+  gc.addEventListener('lostpointercapture',e=>endDuelPointer(e,true));
+  const xy=e=>{const s=gs();let[x,y]=cpt(e,s?.drift?gc:gv,W,H);if(s&&(s.cur||s.gid)=='tennis'){/* Gast-Ansicht wird lokal gezeichnet, keine Spiegelung nötig */}else if(s&&(s.cur||s.gid)=='chess'&&CHS&&GCH&&GCH.rot()&&x>162&&x<638&&y>4&&y<476){x=W-x;y=H-y}return[+x.toFixed(1),+y.toFixed(1)]};
+  /* Schach online: Der Gast zeichnet lokal (chessGuest); Klicks werden nur gedreht, wenn Gast- und Host-Brett unterschiedlich orientiert sind */
+  {
+    const g=gc.getContext('2d');let lastDuelFrame=0;
+    const fr=t=>{
+      requestAnimationFrame(fr);
+      const s=gs(),id=s&&(s.cur||s.gid),on=id==='chess',tn=id==='tennis';
+      if(!tn)TNS=null;
+      if(!on){CHS=null;GCH=null}
+      document.body.classList.toggle('chessg',(on&&!!CHS)||(tn&&!!TNS));
+      if(!s)return;
+      if(s.boardDuel||s.drift){
+        const dt=Math.min(.05,Math.max(0,(t-lastDuelFrame)/1000||0));lastDuelFrame=t;
+        const display=s.driftGame||s.duelGame;
+        if(!document.hidden&&!s.dead)display?.update(dt);
+        display?.draw();return;
+      }
+      if(tn&&TNS)tennisGuest(g);
+      if(on&&CHS)chessGuest(g);
+      paintGameWorld(id,gv,s.worldVariant);
+    };
+    fr();
+  }
+  let lm=0;
+  const sportSurface=e=>gs()?.drift?(e.currentTarget===gc):(e.currentTarget===gv);
+  const down=e=>{const s=gs();if(!s||!sportSurface(e))return;e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=xy(e);
+    if(olSport(olSportId(s))){if(!s.sportReady)return;const touches=s.sportTouches||(s.sportTouches=new Map());if(touches.has(e.pointerId)||touches.size>=8)return;const i=s.sportPointerSeq=(s.sportPointerSeq||0)+1;touches.set(e.pointerId,{i,t:0});olSend(s.ctl,{p:'d',i,x,y});return}
+    olSend(s.ctl,{p:'d',i:e.pointerId,x,y})};
+  const move=e=>{const s=gs();if(!s||!sportSurface(e))return;const t=performance.now();const[x,y]=xy(e);
+    if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q||t-q.t<14)return;q.t=t;olSend(s.mv?.readyState==='open'?s.mv:s.ctl,{p:'m',i:q.i,x,y});return}
+    if(t-lm<14)return;lm=t;olSend(s.mv,{p:'m',i:e.pointerId,x,y,mo:e.pointerType=='mouse'?1:0})};
+  const up=(e,cancel=false)=>{const s=gs();if(!s||!sportSurface(e))return;const[x,y]=xy(e);
+    if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q)return;s.sportTouches.delete(e.pointerId);olSend(s.ctl,{p:cancel?'c':'u',i:q.i,x,y});return}
+    olSend(s.ctl,{p:'u',i:e.pointerId,x,y})};
+  for(const surface of [gv,gc]){
+    surface.addEventListener('pointerdown',down);surface.addEventListener('pointermove',move);
+    surface.addEventListener('pointerup',e=>up(e));surface.addEventListener('pointercancel',e=>up(e,true));surface.addEventListener('lostpointercapture',e=>{if(olSport(olSportId(gs())))up(e,true)});
+    surface.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  /* Gast: WASD/Leertaste werden zu den Tasten von Spieler 2 (Pfeile/Enter) */
+  const GM={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown',Space:'Enter'};
+  addEventListener('keydown',e=>{
+    const s=gs();
+    if(s?.garage)return;
+    if(s?.boardDuel){
+      const game=duelInput();if(!game||e.repeat||e.ctrlKey||e.metaKey||e.altKey||olSportInputBlocked(e.target))return;
+      if(/^(Arrow|Space|Enter|Backspace)/.test(e.code))e.preventDefault();
+      game.key(e.code);return;
+    }
+    if(s&&olSport(olSportId(s))){if(!s.sportReady||olSportInputBlocked(e.target)||OL.open||e.ctrlKey||e.metaKey||e.altKey)return;if(olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,true,(k,d)=>olSend(s.ctl,{k,d})))e.preventDefault();return}if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
+    if((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code)){const first=!s.keys.ShiftLeft&&!s.keys.ShiftRight;s.keys[e.code]=1;if(first)olSend(s.ctl,{k:'BasketGuestSprint',d:1});return}
+    if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();
+    const k=GM[e.code]||e.code;s.keys[k]=1;olSend(s.ctl,{k,d:1});
+  });
+  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(olSport(olSportId(s))){olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,false,(k,d)=>olSend(s.ctl,{k,d}));return}if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
+  const releaseSports=()=>{const s=gs();if(!s||!olSport(olSportId(s)))return false;olSportRelease(s.sportKeys||{},(k,d)=>olSend(s.ctl,{k,d}));for(const q of s.sportTouches?.values()||[])olSend(s.ctl,{p:'c',i:q.i});s.sportTouches?.clear();return true};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseSports()});
+  addEventListener('blur',()=>{const s=gs();if(!s||releaseSports())return;if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
+})();
+
+$('#ov').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'),s=OL.sess;if(!b||!s)return;
+  if(b.dataset.a=='leave')olLeave();
+  else if(b.dataset.a=='again'){if(s.role==0)olAgain(0);else{olGuestRematch(s);olSend(s.ctl,{a:'again'});b.textContent='Warte auf Gegner…'}}
+  else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olGuestRematch(s);olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
+});
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(ac&&ac.state=='suspended')ac.resume()}catch(e){}},true));
+addEventListener('pagehide',()=>{if(gdef?.endless&&gdef.id!=='garagerepublic')cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});
+$('#olb').onclick=olOpen;
+try{if(localStorage.getItem('2pg_ol')&&olOK())setTimeout(olInit,1200)}catch(e){}
+

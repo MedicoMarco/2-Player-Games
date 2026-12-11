@@ -8,8 +8,10 @@
     "esbuild": "^0.28.2"
   },
   "scripts": {
-    "build:pages": "npm run sync:assets && esbuild cloudflare/pages-worker.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=inline --outfile=_worker.js",
+    "build:pages": "npm run build:core && npm run sync:assets && esbuild cloudflare/pages-worker.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=inline --outfile=_worker.js",
     "sync:assets": "node scripts/sync-app-assets.mjs",
-    "check:assets": "node scripts/sync-app-assets.mjs --check"
+    "check:assets": "node scripts/sync-app-assets.mjs --check",
+    "build:core": "node scripts/build-core.mjs",
+    "check:core": "node scripts/build-core.mjs --check"
   }
 }

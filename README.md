@@ -34,3 +34,7 @@ Konflikte bei nicht automatisch zusammenführbaren Spielständen können im neue
 Die erste Architekturmigration trennt statische Vorschauen, drei CSS-Blöcke und die rechtliche Oberfläche ab. Die große klassische Spiel- und Online-Logik bleibt vorerst als kompatibler Einstiegspunkt erhalten. Die CSP der Hauptseite beschränkt Skriptquellen, lässt jedoch die vorhandenen Inline-Skripte noch zu; die vollständige Entfernung von Inline-JavaScript ist ein separater Migrationsschritt.
 
 **Vertrauensgrenze:** Bestehende clientseitige Online-Statistiken sind keine serverseitig verifizierten Wettkampfergebnisse. Eine serverautorisierte Match- und Ergebnislogik samt Regelmigration ist noch erforderlich, bevor diese Werte als manipulationssicher gelten können.
+
+### Source structure
+
+The main HTML has no executable inline scripts. `app/core-src/` contains ten ordered source components; `npm run build:core` generates the compatible classic `app/core.js` so existing shared globals and declaration hoisting continue to work. The separate online and preview modules are loaded in their existing order. The script CSP no longer permits arbitrary inline JavaScript. Super Bowling, Pulse Circuit, Traffic Control, Precision Parking and the Atlas expedition engine are loaded on demand; shared preview artwork remains available when possible. A not-yet-loaded game may display its icon until opened.
