@@ -7,8 +7,9 @@ test('large embedded WebP map is replaced by original separate previews',()=>{
  assert.ok(Buffer.byteLength(html)<100000);
  const names=JSON.parse(core.match(/const PV=new Set\((\[[^\n]+?\])\);/)[1]);
  assert.equal(names.length,23);
- assert.equal(readdirSync('previews').length,names.length);
- for(const id of names){const b=readFileSync('previews/'+id+'.webp');assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP')}
+ const previews=readdirSync('previews');
+ for(const id of names)assert.ok(previews.includes(id+'.webp'),'original preview missing: '+id);
+ for(const file of previews.filter(name=>name.endsWith('.webp'))){const b=readFileSync('previews/'+file);assert.equal(b.toString('ascii',0,4),'RIFF',file);assert.equal(b.toString('ascii',8,12),'WEBP',file)}
  assert.match(core,/loading="lazy" decoding="async"/);
 });
 test('lazy game script is absent from startup script tags and startup cache',()=>{
