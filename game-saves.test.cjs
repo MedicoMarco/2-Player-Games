@@ -5,11 +5,21 @@ const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'game-saves.js'),'utf8');
 const factoryRuntimeSource=fs.readFileSync(require('node:path').join(__dirname,'factory-empire/runtime.js'),'utf8');
-function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false,coopFriends=()=>[]}={}){
+function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false,coopFriends=()=>[],beforeTransaction=async()=>{},coldCache=false}={}){
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
  const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>{if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});return {val:()=>shared.get(path)??null}},transaction:async update=>{
   if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});
-  const next=update(shared.get(path)??null);if(next===undefined)return {committed:false};shared.set(path,next);return {committed:true};
+  await beforeTransaction(path);
+  const old=shared.get(path)??null;
+  if(coldCache&&old!==null&&path.includes('/gameSaves/')){
+   const initial=update(null);
+   if(initial===undefined)return {committed:false,snapshot:{val:()=>old}};
+  }
+  const next=update(old);
+  if(next===undefined)return {committed:false,snapshot:{val:()=>old}};
+  if(next===null)shared.delete(path);else shared.set(path,next);
+  return {committed:true,snapshot:{val:()=>next}};
+
  }});
  const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,AbortController,Date:class extends Date{static now(){return clock()}}};
  vm.runInNewContext(factoryRuntimeSource,context,{filename:'factory-empire/runtime.js'});
@@ -252,4 +262,42 @@ test('shared expedition manager exposes only allowed pairs and exports only the 
   await b.attach({},'b');
   const own=await b.api.coopExport('a',id);assert.equal(own.role,1);assert.equal(own.progress.drafts.r2,'1'.repeat(25));assert.equal(own.progress.solved.r1,undefined);
  }finally{b.api.detach()}
+});
+
+test('local snapshots continue while a cloud transaction is waiting for the network',async()=>{
+ const shared=new Map();let release,started;
+ const gate=new Promise(r=>release=r),entered=new Promise(r=>started=r);
+ let hold=false;
+ const a=client(shared,new Map(),()=>null,{beforeTransaction:async path=>{if(hold&&path.endsWith('/gameSaves/garage')){started();await gate}}});
+ try{
+  const s={garageRepublic:{cash:10}};await a.attach(s);await a.api.flush();
+  hold=true;s.garageRepublic.cash=20;const pending=a.api.flush();await entered;
+  s.garageRepublic.cash=30;s.parkingCleared=7;
+  await a.api.flush();
+  assert.equal(JSON.parse(await a.api.unpack(JSON.parse(a.storage.get('gs:v1:a:garage:local')))).garageRepublic.cash,30);
+  assert.equal(JSON.parse(await a.api.unpack(JSON.parse(a.storage.get('gs:v1:a:parking:local')))).parkingCleared,7);
+  assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,10);
+  hold=false;release();await pending;await a.api.flush();
+  assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,30);
+ }finally{release();a.api.detach()}
+});
+test('cold transaction cache retries against the actual revision instead of aborting permanently',async()=>{
+ const shared=new Map(),a=client(shared,new Map(),()=>null,{coldCache:true});
+ try{
+  const s={garageRepublic:{cash:10}};await a.attach(s);await a.api.flush();
+  s.garageRepublic.cash=15;await a.api.flush();
+  assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,15);
+ }finally{a.api.detach()}
+});
+test('a missing remote revision cannot be acknowledged as a successful null transaction',async()=>{
+ const shared=new Map(),a=client(shared);
+ try{
+  const s={garageRepublic:{cash:10}};await a.attach(s);await a.api.flush();
+  const prior=JSON.parse(a.storage.get('gs:v1:a:garage:meta')).r;
+  shared.delete('users/a/gameSaves/garage');s.garageRepublic.cash=20;
+  await a.api.flush();await a.api.flush();
+  assert.equal(shared.has('users/a/gameSaves/garage'),false);
+  assert.equal(JSON.parse(a.storage.get('gs:v1:a:garage:meta')).r,prior);
+  assert.equal(JSON.parse(await a.api.unpack(JSON.parse(a.storage.get('gs:v1:a:garage:local')))).garageRepublic.cash,20);
+ }finally{a.api.detach()}
 });
