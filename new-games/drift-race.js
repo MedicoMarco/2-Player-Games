@@ -160,7 +160,8 @@ const DriftRace = (() => {
       } else {
         if (uid && (lastMask !== input || input && now - inputAt >= 600)) {
           lastMask = input; inputAt = now;
-          ref.child(`act/${uid}`).set(JSON.stringify({ run: raceId, seq: ++inputSeq, mask: input })).catch(() => { lastMask = -1; });
+          inputSeq=Math.max(inputSeq,env.session.actN||0)+1;env.session.actN=inputSeq;
+          ref.child(`act/${uid}`).set(JSON.stringify({ run: raceId, seq: inputSeq, mask: input })).catch(() => { lastMask = -1; });
         }
         if (frame) { view.update(frame, dt, true); results(); }
       }
@@ -184,7 +185,7 @@ const DriftRace = (() => {
         if (!active || ref !== current) return;
         const value = snap.val();
         if (!value) { leaveOnline('Die Rennlobby wurde geschlossen.'); return; }
-        room = value; env.session.room = value;
+        room = value; env.session.room = value; env.remember?.(value);
         if(typeof olLobbyShareButton==='function')olLobbyShareButton();
         const own = members(value).some(driver => driver.uid === uid);
         if (!own || members(value).some(driver => driver.uid !== uid && env.blocked(driver.uid))) { leaveOnline('Der Raum ist nicht mehr verfügbar.'); return; }
@@ -222,6 +223,7 @@ const DriftRace = (() => {
           raceId = payload.run; roster = payload.ids; challenge = -1;
           course = COURSES[value.cfg?.d] ? value.cfg.d : 0;
           readyEngine(payload.seed, COURSES[course].zones, roster.map(id => seated.find(seat => seat.uid === id).name), roster.indexOf(uid), [], null);
+          inputSeq=Math.max(inputSeq,env.session.actN||0);
           viewDistance = DriftRaceModel.finishDistance(COURSES[course].zones);
         }
         const next = decode(payload.packet, names.length, latest);
@@ -229,7 +231,7 @@ const DriftRace = (() => {
       }, e => { if (active && ref === current) leaveOnline(env.error(e)); });
     }
 
-    async function enter(value) {
+    async function enter(value,resume=null) {
       if (busy || ref) return false;
       const joining = value !== undefined;
       const selected = joining ? String(value).trim().toUpperCase() : env.code();
@@ -239,7 +241,7 @@ const DriftRace = (() => {
         if (!await env.login() || !active) return false;
         const user = env.user();
         let claim;
-        if (joining) claim = await env.reserve(selected, 'driftrace', 10);
+        if (joining) claim = resume ? await env.resume(resume,'driftrace',()=>active) : await env.reserve(selected, 'driftrace', 10);
         else {
           const seats = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, i ? { k:'open' } : { k:'p', uid:user.uid, name:user.name }]));
           await env.createRoom(selected, { host:user.uid, hn:user.name, ts:env.time(), status:'lobby', game:'driftrace', cfg:{d:course}, seats });
@@ -248,13 +250,13 @@ const DriftRace = (() => {
         if (!claim) return false;
         if (!active || env.user().uid !== user.uid) {
           if (env.user().uid === user.uid) {
-            if (joining) await claim.ref.child(`seats/${claim.seat}`).set({k:'gone',uid:user.uid,name:user.name}).catch(() => {});
-            else await env.db().ref().update({[`rooms/${selected}`]:null,[`expiry/rooms/${selected}`]:null}).catch(() => {});
+            if (joining&&!resume) await claim.ref.child(`seats/${claim.seat}`).set({k:'gone',uid:user.uid,name:user.name}).catch(() => {});
+            else if(!joining) await env.db().ref().update({[`rooms/${selected}`]:null,[`expiry/rooms/${selected}`]:null}).catch(() => {});
           }
           return false;
         }
         ref = claim.ref; code = selected; uid = user.uid; host = !joining; challenge = -1; tourRound = null;
-        Object.assign(env.session, { ref, code, role: host ? 'host' : 'guest', seat:claim.seat, left:0, g:api, room:null, endedAt:0 });
+        Object.assign(env.session, { ref, code, role: host ? 'host' : 'guest', seat:claim.seat, left:0, g:api, room:null, endedAt:0, actN:claim.actN||0 });
         pane = 'lobby';
         listen(); return true;
       } catch (e) { if (active) error(e); return false; }
