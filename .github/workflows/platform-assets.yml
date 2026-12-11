@@ -1,0 +1,30 @@
+name: Platform asset and save checks
+on:
+  push:
+    paths:
+      - index.html
+      - app/**
+      - previews/**
+      - service-worker.js
+      - game-saves.js
+      - game-saves.test.cjs
+      - scripts/sync-app-assets.mjs
+      - package.json
+      - .github/workflows/platform-assets.yml
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check:assets
+      - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js
+      - run: node --test game-saves.test.cjs
+      - run: node updates.test.cjs
+      - run: npm run sync:assets && npm run sync:assets

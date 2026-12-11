@@ -24,3 +24,13 @@ Dauerhafter Spielfortschritt wird getrennt pro Spiel unter `users/<uid>/gameSave
 ## Puzzle Atlas – Koop-Expeditionen
 
 Beide Spieler melden sich an und wählen einander als bestätigte Freunde. Einer erstellt eine Expedition, der andere öffnet denselben Spielstand über seine Partnerliste. Es sind mehrere Expeditionen pro Freundespaar möglich. Der gemeinsame Seed legt die Aufgaben deterministisch fest. Unter `atlasPairs/<kleinere UID>/<größere UID>/<Expedition>` werden nur Seed, Erstellungszeit, gelöste Räume, Fundstücke und Nonogramm-Entwürfe gespeichert. Die zwei Teilnehmer schreiben getrennte Fortschrittsfelder. Für Hinweise steht der bestehende moderierte Partner-Direktchat aus dem Spiel heraus zur Verfügung. Die früheren Solo-Spielstände bleiben in `gameSaves/atlas` erhalten, werden jedoch nicht in die neue Koop-Kampagne umgerechnet. Aktuelle Firebase-Regeln vor der Nutzung veröffentlichen.
+
+## Plattform-Build und Offline-Assets
+
+`npm run build:pages` synchronisiert die Service-Worker-Assetliste aus `index.html` und dem JSON-Manifest für verzögert geladene Spiele und berechnet die Cache-Version aus den tatsächlichen Dateiinhalten. Für statische Veröffentlichungen ohne Cloudflare-Build vor dem Commit `npm run sync:assets` ausführen; `npm run check:assets` prüft die URL-Liste und Dateiexistenz. Vorschaubilder und verzögert geladene Spiele werden beim ersten Online-Abruf zwischengespeichert, nicht beim Installieren der PWA. Ein noch nie geladenes Spiel benötigt zunächst eine Verbindung.
+
+Konflikte bei nicht automatisch zusammenführbaren Spielständen können im neuen Dialog oder später über **Spielstände klären** bearbeitet werden. Die Auswahl wird gegen die aktuelle Cloud-Revision geprüft; bei Änderungen bleibt der Konflikt offen. Die bisherige lokale Backup-Strategie bleibt erhalten.
+
+Die erste Architekturmigration trennt statische Vorschauen, drei CSS-Blöcke und die rechtliche Oberfläche ab. Die große klassische Spiel- und Online-Logik bleibt vorerst als kompatibler Einstiegspunkt erhalten. Die CSP der Hauptseite beschränkt Skriptquellen, lässt jedoch die vorhandenen Inline-Skripte noch zu; die vollständige Entfernung von Inline-JavaScript ist ein separater Migrationsschritt.
+
+**Vertrauensgrenze:** Bestehende clientseitige Online-Statistiken sind keine serverseitig verifizierten Wettkampfergebnisse. Eine serverautorisierte Match- und Ergebnislogik samt Regelmigration ist noch erforderlich, bevor diese Werte als manipulationssicher gelten können.

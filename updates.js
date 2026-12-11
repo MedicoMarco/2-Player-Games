@@ -86,7 +86,8 @@ const entries=[
  {id:'atlas-coop-v1',title:'Puzzle Atlas – Koop-Expeditionen',body:'Spielt zu zweit in zwölf Gebieten mit 384 pro Expedition neu generierten Rätseln, Partnerhinweisen, versteckten Fundstücken, Inventar und gemeinsamen Cloud-Spielständen.'},
  {id:'atlas-menu-v2',title:'Puzzle Atlas – neues Expeditionsmenü',body:'Neue Partnerkarten, übersichtliche gemeinsame Spielstände mit Fortschrittsanzeige und ein eigenständiges Expeditionsdesign.'},
  {id:'security-account-20261207',title:'Kontosicherheit',body:'Neue Konten benötigen längere Passwörter; die Kontolöschung prüft die Datenbankänderung vor dem Entfernen der Anmeldung. Online-Spielanzeigen wurden zusätzlich abgesichert.'},
- {id:'security-online-results-20261207',title:'Online-Partien',body:'Wiederholte oder ungültige Ergebnismeldungen werden verworfen. Eine Revanche erfordert die Zustimmung des eigenen Spielers.'}
+ {id:'security-online-results-20261207',title:'Online-Partien',body:'Wiederholte oder ungültige Ergebnismeldungen werden verworfen. Eine Revanche erfordert die Zustimmung des eigenen Spielers.'},
+ {id:'platform-assets-saves-20261211',title:'Schnellerer Start und Spielstände',body:'Vorschaubilder werden bei Bedarf geladen. Super Bowling lädt erst beim Öffnen. Konflikte zwischen lokalem und Cloud-Spielstand lassen sich in einem eigenen Fenster sicher klären.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

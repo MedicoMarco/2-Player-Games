@@ -1,30 +1,14 @@
-const CACHE_NAME = "play2gether-pwa-v189";
+// BEGIN GENERATED APP ASSETS (scripts/sync-app-assets.mjs)
+const CACHE_NAME = "play2gether-pwa-v190";
 const APP_ROOT = new URL("./", self.registration.scope).href;
-const APP_ASSETS = new Set(["updates.js", "game-saves.js?v=2", "new-games/drawing.js?v=1", "new-games/puzzle-atlas.css?v=1", "new-games/puzzle-atlas-world.js?v=1", "new-games/puzzle-atlas.js?v=1", "new-games/atlas-expedition.js?v=1", "new-games/atlas-coop.js?v=2", "new-games/atlas-coop.css?v=2", "new-games/vier-gewinnt.js?v=1", "new-games/naval-art.js?v=1", "new-games/schiffe-versenken.js?v=4", "new-games/traffic-network.js?v=1", "new-games/traffic-control.js?v=2", "new-games/parking-art.js?v=5", "new-games/precision-parking.js?v=7", "new-games/drift-route.js?v=2", "new-games/drift-journey.js?v=2", "new-games/drift-physics.js?v=8", "new-games/drift-art.js?v=4", "new-games/drift-duel.js?v=5", "new-games/drift-race-model.js?v=3", "new-games/drift-race-view.js?v=3", "new-games/drift-race.js?v=4", "new-games/drift-race.css?v=2", "new-games/garage-republic.css?v=15", "new-games/garage-republic-model.js?v=17", "new-games/garage-republic-work.js?v=15", "new-games/garage-republic-detail.js?v=15", "new-games/garage-republic-car-render.js?v=15", "new-games/garage-republic-art.js?v=15", "new-games/garage-republic-race.js?v=18", "new-games/garage-republic-scenery.js?v=15", "new-games/garage-republic-road.js?v=18", "new-games/garage-republic-showroom.js?v=16", "new-games/garage-republic.js?v=22", "super-bowling/game.js?v=4", "pulse-circuit/architecture.js?v=1", "pulse-circuit/level-layouts.js?v=2", "pulse-circuit/verified-layouts.js?v=6", "pulse-circuit/authored-campaign.js?v=12", "pulse-circuit/campaign.js?v=8", "pulse-circuit/game.js?v=15", "friend-ranks.js?v=4", "friend-ranks.css?v=1", "notifications.js", "nereid/game.js?v=6", "nereid/game.css?v=6", "poker.js?v=2", "card-chip-picker.js", "poker-table.js?v=4", "poker.css?v=2", "blackjack.js?v=2", "blackjack-online.js", "blackjack-table.js?v=2", "direct-chat.js?v=3", "direct-chat.css?v=2", "group-chat.js?v=2", "game-chat.js?v=2", "game-chat.css"]
-  .map(name => new URL(name, APP_ROOT).href));
-const FACTORY_ASSETS = new Set([
-  "campaign.js?v=2",
-  "story.js?v=2",
-  "story-art.js?v=1",
-  "catalog.js?v=17",
-  "audio.js",
-  "grid.js?v=4",
-  "yard.js?v=1",
-  "runtime.js?v=7",
-  "telemetry.js",
-  "drawing.js?v=9",
-  "equipment.js?v=4",
-  "transport.js?v=12",
-  "layout.js?v=18",
-  "terrain.js?v=13",
-  "world.js?v=7",
-  "game.js?v=40",
-].map(name => new URL("factory-empire/" + name, APP_ROOT).href));
+const APP_ASSETS = new Set(["app/lazy-games.js","app/legal.js","app/save-conflicts.css","app/save-conflicts.js","app/site-1.css","app/site-2.css","app/site-3.css","blackjack-online.js","blackjack-table.js?v=2","blackjack.js?v=2","card-chip-picker.js","chat-moderation.css","chat-moderation.js","direct-chat.css?v=2","direct-chat.js?v=3","factory-empire/audio.js","factory-empire/campaign.js?v=2","factory-empire/catalog.js?v=17","factory-empire/drawing.js?v=9","factory-empire/equipment.js?v=4","factory-empire/game.js?v=40","factory-empire/grid.js?v=4","factory-empire/layout.js?v=18","factory-empire/runtime.js?v=7","factory-empire/story-art.js?v=1","factory-empire/story.js?v=2","factory-empire/telemetry.js","factory-empire/terrain.js?v=13","factory-empire/transport.js?v=12","factory-empire/world.js?v=7","factory-empire/yard.js?v=1","friend-ranks.css?v=1","friend-ranks.js?v=4","game-chat.css","game-chat.js?v=2","game-saves.js?v=6","group-chat.js?v=2","nereid/game.css?v=7","nereid/game.js?v=9","new-games/atlas-coop.css?v=2","new-games/atlas-coop.js?v=2","new-games/atlas-expedition.js?v=1","new-games/drawing.js?v=1","new-games/drift-art.js?v=4","new-games/drift-duel.js?v=5","new-games/drift-journey.js?v=2","new-games/drift-physics.js?v=8","new-games/drift-race-model.js?v=3","new-games/drift-race-view.js?v=3","new-games/drift-race.css?v=2","new-games/drift-race.js?v=4","new-games/drift-route.js?v=2","new-games/garage-republic-art.js?v=15","new-games/garage-republic-car-render.js?v=15","new-games/garage-republic-detail.js?v=15","new-games/garage-republic-model.js?v=17","new-games/garage-republic-race.js?v=18","new-games/garage-republic-road.js?v=19","new-games/garage-republic-scenery.js?v=15","new-games/garage-republic-showroom.js?v=16","new-games/garage-republic-work.js?v=15","new-games/garage-republic.css?v=15","new-games/garage-republic.js?v=24","new-games/naval-art.js?v=1","new-games/parking-art.js?v=5","new-games/precision-parking.js?v=7","new-games/puzzle-atlas-world.js?v=1","new-games/puzzle-atlas.css?v=1","new-games/puzzle-atlas.js?v=1","new-games/schiffe-versenken.js?v=4","new-games/traffic-control.js?v=2","new-games/traffic-network.js?v=1","new-games/vier-gewinnt.js?v=1","notifications.js","poker-table.js?v=4","poker.css?v=2","poker.js?v=2","pulse-circuit/architecture.js?v=1","pulse-circuit/authored-campaign.js?v=12","pulse-circuit/campaign.js?v=8","pulse-circuit/game.js?v=15","pulse-circuit/level-layouts.js?v=2","pulse-circuit/verified-layouts.js?v=6","updates.js"].map(name => new URL(name, APP_ROOT).href));
+const LAZY_ASSETS = new Set(["super-bowling/game.js?v=4"].map(name => new URL(name, APP_ROOT).href));
+// END GENERATED APP ASSETS
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const files = [APP_ROOT, ...APP_ASSETS, ...FACTORY_ASSETS].map(url => new Request(url, { cache: "reload" }));
+    const files = [APP_ROOT, ...APP_ASSETS].map(url => new Request(url, { cache: "reload" }));
     await cache.addAll(files);
     await self.skipWaiting();
   })());
@@ -47,15 +31,19 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   const navigation = request.mode === "navigate";
-  if (!navigation && !APP_ASSETS.has(url.href) && !FACTORY_ASSETS.has(url.href)) return;
+  const app = new URL(APP_ROOT);
+  const shellNavigation = navigation && (url.pathname === app.pathname || url.pathname === app.pathname + "index.html");
+  const preview = url.pathname.startsWith(app.pathname + "previews/") && /^[a-z]+\.webp$/.test(url.pathname.slice((app.pathname + "previews/").length));
+  if (navigation && !shellNavigation) return;
+  if (!navigation && !APP_ASSETS.has(url.href) && !LAZY_ASSETS.has(url.href) && !preview) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cacheKey = navigation && url.searchParams.has("push") ? APP_ROOT : request;
+    const cacheKey = shellNavigation ? APP_ROOT : request;
     let response;
     try {
-      response = await fetch(request, navigation || url.href === new URL("updates.js", APP_ROOT).href ? {cache:"no-cache"} : undefined);
-      if (response.ok) {
+      response = await fetch(request, preview ? undefined : {cache:"no-cache"});
+      if (response.ok && response.type !== "opaque" && !response.redirected) {
         try {
           await cache.put(cacheKey, response.clone());
         } catch {

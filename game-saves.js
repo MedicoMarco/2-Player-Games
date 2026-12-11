@@ -70,13 +70,15 @@ async function recover(q,id){
  // A browser snapshot may be newer than the asynchronous backup. Never replace it silently.
  if(alive(q)&&raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:localStorage.getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
 }
+function showPending(q){const button=root.document?.getElementById('save-conflicts');if(button){button.hidden=!q||!q.pending.size;button.textContent='Spielstände klären'+(q?.pending.size?' ('+q.pending.size+')':'')}}
 async function conflict(q,id,local,remote,r){
- q.blocked.add(id);
+ q.blocked.add(id);q.pending.add(id);showPending(q);
  warning(q,id,'Spielstand-Konflikt ('+id+'): lokaler und Cloud-Stand bleiben erhalten.');
  // Explicit choice only; retain a recoverable copy of the displaced state before changing either.
- if(typeof root.prompt!=='function')return;
- const choice=root.prompt('Spielstand-Konflikt: '+id+'\n1 = lokalen Stand behalten und hochladen\n2 = Cloud-Stand laden\nAbbrechen = beide unverändert behalten');
- if(!alive(q)||!['1','2'].includes(choice))return;
+ const choice=await q.chooseConflict({id,local,remote,isActive:()=>alive(q),signal:q.controller?.signal});
+ if(!alive(q)||!['1','2'].includes(choice)||capture(q.s,id,q.uid)!==local)return;
+ const latest=(await bounded(q.ref.child(id).once('value'))).val();
+ if(!alive(q)||latest?.r!==r||capture(q.s,id,q.uid)!==local){warning(q,id,'Spielstand wurde während der Auswahl geändert. Bitte erneut auswählen.');return;}
  await put(key(q.uid,id)+':backup:'+revision(),{d:await pack(choice==='1'?remote:local),ts:Date.now()});
  if(!alive(q))return;
  if(choice==='2'){
@@ -85,7 +87,7 @@ async function conflict(q,id,local,remote,r){
   // Compare-and-swap against the exact remote revision selected by the player.
   await remember(q,id,r,remote);
  }
- q.blocked.delete(id);q.warned.delete(id);
+ q.blocked.delete(id);q.warned.delete(id);q.pending.delete(id);showPending(q);
 }
 // Monotonic achievements merge independently of device revision; mutable inventories do not.
 function mergeProgress(id,local,remote,localEdits=false){
@@ -145,6 +147,7 @@ async function load(q,id){
  else if((m&&m.h===h)||(!m&&local==='{}')){
   apply(q.s,id,q.uid,remote);persistHub(q.s);await snapshot(q,id,remote);await remember(q,id,wire.r,remote);
  }else await conflict(q,id,local,remote,wire.r);
+ if(!q.blocked.has(id)){q.pending.delete(id);showPending(q)}
  q.ready.add(id);
 }
 async function push(q,id){
@@ -173,7 +176,7 @@ async function push(q,id){
  await remember(q,id,r,raw);q.last.set(id,raw);q.retry.delete(id);q.warned.delete(id);
 }
 async function flush(){
- const q=session;if(!q||loading||!q.ownerReady||!alive(q))return;
+ const q=session;if(!q||loading||q.resolving||!q.ownerReady||!alive(q))return;
  if(q.busy){q.again=true;return q.busy}
  q.busy=(async()=>{
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await push(q,id)}catch(e){q.retry.add(id);warning(q,id,'Spielstand nicht in Cloud gesichert ('+id+'); lokaler Stand bleibt erhalten.')}}));
@@ -181,7 +184,8 @@ async function flush(){
  try{await q.busy}finally{q.busy=null;if(alive(q)&&q.again){q.again=false;schedule()}}
 }
 function schedule(){clearTimeout(timer);if(session)timer=setTimeout(flush,650)}
-function detach(){clearTimeout(timer);const q=session;session=null;loading=false;if(q?.watch)q.ref.off?.('value',q.watch)}
+function detach(){clearTimeout(timer);const q=session;session=null;loading=false;q?.controller?.abort();showPending(null);if(q?.watch)q.ref.off?.('value',q.watch)}
+async function resolveConflicts(){const q=session;if(!q||loading||!alive(q)||!q.canApply()||q.resolving)return;q.resolving=true;try{for(const id of [...q.pending]){if(!alive(q)||!q.canApply())break;q.ready.delete(id);try{await load(q,id);if(!q.blocked.has(id))q.pending.delete(id)}catch(e){q.notify('Spielstand konnte nicht geladen werden ('+id+').')}}}finally{q.resolving=false;if(alive(q)){showPending(q);schedule()}}}
 async function leaveAccount(){
  const q=session;if(!q||!q.ownerReady)return;
  const archived=Object.keys(fields).map(id=>[id,capture(q.s,id,q.uid)]);
@@ -190,9 +194,9 @@ async function leaveAccount(){
  if(!alive(q))return;
  detach();for(const [id,raw] of guest)apply(q.s,id,'guest',raw);q.s.gameSaveOwner='guest';persistHub(q.s);
 }
-async function attach({s,uid,db,active,notify,canApply=()=>true}){
+async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -213,8 +217,9 @@ async function attach({s,uid,db,active,notify,canApply=()=>true}){
   if(typeof q.ref.on==='function'){q.watch=snap=>{if(!alive(q))return;const values=snap.val()||{};for(const id of ids){const rev=values[id]?.r||null;if(rev!==(q.meta.get(id)?.r||null)){q.ready.delete(id);q.retry.add(id)}}if(q.canApply())schedule()};q.ref.on('value',q.watch,()=>{});}
   schedule()}}
 }
-root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
+root.document?.getElementById('save-conflicts')?.addEventListener('click',()=>void resolveConflicts());
 if(root.addEventListener){
  root.addEventListener('online',schedule);
  root.addEventListener('pagehide',()=>{void flush()});
