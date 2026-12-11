@@ -136,7 +136,8 @@ function renderSocial(force=false){
  const signature=JSON.stringify([OL.me,OL.name,OL.blocksReady,ids.map(u=>[u,olNameOf(u),OL.P[u]?.g,!!OL.P[u]])]);
  if(!force&&signature===lastSocial)return;lastSocial=signature;
  const onlineIds=ids.filter(u=>!!OL.P[u]);
- onlineHome.replaceChildren(el('span','pd-presence-dot'+(onlineIds.length?' is-online':'')),el('span','',OL.me?onlineIds.length+' Freunde online':'Melde dich an, um Freunde online zu sehen.'),button('Freunde',()=>navigate('friends'),'pd-link'));
+ const summary=el('div','pd-home-presence-summary');summary.append(el('span','pd-presence-dot'+(onlineIds.length?' is-online':'')),el('span','',OL.me?onlineIds.length+' Freunde online':'Melde dich an, um Freunde online zu sehen.'),button('Freunde',()=>navigate('friends'),'pd-link'));onlineHome.replaceChildren(summary);
+ if(onlineIds.length){const people=el('div','pd-home-friends');for(const u of onlineIds.slice(0,3)){const current=OL.P[u]?.g,person=el('div','pd-home-friend');person.append(el('strong','',olNameOf(u)),el('small','',current?'Spielt '+(game(current)?.n||olGameName(current)):'Frei zum Spielen'));people.append(person)}onlineHome.append(people)}
  friendRows.replaceChildren();
  if(!OL.me||!OL.blocksReady||!ids.length){friendRows.append(el('p','pd-empty',!OL.me?'Melde dich an, um deine Freunde zu sehen.':!OL.blocksReady?'Freundesliste wird geladen …':'Du hast noch keine Freunde hinzugefügt.'));return}
  for(const u of ids){
@@ -212,7 +213,7 @@ function openDetail(id){
  detailShell.append(row);if(!detail.open)detail.showModal();detailClose.focus();
 }
 // Keyboard and standard gamepad navigation. Gamepad gameplay is limited to tested keyboard-style local controls.
-const supported=new Set(['pong','hockey','tennis','snakes','blocks','ttt','sumo','micro','racing','ice','volley','bball','kicker','tug','react']);
+const supported=new Set(['pong','hockey','tennis','snakes','blocks','sumo','micro','racing','ice','volley','bball','kicker','tug','react']);
 const focusables=scope=>[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&!n.closest('[hidden]'));
 function activeScope(){return [...document.querySelectorAll('dialog[open]')].at(-1)||($('#sp').classList.contains('on')?$('#sp'):$('#olp').classList.contains('on')?$('#olp'):document.body.classList.contains('playing')?$('#ov'):menuEl)}
 function moveFocus(direction,scope=activeScope()){

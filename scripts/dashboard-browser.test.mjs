@@ -6,7 +6,7 @@ const errors=[];
 try{
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1280,height:900},colorScheme:'dark'});
  page.on('pageerror',e=>errors.push(String(e)));
- await page.addInitScript(()=>{Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.resolve()});localStorage.setItem('2pg',JSON.stringify({cpu:0,d:1,t:5,rec:['fabrik','tdefense','pulsecircuit'],high:{'fr-fabrik-units':250,'td-prog':3,'fr-pulse-0':80},fav:[]}))});
+ await page.addInitScript(()=>{window.__testPad=null;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__testPad?[window.__testPad]:[]});Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.resolve()});localStorage.setItem('2pg',JSON.stringify({cpu:0,d:1,t:5,rec:['fabrik','tdefense','pulsecircuit'],high:{'fr-fabrik-units':250,'td-prog':3,'fr-pulse-0':80},fav:[]}))});
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto('http://127.0.0.1:8765/');
  await page.waitForFunction(()=>!!window.PlatformDashboard);
@@ -54,6 +54,13 @@ try{
  await page.locator('#q').fill('');
  const first=page.locator('#grid .pd-card-main').first();await first.focus();await page.keyboard.press('ArrowRight');
  assert.notEqual(await page.evaluate(()=>document.activeElement?.closest('[data-id]')?.dataset.id),await first.evaluate(e=>e.closest('[data-id]').dataset.id));
+ await page.evaluate(()=>{window.__testPad={connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))};window.dispatchEvent(new Event('gamepadconnected'));});
+ await page.locator('#grid .pd-card-main').first().focus();
+ await page.evaluate(()=>{window.__testPad.buttons[0].pressed=true});
+ await page.waitForSelector('dialog.pd-detail[open]');
+ await page.evaluate(()=>{window.__testPad.buttons[0].pressed=false});await page.waitForTimeout(100);
+ await page.evaluate(()=>{window.__testPad.buttons[1].pressed=true});await page.waitForSelector('dialog.pd-detail[open]',{state:'detached'});
+ await page.evaluate(()=>{window.__testPad=null;window.dispatchEvent(new Event('gamepaddisconnected'))});
  await nav('updates').click();assert.ok(await page.locator('.pd-update').count()>10);
  await nav('settings').click();assert.ok(await page.locator('.pd-setting-row').count()===44);
  await nav('friends').click();assert.match(await page.locator('.pd-friend-list').innerText(),/Melde dich an/);
