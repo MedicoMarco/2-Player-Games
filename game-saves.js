@@ -4,6 +4,8 @@
 const fields={traffic:['trafficCleared','trafficStars'],parking:['parkingCleared'],atlas:['puzzleAtlas'],drift:['driftJourney','driftGhost'],race:['driftRace'],garage:['garageRepublic','garageCamera','garageOpen'],spot:['sdn']};
 const pulse={pulseDrafts:'pulse-drafts-v1:',pulseStructures:'pulse-structures-v1:',pulseIcons:'pulse-icons-v1:'};
 const ids=[...Object.keys(fields),...Object.keys(pulse)];
+const names={traffic:'Traffic Control',parking:'Precision Parking',atlas:'Puzzle Atlas',drift:'Drift Duell',race:'Drift Race',garage:'Garage Republic',spot:'Fehlersuche',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons'};
+const DAY=86400000,BACKUP_DAYS=7,EXPORT_FORMAT='play2gether-game-saves',MAX_IMPORT=8000000;
 const byteSize=s=>new TextEncoder().encode(s).length;
 const encode64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
 async function pack(raw){
@@ -62,7 +64,29 @@ const alive=q=>session===q&&q.active();
 function warning(q,id,message){if(!q.warned.has(id)){q.warned.add(id);q.notify(message)}}
 const bounded=(p,ms=7000)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Save request timed out')),ms);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
 async function remember(q,id,r,raw){const m={r,h:await fingerprint(raw)};await put(key(q.uid,id)+':meta',m);q.meta.set(id,m);if(mergeable.has(id))q.baseline.set(id,raw)}
-async function snapshot(q,id,raw){const d=await pack(raw);if(alive(q))await put(key(q.uid,id)+':local',d)}
+// Seven rotating daily slots per game, plus a separate pre-change safety copy.
+// Keep the original v1 local keys and wire format so existing clients still work.
+async function dailyBackup(q,id,d,raw){
+ if(raw==='{}'||!alive(q))return;
+ const day=Math.floor(Date.now()/DAY),slot=key(q.uid,id)+':daily:'+(day%BACKUP_DAYS);
+ if(q.backupDays.get(id)===day)return;
+ const existing=await get(slot);
+ if(!alive(q))return;
+ if(existing?.day!==day)await put(slot,{d,ts:Date.now(),day});
+ if(alive(q))q.backupDays.set(id,day);
+}
+async function safetyBackup(q,id,raw){
+ if(!alive(q))throw Error('Account changed');
+ const d=await pack(raw);
+ if(!alive(q))throw Error('Account changed');
+ await put(key(q.uid,id)+':before',{d,ts:Date.now()});
+}
+async function snapshot(q,id,raw){
+ const d=await pack(raw);
+ if(!alive(q))return;
+ await put(key(q.uid,id)+':local',d);
+ try{await dailyBackup(q,id,d,raw)}catch(e){warning(q,id,'Tagesbackup konnte nicht gespeichert werden ('+id+').')}
+}
 async function recover(q,id){
  const v=await get(key(q.uid,id)+':local');
  if(typeof v!=='string')return;
@@ -132,20 +156,27 @@ async function load(q,id){
  if(!alive(q))return;
  if(m)q.meta.set(id,m);
  if(!wire){
-  if(m?.r){q.blocked.add(id);warning(q,id,'Cloud-Stand fehlt ('+id+'); lokaler Stand bleibt erhalten.');return}
+  if(m?.r){q.blocked.add(id);q.pending.add(id);showPending(q);warning(q,id,'Cloud-Stand fehlt ('+id+'); lokaler Stand bleibt erhalten.');return}
   q.ready.add(id);return;
  }
  if(typeof wire.r!=='string')throw Error('Invalid save revision');
  const remote=await unpack(wire.d),h=await fingerprint(local);
  if(!alive(q)||capture(q.s,id,q.uid)!==local)return;
- if(local!==remote&&m?.r!==wire.r&&!loading&&!q.canApply())return;
+ if(local!==remote&&!q.canApply())return;
  if(mergeable.has(id)&&local!==remote){
   const merged=mergeProgress(id,local,remote,m?.r===wire.r);
-  if(merged!==local){apply(q.s,id,q.uid,merged);persistHub(q.s);await snapshot(q,id,merged)}
+  if(merged!==local){
+   if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local)return;
+   await safetyBackup(q,id,local);
+   if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local)return;
+   apply(q.s,id,q.uid,merged);persistHub(q.s);await snapshot(q,id,merged)
+  }
   await remember(q,id,wire.r,remote);q.blocked.delete(id);q.last.delete(id);
  }else if(local===remote){await remember(q,id,wire.r,remote);q.blocked.delete(id);q.warned.delete(id)}
  else if(m?.r===wire.r){/* Cloud unchanged: local edits may be uploaded. */q.blocked.delete(id);q.warned.delete(id)}
  else if((m&&m.h===h)||(!m&&local==='{}')){
+  await safetyBackup(q,id,local);
+  if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local)return;
   apply(q.s,id,q.uid,remote);persistHub(q.s);await snapshot(q,id,remote);await remember(q,id,wire.r,remote);q.blocked.delete(id);q.warned.delete(id);
  }else await conflict(q,id,local,remote,wire.r);
  if(!q.blocked.has(id)){q.pending.delete(id);showPending(q)}
@@ -173,7 +204,12 @@ async function push(q,id){
   return {r,d};
  },undefined,false);
  if(!alive(q))return;
- if(!result.committed){q.ready.delete(id);q.retry.add(id);if(mergeable.has(id)&&q.canApply())q.again=true;else warning(q,id,'Cloud-Stand geändert ('+id+'); kein Spielstand wurde überschrieben.');return}
+ if(!result.committed){
+  q.ready.delete(id);q.retry.add(id);
+  // A losing CAS must re-read even for complex saves, not wait for another edit.
+  if(q.canApply())q.again=true;
+  warning(q,id,'Cloud-Stand geändert ('+id+'); kein Spielstand wurde überschrieben.');return
+ }
  await remember(q,id,r,raw);q.last.set(id,raw);q.retry.delete(id);q.warned.delete(id);
 }
 async function flush(){
@@ -197,7 +233,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -218,7 +254,96 @@ async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=o
   if(typeof q.ref.on==='function'){q.watch=snap=>{if(!alive(q))return;const values=snap.val()||{};for(const id of ids){const rev=values[id]?.r||null;if(rev!==(q.meta.get(id)?.r||null)){q.ready.delete(id);q.retry.add(id)}}if(q.canApply())schedule()};q.ref.on('value',q.watch,()=>{});}
   schedule()}}
 }
-root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+function managerSession(){
+ const q=session;
+ if(!q||loading||!q.ownerReady||!alive(q)||!q.canApply())throw Error('Bitte im Menü anmelden und die Spielstand-Synchronisierung abwarten.');
+ return q;
+}
+function validateImported(id,raw){
+ if(!ids.includes(id)||typeof raw!=='string'||byteSize(raw)>MAX_IMPORT)throw Error('Ungültiger oder zu großer Spielstand.');
+ const value=JSON.parse(raw);
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Ungültiges Speicherformat.');
+ const allowed=fields[id]||['value'];
+ if(Object.keys(value).some(k=>!allowed.includes(k)))throw Error('Unbekannte Felder im Spielstand.');
+ // Restrict input to ordinary JSON data; prevent prototype keys and pathological nesting.
+ const work=[[value,0]];let nodes=0;
+ while(work.length){
+  const [v,depth]=work.pop();
+  if(++nodes>500000||depth>64)throw Error('Spielstand ist zu komplex.');
+  if(v&&typeof v==='object'){
+   for(const k of Object.keys(v)){
+    if(['__proto__','constructor','prototype'].includes(k))throw Error('Ungültiger Datenschlüssel.');
+    work.push([v[k],depth+1]);
+   }
+  }else if(typeof v==='number'&&!Number.isFinite(v))throw Error('Ungültige Zahl.');
+ }
+ for(const k of ['trafficCleared','parkingCleared'])if(Object.hasOwn(value,k)&&(!Number.isSafeInteger(value[k])||value[k]<0))throw Error('Ungültiger Levelfortschritt.');
+ if(id==='garage'&&Object.hasOwn(value,'garageRepublic')){
+  const g=value.garageRepublic;
+  if(!g||typeof g!=='object'||Array.isArray(g)||!Number.isFinite(g.cash)||g.cash<0)throw Error('Ungültiger Garagen-Spielstand.');
+ }
+ if(id==='spot'&&Object.hasOwn(value,'sdn')&&!Array.isArray(value.sdn))throw Error('Ungültige Fehlersuche-Daten.');
+ for(const k of ['puzzleAtlas','driftJourney','driftGhost','driftRace','trafficStars'])if(Object.hasOwn(value,k)&&(!value[k]||typeof value[k]!=='object'||Array.isArray(value[k])))throw Error('Ungültige Fortschrittsdaten.');
+ if((id==='pulseDrafts'||id==='pulseStructures')&&Object.hasOwn(value,'value')&&!Array.isArray(value.value))throw Error('Ungültige Editor-Daten.');
+ if(id==='pulseIcons'&&Object.hasOwn(value,'value')&&(!value.value||typeof value.value!=='object'||Array.isArray(value.value)))throw Error('Ungültige Icon-Daten.');
+ return JSON.stringify(value);
+}
+async function exportSaves(){
+ const q=managerSession(),games={};
+ for(const id of ids){const raw=capture(q.s,id,q.uid);if(raw!=='{}')games[id]=JSON.parse(raw)}
+ return {format:EXPORT_FORMAT,version:1,createdAt:Date.now(),games};
+}
+function parseExport(text){
+ if(typeof text!=='string'||byteSize(text)>MAX_IMPORT)throw Error('Exportdatei ist zu groß.');
+ const doc=JSON.parse(text);
+ if(doc?.format!==EXPORT_FORMAT||doc.version!==1||!doc.games||typeof doc.games!=='object'||Array.isArray(doc.games))throw Error('Nicht unterstützte Play2Gether-Exportdatei.');
+ const games={};
+ for(const id of Object.keys(doc.games))games[id]=JSON.parse(validateImported(id,JSON.stringify(doc.games[id])));
+ return games;
+}
+async function listBackups(id){
+ const q=managerSession();
+ if(!ids.includes(id))throw Error('Unbekanntes Spiel.');
+ const slots=['before',...Array.from({length:BACKUP_DAYS},(_,i)=>'daily:'+i)];
+ const records=await Promise.all(slots.map(async slot=>({slot,record:await get(key(q.uid,id)+':'+slot)})));
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ return records.filter(x=>typeof x.record?.d==='string'&&Number.isFinite(x.record.ts)).map(x=>({slot:x.slot,ts:x.record.ts})).sort((a,b)=>b.ts-a.ts);
+}
+async function replaceSave(id,raw){
+ const q=managerSession();
+ if(q.resolving||q.blocked.has(id)||!q.ready.has(id))throw Error('Bitte zuerst die Cloud-Verbindung oder den offenen Konflikt klären.');
+ raw=validateImported(id,raw);
+ q.resolving=true;
+ try{
+  if(q.busy)await bounded(q.busy);
+  if(!alive(q)||!q.canApply()||q.blocked.has(id)||!q.ready.has(id))throw Error('Spielstand ist nicht verfügbar.');
+  const local=capture(q.s,id,q.uid),m=q.meta.get(id),wire=(await bounded(q.ref.child(id).once('value'))).val();
+  if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local||(wire?.r||null)!==(m?.r||null)){
+   q.ready.delete(id);q.retry.add(id);throw Error('Cloud-Stand wurde geändert. Bitte synchronisieren und erneut versuchen.');
+  }
+  // An older backup never lowers monotonic unlocks or best records.
+  if(mergeable.has(id))raw=mergeProgress(id,raw,local,true);
+  await safetyBackup(q,id,local);
+  if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local)throw Error('Spielstand wurde während der Auswahl geändert.');
+  apply(q.s,id,q.uid,raw);persistHub(q.s);await snapshot(q,id,raw);
+  q.last.delete(id);q.retry.add(id);
+  return true;
+ }finally{q.resolving=false;if(alive(q))schedule()}
+}
+async function restoreBackup(id,slot){
+ const q=managerSession();
+ if(!ids.includes(id)||!/^before$|^daily:[0-6]$/.test(slot))throw Error('Ungültiges Backup.');
+ const record=await get(key(q.uid,id)+':'+slot);
+ if(!alive(q)||!record?.d)throw Error('Backup nicht verfügbar.');
+ const raw=await unpack(record.d);
+ if(!alive(q))throw Error('Konto wurde gewechselt.');
+ return replaceSave(id,raw);
+}
+function getStatus(){
+ const q=session;
+ return {signedIn:!!q&&alive(q),loading,ready:!!q?.ownerReady,items:ids.map(id=>({id,name:names[id],state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
+}
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value)=>replaceSave(id,JSON.stringify(value)),getStatus,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 root.document?.getElementById('save-conflicts')?.addEventListener('click',()=>void resolveConflicts());
 if(root.addEventListener){
