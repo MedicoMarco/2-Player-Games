@@ -92,6 +92,7 @@ const VierGewinnt = (() => {
     const size = 62;
     let turn = firstPlayer;
     let played = 0;
+    const moves=[];
     let falling = null;
     let line = [];
     let winner = null;
@@ -102,6 +103,7 @@ const VierGewinnt = (() => {
       if (winner !== null || player !== turn) return;
       const cell = drop(board, col, player + 1);
       if (cell < 0) return;
+      moves.push(col);
       if (publish) peer.send({ col, ply: played });
       played++;
       falling = { cell, time: 0 };
@@ -129,6 +131,7 @@ const VierGewinnt = (() => {
       first(player) { turn = player; },
       who() { return winner === null ? turn : 9; },
       free: true,
+      resultMoves(){return moves.slice()},
       receive(message) {
         if (peer && message?.ply === played) move(message.col, 1 - peer.role);
       },

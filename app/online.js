@@ -143,7 +143,7 @@ async function olIn(u){
   if(cur&&!ON)toMenu();
   try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>OL.me===u.uid&&OL.auth?.currentUser?.uid===u.uid&&!OL.deleting,notify:toast,canApply:()=>!cur})}catch(e){toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
   if(OL.me!==u.uid)return;
-  OL.name=p?p.name:String(u.email||'?').split('@')[0];OL.stats=(p&&p.stats)||{};
+  OL.name=p?p.name:String(u.email||'?').split('@')[0];OL.legacyStats=(p&&p.stats)||{};OL.stats={};
   /* Adaptive Bot-Stärke pro Spiel: Wert aus dem Account hat Vorrang, lokale Werte ohne Gegenstück werden hochgeladen */
   try{const ad=(p&&p.ad)||{};S.ar=S.ar||{};S.am=S.am||{};for(const g in ad){const q=ad[g];if(q&&Number.isFinite(q.r)){S.ar[g]=Math.max(0,Math.min(2,q.r));S.am[g]={s:adNum(q.s,.45),d:adNum(q.d,0),n:adNum(q.n,0),k:adNum(q.k,0),v:adNum(q.v,0)}}}
     const up={};for(const g in S.ar){if(ad[g]||!Number.isFinite(S.ar[g]))continue;const m=S.am[g]||(S.am[g]={s:.3,d:0,n:0,k:0,v:0});up[g]={r:Math.round(S.ar[g]*1000)/1000,s:m.s,d:m.d,n:m.n,k:m.k,v:m.v}}
@@ -161,7 +161,7 @@ function olGone(){
   window.gameChat?.stop();
   window.directChat?.logout();
   if(progT)progPush(1);
-  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
+  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.legacyStats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
   olBadge();olRender();$('#oli').innerHTML='';
 }
 
@@ -289,6 +289,7 @@ function olListen(){
     offs.push(()=>r.off('value',changed))
   }
   const on=(p,f)=>{const r=d.ref(p),changed=s=>f(s.val()||{});r.on('value',changed);offs.push(()=>r.off('value',changed))};
+  on('confirmedResults/'+me,values=>{if(OL.me!==me)return;const stats={w:0,l:0,d:0};for(const v of Object.values(values))if(Object.hasOwn(stats,v))stats[v]++;OL.stats=stats;if(OL.open&&OL.view==='main')olRender()});
   const presence=new Map(),retryAt=new Map();
   const raw={};
   let retryTimer=null,closed=false;
@@ -510,8 +511,8 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 <button class="btn g" data-o=back style="align-self:flex-start;color:var(--tx);background:var(--bg)">← Zurück</button>`;
   }else{
     const s=OL.stats||{},quick=olDuelGame(OL.quickGame)?OL.quickGame:null;
-    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><span>Wähle einen freien Freund. Die Herausforderung startet direkt dieses Spiel.</span><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
-<div style="font-size:12px;color:var(--mu)">☁ Erfolge, Siege, Highscores, Farben und Favoriten werden automatisch in deinem Konto gespeichert.</div>
+    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><span>Wähle einen freien Freund. Die Herausforderung startet direkt dieses Spiel.</span><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis (beidseitig bestätigt)</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
+<div style="font-size:12px;color:var(--mu)">☁ Erfolge, Highscores, Farben und Favoriten werden im Konto gespeichert. Alte, nicht bestätigte Online-Ergebnisse: ${OL.legacyStats?.w||0} S · ${OL.legacyStats?.l||0} N · ${OL.legacyStats?.d||0} R.</div>
 <div><button class="btn g" data-o=push hidden>Benachrichtigungen einschalten</button><p class=luhint id=push-status role=status></p></div>
 <div class=seg id=olt></div><div id=oll style="display:flex;flex-direction:column;gap:8px"></div>
 <div style="display:flex;gap:8px"><input id=olf placeholder="Freund per Benutzername hinzufügen" maxlength=16 autocapitalize=off spellcheck=false><button class=btn data-o=addf style="white-space:nowrap">Hinzufügen</button></div>
@@ -626,6 +627,7 @@ async function olDeleteAccount(){
     await Promise.all(rm);
     await window.LazyGames.load('pulsecircuit');await window.PulseCircuit.removePublished(db,uid); /* Community-Level und eigene Entwürfe entfernen. */
     const ownRemoval={['users/'+uid]:null};
+    const confirmed=await db.ref('confirmedResults/'+uid).once('value').catch(()=>null);if(confirmed?.exists())ownRemoval['confirmedResults/'+uid]=null;
     if(low)ownRemoval['names/'+low]=null;
     await db.ref().update(ownRemoval); /* bei Fehler kein Auth-Konto löschen */
     await user.delete();
@@ -887,7 +889,7 @@ function olWatchSignal(ss,from,description,apply){
 }
 
 function olNew(role,mid,gid,names,t){
-  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
+  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,resultRound:role?1:0,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,seen:{},pend:[],ready:0,live:0,again:[0,0],keys:{}};
   ss.ref=OL.db.ref('matches/'+mid);
   ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
   ss.pc.onicecandidate=e=>{if(e.candidate&&OL.sess===ss&&!ss.dead)Promise.resolve(ss.ref.child('ice/'+(role?'g':'h')).push(e.candidate.toJSON())).catch(error=>olSignalError(ss,'ICE',error))};
@@ -939,7 +941,7 @@ function olLive(){
   window.gameChat?.peer(ss);
 }
 function olRound(){
-  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();ss.resultRound=(ss.resultRound||0)+1;
   if(ss.garage){startOnlineGarage(ss);return}
   if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
@@ -994,8 +996,14 @@ function olFin(w){
   ss.hostResultRecorded=true;ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
 }
 function olRecord(k){
-  OL.stats[k]=(OL.stats[k]||0)+1;ach('online','Erstes Online-Match');
-  try{OL.db.ref('users/'+OL.me+'/stats/'+k).transaction(v=>(v||0)+1)}catch(e){}
+  const ss=OL.sess,uid=OL.me;if(!ss||ss.accountUid!==uid||!['w','l','d'].includes(k))return;
+  const round=ss.gid==='viergewinnt'?ss.round:ss.resultRound;
+  const moves=ss.gid==='viergewinnt'?(ss.role?ss.duelGame:cur)?.resultMoves?.():undefined;
+  ach('online','Erstes Online-Match');
+  window.ConfirmedMatchUI?.choose({outcome:k,active:()=>OL.me===uid&&OL.sess===ss&&!ss.dead,submit:async()=>{
+    const call=firebase.app().functions('europe-west1').httpsCallable('confirmMatchResult');
+    const result=await call({mid:ss.mid,round,outcome:k,...(moves?{moves}:{})});return result.data?.status;
+  }});
 }
 
 /* ---- Gast (Spieler 2, rot, rechts) ---- */
@@ -1072,7 +1080,7 @@ function olGuestRematch(ss){
 }
 function olGuestRoundStarted(ss){
   if(ss.guestRematchRequested&&ss.guestResultRecorded){
-    ss.guestRematchRequested=false;ss.guestResultArmed=true;ss.guestResultRecorded=false;
+    ss.guestRematchRequested=false;ss.guestResultArmed=true;ss.guestResultRecorded=false;ss.resultRound=(ss.resultRound||1)+1;
   }
 }
 function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}

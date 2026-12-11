@@ -92,7 +92,9 @@ const entries=[
  {id:'platform-heavy-games-lazy-20261211',title:'Schnellerer Start großer Spiele',body:'Factory Empire, Abyss Protocol und weitere Module von Garage Republic werden erst beim Öffnen geladen. Bereits geladene Module können offline aus dem Cache genutzt werden.'},
  {id:'platform-more-lazy-20261211',title:'Spiele schneller öffnen',body:'Drift Duell, Vier gewinnt, Schiffe versenken, Fehlersuche, Kristallfeld, Höllenwacht und Solitär laden ihre Spielmodule bei Bedarf statt beim Seitenstart.'},
  {id:'platform-classic-engines-20261211',title:'Kompaktere Spielübersicht',body:'Weitere 17 Sport- und Rätselspiele laden ihre Spiel-Engine erst beim Öffnen. Online-Cups bereiten benötigte Spielmodule vor dem Verbindungsaufbau vor.'},
- {id:'platform-all-game-loaders-20261211',title:'Spiele bei Bedarf laden',body:'Auch die übrigen klassischen Spiele und Raumspiele laden ihre Spielmodule erst beim Start. Gemeinsame Konto-, Chat- und Speicherfunktionen bleiben direkt verfügbar.'}
+ {id:'platform-all-game-loaders-20261211',title:'Spiele bei Bedarf laden',body:'Auch die übrigen klassischen Spiele und Raumspiele laden ihre Spielmodule erst beim Start. Gemeinsame Konto-, Chat- und Speicherfunktionen bleiben direkt verfügbar.'},
+ {id:'platform-confirmed-results-20261211',title:'Online-Ergebnisse',body:'Die Online-Statistik unterscheidet historische, unbestätigte Werte von Ergebnissen, die beide Spieler bestätigt haben. Die neue Bestätigung setzt die Veröffentlichung der aktualisierten Firebase-Funktionen voraus.'},
+ {id:'platform-connect-four-validation-20261211',title:'Vier gewinnt – Ergebnisprüfung',body:'Bei Online-Partien prüft der Server zusätzlich die vollständige Zugfolge beider Spieler, sobald die neuen Firebase-Funktionen veröffentlicht sind.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
