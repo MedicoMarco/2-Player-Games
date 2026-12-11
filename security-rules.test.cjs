@@ -26,3 +26,21 @@ test('private contacts and save data are not readable by unrelated accounts',asy
 test('client cannot change operational roles or chat configuration',async()=>{const a=db('alice');for(const path of ['operations/cleanupUid','operations/levelModerators/alice','chatV1/control/moderators/alice','chatV1/control/enabled','deletionLocks/bob'])await assertFails(set(ref(a,path),true))});
 test('save schema rejects unsupported games and invalid encoding',async()=>{const a=db('alice');await assertFails(set(ref(a,'users/alice/gameSaves/unknown'),{r:'r1',d:'j{}'}));await assertFails(set(ref(a,'users/alice/gameSaves/garage'),{r:'r1',d:'invalid'}));await assertFails(set(ref(a,'users/alice/gameSaves/garage'),{r:'r1',d:'j{}',extra:true}));await assertSucceeds(set(ref(a,'users/alice/gameSaves/garage'),{r:'r2',d:'j{}'}))});
 test('realistic registration uses independent UID and username',async()=>{const uid='TestUid0123456789abcdefghijk',name='New_Player';const a=env.authenticatedContext(uid,{email:'new_player@spieler.2pg.invalid',auth_time:Math.floor(Date.now()/1000)}).database();await assertSucceeds(update(ref(a),{'names/new_player':uid,['users/'+uid]:{name,lower:'new_player',created:serverTimestamp()}}));assert.equal((await get(ref(a,'users/'+uid+'/name'))).val(),name)});
+
+test('cloud backup history is private, limited to supported games and bounded slots and payloads',async()=>{
+ const a=db('alice'),b=db('bob'),anon=env.unauthenticatedContext().database();
+ const ts=Date.now(),day=Math.floor(ts/86400000),slot='s'+day%3;
+ const prefix='users/alice/gameSaveBackups/',path=prefix+'garage/'+slot;
+ const value={day,ts,r:'r1',d:'j{"garageRepublic":{"cash":15}}'};
+ await assertSucceeds(set(ref(a,path),value));
+ assert.equal((await get(ref(a,path))).val().r,'r1');
+ await assertFails(get(ref(b,path)));await assertFails(set(ref(b,path),value));await assertFails(remove(ref(b,path)));
+ await assertFails(get(ref(anon,path)));await assertFails(set(ref(anon,path),value));
+ await assertFails(set(ref(a,prefix+'unknown/'+slot),value));
+ await assertFails(set(ref(a,prefix+'garage/s3'),value));
+ await assertFails(set(ref(a,prefix+'garage/s'+((day+1)%3)),value));
+ await assertFails(set(ref(a,path),{...value,d:'j'+'x'.repeat(262144)}));
+ await assertFails(set(ref(a,path),{...value,extra:true}));
+ await assertFails(set(ref(a,path),{...value,day:day-3,ts:ts-3*86400000}));
+ await assertSucceeds(set(ref(a,'users/alice/gameSaves/garage'),{r:'r2',d:'j{}'}));
+});
