@@ -38,3 +38,7 @@ Die erste Architekturmigration trennt statische Vorschauen, drei CSS-Blöcke und
 ### Source structure
 
 The main HTML has no executable inline scripts. `app/core-src/` contains ten ordered source components; `npm run build:core` generates the compatible classic `app/core.js` so existing shared globals and declaration hoisting continue to work. The separate online and preview modules are loaded in their existing order. The script CSP no longer permits arbitrary inline JavaScript. Super Bowling, Pulse Circuit, Traffic Control, Precision Parking and the Atlas expedition engine are loaded on demand; shared preview artwork remains available when possible. A not-yet-loaded game may display its icon until opened.
+
+### Heavy game loading
+
+Factory Empire (except the shared save runtime and yard helper), Abyss Protocol, and Garage Republic's driving renderer, scenery, showroom and game entry point are deferred. Garage Republic's shared model, race definitions and cover art remain eager for friend invitation labels and cover generation. Factory Empire and Abyss Protocol use their existing embedded cover artwork until opened. Online invitations load required engines before signalling; room joins await startup. Already fetched assets remain available in the active service-worker cache; an uncached game needs a connection.

@@ -466,14 +466,14 @@ function olOpenGame(id){
  if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
  if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
  if(id==='garagerepublic'){
-  if(!cur?.openShowrooms){if(cur)toMenu();start(id)}
+  if(!cur?.openShowrooms){if(cur)toMenu();const opened=start(id);if(opened?.then)return opened.then(ok=>{if(ok&&gdef?.id===id)cur?.openShowrooms?.()});}
   cur?.openShowrooms?.();return
  }
  if(cur)toMenu();cup=null;
  if(olRoomGame(id)){
-  olClose();start(id);
-  const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"]');
-  if(create){const section=create.closest('.luon')||create.parentElement;section?.classList.add('online-entry-highlight');create.focus({preventScroll:true});section?.scrollIntoView?.({block:'nearest',behavior:'instant'})}
+  olClose();const highlight=()=>{const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"]');
+  if(create){const section=create.closest('.luon')||create.parentElement;section?.classList.add('online-entry-highlight');create.focus({preventScroll:true});section?.scrollIntoView?.({block:'nearest',behavior:'instant'})}};
+  const opened=start(id);if(opened?.then)return opened.then(ok=>{if(ok&&gdef?.id===id)highlight()});if(opened!==false)highlight();
   return
  }
  OL.quickGame=id;OL.t=S.t;OL.tab='fr';OL.view='main';olOpen()
@@ -716,6 +716,7 @@ function olInvites(){
 async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
+  const account=OL.me;if(window.LazyGames.has(gid)&&!window.LazyGames.ready(gid)){try{await window.LazyGames.load(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;}
   if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
@@ -779,6 +780,7 @@ async function olAcceptOnce(u){
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
     if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
+    const account=OL.me;if(window.LazyGames.has(m.game)&&!window.LazyGames.ready(m.game)){await window.LazyGames.load(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;}
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
     await olGuest(v.mid,Object.assign(m,{gc}));
@@ -794,7 +796,7 @@ async function olJoinRoom(code,gid){
     if(!cur.canJoin()){toast('Öffne zuerst das Spielmenü oder verlasse den aktuellen Raum.');return}
   }else{
     if(cur&&cur.leave)cur.leave();
-    cup=null;start(game,0,race?{mode:'race'}:undefined)
+    cup=null;const opened=await start(game,0,race?{mode:'race'}:undefined);if(opened===false)return false;
   }
   if(cur&&cur.joinCode)return cur.joinCode(code)
 }
