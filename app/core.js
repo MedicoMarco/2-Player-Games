@@ -895,7 +895,17 @@ function luPulse(){
     toast('Der Host war zu lange offline. Der Raum wurde verlassen.');
     toMenu();return;
   }
-  OL.db.ref().update({['rooms/'+code+'/pings/'+me]:olTS(),['expiry/rooms/'+code]:olTS()}).catch(()=>{});
+  const health=LUN.health?.ref===LUN.ref?LUN.health:(LUN.health={ref:LUN.ref,attempt:0,ack:null,ms:null,error:false,pending:0});
+  if(OL.firebaseConnected===true&&!health.pending){
+    const stamp=Date.now(),db=OL.db;health.attempt=stamp;health.pending=stamp;
+    const valid=()=>LUN.health===health&&LUN.ref===health.ref&&OL.me===me&&OL.db===db;
+    db.ref().update({['rooms/'+code+'/pings/'+me]:olTS(),['expiry/rooms/'+code]:olTS()}).then(()=>{
+      if(valid()){health.ack=Date.now();health.ms=Math.max(0,health.ack-stamp);health.error=false}
+    },()=>{if(valid())health.error=true}).finally(()=>{
+      if(valid()){health.pending=0;if(typeof olRoomConnectionPaint==='function')olRoomConnectionPaint()}
+    });
+  }
+  if(typeof olRoomConnectionPaint==='function')olRoomConnectionPaint();
   if(role==='host'&&room)for(const [i,seat] of Object.entries(room.seats||{})){
     if(i==='0'||seat?.k!=='p'||now-Number(room.pings?.[seat.uid]||room.ts)<GUEST_GRACE)continue;
     LUN.ref.child('seats/'+i).set({k:'gone',uid:seat.uid,name:seat.name}).catch(()=>{});
@@ -906,7 +916,7 @@ function luCleanup(){
   const {ref:r,code,role,seat}=LUN,me=OL.me,db=OL.db;
   if(r&&code)luForgetResume(me,code);
   if(LUN.hr){LUN.hr.off();LUN.hr=null}
-  LUN.ref=null;LUN.role='';LUN.seat=-1;LUN.room=null;LUN.lastAct={};LUN.lastSeq=0;LUN.code='';LUN.endedAt=0;
+  LUN.ref=null;LUN.health=null;LUN.role='';LUN.seat=-1;LUN.room=null;LUN.lastAct={};LUN.lastSeq=0;LUN.code='';LUN.endedAt=0;
   if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   if(!db||!me)return;
   const changes={};
