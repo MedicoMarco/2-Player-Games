@@ -542,6 +542,7 @@ function olPresence(){
   };
   const changed=snap=>{
     clearTimeout(retry);retry=null;
+    OL.firebaseConnected=!!snap.val()&&valid();olRoomConnectionPaint();
     session=snap.val()&&valid()?{id:db.ref('presence/'+me+'/tabs').push().key,ready:false}:null;
     if(session)tick();
   };
@@ -549,7 +550,7 @@ function olPresence(){
   const visible=()=>{if(!document.hidden)tick()};
   const timer=setInterval(tick,ONLINE_PULSE);
   const stop=remove=>{
-    closed=true;clearTimeout(retry);clearInterval(timer);connected.off('value',changed);offset.off('value',skew);
+    closed=true;OL.firebaseConnected=null;olRoomConnectionPaint();clearTimeout(retry);clearInterval(timer);connected.off('value',changed);offset.off('value',skew);
     document.removeEventListener('visibilitychange',visible);
     const old=session;session=null;
     if(OL.presence?.stop===stop)OL.presence=null;
@@ -566,7 +567,7 @@ function olPresence(){
   connected.on('value',changed);
 }
 function olUpdateGame(){
-  olLobbyShareButton();
+  olLobbyShareButton();olRoomConnectionPaint();
   if(!cur&&!OL.sess&&progState?.incoming)progPush();
   const game=OL.sess?.cur||OL.sess?.gid||(cur&&gdef?.id)||null;
   if(OL.game===game)return;
@@ -1377,6 +1378,29 @@ function olSignalError(ss,stage,error){
  const message='Online-Verbindung fehlgeschlagen ('+stage+').';
  if(ss.live)olOppLeft(message);else olLeave(message+' '+olMsg(error));
 }
+// Room health describes Firebase, not WebRTC. No extra heartbeat writes.
+function olRoomConnectionInfo(room,connected,health,now){
+ if(!room)return null;
+ if(connected===false)return {state:'reconnecting',label:'Firebase offline · Verbindung wird wiederhergestellt'};
+ if(connected!==true)return {state:'connecting',label:'Firebase-Verbindungsaufbau …'};
+ if(health?.error)return {state:'reconnecting',label:'Firebase verbunden · Synchronisierung fehlgeschlagen'};
+ if(health?.pending&&now-health.pending>10000)return {state:'reconnecting',label:'Firebase verbunden · warte auf Bestätigung'};
+ const fresh=Number.isFinite(health?.ack)&&now-health.ack<=180000;
+ return {state:fresh?'connected':'connecting',label:fresh?'Firebase synchronisiert'+(Number.isFinite(health.ms)?' · '+health.ms+' ms DB-Antwort':''):'Firebase verbunden · noch nicht bestätigt'}
+}
+function olRoomConnectionPaint(){
+ if(OL.sess)return;
+ const room=typeof LUN!=='undefined'?LUN:null;
+ let node=document.getElementById('ol-connection');
+ const info=olRoomConnectionInfo(room?.ref,OL.firebaseConnected,room?.health,Date.now());
+ if(!info){if(node)node.hidden=true;return}
+ if(!node){
+  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
+  node=document.createElement('span');node.id='ol-connection';node.setAttribute('role','status');bar.append(node);
+ }
+ node.hidden=false;node.dataset.state=info.state;node.textContent=info.label;
+ node.title='Datenbank-Verbindung und letzte bestätigte Raum-Aktualisierung (kein WebRTC-Ping).';
+}
 function olConnectionPaint(ss){
  if(OL.sess!==ss)return;
  let node=document.getElementById('ol-connection');
@@ -1388,6 +1412,9 @@ function olConnectionPaint(ss){
  node.hidden=false;
  node.dataset.state=ss.dead?'failed':ss.reconnecting?'reconnecting':ss.live?'connected':'connecting';
  node.textContent=label+(ss.live&&!ss.reconnecting&&!ss.dead&&Number.isFinite(ss.rtt)?' · '+ss.rtt+' ms RTT':'');
+ const details=[];if(Number.isFinite(ss.rttVariation))details.push('RTT-Schwankung: '+Math.round(ss.rttVariation)+' ms');
+ if(ss.role&&ss.stateRendering){details.push('Lokale Zustandssynchronisierung');if(Number.isFinite(ss.stateDelay))details.push('Darstellungspuffer: '+Math.round(ss.stateDelay)+' ms');if(ss.stateFramesReceived>0)details.push('Übersprungene Zustandsnummern: '+(ss.stateSequenceGaps||0)+' (nicht identisch mit Paketverlust)')}
+ node.title=details.join(' · ')||'Gemessene WebRTC-Rundlaufzeit (RTT).';
 }
 function olConnectionStop(ss){
  clearTimeout(ss.dc);clearTimeout(ss.restartTimer);clearInterval(ss.rttTimer);
@@ -1411,7 +1438,7 @@ function olConnectionMonitor(ss){
   ss.rttBusy=true;
   try{
    const rtt=olRtt(await ss.pc.getStats());
-   if(olSessionActive(ss)&&!ss.reconnecting){ss.rtt=rtt;olConnectionPaint(ss)}
+   if(olSessionActive(ss)&&!ss.reconnecting){if(Number.isFinite(rtt)&&Number.isFinite(ss.rtt)){const delta=Math.abs(rtt-ss.rtt);ss.rttVariation=(ss.rttVariation??0)*.75+delta*.25}else ss.rttVariation=null;ss.rtt=rtt;olConnectionPaint(ss)}
   }catch(_){if(olSessionActive(ss)){ss.rtt=null;olConnectionPaint(ss)}}
   finally{ss.rttBusy=false}
  };
@@ -1421,7 +1448,7 @@ function olConnectionRestored(ss){
  if(!olSessionActive(ss)||!olConnectionHealthy(ss))return;
  clearTimeout(ss.dc);clearTimeout(ss.restartTimer);ss.dc=ss.restartTimer=null;
  const was=ss.reconnecting;ss.reconnecting=false;ss.restartAttempts=0;
- if(was){ss.rtt=null;try{clearInput()}catch(_){};if(ss.role&&typeof olStateGame==='function'&&olStateGame(ss.gid))olStateMode(ss,ss.stateFallback?'video':ss.stateRendering?'ready':'v1');toast('Online-Verbindung wiederhergestellt.')}
+ if(was){ss.rtt=null;ss.rttVariation=null;try{clearInput()}catch(_){};if(ss.role&&typeof olStateGame==='function'&&olStateGame(ss.gid))olStateMode(ss,ss.stateFallback?'video':ss.stateRendering?'ready':'v1');toast('Online-Verbindung wiederhergestellt.')}
  olConnectionPaint(ss);olConnectionMonitor(ss);
 }
 function olRestartLater(ss){
@@ -1636,6 +1663,8 @@ function olStateReceive(ss,packet,time=performance.now()){
  const last=ss.stateCurrent;
  if(last&&(packet.round<last.round||packet.seq<=last.seq))return false;
  const current={...packet,v:packet.v.slice(),at:time};
+ if(!last||last.round!==packet.round){ss.stateFramesReceived=0;ss.stateSequenceGaps=0}else ss.stateSequenceGaps=(ss.stateSequenceGaps||0)+Math.max(0,packet.seq-last.seq-1);
+ ss.stateFramesReceived=(ss.stateFramesReceived||0)+1;
  olStateTiming(ss,last,current);
  if(!last||last.round!==packet.round||current.at-last.at>500)ss.stateFrames=[];
  ss.stateCurrent=current;const frames=ss.stateFrames||(ss.stateFrames=[]);frames.push(current);if(frames.length>16)frames.shift();return true
