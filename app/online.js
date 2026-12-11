@@ -113,7 +113,7 @@ function olLoad(){
         try{
           if(!firebase.appCheck)await add(base+'app-check-compat.js');
           if(!OL.appCheck){const check=firebase.appCheck();check.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LecSkEuAAAAAF4-iz37-Po_I7o5r4N-rGQyTR4_'),true);OL.appCheck=check;}
-        }catch(error){console.warn('App Check initialization failed',error);}
+        }catch(error){OL.appCheckInitError=String(error?.code||error?.name||'initialization-error');console.warn('App Check initialization failed',OL.appCheckInitError);}
         await Promise.all(['auth','database','functions'].filter(service=>!firebase[service]).map(service=>add(base+service+'-compat.js')));
         OL.auth=firebase.auth();OL.db=firebase.database();res();
       })
@@ -131,8 +131,65 @@ async function olInit(){
 
 // Keep failed profile reads distinct from a genuinely empty account.
 let olProfileTask=null,olProfileRetry=null,olProfileAttempts=0,olProfileEpoch=0;
+let olDiag=null;
+const olDiagLabels={browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände'};
+function olDiagCode(error){
+  const code=String(error?.code||error?.name||'unknown');
+  return /^[a-z0-9_./-]{1,100}$/i.test(code)?code:'unknown';
+}
+function olDiagText(){
+  if(!olDiag)return '';
+  return Object.entries(olDiagLabels).map(([key,label])=>label+': '+(olDiag.rows[key]||'ausstehend')).join('\n');
+}
+function olDiagSet(diag,key,value){
+  if(olDiag!==diag||diag.closed)return;
+  diag.rows[key]=value;
+  const target=document.getElementById('ol-diagnostic');
+  if(target)target.textContent=olDiagText();
+}
+function olDiagStop(){
+  if(!olDiag)return;
+  olDiag.closed=true;
+  for(const stop of [...olDiag.stops])stop();
+  olDiag.stops.clear();olDiag=null;
+}
+function olDiagStart(){
+  olDiagStop();
+  const diag=olDiag={rows:{},stops:new Set(),closed:false};
+  olDiagSet(diag,'browser',navigator.onLine===false?'offline':'online (Browser-Angabe)');
+  olDiagSet(diag,'websocket',typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
+  const ref=OL.db.ref('.info/connected');
+  const changed=s=>olDiagSet(diag,'connection',s.val()===true?'verbunden':'nicht verbunden');
+  const denied=e=>olDiagSet(diag,'connection','Fehler ('+olDiagCode(e)+')');
+  diag.stops.add(()=>ref.off('value',changed));
+  try{ref.on('value',changed,denied)}catch(e){denied(e)}
+  if(!OL.appCheck?.getToken)olDiagSet(diag,'appCheck','nicht initialisiert'+(OL.appCheckInitError?' ('+olDiagCode({code:OL.appCheckInitError})+')':''));
+  else{
+    olDiagSet(diag,'appCheck','wird geprüft');
+    olReadWithTimeout(Promise.resolve().then(()=>OL.appCheck.getToken(false))).then(result=>{
+      olDiagSet(diag,'appCheck',result?.token?'Token erhalten (Serverannahme separat)':'kein Token erhalten');
+    },error=>olDiagSet(diag,'appCheck',error?.code==='profile-timeout'?'Zeitüberschreitung':'Fehler ('+olDiagCode(error)+')'));
+  }
+  return diag;
+}
+function olDiagRead(diag,key,path,ms=12000){
+  olDiagSet(diag,key,'wird geladen');
+  return new Promise((resolve,reject)=>{
+    const started=Date.now();let settled=false,timer,ref;
+    const finish=(error,snapshot)=>{
+      if(settled)return;settled=true;clearTimeout(timer);diag.stops.delete(cancel);
+      if(ref)try{ref.off('value',changed)}catch(_){}
+      if(error){olDiagSet(diag,key,(error.code==='profile-timeout'?'Zeitüberschreitung':'Fehler ('+olDiagCode(error)+')')+' · '+(Date.now()-started)+' ms');reject(error)}
+      else{olDiagSet(diag,key,(snapshot.exists()?'OK':'OK (kein Eintrag)')+' · '+(Date.now()-started)+' ms');resolve(snapshot)}
+    };
+    const changed=s=>finish(null,s),cancel=()=>finish(Object.assign(new Error('profile-cancelled'),{code:'profile-cancelled'}));
+    diag.stops.add(cancel);
+    timer=setTimeout(()=>finish(Object.assign(new Error('profile-timeout'),{code:'profile-timeout'})),ms);
+    try{ref=OL.db.ref(path);ref.on('value',changed,e=>finish(e))}catch(e){finish(e)}
+  });
+}
 function olStopProfileRetry(){
-  clearTimeout(olProfileRetry);olProfileRetry=null;olProfileTask=null;
+  olDiagStop();clearTimeout(olProfileRetry);olProfileRetry=null;olProfileTask=null;
   olProfileAttempts=0;olProfileEpoch++;OL.profileState='';OL.profileError='';
 }
 function olProfileActive(u,epoch){
@@ -155,39 +212,39 @@ async function olIn(u){
   if(OL.me!==u.uid)olStopProfileRetry();
   clearTimeout(olProfileRetry);olProfileRetry=null;
   OL.me=u.uid;OL.profileState='loading';OL.profileError='';OL.blocksReady=false;
-  const epoch=olProfileEpoch;
+  const epoch=olProfileEpoch,diag=olDiagStart();
   olRender();
-  const task=olInProfile(u,epoch).catch(error=>{
+  const task=olInProfile(u,epoch,diag).catch(error=>{
     if(!olProfileActive(u,epoch))return;
     OL.profileState='error';OL.profileError=olProfileMessage(error);
     console.warn('Online account initialization failed',error?.code||error?.message);
     try{olRender()}catch(e){console.warn('Online error rendering failed',e?.message)}
-    // Refresh diagnostics only; never disable enforcement or substitute a fake token.
-    if(OL.appCheck?.getToken)Promise.resolve().then(()=>OL.appCheck.getToken(false)).catch(e=>{
-      if(!olProfileActive(u,epoch)||OL.profileState!=='error')return;
-      OL.profileError=olProfileMessage(error)+' App Check: '+String(e?.code||e?.message||'Tokenfehler').slice(0,100);
-      console.warn('Online App Check token unavailable',e?.code||e?.message);olRender();
-    });
     const delay=Math.min(30000,3000*2**Math.min(olProfileAttempts++,4));
     olProfileRetry=setTimeout(()=>{if(olProfileActive(u,epoch)&&!OL.unl)olIn(u)},delay);
   }).finally(()=>{if(olProfileTask===task)olProfileTask=null});
   olProfileTask=task;
   return task;
 }
-async function olInProfile(u,epoch){
+async function olInProfile(u,epoch,diag){
   window.GameSaves?.detach();
   OL.me=u.uid;
   OL.pready=0;progState=null;clearTimeout(progT);progT=0;
   // Do not download the Factory Empire save until the game needs it.
-  const readProfile=async()=>Object.fromEntries(await Promise.all(['name','stats','ad','progress'].map(async key=>[key,(await OL.db.ref('users/'+u.uid+'/'+key).once('value')).val()])));
-  const readAccount=()=>olReadWithTimeout(Promise.all([readProfile(),OL.db.ref('blocked/'+u.uid).once('value')]));
+  const readAccount=async()=>{
+    const keys=['name','stats','ad','progress','blocked'];
+    const results=await Promise.allSettled(keys.map(key=>olDiagRead(diag,key,key==='blocked'?'blocked/'+u.uid:'users/'+u.uid+'/'+key)));
+    const failure=results.find(r=>r.status==='rejected');
+    if(failure)throw failure.reason;
+    return [Object.fromEntries(keys.slice(0,4).map((key,i)=>[key,results[i].value.val()])),results[4].value];
+  };
   let [p,blocks]=await readAccount();
   if(!p.name){await new Promise(r=>setTimeout(r,900));if(!olProfileActive(u,epoch))return;[p,blocks]=await readAccount()}
   if(!olProfileActive(u,epoch))return;
   if(typeof p.name!=='string'||!p.name.trim())throw Object.assign(new Error('profile-missing'),{code:'profile-missing'});
   // Finish an open local game before restoring account-owned state.
   if(cur&&!ON)toMenu();
-  try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>OL.me===u.uid&&OL.auth?.currentUser?.uid===u.uid&&!OL.deleting,notify:toast,canApply:()=>!cur})}catch(e){toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
+  olDiagSet(diag,'saves','wird geladen');
+  try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>olProfileActive(u,epoch),notify:toast,canApply:()=>!cur});olDiagSet(diag,'saves','Initialisierung beendet')}catch(e){olDiagSet(diag,'saves','Fehler ('+olDiagCode(e)+')');toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
   if(!olProfileActive(u,epoch))return;
   OL.name=p.name;OL.stats=p.stats||{};
   /* Adaptive Bot-Stärke pro Spiel: Wert aus dem Account hat Vorrang, lokale Werte ohne Gegenstück werden hochgeladen */
@@ -199,7 +256,7 @@ async function olInProfile(u,epoch){
   OL.BL=blocks.val()||{};OL.blocksReady=true;
   olUpdateGame();olPresence();olListen();
   OL.profileState='';OL.profileError='';olProfileAttempts=0;
-  olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
+  olDiagStop();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
 }
 function olGone(){
   olStopProfileRetry();
@@ -551,7 +608,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
   }else if(OL.profileState){
     const loading=OL.profileState==='loading',name=String(OL.auth.currentUser?.email||'').split('@')[0];
     h='<p><b>'+olEsc(name||'Konto')+'</b> · Anmeldung bestätigt, Profil noch nicht geladen.</p><p role="status">'+olEsc(loading?'Kontodaten werden geladen …':OL.profileError)+'</p>'+
-      '<p>Online-Kontakte und Cloud-Abgleich warten auf einen erfolgreichen, sicheren Profilabruf.</p>'+
+      '<p>Online-Kontakte und Cloud-Abgleich warten auf einen erfolgreichen, sicheren Profilabruf.</p><details open><summary>Verbindungsdiagnose</summary><pre id="ol-diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.55">'+olEsc(olDiagText())+'</pre></details>'+
       (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
       '<button class="btn g" data-o=out>Abmelden</button>';
   }else if(OL.view=='delete'){
