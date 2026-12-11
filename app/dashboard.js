@@ -61,6 +61,9 @@ const rankGrid=el('div','pd-grid');sections.ranks.append(el('p','pd-muted','Verg
 const profile=el('div','pd-profile');sections.profile.append(profile);
 const settingsPanel=el('div','pd-settings-panel'),settingsList=el('div','pd-settings-list');
 settingsPanel.append(el('h2','','Globale Einstellungen'),el('p','pd-muted','Spielmodus, Schwierigkeit, Ton, Effekte, Darstellung, Vollbild und Spielerfarben.'),button('Globale Einstellungen öffnen',()=>spOpen('set'),'pd-primary'),el('h2','','Spielspezifische Startwerte'),el('p','pd-muted','Speichere pro Spiel deine bevorzugten Startoptionen auf diesem Gerät. Sie werden beim Start aus der Detailansicht übernommen.'));
+settingsPanel.insertBefore(el('h2','','Cloud-Spielstände'),settingsPanel.children[3]);
+settingsPanel.insertBefore(el('p','pd-muted','Sicherungen wiederherstellen, Spielstände exportieren und importieren sowie den Synchronisierungsstatus prüfen.'),settingsPanel.children[4]);
+settingsPanel.insertBefore(button('Spielstände verwalten',()=>root.GameSaveConflictUI?.openManager(),'pd-primary'),settingsPanel.children[5]);
 sections.settings.append(settingsPanel,settingsList);
 const updateList=el('div','pd-update-list');sections.updates.append(updateList);
 main.append(head,conflicts,...Object.values(sections),footer);layout.append(sidebar,main);
