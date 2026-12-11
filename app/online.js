@@ -167,7 +167,8 @@ function progReset(){S.st={};S.pl=0;S.ach={};S.high={};delete S.rc;S.stk=0;S.gw=
 function progMerge(c){
   c=c&&typeof c=='object'?c:{};
   const nu=v=>Number.isFinite(+v)?+v:0,mx=(a,b)=>Math.max(nu(a),nu(b)),arr=v=>Array.isArray(v)?v:v&&typeof v=='object'?Object.values(v):[];
-  if((S.puid&&S.puid!==OL.me)||nu(c.rs)>nu(S.prs))progReset();
+  if(S.puid&&S.puid!==OL.me){progReset();S.prs=0}
+  if(nu(c.rs)>nu(S.prs))progReset();
   if(nu(S.prs)>nu(c.rs)){S.puid=OL.me;try{localStorage.setItem('2pg',JSON.stringify(S))}catch(_){}return}
   S.prs=mx(S.prs,c.rs);
   S.ach=S.ach||{};for(const k in (c.ach||{}))if(c.ach[k])S.ach[k]=1;
