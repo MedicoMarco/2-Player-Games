@@ -5,7 +5,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('2pg')||'{}'))}catch(e){}
 const catalogIds=ids=>Array.isArray(ids)?[...new Set(ids.map(id=>id==='driftrace'?'driftduell':id))]:[];
 S.rec=catalogIds(S.rec);S.fav=catalogIds(S.fav);
 if(!S.oriM){S.ori='a';S.oriM=1}/* einmalig: Ausrichtung auf Automatisch */
-let ON=null;const save=()=>{try{localStorage.setItem('2pg',JSON.stringify(ON&&ON.s0?{...S,...ON.s0}:S))}catch(e){}try{progPush()}catch(e){}window.GameSaves?.schedule()};
+let ON=null;const save=()=>{try{localStorage.setItem('2pg',JSON.stringify({...S,...(ON&&ON.s0?ON.s0:{}),...(window.PlatformDashboard?.globalPrefs?.()||{})}))}catch(e){}try{progPush()}catch(e){}window.GameSaves?.schedule()};
 const cv=$('#cv');let c=cv.getContext('2d');
 /* Ansicht (Ping Pong, Air Hockey): Hochkant und Seitenwahl – das Spiel rechnet weiter quer, nur die Darstellung wird gedreht/gespiegelt */
 const V={on:0,por:0,fl:0};let KS=1;

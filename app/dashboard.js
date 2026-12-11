@@ -11,12 +11,12 @@ const fmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 const count=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
 const modes=g=>{
  const coop=g.id==='puzzleatlas';
- const versus=!g.soloOnly&&!coop&&g.id!=='garagerepublic'&&g.id!=='fabrik'&&g.id!=='nereid';
+ const versus=!g.soloOnly&&!coop&&g.id!=='fabrik';
  const local=!coop;
  return {solo:!!(g.solo||g.soloOnly||['fabrik','garagerepublic','nereid'].includes(g.id)),coop,versus,online:olOnlineGame(g.id),local};
 };
 const modeLabels={solo:'Solo',coop:'Koop',versus:'Versus',online:'Online',local:'Lokal'};
-let route='home',genre='all',mode='all',favoriteOnly=false,cupEdit=false,detailGame=null,previousFocus=null,lastSocial='';
+let route='home',genre='all',mode='all',favoriteOnly=false,cupEdit=false,detailGame=null,previousFocus=null,lastSocial='',launchPrefs=null,launchPending=false;
 const legacy=el('div','pd-legacy');legacy.hidden=true;
 const oldChildren=[...menuEl.children];
 const footer=document.getElementById('legal-foot'),cupButton=document.getElementById('cup'),cupInfo=document.getElementById('cinfo'),conflicts=document.getElementById('save-conflicts');
@@ -72,19 +72,20 @@ detail.addEventListener('close',()=>{detailGame=null;try{previousFocus?.isConnec
 const prefKey=()=> 'play2gether.dashboard.options.'+(OL.me||'guest');
 function readPrefs(){try{const v=JSON.parse(localStorage.getItem(prefKey())||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
 function writePref(id,value){try{const prefs=readPrefs();if(value)prefs[id]=value;else delete prefs[id];localStorage.setItem(prefKey(),JSON.stringify(prefs))}catch(_){toast('Einstellung konnte nicht lokal gespeichert werden.')}}
+function globalPrefs(){return launchPrefs?.owner===(OL.me||null)?launchPrefs.defaults:{}}
+function restoreLaunchPrefs(){if(!launchPrefs)return;const previous=launchPrefs;launchPrefs=null;if(previous.owner===(OL.me||null))Object.assign(S,previous.defaults)}
 function personal(g){
  const h=S.high||{},w=S.st?.[g.id],m=modes(g);
  if(g.id==='tdefense'){const cleared=Math.min(12,count(h['td-prog']));return {label:cleared+' / 12 Karten abgeschlossen',pct:cleared/12*100}}
  if(g.id==='trafficcontrol'||g.id==='precisionparking'){
   const value=g.id==='trafficcontrol'?S.trafficCleared:S.parkingCleared;
-  if(Array.isArray(value))return {label:value.filter(Boolean).length+' Kurse abgeschlossen'};
-  if(value&&typeof value==='object')return {label:Object.values(value).filter(Boolean).length+' Kurse abgeschlossen'};
   if(Number.isFinite(value))return {label:count(value)+' Kurse abgeschlossen'};
  }
  if(g.id==='pulsecircuit'){
   const vals=Object.entries(h).filter(([k,v])=>/^fr-pulse-(?:v8-r\d+-)?\d+$/.test(k)&&Number.isFinite(v)).map(([,v])=>Math.max(0,Math.min(100,v)));
   if(vals.length){const best=Math.max(...vals);return {label:'Beste Levelwertung: '+fmt.format(best)+' %',pct:best}}
  }
+ if(g.id==='garagerepublic'&&S.garageRepublic&&Array.isArray(S.garageRepublic.cars))return {label:count(S.garageRepublic.races)+' Rennen · '+S.garageRepublic.cars.length+' Fahrzeuge'};
  if(g.id==='fabrik'&&Number.isFinite(h['fr-fabrik-units']))return {label:fmt.format(h['fr-fabrik-units'])+' verkaufte Einheiten'};
  if(m.solo){const keys=Object.keys(h).filter(k=>k.startsWith(g.id+'-')&&Number.isFinite(h[k]));if(keys.length)return {label:'Bestleistung: '+fmt.format(Math.max(...keys.map(k=>h[k])))+' Punkte'}}
  if(Array.isArray(w)&&count(w[0])+count(w[1]))return {label:'Siege '+count(w[0])+' : '+count(w[1])};
@@ -125,7 +126,7 @@ function renderHome(){
  const g=game('garagerepublic')||GAMES[0];homeHero.replaceChildren();
  const heroText=el('div','pd-hero-copy');heroText.append(el('span','pd-eyebrow','IM FOKUS'),el('h2','',g.n),el('p','','Deine Garage. Deine Karriere.'),button('Jetzt spielen',()=>openDetail(g.id),'pd-primary'));
  const image=cover(g,'pd-hero-art');homeHero.append(heroText,image);
- const recent=S.rec.map(game).filter(Boolean).slice(0,4);recentGrid.replaceChildren(...recent.map(g=>card(g,{compact:true})));
+ const recent=S.rec.map(game).filter(Boolean).slice(0,3);recentGrid.replaceChildren(...recent.map(g=>card(g,{compact:true})));
  if(!recent.length)recentGrid.append(el('p','pd-empty','Deine zuletzt gespielten Spiele erscheinen hier.'));
  friendGameGrid.replaceChildren(...['tennis','puzzleatlas','hockey'].map(game).filter(Boolean).map(g=>card(g)));
 }
@@ -161,6 +162,7 @@ function renderUpdates(){
  for(const item of [...entries].reverse()){const row=el('article','pd-update');row.append(el('h3','',item.title),el('p','',item.body));updateList.append(row)}
 }
 function render(){
+ if(!cur&&!launchPending)restoreLaunchPrefs();
  renderCatalog();renderHome();renderSocial(true);
  if(route==='multi')multiGrid.replaceChildren(...GAMES.filter(g=>modes(g).online||modes(g).versus).map(g=>card(g)));
  if(route==='ranks')rankGrid.replaceChildren(...GAMES.filter(g=>root.FriendRanks?.eligible(g.id)).map(g=>card(g,{ranking:true,compact:true})));
@@ -189,13 +191,20 @@ function openDetail(id){
  copy.append(el('span','pd-eyebrow',g.cat),h,el('p','',g.d),progress(g));top.append(pic,copy);detailShell.append(top);
  const tags=el('div','pd-detail-tags');for(const [k,label] of Object.entries(modeLabels))if(caps[k])tags.append(el('span','pd-tag',label));detailShell.append(tags);
  const info=el('div','pd-detail-info');info.append(el('h3','','So funktioniert’s'),el('p','',RULES[id]||g.soloRules||g.d),el('h3','','Steuerung'),el('p','',g.h||'Im Spiel werden die verfügbaren Eingaben erklärt.'));detailShell.append(info);
- const options=el('div','pd-detail-options'),saved=readPrefs()[id]||{},choices=g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
+ const options=el('div','pd-detail-options'),saved=readPrefs()[id]||{},choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
  const [mRow,mSelect]=selectField('Spielmodus',choices,saved.cpu??S.cpu);
  const [dRow,dSelect]=selectField('Schwierigkeit',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],saved.d??S.d);
  const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,goalOf(id,v)||n]),saved.t??S.t);
  if(!caps.coop){options.append(mRow,dRow);if(goalOf(id,3))options.append(tRow);detailShell.append(el('h3','','Startoptionen'),options,el('p','pd-muted','Spielinterne Einstellungen bleiben im jeweiligen Spiel verfügbar.'))}
  const prefs=()=>({cpu:Number(mSelect.value),d:Number(dSelect.value),t:Number(tSelect.value)});
- const launch=()=>{if(OL.sess||OL.out){toast('Beende zuerst die Online-Partie oder Einladung.');return}if(!caps.coop){Object.assign(S,prefs());writePref(id,prefs())}detail.close();cup=null;if(caps.coop)olOpenGame(id);else start(id)};
+ const launch=async()=>{if(launchPending||OL.sess||OL.out){toast('Beende zuerst die laufende Aktion.');return}
+  if(root.GameSaves?.loading||root.GameSaves?.ownerReady===false){toast('Spielstand wird noch geladen.');return}
+  detail.close();cup=null;if(caps.coop){olOpenGame(id);return}
+  const choice=prefs(),owner=OL.me||null;restoreLaunchPrefs();launchPrefs={owner,defaults:{cpu:S.cpu,d:S.d,t:S.t}};launchPending=true;Object.assign(S,choice);writePref(id,choice);
+  try{const opened=await start(id);if(opened!==true||!cur||gdef?.id!==id)restoreLaunchPrefs()}
+  catch(error){restoreLaunchPrefs();toast('Spiel konnte nicht gestartet werden.');console.error(error)}
+  finally{launchPending=false;if(!cur)restoreLaunchPrefs()}
+ };
  const row=el('div','pd-action-row');row.append(button(caps.coop?'Koop starten':S.rec.includes(id)?'Weiterspielen':'Spielen',launch,'pd-primary'));
  if(caps.online&&!caps.coop)row.append(button('Online spielen',()=>{detail.close();olOpenGame(id)}));
  if(root.FriendRanks?.eligible(id))row.append(button('Rangliste',()=>{detail.close();friendRankOpen(id)}));
@@ -238,7 +247,7 @@ function pollPad(){
  }else{
   releasePad();
   if(direction&&(direction!==lastDir||performance.now()-lastAt>220)){moveFocus(direction,scope);lastAt=performance.now()}
-  if(pressed(0)){const active=document.activeElement;if(focusables(scope).includes(active)&&active.tagName==='BUTTON')active.click();else focusables(scope)[0]?.focus()}
+  if(pressed(0)){const active=document.activeElement;if(focusables(scope).includes(active)){if(active.tagName==='BUTTON'||active.matches('input[type=checkbox]'))active.click();else if(active.tagName==='SELECT'&&active.options.length){active.selectedIndex=(active.selectedIndex+1)%active.options.length;active.dispatchEvent(new Event('change',{bubbles:true}))}}else focusables(scope)[0]?.focus()}
   if(pressed(1)&&detail.open)detail.close();else if(pressed(1)&&!playing&&scope===menuEl)navigate('home');
  }
  lastDir=direction;lastButtons=buttons;
@@ -247,8 +256,9 @@ function startPad(){if(!pollTimer)pollTimer=setInterval(pollPad,70)}
 root.addEventListener('gamepadconnected',startPad);root.addEventListener('gamepaddisconnected',()=>{releasePad();if(!Array.from(navigator.getGamepads?.()||[]).some(Boolean)){clearInterval(pollTimer);pollTimer=0}});
 root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePad()});
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
-root.PlatformDashboard={render,renderSocial,navigate,openDetail,modes,personal,supportedGamepads:[...supported]};
+root.PlatformDashboard={render,renderSocial,navigate,openDetail,modes,personal,globalPrefs,supportedGamepads:[...supported]};
 navigate('home');
+if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
 })(globalThis);

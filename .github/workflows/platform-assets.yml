@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check:core && npm run check:assets
-      - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js
+      - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js && node --check app/dashboard.js
       - run: node --test game-saves.test.cjs
       - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
       - run: node updates.test.cjs
@@ -39,8 +39,19 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
+      - run: |
+          # The preinstalled Microsoft apt repository is not required for Playwright.
+          # Remove only its list from this disposable CI runner if present.
+          for f in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do if [ -f "$f" ]; then sudo rm "$f"; fi; done
+          npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/platform-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node scripts/dashboard-browser.test.mjs
           node scripts/platform-browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-browser-report
+          path: dashboard-browser-report/
+          if-no-files-found: warn

@@ -26,7 +26,7 @@ const olGameName=id=>{if(id=='cup')return'Cup (zufällige Spiele)';if(id==='drif
    Beim Anmelden wird mit dem Gerät zusammengeführt (nichts geht verloren), danach wird bei jedem save() hochgeladen. */
 const PROG_KEYS=['st','pl','ach','rc','high','stk','gw','hw','sp','ucol','sk','oc','fav','rec'],PREF_KEYS=['snd','anim','theme','d','t'];
 var progT=0,progW=0,progState=null;
-const progOut=()=>{const o={ts:Date.now(),rs:S.prs||0};for(const k of PROG_KEYS.concat(PREF_KEYS))if(S[k]!==undefined&&S[k]!==null)o[k]=S[k];return JSON.parse(JSON.stringify(o))};
+const progOut=()=>{const o={ts:Date.now(),rs:S.prs||0},source={...S,...(window.PlatformDashboard?.globalPrefs?.()||{})};for(const k of PROG_KEYS.concat(PREF_KEYS))if(source[k]!==undefined&&source[k]!==null)o[k]=source[k];return JSON.parse(JSON.stringify(o))};
 /* Compare canonical RTDB values, ignoring timestamps and absent empty nodes. */
 function progValue(v){
  if(v==null)return null;
