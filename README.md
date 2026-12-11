@@ -52,3 +52,7 @@ The remaining sports and puzzle engines with independent definitions (17 more gr
 ### Complete catalog lazy loading
 
 All 44 catalogued game groups now have ordered lazy manifests. Shared room lifecycle, account/chat, save runtime, drawing primitives, and preview dependencies are intentionally eager. The local and online entry points resolve engine scripts before creating games; online Cup prepares all eligible engines before connecting. Previously downloaded files are usable offline in the current service-worker cache; an unvisited deferred game needs a connection. Existing game rules have not been changed by this migration.
+
+## Dashboard
+
+The new dashboard lives in `app/dashboard.js` and `app/dashboard.css`; game implementations and Firebase rules are unchanged. Existing menu controls remain wired through their original APIs. All games can be browsed with mode and genre filters regardless of the global play mode. Recent games and personal records use actual existing state; unvisited games show no fabricated progress. Per-game launch settings are device-local and scoped to the current account/guest; applying them uses the existing global launch options. Local standard-gamepad input is limited to the supported keyboard-based games, while menu navigation supports D-pad/stick and A/B. Direct peer sessions continue to use their existing input implementation.
