@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'game-saves.js'),'utf8');
+const factoryRuntimeSource=fs.readFileSync(require('node:path').join(__dirname,'factory-empire/runtime.js'),'utf8');
 function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false}={}){
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
  const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>{if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});return {val:()=>shared.get(path)??null}},transaction:async update=>{
@@ -11,6 +12,7 @@ function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Da
   const next=update(shared.get(path)??null);if(next===undefined)return {committed:false};shared.set(path,next);return {committed:true};
  }});
  const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,AbortController,Date:class extends Date{static now(){return clock()}}};
+ vm.runInNewContext(factoryRuntimeSource,context,{filename:'factory-empire/runtime.js'});
  vm.runInNewContext(source,context,{filename:'game-saves.js'});
  const api=context.GameSaves,db={ref},warnings=[];
  const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t),chooseConflict:choose});
@@ -197,5 +199,31 @@ test('cloud backup identity is checked before restoring',async()=>{
   const b=(await a.api.listBackups('garage')).find(v=>v.source==='cloud');assert.ok(b);
   await assert.rejects(a.api.restoreBackup('garage',b.slot,b.ts,'different'),/inzwischen geändert/);
   assert.equal(s.garageRepublic.cash,10);
+ }finally{a.api.detach()}
+});
+
+test('Factory adapter lists native snapshots, reads the sharded cloud and stages without replacing either live save',async()=>{
+ const shared=new Map(),storage=new Map(),a=client(shared,storage);
+ const local={v:2,ts:1700000000000,rev:'local-a',m:100,o:[[2,3,'src',0,1]]};
+ const remote={v:2,ts:1700000010000,rev:'cloud-b',m:500,o:[[4,5,'belt',0,1]]};
+ const payload=JSON.stringify(remote);
+ shared.set('users/a/factory',{format:'factory-shards-v2',rev:remote.rev,ts:remote.ts,codec:'json',count:1,bytes:Buffer.byteLength(payload)});
+ shared.set('users/a/factoryChunks/cloud-b/p0',payload);
+ storage.set('2pg_fe_a',JSON.stringify(local));
+ try{
+  await a.attach({});await a.api.flush();
+  assert.equal((await a.api.factorySources()).find(x=>x.id==='local').r,'local-a');
+  assert.equal((await a.api.factoryExport('cloud')).m,500);
+  assert.equal((await a.api.factorySources()).filter(x=>x.id.startsWith('day:')).length,1);
+  await a.api.recordFactoryBackup('a',{...remote,rev:'other-cloud',m:900});
+  assert.equal((await a.api.factorySources()).filter(x=>x.id.startsWith('day:')).length,1);
+  await assert.rejects(a.api.factoryExport('local','old'),/inzwischen geändert/);
+  const requestId=await a.api.stageFactoryRestore(remote,'a');
+  const request=await a.api.factoryRestoreRequest('a');assert.equal(request.id,requestId);assert.equal(request.value.m,500);
+  assert.equal(JSON.parse(storage.get('2pg_fe_a')).m,100);
+  assert.equal(shared.get('users/a/factory').rev,'cloud-b');
+  assert.equal(await a.api.factoryRestoreRequest('b'),null);
+  await assert.rejects(a.api.stageFactoryRestore(remote,'b'),/Konto/);
+  await assert.rejects(a.api.stageFactoryRestore({...remote,o:[null]},'a'),/Bauteile/);
  }finally{a.api.detach()}
 });
