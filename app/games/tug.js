@@ -1,10 +1,12 @@
 /* ===== Tug of War ===== */
-const tug=()=>{const G=Math.ceil(S.t/2),s=[0,0],lp=[0,0],st=[1,1],ex=[0,0],pr=[0,0],bn=[0,0];let m=0,bw=0,nb=rnd(2,4),ai=.5,out=0;
+const tug=(target=S.t)=>{const G=Math.ceil(target/2),s=[0,0],lp=[0,0],st=[1,1],ex=[0,0],pr=[0,0],bn=[0,0];let m=0,bw=0,nb=rnd(2,4),ai=.5,out=0;
 const nr=()=>{m=0;st[0]=st[1]=1;ex[0]=ex[1]=0;bw=0;nb=rnd(2,4);out=0};
 const press=i=>{if(out)return;lp[i]=now()/1000;let p=.04;
 if(bw>0&&!bn[i]){bn[i]=1;p+=.12;snd(900,.08);spark(W/2+m*120,292,'#fde047',10)}
 m+=(i?1:-1)*p;pr[i]=1;snd(i?260:300,.03)};
-return{key(k){if(k=='KeyA')press(0);if(k=='ArrowLeft')press(S.cpu?0:1)},click(x,y,h){press(S.cpu?0:h)},
+return{netSnapshot(){return [m,bw,out,...s,...pr,...ex]},
+netLoad(v){[m,bw,out,s[0],s[1],pr[0],pr[1],ex[0],ex[1]]=v},
+key(k){if(k=='KeyA')press(0);if(k=='ArrowLeft')press(S.cpu?0:1)},click(x,y,h){press(S.cpu?0:h)},
 update(dt){[0,1].forEach(i=>{ex[i]=Math.max(0,ex[i]-dt);st[i]=Math.min(1,st[i]+dt*.5);pr[i]=Math.max(0,pr[i]-dt*5)});
 if(out){out-=dt;if(out<=0)nr();return}
 nb-=dt;if(nb<=0&&!bw){bw=.4;bn[0]=bn[1]=0}if(bw>0){bw-=dt;if(bw<=0){bw=0;nb=rnd(2,4)}}
