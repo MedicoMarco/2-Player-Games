@@ -1,0 +1,53 @@
+name: Restore original game previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/restore-legacy-previews.yml
+      - scripts/restore-legacy-previews.mjs
+permissions:
+  contents: write
+concurrency:
+  group: restore-legacy-previews
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: e23b03cd77502082e113e7752e23984d1bf77a3b
+          path: .legacy-preview-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Export the historical thumbnails
+        run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory .legacy-preview-source > /tmp/legacy-preview-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/restore-legacy-previews.mjs
+      - name: Publish restored files
+        run: |
+          git add previews
+          if git diff --cached --quiet; then
+            echo "No additional historical images to commit."
+            exit 0
+          fi
+          npm run sync:assets
+          git add service-worker.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore original game preview artwork from the pre-refactor catalog"
+          git push origin HEAD:main
