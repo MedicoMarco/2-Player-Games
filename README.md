@@ -39,6 +39,10 @@ Die erste Architekturmigration trennt statische Vorschauen, drei CSS-Blöcke und
 
 The main HTML has no executable inline scripts. `app/core-src/` contains ten ordered source components; `npm run build:core` generates the compatible classic `app/core.js` so existing shared globals and declaration hoisting continue to work. The separate online and preview modules are loaded in their existing order. The script CSP no longer permits arbitrary inline JavaScript. Super Bowling, Pulse Circuit, Traffic Control, Precision Parking and the Atlas expedition engine are loaded on demand; shared preview artwork remains available when possible. A not-yet-loaded game may display its icon until opened.
 
+### Heavy game loading
+
+Factory Empire (except the shared save runtime and yard helper), Abyss Protocol, and Garage Republic's driving renderer, scenery, showroom and game entry point are deferred. Garage Republic's shared model, race definitions and cover art remain eager for friend invitation labels and cover generation. Factory Empire and Abyss Protocol use their existing embedded cover artwork until opened. Online invitations load required engines before signalling; room joins await startup. Already fetched assets remain available in the active service-worker cache; an uncached game needs a connection.
+
 ## Online-Ergebnisse und Firebase-Veröffentlichung
 
 Die bisher vom Spieler direkt änderbaren Online-Statistiken werden als historische, unbestätigte Werte angezeigt und bei neuen Regeln unveränderlich. Neue Ergebnisse direkter 1-gegen-1-Matches müssen von beiden angemeldeten Teilnehmern ausdrücklich bestätigt werden. Die Cloud Function prüft Match-ID, Teilnehmer, Signalisierung, Alter, gegenseitige Freundschaft, Sperren, Rundennummer und übereinstimmende Angaben. Nur Admin SDK schreibt die stabilen, wiederholungssicheren Ergebnisbelege; beide Konten erhalten sie atomar. Das beweist nicht den tatsächlichen Spielverlauf: WebRTC-Spiele sind weiterhin client-/host-autoritativ; gegen kolludierende Spieler oder manipulierte Simulationen ist echte serverautorisierte Spiellogik erforderlich. Kampagnen- und lokale Highscores sind nicht verifiziert.

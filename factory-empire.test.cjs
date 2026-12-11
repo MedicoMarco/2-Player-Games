@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 
 const html = require('./scripts/app-source.cjs')();
 const root = require('node:path');
-const factoryScripts = [...html.matchAll(/<script src="\.\/(factory-empire\/[^"?]+\.js)(\?[^"]*)?"><\/script>/g)]
- .map(([, file, query]) => ({ file, url: file+(query||''), source: fs.readFileSync(root.join(__dirname, file), 'utf8') }));
+const factoryManifest=JSON.parse(html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]).fabrik;
+const factoryUrls=[...factoryManifest];factoryUrls.splice(factoryUrls.findIndex(x=>x.includes('/grid.js'))+1,0,'./factory-empire/yard.js?v=1','./factory-empire/runtime.js?v=7');
+const factoryScripts=factoryUrls.map(url=>{url=url.slice(2);const file=url.split('?')[0];return {file,url,source:fs.readFileSync(root.join(__dirname,file),'utf8')}});
 assert(factoryScripts.length >= 3);
 const data = new Map();
 let clock = Date.now();
@@ -1467,7 +1468,7 @@ assert(d.finishStory());
 assert.equal(JSON.stringify(d.G.story),beforeReplay);
 
 async function testOfflineAssets() {
- const cache=new Map(), listeners={};
+ const cache=new Map(), listeners={};let offline=false;
  const app='https://example.test/games/';
  const worker={
   registration:{scope:app},location:{origin:new URL(app).origin},
@@ -1480,15 +1481,19 @@ async function testOfflineAssets() {
    match:async key=>cache.get(typeof key==='string'?key:key.url),
    put:async (key,value)=>cache.set(key.url,value),
   })},
-  fetch:async()=>{throw new Error('offline')},
+  fetch:async request=>{if(offline)throw new Error('offline');return new Response('cached '+request.url)},
  });
  let result;
  listeners.install({waitUntil:value=>{result=value}});
  await result;
  assert(cache.has(app));
  for(const {url} of factoryScripts){
-  assert(cache.has(app+url));
-  listeners.fetch({request:new Request(app+url),respondWith:value=>{result=value}});
+  assert.equal(cache.has(app+url),/\/(?:yard|runtime)\.js/.test(url),'only shared save helpers are precached');
+  listeners.fetch({request:new Request(app+url),respondWith:value=>{result=value}});await result;
+ }
+ offline=true;
+ for(const {url} of factoryScripts){
+  assert(cache.has(app+url));listeners.fetch({request:new Request(app+url),respondWith:value=>{result=value}});
   assert.equal(await (await result).text(),'cached '+app+url);
  }
 }

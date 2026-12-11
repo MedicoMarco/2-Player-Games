@@ -24,7 +24,7 @@ test('service worker caches lazy assets only after requests; shell and asset URL
  vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,caches:{open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');return new Response('network '+r.url)}});
  listeners.install({waitUntil:v=>job=v});await job;
  const game=app+'super-bowling/game.js?v=4',preview=app+'previews/blocks.webp';
- assert.ok(map.has(app));assert.ok(map.has(app+'new-games/garage-republic.js?v=24'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
+ assert.ok(map.has(app));assert.ok(!map.has(app+'new-games/garage-republic.js?v=24'));assert.ok(!map.has(app+'factory-empire/game.js?v=40'));assert.ok(map.has(app+'factory-empire/runtime.js?v=7'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
  const get=async url=>{job=undefined;listeners.fetch({request:new Request(url),respondWith:v=>job=v});return job?await job:null};
  assert.equal(await (await get(game)).text(),'network '+game);
  assert.equal(await (await get(preview)).text(),'network '+preview);

@@ -12,11 +12,12 @@ try{
  const update=page.getByRole('button',{name:'Alles gelesen'});if(await update.isVisible())await update.click();
  assert.equal(await page.evaluate(()=>typeof window.SuperBowling),'undefined');
  assert.ok(!requests.some(url=>url.includes('/super-bowling/game.js')));
+ for(const name of ['/factory-empire/game.js','/nereid/game.js','/new-games/garage-republic.js','/new-games/garage-republic-road.js'])assert.ok(!requests.some(url=>url.includes(name)),name+' downloaded before opening');
  await page.evaluate(()=>start('superbowling'));
  await page.waitForFunction(()=>typeof window.SuperBowling!=='undefined'&&document.querySelector('#gt').textContent==='Super Bowling',{timeout:30000});
  assert.ok(requests.some(url=>url.includes('/super-bowling/game.js')));
  await page.evaluate(()=>toMenu());
- for(const id of ['trafficcontrol','precisionparking','pulsecircuit']){
+ for(const id of ['trafficcontrol','precisionparking','pulsecircuit','fabrik','nereid','garagerepublic']){
   assert.equal(await page.evaluate(id=>LazyGames.ready(id),id),false);
   await page.evaluate(id=>start(id),id);
   await page.waitForFunction(id=>LazyGames.ready(id)&&gdef?.id===id&&document.querySelector('#game').style.display==='block',id,{timeout:30000});
