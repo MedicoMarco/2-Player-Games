@@ -1437,7 +1437,7 @@ function olConnectionChanged(ss){
    for(const [id,p] of Object.entries(PT))cur?.dragCancel?.(p.p,id);
    clearInput()
   }catch(_){}
-  ss.keys={};ss.sportKeys={};ss.sportTouches?.clear();ss.sportPointers?.clear();ss.sportHostKeys={};ss.statePointers?.clear();ss.pongKeys={};olPongPredictReset(ss);
+  ss.keys={};ss.sportKeys={};ss.sportTouches?.clear();ss.sportPointers?.clear();ss.sportHostKeys={};ss.statePointers?.clear();ss.pongKeys={};ss.pongPrediction=null;
   olConnectionPaint(ss);
   ss.dc=setTimeout(()=>{if(olSessionActive(ss)&&ss.reconnecting)olOppLeft('Die Verbindung konnte nicht wiederhergestellt werden.')},OL_RECONNECT_GRACE);
  }
