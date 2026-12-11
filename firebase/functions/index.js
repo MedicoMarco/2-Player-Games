@@ -49,3 +49,30 @@ exports.finishAccountDeletion=onSchedule({...options,schedule:'every 60 minutes'
 });
 
 Object.assign(exports,require('./push'));
+
+const matchResults=require('./match-results.cjs');
+exports.confirmMatchResult=onCall({...options,timeoutSeconds:20},async request=>{
+ if(!request.auth)throw new HttpsError('unauthenticated','Bitte anmelden.');
+ const input=request.data,uid=request.auth.uid,db=getDatabase(),now=Date.now();
+ if(!input||typeof input.mid!=='string'||!/^[A-Za-z0-9_-]{20,128}$/.test(input.mid))throw new HttpsError('invalid-argument','Ungültiges Match.');
+ const match=(await db.ref('matches/'+input.mid).get()).val();
+ const claim=matchResults.validateSubmission(input,uid,match,now);
+ if(!claim)throw new HttpsError('failed-precondition','Match nicht mehr aktiv oder Ergebnis ungültig.');
+ const valid=async()=>{const checks=await Promise.all([db.ref('users/'+claim.host+'/name').get(),db.ref('users/'+claim.guest+'/name').get(),db.ref('deletionLocks/'+claim.host).get(),db.ref('deletionLocks/'+claim.guest).get(),db.ref('friends/'+claim.host+'/'+claim.guest).get(),db.ref('friends/'+claim.guest+'/'+claim.host).get(),db.ref('blocked/'+claim.host+'/'+claim.guest).get(),db.ref('blocked/'+claim.guest+'/'+claim.host).get()]);return checks[0].exists()&&checks[1].exists()&&!checks[2].exists()&&!checks[3].exists()&&checks[4].exists()&&checks[5].exists()&&!checks[6].exists()&&!checks[7].exists()};
+ if(!await valid())throw new HttpsError('permission-denied','Keine gültige Match-Berechtigung.');
+ const ref=db.ref('confirmedMatches/'+claim.mid);
+ const tx=await ref.transaction(current=>matchResults.reduceClaims(current,claim,now));
+ if(!tx.committed)throw new HttpsError('failed-precondition','Ergebnis wurde bereits anders gemeldet oder ist abgelaufen.');
+ const row=tx.snapshot.val()?.rounds?.[String(claim.round)];
+ const entries=matchResults.receipts(claim,row);
+ if(!entries)return {status:row?.host!==undefined&&row?.guest!==undefined?'disputed':'pending'};
+ if(!await valid())throw new HttpsError('permission-denied','Match-Berechtigung nicht mehr gültig.');
+ // Stable receipt paths make retries idempotent and both accounts are updated atomically.
+ await db.ref().update(entries);
+ return {status:'confirmed'};
+});
+exports.expireConfirmedMatches=onSchedule({...options,schedule:'every 60 minutes'},async()=>{
+ const db=getDatabase(),snap=await db.ref('confirmedMatches').orderByChild('expiresAt').endAt(Date.now()).limitToFirst(500).get(),updates={};
+ snap.forEach(child=>{updates['confirmedMatches/'+child.key]=null});
+ if(Object.keys(updates).length)await db.ref().update(updates);
+});
