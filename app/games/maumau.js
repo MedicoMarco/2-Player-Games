@@ -324,7 +324,7 @@ function mmMk(){
     }
   }
   const send=(a,p,w)=>{
-    if(mode=='guest'){LUN.actN++;LUN.ref.child('act/'+OL.me).set(JSON.stringify({n:LUN.actN,a,p:p|0,w:w==null?-1:w})).catch(e=>toast(luErr(e)))}
+    if(mode=='guest'){LUN.actN++;luRememberGuest();LUN.ref.child('act/'+OL.me).set(JSON.stringify({n:LUN.actN,a,p:p|0,w:w==null?-1:w})).catch(e=>toast(luErr(e)))}
     else if(host)host.act(my,a,p,w)
   };
   /* ----- Overlays ----- */
@@ -436,19 +436,22 @@ ${isHost?`<div><button class=btn data-lu=start ${ok?'':'disabled'}>Spiel starten
     LUN.code=code;LUN.role='host';LUN.seat=0;LUN.ref=ref;LUN.left=0;LUN.g=api;LUN.lastAct={};
     mode='lobby';listen()
   }
-  async function join(codeArg){
+  let joiningRoom=false;
+  async function join(codeArg,resume=null){
+    if(joiningRoom||LUN.ref)return false;
     const code=String(codeArg||(($('#lucode')||{}).value)||'').trim().toUpperCase();
     if(host&&mode!='lobby'){host.stop();host=null}
     if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){toast('Bitte den vollständigen Raumcode eingeben.');return false}
-    if(!await luLogin())return false;
+    joiningRoom=true;
     try{
-      const claim=await luReserve(code,'maumau',10);
-      if(!claim)return false;
+      if(!await luLogin())return false;
+      const claim=resume?await luResumeGuest(resume,'maumau',()=>cur===api):await luReserve(code,'maumau',10);
+      if(!claim||cur!==api)return false;
       const {ref,seat}=claim;
-      LUN.code=code;LUN.role='guest';LUN.seat=seat;LUN.ref=ref;LUN.left=0;LUN.g=api;LUN.actN=0;
+      LUN.code=code;LUN.role='guest';LUN.seat=seat;LUN.ref=ref;LUN.left=0;LUN.g=api;LUN.actN=claim.actN||0;
       mode='lobby';listen();
       return true
-    }catch(e){toast(luErr(e));return false}
+    }catch(e){toast(luErr(e));return false}finally{joiningRoom=false}
   }
   function listen(){
     LUN.ref.on('value',s=>{
@@ -738,7 +741,7 @@ ${isHost?`<div><button class=btn data-lu=start ${ok?'':'disabled'}>Spiel starten
   }
   const api={update,draw,click,key,luClick,showSetup,
     chatAnchors(){return st?{...tiles(),[my]:{x:14,y:300,w:176,h:TILE_H,side:'above'}}:{};},
-    canJoin(){return !LUN.ref&&(mode=='setup'||mode=='local')},joinCode(c){return join(c)},
+    canJoin(){return !LUN.ref&&(mode=='setup'||mode=='local')},joinCode(c,resume){return join(c,resume)},
     leave(){window.luFr=null;if(host){host.stop();host=null}LUN.left=1;luCleanup();setTb(null)}};
   return api
 }
