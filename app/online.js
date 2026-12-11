@@ -1178,7 +1178,7 @@ function olLeave(msg){
         if(!document.hidden&&!s.dead)display?.update(dt);
         display?.draw();return;
       }
-      if(tn&&TNS)tennisGuest(g);
+      if(tn&&TNS&&typeof tennisGuest==='function')tennisGuest(g);
       if(on&&CHS&&typeof chess==='function')chessGuest(g);
       paintGameWorld(id,gv,s.worldVariant);
     };

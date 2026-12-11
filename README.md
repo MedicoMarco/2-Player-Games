@@ -48,3 +48,7 @@ Drift Duell and its Race mode, Vier gewinnt, Schiffe versenken and the procedura
 Kristallfeld, Höllenwacht and Solitär now also use separate on-demand engine scripts. Their registration, icons and rules remain in the startup catalog. The browser smoke test opens every deferred group in an isolated browser context with fullscreen disabled in the test harness, checks the exact requested assets and verifies returning to the menu. Unexpected navigation is reported explicitly.
 
 The remaining sports and puzzle engines with independent definitions (17 more groups) are split into `app/games/`, while registrations retain their original order and labels. Online Cup invitations load all eligible deferred engines before signalling, rather than downloading them on each round. The legacy source-extraction test helper reconstructs deferred source at explicit markers; browser tests use the real, unexpanded runtime. Cards with no saved static cover use the existing game icon until a cover is provided.
+
+### Complete catalog lazy loading
+
+All 44 catalogued game groups now have ordered lazy manifests. Shared room lifecycle, account/chat, save runtime, drawing primitives, and preview dependencies are intentionally eager. The local and online entry points resolve engine scripts before creating games; online Cup prepares all eligible engines before connecting. Previously downloaded files are usable offline in the current service-worker cache; an unvisited deferred game needs a connection. Existing game rules have not been changed by this migration.
