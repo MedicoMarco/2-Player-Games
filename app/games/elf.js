@@ -1,9 +1,9 @@
 /* ===== Elfmeterschießen: Precision Shootout ===== */
-const elf=()=>{
-  const G=Math.max(1,S.t|0),score=[0,0],attempts=[0,0],results=[[],[]],stats=[{saves:0,posts:0},{saves:0,posts:0}];
+const elf=(target=S.t,remote=false)=>{
+  const G=Math.max(1,target|0),score=[0,0],attempts=[0,0],results=[[],[]],stats=[{saves:0,posts:0},{saves:0,posts:0}];
   const types=[{name:'PLATZIERT',speed:.79,ideal:.68,window:.20,curve:0,desc:'Präzise · kontrolliert'},{name:'VOLLSPANN',speed:.59,ideal:.86,window:.12,curve:0,desc:'Schnell · riskanter'},{name:'HEBER',speed:1.04,ideal:.58,window:.17,curve:0,desc:'Langsam · hohe Flugbahn'},{name:'EFFET',speed:.85,ideal:.72,window:.15,curve:47,desc:'Kurve · täuscht den Keeper'}];
   let turn=0,phase='ready',elapsed=0,clock=12,style=0,aim={x:400,y:205},gesture=null,charge=null,power=0,shot=null,keeper=null,flight=0,wait=0,aiDelay=0,aiDone=false,message='',detail='',trail=[],lastBall=null,net=0,runTotal=0,keeperTarget=400,outcome='',impact=null,aiBias=0;
-  const sh=()=>turn%2,df=()=>1-sh(),human=p=>!(S.cpu&&p===1),owner=()=>phase==='ready'?sh():df(),color=p=>p?R:B;
+  const sh=()=>turn%2,df=()=>1-sh(),human=p=>remote||!(S.cpu&&p===1),owner=()=>phase==='ready'?sh():df(),color=p=>p?R:B;
   const meter=t=>{const f=(Math.max(0,t)/1.12)%2;return f<=1?f:2-f};
   const aimFrom=(x,y)=>({x:cl(400+(x-400)*1.25,145,655),y:cl(290+(y-405)*.83,91,325)});
   function reset(){phase='ready';elapsed=0;clock=12;style=0;aim={x:400,y:205};gesture=null;charge=null;power=0;shot=null;keeper={x:400,y:238,base:400,dive:null};flight=0;wait=rnd(.8,2);aiDone=false;message='Ziele, lade und lass im grünen Bereich los';detail='';trail=[];lastBall=null;net=0;keeperTarget=400;outcome='';impact=null;aiBias=rnd(-1,1)}
@@ -21,8 +21,12 @@ const elf=()=>{
   function next(){const left=attempts.map(v=>Math.max(0,G-v));if(attempts[0]<=G&&attempts[1]<=G&&(score[0]>score[1]+left[1]||score[1]>score[0]+left[0])){fin(score[0]>score[1]?1:2);return}if(attempts[0]>=G&&attempts[0]===attempts[1]&&score[0]!==score[1]){fin(score[0]>score[1]?1:2);return}turn++;reset()}
   function cpuShot(){const k=Math.floor(rnd(0,3.999)),t=types[k],side=rnd(0,1)<.5?-1:1;const edge=LV([115,150,175]),spread=LV([.30,.20,.12]);shoot({x:400+side*rnd(65,edge),y:rnd(144,275)},cl(t.ideal+rnd(-1,1)*spread,.12,1),k)}
   function setStyle(x,y){if(y>=424&&y<=477&&x>=24&&x<=776){style=cl(Math.floor((x-24)/188),0,3);return true}return false}
+  const phases=['ready','runup','flight','result'],messages=['Ziele, lade und lass im grünen Bereich los','Anlauf · Torwart darf sich positionieren','BALL IM FLUG · Jetzt parieren!','TOOOR!','PARADE!','ALUMINIUM!','DANEBEN!','ZEIT ABGELAUFEN'],qualities=['PERFEKT','GUT','UNGENAU'];
+  const recentMask=i=>results[i].slice(-9).reduce((n,v,j)=>n+(v?1<<j:0),0);
   reset();
-  return {dbg(){return {phase,turn,score:[...score],attempts:[...attempts],shot:shot&&{...shot},keeper:{...keeper},outcome,aim:{...aim},power}},first(f){turn=f;reset()},who(){return phase==='result'?9:owner()},inputPlayer(){return owner()},
+  return {netSnapshot(){const b=lastBall||{x:400,y:405,r:16};return [b.x,b.y,b.r,flight,turn,phases.indexOf(phase),clock,style,aim.x,aim.y,power,keeper.x,keeper.y,+!!keeper.dive,keeper.dive?.from||400,wait,runTotal,net,...score,...attempts,recentMask(0),recentMask(1),stats[0].saves,stats[1].saves,Math.max(0,messages.indexOf(message)),shot?shot.kind:-1,shot?qualities.indexOf(shot.quality):-1,shot?.p||0]},
+    netLoad(v){const oldTurn=turn,oldPhase=phase;lastBall={x:v[0],y:v[1],r:v[2]};flight=v[3];turn=v[4];phase=phases[v[5]];clock=v[6];style=v[7];aim={x:v[8],y:v[9]};power=v[10];keeper={x:v[11],y:v[12],dive:v[13]?{from:v[14]}:null};wait=v[15];runTotal=v[16];net=v[17];for(let i=0;i<2;i++){score[i]=v[18+i];attempts[i]=v[20+i];results[i]=Array.from({length:Math.min(9,attempts[i])},(_,j)=>!!(v[22+i]&(1<<j)));stats[i].saves=v[24+i]}message=messages[v[26]];shot=v[27]<0?null:{kind:v[27],quality:qualities[v[28]],p:v[29]};detail=shot?types[shot.kind].name+' · '+shot.quality+' · '+Math.round(shot.p*100)+'% Kraft':'Kein Schuss abgegeben';if(oldTurn!==turn||oldPhase!==phase||phase!=='flight')trail=[];else{trail.push(lastBall);if(trail.length>8)trail.shift()}},
+    dbg(){return {phase,turn,score:[...score],attempts:[...attempts],shot:shot&&{...shot},keeper:{...keeper},outcome,aim:{...aim},power}},first(f){turn=f;reset()},who(){return phase==='result'?9:owner()},inputPlayer(){return owner()},
     dragStart(x,y,p,id){if(!human(p)||p!==owner()||phase==='result')return;if(phase==='ready'){if(setStyle(x,y))return;if(Math.hypot(x-400,y-405)>67&&!(x>=140&&x<=660&&y>=90&&y<=325))return;const direct=y<=325;gesture={id,x,y,t:0,phase,direct};if(direct)aim={x,y};power=0}
       else{gesture={id,x,y,phase};if(phase==='runup')moveKeeper(x);else if(y<310&&x>=190&&x<=610)diveTo(x,y)}},
     dragMove(x,y,p,id){if(!gesture||gesture.id!==id||p!==owner()||gesture.phase!==phase)return;if(phase==='ready'){aim=gesture.direct?{x:cl(x,145,655),y:cl(y,91,325)}:aimFrom(400+x-gesture.x,405+y-gesture.y)}
@@ -46,7 +50,7 @@ const elf=()=>{
       if(phase==='ready'&&human(sh())){const t=types[style];rr(244,349,312,17,7,'#102c28');rr(244+312*(t.ideal-t.window),349,312*t.window*2,17,5,'#4e9862');rr(244+312*(t.ideal-t.window*.55),349,312*t.window*1.1,17,4,'#a8e77a');rr(244+312*power-2,346,5,23,2,'#fff');textAt(t.desc+' · '+Math.ceil(clock)+' s',400,385,12,'#e1eadc');for(let i=0;i<4;i++){const x=24+i*188;rr(x+3,429,182,43,9,i===style?'#e4ce85':'#15362e');textAt((i+1)+' · '+types[i].name,x+94,455,13,i===style?'#192921':'#edf3e6','800')}}
       else if(phase==='runup'||phase==='flight'){textAt(phase==='runup'?'Torwart: seitlich positionieren':'Tippe ins Tor oder wische in die Sprungrichtung',400,450,15,'#f0f5d9');if(keeper.dive)textAt('SPRUNG VERBRAUCHT',400,472,11,'#f3c988')}
       if(phase==='result'){rr(185,163,430,89,13,'#122c36ed');textAt(message,400,205,35,'#f5db8a','900');textAt(detail,400,232,13,'#e5e9e1')}
-      hud(score[0],score[1],(attempts[0]>=G&&attempts[1]>=G?'Stechen '+(Math.min(...attempts)-G+1):'Schuss '+Math.min(G,attempts[sh()]+(phase==='result'?0:1))+' / '+G)+' · '+(sh()?n2():n1)+' schießt');[0,1].forEach(i=>{results[i].slice(-9).forEach((v,j)=>circ(i?766-j*18:34+j*18,37,5,v?'#b7e883':'#f58b7d'));textAt('Paraden '+stats[i].saves,i?720:80,62,11,'#c7d7de')});
+      hud(score[0],score[1],(attempts[0]>=G&&attempts[1]>=G?'Stechen '+(Math.min(...attempts)-G+1):'Schuss '+Math.min(G,attempts[sh()]+(phase==='result'?0:1))+' / '+G)+' · '+(sh()?(ON?.names?.[1]||n2()):(ON?.names?.[0]||n1))+' schießt');[0,1].forEach(i=>{results[i].slice(-9).forEach((v,j)=>circ(i?766-j*18:34+j*18,37,5,v?'#b7e883':'#f58b7d'));textAt('Paraden '+stats[i].saves,i?720:80,62,11,'#c7d7de')});
     }
   };
 };
