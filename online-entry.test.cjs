@@ -237,7 +237,7 @@ const pongTransportSource=fs.readFileSync('app/online.js','utf8').split('const O
 function pongTransportHarness(game='pong'){
  const sent=[],track={},changes=[],ss={role:0,gid:game,t:5,live:1,round:1,ctl:{readyState:'open',bufferedAmount:0},mv:{readyState:'open',bufferedAmount:0},snd:{track,replaceTrack:async function(v){changes.push(v);this.track=v}}};
  const guest={role:1,gid:game,t:5},OL={sess:ss},values=game==='hockey'?[400,240,340,-50,90,240,710,240,0,0,.9,0,0,0]:[400,240,340,-50,240,240,0,0,.8];
- const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
+ const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
  return {api,ss,guest,sent,track,changes,values};
 }
 test('Pong state packets are bounded and monotonic; score changes never interpolate across serves',()=>{
@@ -303,4 +303,22 @@ test('Air Hockey snapshot adapter round trips the actual game state without invo
  const game=new Function('S','W','H','now',source+'\nreturn hockey(5)')({t:3},800,480,()=>100);
  const v=[300,230,100,-120,110,220,720,250,2,1,-.01,4,300,230];
  game.netLoad(v);assert.deepEqual(game.netSnapshot(),v);
+});
+
+test('renderer switch releases captured guest pointers using the legacy reliable input protocol',()=>{
+ const h=pongTransportHarness('hockey');h.guest.ctl=h.ss.ctl;h.guest.statePointers=new Map([[1,[730,210]],[2,[720,190]]]);
+ h.api.olStateReleasePointers(h.guest);
+ assert.deepEqual(h.sent.map(x=>x.p),[{p:'u',i:1,x:730,y:210},{p:'u',i:2,x:720,y:190}]);
+ assert.equal(h.sent.every(x=>x.ch===h.ss.ctl),true);
+ assert.equal(h.guest.statePointers.size,0);
+});
+test('failed restoration of suspended video is retried without restarting state updates',async()=>{
+ const h=pongTransportHarness('hockey'),s=h.ss;
+ h.api.olStateHostControl(s,{stateMode:'v1'});h.api.olStateTick(0);h.api.olStateHostControl(s,{stateMode:'ready'});
+ for(let i=0;i<8;i++)await Promise.resolve();
+ let attempts=0;s.snd.replaceTrack=async function(v){if(++attempts===1)throw Error('temporary');this.track=v};
+ h.api.olStateHostControl(s,{stateMode:'video'});for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(s.stateVideoPaused,true);
+ h.api.olStateTick(1000);for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(s.stateVideoPaused,false);assert.equal(s.snd.track,h.track);assert.equal(h.sent.length,1);
 });
