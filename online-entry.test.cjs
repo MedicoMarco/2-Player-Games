@@ -322,3 +322,52 @@ test('failed restoration of suspended video is retried without restarting state 
  h.api.olStateTick(1000);for(let i=0;i<8;i++)await Promise.resolve();
  assert.equal(s.stateVideoPaused,false);assert.equal(s.snd.track,h.track);assert.equal(h.sent.length,1);
 });
+
+
+function stateSportFixture(game,remote=false){
+ const source=fs.readFileSync('app/games/'+game+'.js','utf8'),keys={};
+ let seed=12345678,finished=0;
+ const rnd=(a,b)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296};
+ const factory=new Function('S','isSolo','cl','LV','DI','rnd','K','PT','kx','ky','snd','spark','fin','B','R',source+'\nreturn '+game+'(5,'+remote+')');
+ const inst=factory({cpu:remote?2:0,t:5},()=>false,(x,a,b)=>Math.max(a,Math.min(b,x)),a=>a[1],()=>1,rnd,keys,{},i=>(keys[i?'ArrowRight':'KeyD']?1:0)-(keys[i?'ArrowLeft':'KeyA']?1:0),i=>(keys[i?'ArrowDown':'KeyS']?1:0)-(keys[i?'ArrowUp':'KeyW']?1:0),()=>{},()=>{},()=>{finished++},'#00f','#f00');
+ return {inst,keys,finished:()=>finished};
+}
+test('Basketball and foosball adapters transfer real simulation snapshots without guest simulation',()=>{
+ for(const game of ['bball','kicker']){
+  const h=pongTransportHarness(game),host=stateSportFixture(game),guest=stateSportFixture(game,true);
+  for(let i=0;i<2400;i++){
+   host.keys.KeyD=i%180<90;host.keys.ArrowLeft=i%180<90;
+   host.keys.KeyW=i%160<80;host.keys.ArrowDown=i%160<80;
+   host.keys.Space=i%100<45;host.keys.Enter=i%100<45;
+   if(game==='kicker'&&i%40===0){host.inst.key('Space');host.inst.key('Enter')}
+   host.inst.update(1/60);
+   if(i%2!==0)continue;
+   const v=host.inst.netSnapshot().map(n=>Math.round(n*1000)/1000);
+   const p={version:1,round:1,seq:i+1,v};
+   assert.equal(h.api.olStateValid(p,5,game),true,game+' invalid snapshot '+JSON.stringify(v));
+   assert.equal(h.api.olStateReceive(h.guest,p,i*16),true);
+   guest.inst.netLoad(v);
+   const roundtrip=guest.inst.netSnapshot().map(n=>Math.round(n*1000)/1000);
+   assert.deepEqual(roundtrip,v,game+' roundtrip');
+  }
+  assert.equal(guest.finished(),0);
+ }
+});
+test('sport interpolation keeps ball ownership and goal phases discrete and rejects malformed state',()=>{
+ for(const game of ['bball','kicker']){
+  const h=pongTransportHarness(game),a=stateSportFixture(game).inst.netSnapshot(),b=a.slice();
+  b[0]+=20;
+  const continuous=h.api.olStateSample({round:1,v:a,at:0},{round:1,v:b,at:40},20,game);
+  assert.equal(continuous[0],a[0]+10);
+  const index=game==='bball'?5:6;b[index]=game==='bball'?-1:2;
+  const cut=h.api.olStateSample({round:1,v:a,at:0},{round:1,v:b,at:40},20,game);
+  assert.deepEqual(cut,a);
+  b[index]=99;assert.equal(h.api.olStateValid({version:1,round:1,seq:1,v:b},5,game),false);
+ }
+});
+test('sport renderer switching cancels held touch actions instead of shooting',()=>{
+ const h=pongTransportHarness('bball');h.guest.ctl=h.ss.ctl;h.guest.sportTouches=new Map([[3,{i:8}],[4,{i:9}]]);
+ h.api.olStateReleasePointers(h.guest);
+ assert.deepEqual(h.sent.map(x=>x.p),[{p:'c',i:8},{p:'c',i:9}]);
+ assert.equal(h.guest.sportTouches.size,0);
+});
