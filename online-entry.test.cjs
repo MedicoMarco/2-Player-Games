@@ -237,7 +237,7 @@ const pongTransportSource=fs.readFileSync('app/online.js','utf8').split('const O
 function pongTransportHarness(game='pong'){
  const sent=[],track={},changes=[],ss={role:0,gid:game,t:5,live:1,round:1,ctl:{readyState:'open',bufferedAmount:0},mv:{readyState:'open',bufferedAmount:0},snd:{track,replaceTrack:async function(v){changes.push(v);this.track=v}}};
  const guest={role:1,gid:game,t:5},OL={sess:ss},values=game==='hockey'?[400,240,340,-50,90,240,710,240,0,0,.9,0,0,0]:[400,240,340,-50,240,240,0,0,.8];
- const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
+ const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers,olStatePlayout};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
  return {api,ss,guest,sent,track,changes,values};
 }
 test('Pong state packets are bounded and monotonic; score changes never interpolate across serves',()=>{
@@ -418,4 +418,29 @@ test('Penalty and volleyball interpolation holds discrete turn and score changes
  }
  const h=pongTransportHarness('elf');h.guest.ctl=h.ss.ctl;h.guest.statePointers=new Map([[7,[400,200]]]);
  h.api.olStateReleasePointers(h.guest);assert.deepEqual(h.sent.map(x=>x.p),[{p:'c',i:7,x:400,y:200}]);
+});
+
+test('Tug of war state snapshots round-trip and preserve round results',()=>{
+ const h=pongTransportHarness('tug'),src=fs.readFileSync('app/games/tug.js','utf8');
+ const make=new Function('S','rnd','now','W','snd','spark','B','R','fin',src+'\nreturn tug(5)');
+ const host=make({cpu:0,t:5},(a,b)=>(a+b)/2,()=>100,800,()=>{},()=>{},'#00f','#f00',()=>{});
+ const guest=make({cpu:2,t:1},(a,b)=>(a+b)/2,()=>100,800,()=>{},()=>{},'#00f','#f00',()=>{});
+ for(let i=0;i<80;i++){
+  host.key('KeyA');host.update(.016);
+  const v=host.netSnapshot().map(n=>Math.round(n*1000)/1000);
+  assert.equal(h.api.olStateReceive(h.guest,{version:1,round:1,seq:i+1,v},i*33),true);
+  guest.netLoad(v);assert.deepEqual(guest.netSnapshot(),v);
+ }
+ const a=[-.96,0,0,0,0,0,0,0,0],b=[-1.04,0,1.2,1,0,1,0,0,0];
+ assert.deepEqual(h.api.olStateSample({round:1,v:a,at:0},{round:1,v:b,at:40},20,'tug'),a);
+});
+test('adaptive buffer grows with arrival jitter, shrinks on steady traffic and never rewinds',()=>{
+ const h=pongTransportHarness(),s=h.guest,v=h.values;
+ let t=100;
+ for(let seq=1;seq<=100;seq++){t+=seq%2?12:55;assert.equal(h.api.olStateReceive(s,{version:1,round:1,seq,v},t),true)}
+ const jitterDelay=s.stateDelay;assert.ok(jitterDelay>50&&jitterDelay<=150);
+ let last=h.api.olStatePlayout(s,t);
+ for(let seq=101;seq<=350;seq++){t+=1000/30;h.api.olStateReceive(s,{version:1,round:1,seq,v},t);const next=h.api.olStatePlayout(s,t);assert.ok(next>=last);last=next}
+ assert.ok(s.stateDelay<jitterDelay&&s.stateDelay>=35);
+ h.api.olStateReceive(s,{version:1,round:2,seq:351,v},t+800);assert.equal(s.stateDelay,50);assert.equal(s.stateFrames.length,1);
 });
