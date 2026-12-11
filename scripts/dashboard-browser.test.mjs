@@ -140,6 +140,9 @@ try{
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
  const lobby=page.getByRole('region',{name:'Online-Lobbys'});
+ const publicLobby=page.getByRole('region',{name:'Öffentliche Lobbys'});
+ assert.equal(await publicLobby.getByRole('button',{name:'Aktualisieren'}).isDisabled(),true);
+ assert.match(await publicLobby.innerText(),/Melde dich an/);
  await lobby.getByLabel('Online-Spiel auswählen').selectOption('driftrace');
  assert.equal(await lobby.getByRole('button',{name:'Lobby einrichten'}).isVisible(),true);
  await lobby.getByLabel('Raumcode').fill('bad');await lobby.getByRole('button',{name:'Beitreten',exact:true}).click();
