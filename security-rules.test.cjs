@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {test,before,after,beforeEach}=require('node:test');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
-const {ref,get,set,update,remove,serverTimestamp}=require('firebase/database');
+const {ref,get,set,update,remove,serverTimestamp,query,orderByChild,startAt,limitToLast}=require('firebase/database');
 let env;
 const rules=fs.readFileSync('firebase/database.rules.json','utf8');
 const profile=(name)=>({name,lower:name.toLowerCase(),created:1000,stats:{w:1,l:0,d:0},gameSaves:{garage:{r:'r1',d:'j{}'}}});
@@ -64,4 +64,31 @@ test('shared expedition access requires mutual friendship and protects the partn
  await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/bob/alice'),true));
  await assertFails(get(ref(a,path)));
  await assertFails(set(ref(a,path+'/players/p0/solved/r1'),true));
+});
+
+test('public lobby directory is opt-in, bounded, authenticated, and cannot reveal room state',async()=>{
+ const a=db('alice'),b=db('bob'),anon=env.unauthenticatedContext().database(),code='A'.repeat(20),privateCode='B'.repeat(20);
+ const room={host:'alice',hn:'alice',ts:Date.now(),status:'lobby',game:'ludo',cfg:{d:1},seats:{0:{k:'p',uid:'alice',name:'alice'},1:{k:'open'},2:{k:'open'},3:{k:'off'}}};
+ await env.withSecurityRulesDisabled(ctx=>update(ref(ctx.database()),{['rooms/'+code]:room,['rooms/'+privateCode]:room}));
+ const list=d=>query(ref(d,'lobbyDirectory'),orderByChild('ts'),startAt(Date.now()-120000),limitToLast(50));
+ assert.equal((await assertSucceeds(get(list(b)))).exists(),false);
+ const value={code,game:'ludo',players:1,open:2,ts:serverTimestamp()};
+ await assertFails(set(ref(b,'lobbyDirectory/alice'),value));
+ await assertFails(set(ref(b,'lobbyDirectory/bob'),value));
+ await assertFails(set(ref(a,'lobbyDirectory/alice'),{...value,players:2}));
+ await assertFails(set(ref(a,'lobbyDirectory/alice'),{...value,game:'poker'}));
+ await assertFails(set(ref(a,'lobbyDirectory/alice'),{...value,chat:'private'}));
+ await assertSucceeds(set(ref(a,'lobbyDirectory/alice'),value));
+ const listed=(await assertSucceeds(get(list(b)))).val();
+ assert.equal(listed.alice.code,code);assert.deepEqual(Object.keys(listed.alice).sort(),['code','game','open','players','ts']);
+ await assertFails(get(ref(b,'rooms/'+code)));
+ await assertFails(get(ref(b,'lobbyDirectory')));
+ await assertFails(get(list(anon)));
+ await assertFails(get(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(0),limitToLast(50))));
+ await assertFails(get(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(Date.now()-120000),limitToLast(51))));
+ await assertFails(remove(ref(b,'lobbyDirectory/alice')));
+ await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),'rooms/'+code+'/status'),'play'));
+ await assertFails(set(ref(a,'lobbyDirectory/alice'),value));
+ await assertSucceeds(remove(ref(a,'lobbyDirectory/alice')));
+ assert.equal((await assertSucceeds(get(list(b)))).exists(),false);
 });
