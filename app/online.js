@@ -1128,6 +1128,68 @@ async function olJoinRoom(code,gid){
   if(cur&&cur.joinCode)return cur.joinCode(code)
 }
 
+/* Central lobby entry: keep existing game-specific room ownership and rules. */
+const olLobbyCode=value=>{
+ const code=typeof value==='string'?value.trim().toUpperCase():'';
+ return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)?code:null
+};
+function olLobbyLink(value,base=location.href){
+ const code=olLobbyCode(value);if(!code)return null;
+ const url=new URL(base);url.search='';url.hash='room='+code;return url.href
+}
+function olLobbyLinkCode(hash){
+ const m=/^#room=([A-Za-z0-9]{20})$/.exec(hash||'');return m?olLobbyCode(m[1]):null
+}
+function olLobbyGames(){
+ return [...GAMES.filter(g=>olOnlineGame(g.id)).map(g=>({id:g.id,name:g.n,kind:g.id==='puzzleatlas'?'coop':olRoomGame(g.id)?'room':'duel'})),{id:'driftrace',name:'Drift Duell · Race',kind:'room'}].sort((a,b)=>a.name.localeCompare(b.name,'de'))
+}
+function olLobbyBlocked(){return !!(ON||OL.sess||OL.out||OL.deleting||(typeof LUN!=='undefined'&&LUN.ref))}
+function olLobbyAccount(){return OL.me&&OL.auth?.currentUser?.uid===OL.me&&OL.db&&!OL.profileState&&OL.blocksReady}
+function olLobbyOpen(id){
+ if(!olLobbyGames().some(g=>g.id===id)||olLobbyBlocked())return false;
+ if(!olLobbyAccount()){olOpen();toast('Bitte anmelden und das Profil vollständig laden.');return false}
+ if(id==='driftrace'){olClose();if(cur)toMenu();cup=null;return start('driftduell',0,{mode:'race'})}
+ return olOpenGame(id)
+}
+let olLobbyJoining=false;
+async function olLobbyEnter(value){
+ const code=olLobbyCode(value);
+ if(!code)throw Error('Bitte einen gültigen 20-stelligen Raumcode eingeben.');
+ if(olLobbyJoining||olLobbyBlocked()||cur)throw Error('Beende zuerst das laufende Spiel oder die Einladung.');
+ if(!olLobbyAccount()){olOpen();throw Error('Bitte zuerst anmelden und das Profil vollständig laden.')}
+ const me=OL.me,db=OL.db;
+ olLobbyJoining=true;
+ try{
+  // Only the existing public-to-authenticated game identifier is requested.
+  // Never query the rooms collection or expose a room snapshot to non-members.
+  const snapshot=await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Zeitüberschreitung beim Suchen der Lobby.')),8000);
+   Promise.resolve(db.ref('rooms/'+code+'/game').once('value')).then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)});
+  });
+  const gid=snapshot.val();
+  if(OL.me!==me||OL.db!==db||!olLobbyAccount()||olLobbyBlocked()||cur)throw Error('Konto oder Spiel wurde gewechselt.');
+  if(!olRoomGame(gid))throw Error('Lobby nicht gefunden oder nicht mehr geöffnet.');
+  const joined=await olJoinRoom(code,gid);
+  if(joined!==true)throw Error('Beitritt nicht möglich. Der Raum ist möglicherweise voll oder geschlossen.');
+  return true;
+ }catch(e){if(/permission|denied/i.test(String(e?.code||e?.message||'')))throw Error('Lobby nicht verfügbar oder kein Zugriff.');throw e}
+ finally{olLobbyJoining=false}
+}
+function olLobbyShareRoom(){
+ const r=typeof LUN!=='undefined'?LUN:null;
+ if(!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||!olLobbyCode(r.code))return;
+ const link=olLobbyLink(r.code);
+ if(!navigator.clipboard?.writeText){toast('Einladungslink kann hier nicht kopiert werden. Nutze den Raumcode.');return}
+ navigator.clipboard.writeText(link).then(()=>toast('Einladungslink kopiert. Nur mit gewünschten Mitspielern teilen.')).catch(()=>toast('Link konnte nicht kopiert werden. Nutze den Raumcode.'));
+}
+function olLobbyShareButton(){
+ const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
+ let b=document.getElementById('ol-lobby-share');
+ if(!b){b=document.createElement('button');b.type='button';b.id='ol-lobby-share';b.className='btn g';b.textContent='Einladungslink';b.onclick=olLobbyShareRoom;bar.append(b)}
+ const r=typeof LUN!=='undefined'?LUN:null;
+ b.hidden=!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||!olLobbyCode(r.code);
+}
+
 /* ---- Klick-Verteilung ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-o]');
