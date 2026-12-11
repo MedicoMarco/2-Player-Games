@@ -283,4 +283,4 @@ body.onl #rs,body.onl-guest #rs{display:none}
  @keyframes fe-report-in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 }
 
-body.onl-guest.pongg #gv{display:none}body.onl-guest.pongg #gc{display:block;position:relative;width:100%;height:auto;aspect-ratio:5/3;pointer-events:auto;touch-action:none}
+body.onl-guest.stateg #gv{display:none}body.onl-guest.stateg #gc{display:block;position:relative;width:100%;height:auto;aspect-ratio:5/3;pointer-events:auto;touch-action:none}
