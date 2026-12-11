@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+const html=require('./scripts/app-source.cjs')();
 const source=html.slice(html.indexOf('const PROG_KEYS='),html.indexOf("addEventListener('visibilitychange',()=>{if(document.hidden&&progT)"));
 const copy=v=>JSON.parse(JSON.stringify(v));
 const writes=[];

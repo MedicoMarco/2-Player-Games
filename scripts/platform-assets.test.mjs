@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync('index.html','utf8'),sw=readFileSync('service-worker.js','utf8');
+const html=readFileSync('index.html','utf8'),core=readFileSync('app/core.js','utf8'),sw=readFileSync('service-worker.js','utf8');
 test('large embedded WebP map is replaced by original separate previews',()=>{
- assert.ok(Buffer.byteLength(html)<1000000);
- const names=JSON.parse(html.match(/const PV=new Set\((\[[^\n]+?\])\);/)[1]);
+ assert.ok(Buffer.byteLength(html)<100000);
+ const names=JSON.parse(core.match(/const PV=new Set\((\[[^\n]+?\])\);/)[1]);
  assert.equal(names.length,23);
  assert.equal(readdirSync('previews').length,names.length);
  for(const id of names){const b=readFileSync('previews/'+id+'.webp');assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP')}
- assert.match(html,/loading="lazy" decoding="async"/);
+ assert.match(core,/loading="lazy" decoding="async"/);
 });
 test('lazy game script is absent from startup script tags and startup cache',()=>{
  assert.doesNotMatch(html,/<script\s+src="\.\/super-bowling\/game\.js/);
@@ -32,4 +32,11 @@ test('service worker caches lazy assets only after requests; shell and asset URL
  assert.equal(await (await get(game)).text(),'network '+game);
  assert.equal(await (await get(preview)).text(),'network '+preview);
  assert.equal(await get(app+'api/push'),null);
+});
+
+test('all executable scripts are external and lazy groups have no eager duplicates',()=>{
+ const config=JSON.parse(html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]);
+ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){assert.ok(/\bsrc=/.test(m[1])||/type="application\/json"/.test(m[1]));}
+ assert.doesNotMatch(html.match(/content="script-src[^"]+/)[0],/unsafe-inline|unsafe-eval/);
+ for(const urls of Object.values(config))for(const url of urls){assert.ok(!html.includes('<script src="'+url+'">'),url);assert.ok(!sw.match(/const APP_ASSETS = .*?;\n/)[0].includes(url.slice(2)),url)}
 });

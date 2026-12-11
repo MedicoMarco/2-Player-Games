@@ -28,6 +28,8 @@ on:
       - 'save-progress.test.cjs'
       - 'firebase/database.rules.json'
       - 'index.html'
+
+      - 'app/**'
       - 'hollenwacht.test.cjs'
       - 'service-worker.js'
       - '.github/workflows/save-tests.yml'
@@ -60,6 +62,8 @@ on:
       - 'save-progress.test.cjs'
       - 'firebase/database.rules.json'
       - 'index.html'
+
+      - 'app/**'
       - 'hollenwacht.test.cjs'
       - 'service-worker.js'
       - '.github/workflows/save-tests.yml'

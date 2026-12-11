@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {JSDOM}=require('jsdom');
-const source=fs.readFileSync('index.html','utf8');
+const source=require('./scripts/app-source.cjs')();
 const start=source.indexOf('function olRemoteOverlay(raw){'),end=source.indexOf('function olGuestMsg(m){',start);
 assert.ok(start>=0&&end>start);
 function fixture(){

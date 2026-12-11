@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),start=html.indexOf('/* ===== Elfmeterschießen: Precision Shootout ===== */'),end=html.indexOf('/* ===== Volleyball ===== */',start);
+const html=require('./scripts/app-source.cjs')(),start=html.indexOf('/* ===== Elfmeterschießen: Precision Shootout ===== */'),end=html.indexOf('/* ===== Volleyball ===== */',start);
 assert.ok(start>=0&&end>start);
 const build=new Function('S','K','GAMES','RULES','fin','c','rnd','ON',`const B='#4389e0',R='#e44',cl=(v,a,b)=>Math.max(a,Math.min(v,b)),LV=a=>a[S.d],KM=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']],kx=p=>(K[KM[p][1]]?1:0)-(K[KM[p][0]]?1:0),ky=p=>(K[KM[p][3]]?1:0)-(K[KM[p][2]]?1:0),snd=()=>{},spark=()=>{},bg=()=>{},circ=()=>{},rr=()=>{},textAt=()=>{},hud=()=>{},n1='P1',n2=()=>'P2';${html.slice(start,end)};return elf()`);
 function make({cpu=false,d=1,t=1,seed=1,online=false}={}){

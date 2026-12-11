@@ -16,6 +16,12 @@ try{
  await page.waitForFunction(()=>typeof window.SuperBowling!=='undefined'&&document.querySelector('#gt').textContent==='Super Bowling',{timeout:30000});
  assert.ok(requests.some(url=>url.includes('/super-bowling/game.js')));
  await page.evaluate(()=>toMenu());
+ for(const id of ['trafficcontrol','precisionparking','pulsecircuit']){
+  assert.equal(await page.evaluate(id=>LazyGames.ready(id),id),false);
+  await page.evaluate(id=>start(id),id);
+  await page.waitForFunction(id=>LazyGames.ready(id)&&gdef?.id===id&&document.querySelector('#game').style.display==='block',id,{timeout:30000});
+  await page.evaluate(()=>toMenu());
+ }
  const decision=page.evaluate(()=>GameSaveConflictUI.choose({id:'garage',local:'{"garageRepublic":{"cash":20}}',remote:'{"garageRepublic":{"cash":30}}',isActive:()=>true}));
  await page.getByRole('button',{name:/Cloud-Stand laden/}).click();
  assert.equal(await decision,'2');

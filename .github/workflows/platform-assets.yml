@@ -8,7 +8,7 @@ on:
       - service-worker.js
       - game-saves.js
       - game-saves.test.cjs
-      - scripts/sync-app-assets.mjs
+      - scripts/**
       - package.json
       - .github/workflows/platform-assets.yml
   pull_request:
@@ -23,9 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm run check:assets
-      - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js
+      - run: npm run check:core && npm run check:assets
+      - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js
       - run: node --test game-saves.test.cjs
+      - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
       - run: node updates.test.cjs
       - run: node --test scripts/platform-assets.test.mjs
       - run: npm run sync:assets && cp service-worker.js /tmp/sw-first.js && npm run sync:assets && cmp /tmp/sw-first.js service-worker.js
