@@ -146,7 +146,7 @@ function makeDriftRace(){
   return DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
     modeNav:()=>driftModeNav('race'),
     notify:toast,escape:value=>olEsc(value),error:luErr,now:()=>performance.now(),login:luLogin,user:()=>({uid:OL.me,name:OL.name}),
-    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,createRoom:luCreate,copy:luCopyCode,
+    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,createRoom:luCreate,copy:luCopyCode,
     blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite});
 }
 
