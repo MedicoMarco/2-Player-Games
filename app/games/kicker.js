@@ -1,6 +1,6 @@
 /* ===== Tischkicker ===== */
-const kicker=()=>{
-  const L=63,RX=737,T0=91,B0=385,CY=238,GH=61,BR=8,G=Math.max(1,S.t|0),scores=[0,0],shots=[0,0],hits=[0,0],touches=new Map(),team=[0,1].map(()=>({pos:0,target:0,cd:0,swing:0,hit:false}));
+const kicker=(target=S.t,remote=false)=>{
+  const L=63,RX=737,T0=91,B0=385,CY=238,GH=61,BR=8,G=Math.max(1,target|0),scores=[0,0],shots=[0,0],hits=[0,0],touches=new Map(),team=[0,1].map(()=>({pos:0,target:0,cd:0,swing:0,hit:false}));
   const specs=[[110,1],[190,2],[350,5],[510,3]],spacing={1:[0],2:[-65,65],3:[-84,0,84],5:[-96,-48,0,48,96]};
   const rods=[0,1].map(p=>specs.map(([x,n],i)=>({p,i,x:p?800-x:x,ys:spacing[n],y:CY,goal:CY,vy:0,cd:0,swing:0,hit:false})));
   const all=rods.flat(),col=p=>p?R:B,dir=p=>p?-1:1,travel=[112,66,36,47],SW=.32,CD=.54;
@@ -43,7 +43,10 @@ const kicker=()=>{
   }
   function inputPlayer(x,y){return S.cpu?0:x<400?0:1}
   setServe(0);
-  return{free:true,inputPlayer,first(p){setServe(p)},dbg(){return{phase,ball:{...ball},scores:[...scores],shots:[...shots],hits:[...hits],team:team.map(q=>({...q})),rods:all.map(r=>({...r,ys:[...r.ys]})),goalP}},
+  const phases=['serve','play','goal','dead','done'];
+  return{netSnapshot(){return [ball.x,ball.y,ball.vx,ball.vy,...scores,phases.indexOf(phase),timer,goalP,flash,...team.flatMap(q=>[q.pos,q.cd,q.swing])]},
+    netLoad(v){const old=phase;[ball.x,ball.y,ball.vx,ball.vy,scores[0],scores[1]]=v;phase=phases[v[6]];timer=v[7];goalP=v[8];flash=v[9];for(let i=0;i<2;i++){const q=team[i];[q.pos,q.cd,q.swing]=v.slice(10+i*3,13+i*3);for(const r of rods[i]){r.y=rodY(r,q.pos);r.swing=q.swing;r.cd=q.cd}}if(old!==phase||phase!=='play')trail=[];else{trail.push({x:ball.x,y:ball.y});if(trail.length>6)trail.shift()}},
+    free:true,inputPlayer,first(p){setServe(p)},dbg(){return{phase,ball:{...ball},scores:[...scores],shots:[...shots],hits:[...hits],team:team.map(q=>({...q})),rods:all.map(r=>({...r,ys:[...r.ys]})),goalP}},
     dragStart(x,y,p,id){if(!human(p))return;if(y>=402&&y<=475){const xx=x-p*400;if(xx<0||xx>400)return;if(xx>=240){kick(p);return}touches.set(id,{p,kind:'move',v:xx<125?-1:1});return}
       if(y<T0-12||y>B0+12)return;aim(p,(y-CY)/(B0-T0)*2);touches.set(id,{p,kind:'field',x,y,moved:false});},
     dragMove(x,y,p,id){const t=touches.get(id);if(!t||t.p!==p||t.kind!=='field')return;aim(p,(y-CY)/(B0-T0)*2);if(Math.abs(x-t.x)>28&&!t.moved){kick(p);t.moved=true}},
@@ -69,9 +72,9 @@ const kicker=()=>{
         for(const z of r.ys){const y=r.y+z,fx=r.x+dir(r.p)*ext;circ(fx+3,y+4,12,'#0004');rr(Math.min(r.x,fx)-7,y-7,Math.abs(fx-r.x)+14,14,5,col(r.p));circ(fx,y,11,col(r.p));circ(fx-2,y-2,5,'#eaf1e58a');if(own){c.strokeStyle='#ffffffb0';c.lineWidth=1.5;c.beginPath();c.arc(fx,y,13,0,Math.PI*2);c.stroke()}}
       }
       for(let i=0;i<trail.length;i++)circ(trail[i].x,trail[i].y,BR*(i+1)/trail.length,'rgba(255,255,255,'+(.025+i*.028)+')');circ(ball.x+2,ball.y+4,BR,'#0005');circ(ball.x,ball.y,BR,flash?'#fff5b4':'#faf2dc');circ(ball.x-2,ball.y-2,2.4,'#aaa99d');
-      for(let p=0;p<2;p++){const x=p*400,q=team[p],ready=canHit(p)&&q.cd<=0,ai=S.cpu&&p===1;rr(x+12,405,104,43,8,'#2a3945');rr(x+126,405,104,43,8,'#2a3945');textAt('▲',x+64,432,20,'#fff','800');textAt('▼',x+178,432,20,'#fff','800');rr(x+240,405,148,43,8,ready?'#d8b54d':q.cd>0?'#34434a':col(p));textAt(ready?'JETZT SCHIESSEN':q.cd>0?'LÄDT':'SCHUSS',x+314,431,12,ready?'#17232b':'#fff','800');if(q.cd>0)rr(x+248,441,132*(1-q.cd/CD),3,2,col(p));textAt(ai?'COMPUTER':p?'↑ ↓ Team · Enter Schuss':'W / S Team · Space Schuss',x+200,465,12,'#d7e3e7');}
+      for(let p=0;p<2;p++){const x=p*400,q=team[p],ready=canHit(p)&&q.cd<=0,ai=!remote&&S.cpu&&p===1;rr(x+12,405,104,43,8,'#2a3945');rr(x+126,405,104,43,8,'#2a3945');textAt('▲',x+64,432,20,'#fff','800');textAt('▼',x+178,432,20,'#fff','800');rr(x+240,405,148,43,8,ready?'#d8b54d':q.cd>0?'#34434a':col(p));textAt(ready?'JETZT SCHIESSEN':q.cd>0?'LÄDT':'SCHUSS',x+314,431,12,ready?'#17232b':'#fff','800');if(q.cd>0)rr(x+248,441,132*(1-q.cd/CD),3,2,col(p));textAt(ai?'COMPUTER':p?'↑ ↓ Team · Enter Schuss':'W / S Team · Space Schuss',x+200,465,12,'#d7e3e7');}
       hud(scores[0],scores[1],'TISCHKICKER · TEAMSTEUERUNG · '+G+' Tore');
-      if(phase==='serve'||phase==='dead'||phase==='goal'||phase==='done'){rr(271,192,258,76,12,'#101e2deb');textAt(phase==='serve'?'EINWURF':phase==='dead'?'BALL BLOCKIERT':'TOOOR!',400,225,25,'#f5e5bb','900');textAt(phase==='goal'||phase==='done'?(goalP?n2():n1)+' trifft':phase==='dead'?'Neuer Einwurf':'Bereit machen',400,248,13,'#dbe6dd')}
+      if(phase==='serve'||phase==='dead'||phase==='goal'||phase==='done'){rr(271,192,258,76,12,'#101e2deb');textAt(phase==='serve'?'EINWURF':phase==='dead'?'BALL BLOCKIERT':'TOOOR!',400,225,25,'#f5e5bb','900');textAt(phase==='goal'||phase==='done'?(goalP?(ON?.names?.[1]||n2()):(ON?.names?.[0]||n1))+' trifft':phase==='dead'?'Neuer Einwurf':'Bereit machen',400,248,13,'#dbe6dd')}
     }
   };
 };
