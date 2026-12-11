@@ -49,28 +49,113 @@ function progDelta(previous,next){
  if(Object.keys(out).length)out.ts=next.ts;
  return out;
 }
+// Keep the existing public progress path/schema. Transactions re-evaluate against
+// the latest server value, rather than blindly replacing individual stale records.
+const progNum=v=>Number.isFinite(v)&&v>=0?v:0;
+const progArr=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
+const progEqual=(a,b)=>['rs',...PROG_KEYS,...PREF_KEYS].every(k=>progSame(a?.[k],b?.[k]));
+function progCompose(remote,local,baseline){
+ const a=remote&&typeof remote==='object'?remote:{},b=local||{},out={};
+ const ar=progNum(a.rs),br=progNum(b.rs);
+ // Reset generations are fences: a stale device must never resurrect old records.
+ const source=ar>br?a:br>ar?b:!remote?b:null;
+ if(source){for(const k of PROG_KEYS.concat(PREF_KEYS))if(source[k]!=null)out[k]=source[k];return {...out,rs:Math.max(ar,br),ts:progNum(source.ts)||Date.now()}}
+ const maximum=(x,y)=>Math.max(progNum(x),progNum(y));
+ const minimum=(x,y)=>progNum(x)&&progNum(y)?Math.min(x,y):maximum(x,y);
+ const maps=(x,y,merge)=>Object.fromEntries([...new Set([...Object.keys(x||{}),...Object.keys(y||{})])].sort().map(k=>[k,merge(x?.[k],y?.[k])]));
+ for(const k of ['pl','sp','hw','stk'])if(a[k]!=null||b[k]!=null)out[k]=maximum(a[k],b[k]);
+ if(a.rc||b.rc)out.rc=minimum(a.rc,b.rc);
+ for(const k of ['high','ach','gw','st']){
+  if(a[k]==null&&b[k]==null)continue;
+  const merge=k==='high'?maximum:k==='st'?(x,y)=>[maximum(x?.[0],y?.[0]),maximum(x?.[1],y?.[1])]:(x,y)=>x||y?1:0;
+  out[k]=maps(a[k],b[k],merge);
+ }
+ if(a.ucol!=null||b.ucol!=null)out.ucol=[...new Set([...progArr(a.ucol),...progArr(b.ucol)].filter(Number.isFinite))].sort((x,y)=>x-y);
+ // Only a deliberate change since the local baseline can replace a mutable field.
+ // Unchanged preferences must not overwrite edits from another device.
+ for(const k of ['sk','oc','fav','rec',...PREF_KEYS]){
+  const changed=!progSame(b[k],baseline?.[k]);
+  const v=changed?b[k]:a[k]??b[k];
+  if(v!=null)out[k]=v;
+ }
+ return {...out,rs:br,ts:Math.max(progNum(a.ts),progNum(b.ts),1)};
+}
+function progIsActive(state){return progState===state&&OL.me===state.uid&&OL.pready&&!OL.deleting}
+function progCanApply(){return typeof cur==='undefined'||!cur}
+function progApplyIncoming(state,remote,base){
+ if(!progIsActive(state)||!progCanApply()||!remote)return;
+ const local=progOut(),merged=progCompose(remote,local,base);
+ if(progNum(remote.rs)>progNum(local.rs))progReset();
+ S.prs=merged.rs;S.puid=state.uid;
+ for(const k of PROG_KEYS.concat(PREF_KEYS)){
+  if(Object.hasOwn(merged,k))S[k]=merged[k];
+  else if(['rc'].includes(k))delete S[k];
+ }
+ // RTDB can return sparse arrays as objects. Normalise list-shaped settings.
+ for(const k of ['ucol','fav','rec','sk'])if(S[k]&&!Array.isArray(S[k]))S[k]=progArr(S[k]);
+ if(!progEqual(local,progOut())){
+  try{localStorage.setItem('2pg',JSON.stringify(S))}catch(_){}
+  try{applyTheme();skin();menu()}catch(_){}
+ }
+}
+function progStop(){
+ clearTimeout(progT);progT=0;
+ const old=progState;progState=null;
+ if(old?.watch)try{old.ref.off('value',old.watch)}catch(_){}
+}
+function progWatch(state){
+ if(typeof state.ref.on!=='function')return;
+ state.watch=snapshot=>{
+  if(!progIsActive(state))return;
+  const value=snapshot.val();
+  if(!value||progEqual(value,state.ack)&&!state.incoming)return;
+  state.incoming=value;
+  if(progCanApply())progPush();
+ };
+ state.ref.on('value',state.watch,()=>{});
+}
 function progPush(now){
  if(typeof OL==='undefined'||!OL.me||!OL.db||!OL.pready||OL.deleting)return;
  clearTimeout(progT);
- const state=progState,me=OL.me;
- if(!state||state.uid!==me)return;
+ const state=progState;if(!state||!progIsActive(state))return;
  const go=()=>{
-  progT=0;
-  if(progState!==state||OL.me!==me||!OL.pready||OL.deleting)return;
+  progT=0;if(!progIsActive(state))return;
   if(state.busy){state.again=true;return}
-  const data=progOut();
-  const full=!state.ack||(state.ack.rs||0)!==data.rs||!state.ack.ts;
-  const delta=full?null:progDelta(state.ack,data);
-  if(!full&&!Object.keys(delta).length)return;
+  if(state.incoming&&progCanApply()){
+   const remote=state.incoming;state.incoming=null;
+   progApplyIncoming(state,remote,state.base??state.ack);
+   state.ack=remote;state.base=remote;
+  }
+  const data=progOut(),base=state.base??state.ack;
+  if(!progCanApply()&&state.incoming&&progNum(state.incoming.rs)>data.rs)return;
+  if(state.ack?.ts&&progEqual(data,progCanApply()?state.ack:base))return;
   state.busy=true;state.again=false;
-  const ref=OL.db.ref('users/'+me+'/progress');
-  Promise.resolve().then(()=>full?ref.set(data):ref.update(delta)).then(()=>{
-   state.ack=data;progW=0;
+  const ref=state.ref||OL.db.ref('users/'+state.uid+'/progress');
+  const before=state.incoming;
+  Promise.resolve().then(()=>ref.transaction(current=>{
+   if(!progIsActive(state))return;
+   const next=progCompose(current,data,base);
+   if(current&&progEqual(current,next))return;
+   next.ts=Math.max(Date.now(),progNum(current?.ts)+1);
+   return next;
+  },undefined,false)).then(result=>{
+   if(!progIsActive(state))return;
+   const confirmed=result?.snapshot?.val();
+   if(!confirmed)return;
+   state.ack=confirmed;state.base=data;progW=0;
+   // If a newer live event arrived during the transaction, retain it for the next pass.
+   const queued=state.incoming;
+   state.incoming=queued&&queued!==before&&(progNum(queued.rs)>progNum(confirmed.rs)||progNum(queued.rs)===progNum(confirmed.rs)&&progNum(queued.ts)>progNum(confirmed.ts))?queued:confirmed;
+   if(progCanApply()){
+    const incoming=state.incoming;state.incoming=null;
+    progApplyIncoming(state,incoming,data);state.ack=incoming;state.base=incoming;
+    if(!progEqual(progOut(),state.ack))state.again=true;
+   }
   },e=>{
-   if(progState===state&&!progW){progW=1;toast(/PERMISSION/i.test(String(e&&(e.code||e.message)))?'Konto-Speicherung: Zugriff verweigert – bitte die Datenbank-Regeln prüfen.':'Konto-Speicherung fehlgeschlagen – lokaler Stand bleibt erhalten.')}
+   if(progIsActive(state)&&!progW){progW=1;toast(/PERMISSION/i.test(String(e&&(e.code||e.message)))?'Konto-Speicherung: Zugriff verweigert – bitte die Datenbank-Regeln prüfen.':'Konto-Speicherung fehlgeschlagen – lokaler Stand bleibt erhalten.')}
   }).finally(()=>{
    state.busy=false;
-   if(progState===state&&state.again)progPush(1);
+   if(progIsActive(state)&&state.again)progPush(1);
   });
  };
  if(now)go();else progT=setTimeout(go,1500);
@@ -83,6 +168,7 @@ function progMerge(c){
   c=c&&typeof c=='object'?c:{};
   const nu=v=>Number.isFinite(+v)?+v:0,mx=(a,b)=>Math.max(nu(a),nu(b)),arr=v=>Array.isArray(v)?v:v&&typeof v=='object'?Object.values(v):[];
   if((S.puid&&S.puid!==OL.me)||nu(c.rs)>nu(S.prs))progReset();
+  if(nu(S.prs)>nu(c.rs)){S.puid=OL.me;try{localStorage.setItem('2pg',JSON.stringify(S))}catch(_){}return}
   S.prs=mx(S.prs,c.rs);
   S.ach=S.ach||{};for(const k in (c.ach||{}))if(c.ach[k])S.ach[k]=1;
   S.st=S.st||{};for(const g in (c.st||{})){const a=S.st[g]||[0,0],b=c.st[g]||[];S.st[g]=[mx(a[0],b[0]),mx(a[1],b[1])]}
@@ -342,7 +428,7 @@ async function olIn(u){
 async function olInProfile(u,epoch,diag){
   window.GameSaves?.detach();
   OL.me=u.uid;
-  OL.pready=0;progState=null;clearTimeout(progT);progT=0;
+  OL.pready=0;progStop();
   // Do not download the Factory Empire save until the game needs it.
   const readAccount=async()=>{
     const keys=['name','stats','ad','progress','blocked'];
@@ -365,7 +451,7 @@ async function olInProfile(u,epoch,diag){
   try{const ad=(p&&p.ad)||{};S.ar=S.ar||{};S.am=S.am||{};for(const g in ad){const q=ad[g];if(q&&Number.isFinite(q.r)){S.ar[g]=Math.max(0,Math.min(2,q.r));S.am[g]={s:adNum(q.s,.45),d:adNum(q.d,0),n:adNum(q.n,0),k:adNum(q.k,0),v:adNum(q.v,0)}}}
     const up={};for(const g in S.ar){if(ad[g]||!Number.isFinite(S.ar[g]))continue;const m=S.am[g]||(S.am[g]={s:.3,d:0,n:0,k:0,v:0});up[g]={r:Math.round(S.ar[g]*1000)/1000,s:m.s,d:m.d,n:m.n,k:m.k,v:m.v}}
     if(Object.keys(up).length)OL.db.ref('users/'+u.uid+'/ad').update(up).catch(()=>{});save()}catch(e){}
-  try{progMerge(p&&p.progress);progState={uid:u.uid,ack:p?.progress||null,busy:false,again:false};OL.pready=1;progPush(1)}catch(e){OL.pready=0}
+  try{progMerge(p&&p.progress);progState={uid:u.uid,ack:p?.progress||null,base:p?.progress||null,ref:OL.db.ref('users/'+u.uid+'/progress'),incoming:null,busy:false,again:false};OL.pready=1;progWatch(progState);progPush(1)}catch(e){OL.pready=0;progStop()}
   try{localStorage.setItem('2pg_ol','1')}catch(e){}
   OL.BL=blocks.val()||{};OL.blocksReady=true;
   olUpdateGame();olPresence();olListen();
@@ -381,7 +467,7 @@ function olGone(){
   window.gameChat?.stop();
   window.directChat?.logout();
   if(progT)progPush(1);
-  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progState=null;clearTimeout(progT);progT=0;OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
+  window.FriendRanks?.close();if(OL.unl)OL.unl();OL.unl=null;OL.presence?.stop(false);OL.game=null;OL.pready=0;progStop();OL.me=null;OL.name='';OL.P={};OL.directory={};OL.directoryReady=false;OL.F={};OL.BL={};OL.blocksReady=false;OL.U={};OL.stats={};OL.seen={};OL.view='main';OL.RQ={};OL.INV={};OL.sent={};
   olBadge();olRender();$('#oli').innerHTML='';
 }
 
@@ -477,6 +563,7 @@ function olPresence(){
   connected.on('value',changed);
 }
 function olUpdateGame(){
+  if(!cur&&!OL.sess&&progState?.incoming)progPush();
   const game=OL.sess?.cur||OL.sess?.gid||(cur&&gdef?.id)||null;
   if(OL.game===game)return;
   OL.game=game;
