@@ -80,3 +80,7 @@ The new dashboard lives in `app/dashboard.js` and `app/dashboard.css`; game impl
 ### Direct WebRTC connection recovery
 
 Established direct matches keep their peer connection during a transient ICE interruption. The host can initiate at most two ICE restart attempts per interruption within a 45-second recovery window, with generation-tagged SDP and ICE candidates. The guest answers the new offer without reinitializing the game. Existing Firebase match permissions are retained. The HUD displays measured ICE candidate-pair RTT where available (not end-to-end video/input latency). Closed peer connections, page reloads, unsupported older clients and independent Firebase room games are not yet supported by this recovery path. No TURN relay is added.
+
+### Central multiplayer lobby entry
+
+The Multiplayer dashboard has a common game selector for existing direct invitations, room games and cooperative expeditions. A validated 20-character room code resolves the room's game identifier through the existing authenticated read rule and then delegates to the original seat reservation and game engine. Existing waiting rooms can share a link containing the room code in the URL fragment. Incoming links prefill the central join form; they do not automatically join or grant access. Room membership, block checks, and existing capacity rules remain authoritative. Public lobby discovery, invitation-only ACLs, and rejoining a running room after reload are not introduced by this change.
