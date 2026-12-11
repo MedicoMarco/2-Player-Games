@@ -1930,7 +1930,7 @@ async function olHistoryList(uid=OL.me){
 async function olHistoryReplay(uid,id){
  if(!uid||uid!==OL.me)return null;
  const v=await olHistoryRead('replays',uid,id);
- return uid===OL.me&&v?.uid===uid&&v.id===id?v:null
+ return uid===OL.me&&v?.uid===uid&&v.id===id&&olReplayValid(v)?v:null
 }
 async function olHistoryClear(uid=OL.me){
  if(!uid||uid!==OL.me)return;
@@ -1961,7 +1961,7 @@ function olHistoryWrite(row,replay){
  }))
 }
 function olReplayCapture(ss,round,v,time,force=false){
- if(!ss||ss.dead||ss.accountUid!==OL.me||!olStateGame(ss.gid)||!Number.isFinite(time)||!olStateValid({version:1,round,seq:1,v},ss.t,ss.gid))return false;
+ if(!ss||ss.dead||!ss.accountUid||ss.accountUid!==OL.me||!olStateGame(ss.gid)||!Number.isFinite(time)||!olStateValid({version:1,round,seq:1,v},ss.t,ss.gid))return false;
  let log=ss.replayLog;
  if(!log||log.round!==round)log=ss.replayLog={round,start:time,frames:[],truncated:false};
  if(time<log.start)return false;
@@ -1970,6 +1970,15 @@ function olReplayCapture(ss,round,v,time,force=false){
  if(prev&&at<=prev.at)return false;
  if(prev&&!force&&at-prev.at<OL_REPLAY_STEP)return false;
  log.frames.push({at,round,v:v.slice()});return true
+}
+function olReplayValid(replay){
+ if(!replay||!olStateGame(replay.gid)||![3,5,7].includes(replay.t)||!Array.isArray(replay.names)||replay.names.length!==2||replay.names.some(n=>typeof n!=='string'||n.length>80)||!Array.isArray(replay.frames)||replay.frames.length<2||replay.frames.length>OL_REPLAY_MS/OL_REPLAY_STEP+1)return false;
+ let at=-1,round=replay.frames[0]?.round;
+ for(const f of replay.frames){
+  if(!f||!Number.isSafeInteger(f.at)||f.at<=at||f.at>OL_REPLAY_MS||f.round!==round||!olStateValid({version:1,round:f.round,seq:1,v:f.v},replay.t,replay.gid))return false;
+  at=f.at
+ }
+ return replay.frames[0].at===0
 }
 function olReplaySample(frames,time,game){
  if(!frames?.length)return null;
