@@ -21,6 +21,10 @@ Bei jeder sichtbaren Änderung einen neuen Eintrag mit dauerhaft eindeutiger ID 
 
 Dauerhafter Spielfortschritt wird getrennt pro Spiel unter `users/<uid>/gameSaves` synchronisiert. Die Speicherung wählt zwischen kompaktem JSON und GZIP/Base64 nach tatsächlicher Größe. Factory Empire behält sein bestehendes segmentiertes Speicherformat; öffentliche Ranglisten bleiben im bisherigen Fortschrittsformat. Vor der Nutzung der neuen Spielstände müssen die aktuellen Firebase-Realtime-Database-Regeln veröffentlicht werden (`firebase deploy --only database --project play2gether-c4e05` im Ordner `firebase`). Bei einem Konflikt bleiben beide Versionen erhalten, bis der Spieler ausdrücklich eine auswählt; der verdrängte Stand bleibt als lokales Backup erhalten. Einzelne gewöhnliche laufende Matches werden nicht als dauerhafte Kampagnenspeicher behandelt.
 
+### Offline save resilience
+
+Local snapshots are serialized per game independently of pending Firebase transactions. Changes made while the network is stalled are backed up locally on subsequent save requests. A cloud transaction is acknowledged only when the returned revision matches the proposed revision; an empty initial Firebase cache or a missing remote node is not treated as a successful save. The central save manager also has browser smoke coverage with an isolated account and a database double.
+
 ### Shared expedition save manager
 
 Puzzle Atlas shared campaigns are listed in the central manager by confirmed friend, using the existing canonical pair path. The manager reads only the selected friend's expeditions and displays each participant's solved-room count. A JSON export contains only the current player's progress flags and drafts; it is an informational archive, not an importable or restorable campaign file. Shared campaign state and identity remain authoritative in Firebase. No client-side restore can replace a partner's progress or rewrite the seed. Existing role-specific database rules are unchanged and covered by emulator tests.
