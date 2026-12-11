@@ -524,3 +524,16 @@ test('Prediction games handle simultaneous keyboard aliases without dropping dir
   assert.deepEqual(edges,[['ArrowLeft',1],['ArrowLeft',0]]);
  }
 });
+
+
+test('Prediction does not advance a displayed pre-goal sample into the new score state',()=>{
+ for(const game of ['pong','hockey','volley']){
+  const h=pongTransportHarness(game),s=h.guest,v=game==='volley'?[600,170,0,0,0,200,410,600,410,0,0,0,1]:h.values.slice();
+  if(game==='pong')v[8]=0;
+  const next=v.slice();next[game==='pong'?6:game==='hockey'?8:9]=1;
+  h.api.olStateReceive(s,{version:1,round:1,seq:1,v},100);
+  h.api.olStateReceive(s,{version:1,round:1,seq:2,v:next},140);
+  s.keys={ArrowDown:1,ArrowRight:1};
+  assert.deepEqual((game==='pong'?h.api.olPongPredict:h.api.olPositionPredict)(s,v,150,true),v);
+ }
+});
