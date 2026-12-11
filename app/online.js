@@ -1180,12 +1180,12 @@ const olSend=(ch,o)=>{try{if(ch&&ch.readyState=='open')ch.send(JSON.stringify(o)
 // Each ICE restart reuses the established peer connection and data channels.
 // Generation-tagged SDP and candidate keys prevent an old answer or candidate
 // from being mistaken for a restart. Generation zero remains legacy-compatible.
-const OL_RECONNECT_GRACE=45000,OL_RESTART_DELAY=2500,OL_RESTART_MAX=2;
+const OL_RECONNECT_GRACE=45000,OL_RESTART_DELAY=2500,OL_RESTART_MAX=2,OL_GENERATION_MAX=32;
 const olSessionActive=ss=>OL.sess===ss&&!ss.dead&&ss.accountUid===OL.me;
 function olSignalPacket(raw,type){
  try{
   const v=JSON.parse(raw),generation=v.generation??0;
-  if(v.type!==type||typeof v.sdp!=='string'||!Number.isInteger(generation)||generation<0||generation>OL_RESTART_MAX)return null;
+  if(v.type!==type||typeof v.sdp!=='string'||!Number.isInteger(generation)||generation<0||generation>OL_GENERATION_MAX)return null;
   return {generation,description:{type:v.type,sdp:v.sdp}};
  }catch(_){return null}
 }
@@ -1237,7 +1237,7 @@ function olConnectionStop(ss){
  const node=document.getElementById('ol-connection');if(node)node.hidden=true;
 }
 function olConnectionHealthy(ss){
- return ss.pc.connectionState==='connected'&&ss.ctl?.readyState==='open'&&!['failed','disconnected','closed'].includes(ss.pc.iceConnectionState)
+ return ss.remoteApplied===ss.generation&&ss.pc.connectionState==='connected'&&ss.ctl?.readyState==='open'&&!['failed','disconnected','closed'].includes(ss.pc.iceConnectionState)
 }
 function olRtt(stats){
  let selected=null,fallback=null;
@@ -1267,16 +1267,17 @@ function olConnectionRestored(ss){
  olConnectionPaint(ss);olConnectionMonitor(ss);
 }
 function olRestartLater(ss){
- if(!olSessionActive(ss)||ss.role||!ss.reconnecting||ss.restartTimer||ss.restartAttempts>=OL_RESTART_MAX||ss.generation>=OL_RESTART_MAX)return;
+ if(!olSessionActive(ss)||ss.role||!ss.reconnecting||ss.restartTimer||ss.restartAttempts>=OL_RESTART_MAX||ss.generation>=OL_GENERATION_MAX)return;
  ss.restartTimer=setTimeout(async()=>{
   ss.restartTimer=null;
   if(!olSessionActive(ss)||!ss.reconnecting)return;
   if(olConnectionHealthy(ss)){olConnectionRestored(ss);return}
   if(ss.pc.signalingState!=='stable'||ss.signalBusy){olRestartLater(ss);return}
-  ss.restartAttempts++;ss.generation++;ss.ready=0;ss.pend=[];
   try{
    if(ss.flushing)await ss.flushing;
-   if(!olSessionActive(ss)||!ss.reconnecting)return;
+   if(!olSessionActive(ss)||!ss.reconnecting||ss.signalBusy||ss.pc.signalingState!=='stable'){olRestartLater(ss);return}
+   if(olConnectionHealthy(ss)){olConnectionRestored(ss);return}
+   ss.restartAttempts++;ss.generation++;ss.ready=0;ss.pend=[];
    await ss.pc.setLocalDescription(await ss.pc.createOffer({iceRestart:true}));
    if(olSessionActive(ss))await ss.ref.child('offer').set(olSignalJSON(ss));
   }catch(e){olSignalError(ss,'Wiederverbindung',e)}
@@ -1292,7 +1293,10 @@ function olConnectionChanged(ss){
  if(ss.ctl?.readyState==='closed'||ss.pc.connectionState==='closed'){olOppLeft('Die direkte Verbindung wurde geschlossen.');return}
  if(!ss.reconnecting){
   ss.reconnecting=true;ss.rtt=null;ss.restartAttempts=0;
-  try{clearInput()}catch(_){}
+  try{
+   for(const [id,p] of Object.entries(PT))cur?.dragCancel?.(p.p,id);
+   clearInput()
+  }catch(_){}
   ss.keys={};ss.sportKeys={};ss.sportTouches?.clear();ss.sportPointers?.clear();ss.sportHostKeys={};
   olConnectionPaint(ss);
   ss.dc=setTimeout(()=>{if(olSessionActive(ss)&&ss.reconnecting)olOppLeft('Die Verbindung konnte nicht wiederhergestellt werden.')},OL_RECONNECT_GRACE);
@@ -1321,7 +1325,7 @@ function olWatchSignal(ss,from,description,apply){
       if(!olSessionActive(ss))return;
       ss.remoteApplied=packet.generation;ss.ready=1;
       olIce(ss,current,from);await olFlush(ss);
-      if(olSessionActive(ss))await apply();
+      if(olSessionActive(ss)){await apply();olConnectionRestored(ss)}
      }else olIce(ss,current,from);
     }
    }catch(error){olSignalError(ss,description,error)}
@@ -1401,7 +1405,8 @@ function olRound(){
   }
   idle=1;t0=now();let n=3;
   const tick=()=>{
-    if(OL.sess!==ss)return;
+    if(OL.sess!==ss||ss.dead)return;
+    if(ss.reconnecting){ss.cd=setTimeout(tick,250);return}
     showOv(`<div class=kick>${cup?'Cup · Spiel '+(cup.i+1)+'/'+cup.n:'Online-Match'}</div><h2>${olEsc(gdef.n)}</h2><p style="font-size:18px"><b style="color:${B}">${olEsc(n1)}</b> (Spieler 1, links) gegen <b style="color:${R}">${olEsc(n2())}</b> (Spieler 2, rechts)</p><p style="opacity:.85;max-width:560px;font-size:14px">${olEsc(gdef.h)}</p><p style="font-size:64px;font-weight:800;margin:0">${n||'Los!'}</p>`);
     if(n--<=0){ss.cd=setTimeout(()=>{if(OL.sess===ss)go()},500);return}
     ss.cd=setTimeout(tick,900);
@@ -1621,7 +1626,7 @@ function olLeave(msg){
       if(s.boardDuel||s.drift){
         const dt=Math.min(.05,Math.max(0,(t-lastDuelFrame)/1000||0));lastDuelFrame=t;
         const display=s.driftGame||s.duelGame;
-        if(!document.hidden&&!s.dead)display?.update(dt);
+        if(!document.hidden&&!s.dead&&!s.reconnecting)display?.update(dt);
         display?.draw();return;
       }
       if(tn&&TNS&&typeof tennisGuest==='function')tennisGuest(g);
@@ -1669,6 +1674,7 @@ function olLeave(msg){
 
 $('#ov').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]'),s=OL.sess;if(!b||!s)return;
+  if(s.reconnecting&&b.dataset.a!=='leave')return;
   if(b.dataset.a=='leave')olLeave();
   else if(b.dataset.a=='again'){if(s.role==0)olAgain(0);else{olGuestRematch(s);olSend(s.ctl,{a:'again'});b.textContent='Warte auf Gegner…'}}
   else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olGuestRematch(s);olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
