@@ -12,7 +12,9 @@ const OL_CONFIG={
 /* STUN reicht für die meisten Netze. Streng gesicherte Netze brauchen zusätzlich einen TURN-Server:
    {urls:'turn:DEIN-SERVER:443',username:'...',credential:'...'} */
 const OL_ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
-const OL_SDK='10.12.2';
+// The new SDK is opt-in until real-device verification; remove the URL parameter to restore the baseline.
+const OL_BASE_SDK='10.12.2',OL_RECOVERY_SDK='13.4.0';
+const OL_SDK=typeof location!=='undefined'&&typeof URLSearchParams!=='undefined'&&new URLSearchParams(location.search).get('firebase-recovery')==='1'?OL_RECOVERY_SDK:OL_BASE_SDK;
 const OL={db:null,auth:null,me:null,name:'',stats:{},P:{},F:{},BL:{},blocksReady:false,RQ:{},INV:{},U:{},tab:'on',view:'main',err:'',busy:0,sent:{},loading:null,hooked:0,unl:null,seen:{},out:null,sess:null,pick:null};
 const olEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const olOK=()=>!!(OL_CONFIG.apiKey&&OL_CONFIG.databaseURL);
@@ -138,7 +140,7 @@ async function olInit(){
 // Keep failed profile reads distinct from a genuinely empty account.
 let olProfileTask=null,olProfileRetry=null,olProfileAttempts=0,olProfileEpoch=0;
 let olDiag=null;
-const olDiagLabels={browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände'};
+const olDiagLabels={sdk:'Firebase SDK',browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände',session:'Sitzungserneuerung'};
 function olDiagCode(error){
   const code=String(error?.code||error?.name||'unknown');
   return /^[a-z0-9_./-]{1,100}$/i.test(code)?code:'unknown';
@@ -189,9 +191,47 @@ function olSwitchTransport(){
     location.reload();
   }catch(error){olRepairError='Verbindungsmodus konnte nicht geändert werden ('+olDiagCode(error)+').';olRender()}
 }
+let olSessionRepairBusy=false,olSessionRepairStatus='';
+function olSwitchSdk(){
+  if(!OL.profileState||OL.sess||OL.out||cur)return;
+  try{
+    const url=new URL(location.href);
+    if(OL_SDK===OL_RECOVERY_SDK)url.searchParams.delete('firebase-recovery');
+    else url.searchParams.set('firebase-recovery','1');
+    location.assign(url.href);
+  }catch(e){olRepairError='SDK-Testmodus konnte nicht geändert werden ('+olDiagCode(e)+').';olRender()}
+}
+async function olRefreshSession(){
+  if(olSessionRepairBusy||!OL.profileState||OL.sess||OL.out||cur)return;
+  const account=OL.auth?.currentUser;
+  if(!account)return;
+  olSessionRepairBusy=true;olSessionRepairStatus='Token werden erneuert';olRender();
+  try{
+    // Do not touch stored game data, use Firebase's supported token refresh methods.
+    const probes=[
+      ['Anmeldung',()=>account.getIdToken(true)],
+      ['App Check',()=>{if(!OL.appCheck?.getToken)throw Object.assign(new Error('app-check-unavailable'),{code:'app-check-unavailable'});return OL.appCheck.getToken(true)}]
+    ];
+    const results=await Promise.allSettled(probes.map(([,run])=>olReadWithTimeout(Promise.resolve().then(run))));
+    if(OL.auth?.currentUser?.uid!==account.uid||!OL.profileState)return;
+    const descriptions=results.map((r,i)=>probes[i][0]+': '+(r.status==='fulfilled'?'erneuert':'Fehler ('+olDiagCode(r.reason)+')'));
+    olSessionRepairStatus=descriptions.join(' · ');
+    // Restart the existing connection only after confirming the account is unchanged.
+    if(results.every(r=>r.status==='fulfilled')){
+      OL.db.goOffline();OL.db.goOnline();
+      olSessionRepairStatus+=' · Datenbank neu verbunden (Versuch)';
+    }
+    if(olDiag)olDiagSet(olDiag,'session',olSessionRepairStatus);
+    clearTimeout(olProfileRetry);olProfileRetry=null;
+    if(!olProfileTask)olIn(account);
+  }catch(e){olSessionRepairStatus='Sitzungserneuerung fehlgeschlagen ('+olDiagCode(e)+')'}
+  finally{olSessionRepairBusy=false;olRender()}
+}
 function olDiagStart(){
   olDiagStop();
   const diag=olDiag={rows:{},stops:new Set(),closed:false};
+  olDiagSet(diag,'sdk',OL_SDK);
+  olDiagSet(diag,'session',olSessionRepairStatus||'nicht angefordert');
   olDiagSet(diag,'browser',navigator.onLine===false?'offline':'online (Browser-Angabe)');
   olDiagSet(diag,'websocket',OL.transport==='polling'?'HTTPS-Long-Polling gewählt':OL.transport==='polling-unsupported'?'Long-Polling nicht verfügbar':typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
   const ref=OL.db.ref('.info/connected');
@@ -295,7 +335,7 @@ async function olInProfile(u,epoch,diag){
   olDiagStop();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
 }
 function olGone(){
-  olStopProfileRetry();
+  olSessionRepairStatus='';olStopProfileRetry();
   window.GameSaves?.detach();
   stopOutgoingRequests();
   window.gameNotifications?.signedOut();
@@ -648,6 +688,9 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
       (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
       '<button class="btn g" data-o=profile-repair '+(olRepairBusy?'disabled':'')+'>'+(olRepairBusy?'App-Cache wird repariert …':'App-Cache reparieren')+'</button>'+
       '<button class="btn g" data-o=profile-transport>'+(OL.transport==='polling'||OL.transport==='polling-unsupported'?'Standardverbindung verwenden':'Alternative HTTPS-Verbindung testen')+'</button>'+
+      '<button class="btn g" data-o=profile-session '+(olSessionRepairBusy?'disabled':'')+'>'+(olSessionRepairBusy?'Sitzung wird erneuert …':'Firebase-Sitzung erneuern')+'</button>'+
+      '<button class="btn g" data-o=profile-sdk>'+(OL_SDK===OL_RECOVERY_SDK?'Standard-SDK verwenden':'Neueres Firebase-SDK testen')+'</button>'+
+      (olSessionRepairStatus?'<p role="status">'+olEsc(olSessionRepairStatus)+'</p>':'')+
       (olRepairError?'<p role="alert">'+olEsc(olRepairError)+'</p>':'')+
       '<button class="btn g" data-o=out>Abmelden</button>';
   }else if(OL.view=='delete'){
@@ -973,6 +1016,8 @@ document.addEventListener('click',e=>{
   else if(o=='profile-retry'){const account=OL.auth?.currentUser;if(account)olIn(account)}
   else if(o=='profile-repair'){olRepairApp()}
   else if(o=='profile-transport'){olSwitchTransport()}
+  else if(o=='profile-session'){olRefreshSession()}
+  else if(o=='profile-sdk'){olSwitchSdk()}
   else if(o=='m1'||o=='m2'){OL.mode=o=='m1'?'login':'reg';OL.err='';olRender()}
   else if(o=='go')olAuth(OL.mode,($('#olu')||{}).value,($('#olw')||{}).value);
   else if(o=='out')olLogout();
