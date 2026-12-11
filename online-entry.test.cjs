@@ -41,3 +41,62 @@ function joinContext(current,game){
   assert.deepEqual(calls,[]);
   console.log('Online entry: duel and room routing, Drift Duell race invitations, and Firebase allowlists passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+const {test}=require('node:test');
+const reconnectSource=fs.readFileSync('app/online.js','utf8').split('const OL_RECONNECT_GRACE=')[1].split('function olNew(role,mid,gid,names,t){')[0];
+function reconnectHarness(role=0){
+ const timers=new Map(),events=[],writes=[],node={hidden:true,dataset:{},textContent:''};
+ let seq=0,watch;
+ const OL={me:'me'},ss={role,accountUid:'me',live:1,dead:0,generation:0,remoteApplied:0,ready:1,seen:{},pend:[],restartAttempts:0,reconnecting:false,ctl:{readyState:'open'}};
+ OL.sess=ss;
+ ss.ref={on:(_event,fn)=>{watch=fn},child:key=>({set:async value=>writes.push([key,JSON.parse(value)])})};
+ ss.pc={connectionState:'connected',iceConnectionState:'connected',signalingState:'stable',localDescription:null,
+  createOffer:async options=>{events.push(['offer',options]);return {type:'offer',sdp:'restart'}},
+  setLocalDescription:async d=>{ss.pc.localDescription=d;ss.pc.signalingState=d.type==='offer'?'have-local-offer':'stable'},
+  setRemoteDescription:async d=>{events.push(['remote',d]);ss.pc.signalingState=d.type==='offer'?'have-remote-offer':'stable'},
+  addIceCandidate:async c=>events.push(['ice',c]),
+  getStats:async()=>new Map([['transport',{type:'transport',selectedCandidatePairId:'pair'}],['pair',{type:'candidate-pair',currentRoundTripTime:.042}]])
+ };
+ const add=(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id};
+ const clear=id=>timers.delete(id);
+ const api=new Function('OL','document','setTimeout','clearTimeout','setInterval','clearInterval','clearInput','PT','cur','toast','olOppLeft','olLeave','olMsg',
+  'const OL_RECONNECT_GRACE='+reconnectSource+'\nreturn {olSignalPacket,olSignalJSON,olCandidateGeneration,olIce,olFlush,olConnectionChanged,olConnectionRestored,olConnectionStop,olWatchSignal,olRtt};'
+ )(OL,{getElementById:()=>node},add,clear,add,clear,()=>events.push(['clear']),{},null,x=>events.push(['toast',x]),x=>{ss.dead=1;events.push(['left',x])},x=>events.push(['leave',x]),String);
+ const settle=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+ const advance=async ms=>{const job=[...timers.entries()].find(([,v])=>v.ms===ms);if(!job)throw Error('Missing timer '+ms);timers.delete(job[0]);await job[1].fn();await settle()};
+ return {api,ss,OL,node,timers,events,writes,advance,settle,emit:value=>watch({val:()=>value})};
+}
+test('live WebRTC host retries ICE without replacing the match; old answer/candidates are ignored',async()=>{
+ const h=reconnectHarness(),s=h.ss;
+ h.api.olWatchSignal(s,'g','answer',async()=>{});
+ s.pc.connectionState='disconnected';s.pc.iceConnectionState='disconnected';
+ h.api.olConnectionChanged(s);assert.equal(s.reconnecting,true);assert.match(h.node.textContent,/wiederhergestellt/);
+ await h.advance(2500);assert.equal(s.generation,1);assert.equal(h.writes[0][1].generation,1);assert.equal(h.events.find(e=>e[0]==='offer')[1].iceRestart,true);
+ h.emit({answer:JSON.stringify({type:'answer',sdp:'old'}),ice:{g:{old:{candidate:'old'},g1_new:{candidate:'new'}}}});await h.settle();
+ assert.equal(s.remoteApplied,0);assert.equal(h.events.some(e=>e[0]==='remote'),false);
+ h.emit({answer:JSON.stringify({type:'answer',sdp:'new',generation:1}),ice:{g:{old:{candidate:'old'},g1_new:{candidate:'new'}}}});await h.settle();
+ assert.equal(s.remoteApplied,1);assert.deepEqual(h.events.filter(e=>e[0]==='ice'),[['ice',{candidate:'new'}]]);
+ s.pc.connectionState='connected';s.pc.iceConnectionState='connected';h.api.olConnectionChanged(s);await h.settle();
+ assert.equal(s.reconnecting,false);assert.equal(h.OL.sess,s);assert.equal(h.node.textContent,'Verbunden · 42 ms RTT');
+ h.api.olConnectionStop(s);assert.equal(h.timers.size,0);assert.equal(h.node.hidden,true);
+});
+test('guest answers newer offers once, ignores stale generations and cannot initiate host restart',async()=>{
+ const h=reconnectHarness(1),s=h.ss;let answers=0;
+ h.api.olWatchSignal(s,'h','offer',async()=>{answers++;await s.pc.setLocalDescription({type:'answer',sdp:'a'})});
+ s.pc.connectionState='failed';s.pc.iceConnectionState='failed';h.api.olConnectionChanged(s);
+ assert.equal(s.reconnecting,true);assert.equal([...h.timers.values()].some(t=>t.ms===2500),false);
+ const packet={offer:JSON.stringify({type:'offer',sdp:'restart',generation:1}),ice:{h:{old:{candidate:'old'},g1_new:{candidate:'new'}}}};
+ h.emit(packet);h.emit(packet);await h.settle();
+ assert.equal(answers,1);assert.equal(s.generation,1);assert.equal(JSON.parse(h.api.olSignalJSON(s)).generation,1);
+ h.emit({offer:JSON.stringify({type:'offer',sdp:'legacy'})});await h.settle();assert.equal(answers,1);
+ await h.advance(45000);assert.equal(s.dead,1);assert.equal(h.events.filter(e=>e[0]==='left').length,1);
+});
+test('brief interruption can recover without a restart; leaving cancels timers and invalid RTT is omitted',async()=>{
+ const h=reconnectHarness(),s=h.ss;s.pc.connectionState='disconnected';h.api.olConnectionChanged(s);
+ s.pc.connectionState='connected';h.api.olConnectionChanged(s);await h.settle();
+ assert.equal(s.reconnecting,false);assert.equal(h.writes.length,0);
+ assert.equal(h.api.olRtt(new Map()),null);
+ assert.equal(h.api.olSignalPacket('{"type":"answer","sdp":"old","generation":-1}','answer'),null);
+ h.api.olConnectionStop(s);assert.equal(h.timers.size,0);
+});
