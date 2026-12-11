@@ -299,24 +299,24 @@ function nereidGame(){
  }
  function local(){startAmbience();host=true;mode='local';my=0;state=E.newRound(Array.from({length:opts.bots},(_,i)=>i===0?{k:'p',name:'Du',style:localStyle}:{k:'cpu',name:['','Mira','Kelp','Orion','Lumen','Vela','Nix','Echo','Delta','Nova'][i]}),opts);beginRound()}
  function beginRound(){finalPublished=false;taskPending=null;snap=E.publicState(state);secret=E.privateState(state,my);camReady=false;smooth={};phase='';task=null;touch=null;moveKey='';seenMarkers.clear();fx=[];roleUntil=clock+4;guideCache=null;previousAlert='';hide();startAmbience();sound(660)}
- async function openOnline(joinCode){
+ async function openOnline(joinCode,resume=null){
   if(busy||mode!=='setup')return false;busy=true;
   try{
    if(!await luLogin()||!alive)return false;
-   startAmbience();
+   startAmbience();let recoveredSequence=0;
    if(joinCode){
     code=String(joinCode).trim().toUpperCase();
     if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){toast('Bitte den vollständigen 20-stelligen Raumcode eingeben.');return false}
-    const claim=await luReserve(code,'nereid',10);if(!claim)return false;
-    if(!alive){claim.ref.child('seats/'+claim.seat).set({k:'gone',uid:OL.me,name:OL.name}).catch(()=>{});return false}
-    ref=claim.ref;my=claim.seat;host=false;
+    const claim=resume?await luResumeGuest(resume,'nereid',()=>alive&&cur===api):await luReserve(code,'nereid',10);if(!claim)return false;
+    if(!alive||cur!==api){if(!resume)claim.ref.child('seats/'+claim.seat).set({k:'gone',uid:OL.me,name:OL.name}).catch(()=>{});return false}
+    ref=claim.ref;my=claim.seat;host=false;recoveredSequence=claim.actN||0;
    }else{
     code=luCode();ref=OL.db.ref('rooms/'+code);my=0;host=true;
     const seats={};for(let i=0;i<10;i++)seats[i]=i===0?{k:'p',uid:OL.me,name:OL.name}:{k:'open'};
     await luCreate(code,{host:OL.me,hn:OL.name,ts:olTS(),status:'lobby',game:'nereid',cfg:{d:1},seats});
     if(!alive){ref.remove().catch(()=>{});return false}
    }
-   Object.assign(LUN,{code,role:host?'host':'guest',seat:my,ref,left:0,g:api,lastAct:{},actN:0,lastSeq:0,inv:{},endedAt:0});
+   Object.assign(LUN,{code,role:host?'host':'guest',seat:my,ref,left:0,g:api,lastAct:{},actN:recoveredSequence,lastSeq:0,inv:{},endedAt:0});
    mode='lobby';lobbyUnit=E.normalizeLobby({style:localStyle},my);lobbyGoal=null;lobbySmooth={};lobbyLast='';lobbyWarning=false;roleRef=OL.db.ref('hands/'+code+'/'+OL.me);
    if(!host)roleRef.on('value',s=>{try{const q=JSON.parse(s.val()||'null');if(q)secret=q}catch(_){}},()=>{});
    ref.on('value',onRoom,e=>{if(alive){toast(luErr(e));toMenu()}});
@@ -326,7 +326,7 @@ function nereidGame(){
  function onRoom(value){
   if(!alive||!ref)return;const v=value.val();
   if(!v){toast('Der Raum wurde geschlossen.');toMenu();return}
-  room=v;LUN.room=v;if(typeof olLobbyShareButton==='function')olLobbyShareButton();
+  room=v;LUN.room=v;luRememberGuest(v);if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   if(v.seats?.[my]?.k!=='p'||v.seats?.[my]?.uid!==OL.me){toast('Du bist nicht mehr in diesem Raum.');toMenu();return}
   if(v.status==='lobby'){
    if(Object.values(v.seats||{}).some(q=>q.uid&&q.uid!==OL.me&&OL.BL?.[q.uid])){toast('Der Raum enthält einen blockierten Spieler.');toMenu();return}
@@ -342,7 +342,7 @@ function nereidGame(){
    }
   }else if(!host&&v.snap){try{
    const q=JSON.parse(v.snap).snap;if(!q||!Array.isArray(q.players))return;
-   if(!snap||q.rn!==snap.rn){taskPending=null;seq=0;camReady=false;smooth={};phase='';task=null;moveKey='';seenMarkers.clear();fx=[];roleUntil=clock+4;hide()}
+   if(!snap||q.rn!==snap.rn){taskPending=null;seq=Math.max(seq,LUN.actN||0);camReady=false;smooth={};phase='';task=null;moveKey='';seenMarkers.clear();fx=[];roleUntil=clock+4;hide()}
    if(!snap||q.rn!==snap.rn||q.seq>snap.seq)snap=q;
    mode='guest';
   }catch(_){}}
@@ -378,7 +378,8 @@ function nereidGame(){
   if(!snap||!secret||secret.rn!==snap.rn)return;
   if(host&&state){const ok=E.apply(state,my,a);if(ok&&a.k!=='move')sound(540);return ok}
   if(mode==='guest'&&ref){if(a.k!=='move')sendAt=clock+.3;
-   return ref.child('act/'+OL.me).set(JSON.stringify({...a,n:++seq,rn:snap.rn})).catch(e=>toast(luErr(e)))}
+   seq=Math.max(seq,LUN.actN||0)+1;LUN.actN=seq;
+   return ref.child('act/'+OL.me).set(JSON.stringify({...a,n:seq,rn:snap.rn})).catch(e=>toast(luErr(e)))}
  }
  function taskOpen(id){
   if(task||taskPending||panel||!secret||!E.stations[id]||!secret.tasks.includes(id)||secret.done.includes(id)||!E.near(me(),E.stations[id]))return;
@@ -865,6 +866,6 @@ function nereidGame(){
    c.restore();
   }finally{c.restore()}
  }
- const api={renderCover,showSetup:setup,canJoin:()=>mode==='setup'&&!busy,joinCode:v=>openOnline(v),draw,update,click,key,dragMove(x,y,_p,id){if(touch?.id===id){touch.x=x;touch.y=y}},dragEnd(_x,_y,_p,id){if(touch?.id===id)touch=null},dragCancel(_p,id){if(touch?.id===id)touch=null},leave(){stopAmbience();alive=false;lobbyUnit=null;lobbyGoal=null;lobbySmooth={};roleRef?.off();if(ref){LUN.left=1;luCleanup()}window.gameChat?.stop();task=null;touch=null;state=null;snap=null;secret=null}};
+ const api={renderCover,showSetup:setup,canJoin:()=>mode==='setup'&&!busy,joinCode:(v,resume)=>openOnline(v,resume),draw,update,click,key,dragMove(x,y,_p,id){if(touch?.id===id){touch.x=x;touch.y=y}},dragEnd(_x,_y,_p,id){if(touch?.id===id)touch=null},dragCancel(_p,id){if(touch?.id===id)touch=null},leave(){stopAmbience();alive=false;lobbyUnit=null;lobbyGoal=null;lobbySmooth={};roleRef?.off();if(ref){LUN.left=1;luCleanup()}window.gameChat?.stop();task=null;touch=null;state=null;snap=null;secret=null}};
  return api;
 }
