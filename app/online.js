@@ -991,10 +991,11 @@ function olFin(w){
 }
 function olRecord(k){
   const ss=OL.sess,uid=OL.me;if(!ss||ss.accountUid!==uid||!['w','l','d'].includes(k))return;
+  const round=ss.resultRound;
   ach('online','Erstes Online-Match');
   window.ConfirmedMatchUI?.choose({outcome:k,active:()=>OL.me===uid&&OL.sess===ss&&!ss.dead,submit:async()=>{
     const call=firebase.app().functions('europe-west1').httpsCallable('confirmMatchResult');
-    const result=await call({mid:ss.mid,round:ss.resultRound,outcome:k});return result.data?.status;
+    const result=await call({mid:ss.mid,round,outcome:k});return result.data?.status;
   }});
 }
 

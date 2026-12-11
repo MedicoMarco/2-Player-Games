@@ -20,3 +20,7 @@
 Direct WebRTC host overlay markup is reconstructed using an allowlist of inert HTML elements, presentation styles and game actions. Remote scripts, URLs, embedded content and arbitrary attributes are rejected. Cloudflare Pages static responses have baseline security headers via `_headers`; verify effective headers on the deployed host (GitHub Pages does not consume this configuration). A full script CSP and comprehensive XSS review remain separate tasks.
 
 Direct-peer result packets now require a live session tied to the active account and an allowed result value. Repeated results are ignored until the guest explicitly requests another round and the next round starts. This prevents unsolicited repeated writes, not a dishonest host from reporting a false single result. Server-authoritative results remain necessary for competitive trust.
+
+## Confirmed-result migration
+
+The new direct 1-v-1 statistics use server-written receipts in `confirmedResults/<uid>`; the old `users/<uid>/stats` fields are immutable under the updated rules. The player explicitly confirms the outcome in a locally created dialog. Both reports must agree. This is not a replay or authoritative gameplay proof. Staging and deployment of `confirmMatchResult` and `expireConfirmedMatches` is required. Check result confirmation and rejection, match teardown, rematches, retry idempotency, expired matches and atomic deletion with two accounts. Do not deploy new rules alone with old cached clients. Existing local and cloud high scores are still client reported.

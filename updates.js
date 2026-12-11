@@ -88,7 +88,8 @@ const entries=[
  {id:'security-account-20261207',title:'Kontosicherheit',body:'Neue Konten benötigen längere Passwörter; die Kontolöschung prüft die Datenbankänderung vor dem Entfernen der Anmeldung. Online-Spielanzeigen wurden zusätzlich abgesichert.'},
  {id:'security-online-results-20261207',title:'Online-Partien',body:'Wiederholte oder ungültige Ergebnismeldungen werden verworfen. Eine Revanche erfordert die Zustimmung des eigenen Spielers.'},
  {id:'platform-assets-saves-20261211',title:'Schnellerer Start und Spielstände',body:'Vorschaubilder werden bei Bedarf geladen. Super Bowling lädt erst beim Öffnen. Konflikte zwischen lokalem und Cloud-Spielstand lassen sich in einem eigenen Fenster sicher klären.'},
- {id:'platform-modular-lazy-20261211',title:'Technischer Plattform-Umbau',body:'Weitere Spiele laden ihre Module erst bei Bedarf. Der Hauptseiten-Code wurde aufgeteilt und die Ausführung fremder Inline-Skripte stärker eingeschränkt.'}
+ {id:'platform-modular-lazy-20261211',title:'Technischer Plattform-Umbau',body:'Weitere Spiele laden ihre Module erst bei Bedarf. Der Hauptseiten-Code wurde aufgeteilt und die Ausführung fremder Inline-Skripte stärker eingeschränkt.'},
+ {id:'platform-confirmed-results-20261211',title:'Online-Ergebnisse',body:'Die Online-Statistik unterscheidet historische, unbestätigte Werte von Ergebnissen, die beide Spieler bestätigt haben. Die neue Bestätigung setzt die Veröffentlichung der aktualisierten Firebase-Funktionen voraus.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
