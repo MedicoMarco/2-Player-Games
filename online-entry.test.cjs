@@ -237,7 +237,7 @@ const pongTransportSource=fs.readFileSync('app/online.js','utf8').split('const O
 function pongTransportHarness(game='pong'){
  const sent=[],track={},changes=[],ss={role:0,gid:game,t:5,live:1,round:1,ctl:{readyState:'open',bufferedAmount:0},mv:{readyState:'open',bufferedAmount:0},snd:{track,replaceTrack:async function(v){changes.push(v);this.track=v}}};
  const guest={role:1,gid:game,t:5},OL={sess:ss},values=game==='hockey'?[400,240,340,-50,90,240,710,240,0,0,.9,0,0,0]:[400,240,340,-50,240,240,0,0,.8];
- const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers,olStatePlayout,olPongPredict,olPongKeyEdge,olPongClearKeys};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
+ const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers,olStatePlayout,olPongPredict,olPongKeyEdge,olPongClearKeys,olPositionPredict};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
  return {api,ss,guest,sent,track,changes,values};
 }
 test('Pong state packets are bounded and monotonic; score changes never interpolate across serves',()=>{
@@ -483,4 +483,44 @@ test('Pong keyboard aliases preserve held movement until the last physical key i
  assert.deepEqual(edges,[['ArrowUp',1],['ArrowUp',0]]);
  h.api.olPongKeyEdge(s,'KeyS',true,emit);h.api.olPongClearKeys(s);
  assert.deepEqual(s.keys,{});assert.deepEqual(s.pongKeys,{});assert.deepEqual(h.sent.at(-1).p,{k:'ArrowDown',d:0});
+});
+
+test('Air Hockey predicts only the guest mallet within authoritative distance and court boundaries',()=>{
+ const h=pongTransportHarness('hockey'),s=h.guest,v=h.values.slice();
+ h.api.olStateReceive(s,{version:1,round:1,seq:1,v},100);
+ s.keys={ArrowRight:1,ArrowUp:1};s.rtt=90;
+ const first=h.api.olPositionPredict(s,v,100,true);
+ assert.ok(first[6]>v[6]&&first[7]<v[7]);
+ for(let t=116;t<=244;t+=16){
+  const next=h.api.olPositionPredict(s,v,t,true);
+  assert.ok(Math.hypot(next[6]-v[6],next[7]-v[7])<=65.000001);
+  assert.ok(next[6]<=770&&next[7]>=30);
+  assert.deepEqual(next.filter((_,i)=>i!==6&&i!==7),v.filter((_,i)=>i!==6&&i!==7));
+ }
+ s.keys={};s.statePointers=new Map([[1,[350,480]]]);
+ const touch=h.api.olPositionPredict(s,v,260,true);
+ assert.ok(touch[6]<770&&touch[7]>30);
+ assert.deepEqual(h.api.olPositionPredict(s,v,360,true),v);
+});
+test('Volleyball prediction changes horizontal guest movement only; jumping remains authoritative',()=>{
+ const h=pongTransportHarness('volley'),s=h.guest,v=[600,170,0,0,0,200,410,600,300,0,0,-.01,1];
+ h.api.olStateReceive(s,{version:1,round:1,seq:1,v},100);
+ s.keys={ArrowLeft:1,ArrowUp:1};
+ const first=h.api.olPositionPredict(s,v,100,true);
+ assert.ok(first[7]<600);assert.equal(first[8],300);
+ assert.deepEqual(first.filter((_,i)=>i!==7),v.filter((_,i)=>i!==7));
+ s.statePointers=new Map([[2,[730,350]],[3,[470,200]]]);
+ const touch=h.api.olPositionPredict(s,v,150,true);
+ assert.ok(touch[7]>first[7]&&touch[7]<=635);
+ assert.equal(touch[8],300);
+ assert.deepEqual(h.api.olPositionPredict(s,v,166,false),v);
+ s.keys={ArrowUp:1};s.statePointers.clear();
+ assert.equal(h.api.olPositionPredict(s,v,180,true)[7],600);
+});
+test('Prediction games handle simultaneous keyboard aliases without dropping direction',()=>{
+ for(const game of ['hockey','volley']){
+  const h=pongTransportHarness(game),s=h.guest,edges=[];
+  for(const [code,down] of [['KeyA',true],['ArrowLeft',true],['KeyA',false],['ArrowLeft',false]])assert.equal(h.api.olPongKeyEdge(s,code,down,(k,d)=>edges.push([k,d])),true);
+  assert.deepEqual(edges,[['ArrowLeft',1],['ArrowLeft',0]]);
+ }
 });
