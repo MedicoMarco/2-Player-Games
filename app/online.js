@@ -1202,7 +1202,7 @@ const OL_LOBBY_LEASE=120000;
 let olPublicRoom=null,olPublicQueue=Promise.resolve();
 function olPublicRoomInfo(){
  const r=typeof LUN!=='undefined'?LUN:null;
- if(!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby'||!olLobbyCode(r.code)||!olRoomGame(r.room.game))return null;
+ if(!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby'||r.room.access==='invite'||!olLobbyCode(r.code)||!olRoomGame(r.room.game))return null;
  const seats=Object.values(r.room.seats||{}),players=seats.filter(s=>s?.k==='p').length,open=seats.filter(s=>s?.k==='open').length;
  if(!open||!players)return null;
  return {code:r.code,game:r.room.game,players,open}
@@ -1253,12 +1253,31 @@ async function olPublicList(){
  if(!olLobbyAccount()||OL.me!==me||OL.db!==db)throw Error('Konto wurde gewechselt.');
  return Object.entries(snap.val()||{}).filter(([uid,v])=>v&&uid!==me&&olAllowed(uid)&&olLobbyCode(v.code)===v.code&&olRoomGame(v.game)&&Number.isFinite(v.ts)&&v.ts>=olNow()-OL_LOBBY_LEASE&&Number.isInteger(v.players)&&v.players>=1&&Number.isInteger(v.open)&&v.open>=1&&v.players+v.open<=(v.game==='ludo'?4:10)).map(([,v])=>({code:v.code,game:v.game,players:v.players,open:v.open,ts:v.ts})).sort((a,b)=>b.ts-a.ts)
 }
+let olAccessBusy=false;
+async function olLobbyAccess(){
+ const r=typeof LUN!=='undefined'?LUN:null;
+ if(olAccessBusy||!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby')return;
+ const ref=r.ref,uid=OL.me,code=r.code,mode=r.room.access==='invite'?'code':'invite';
+ olAccessBusy=true;olLobbyShareButton();
+ try{
+  if(mode==='invite'&&olPublicRoom&&!(await olPublicStop()))throw Error('Öffentliche Freigabe konnte nicht beendet werden.');
+  if(OL.me!==uid||LUN.ref!==ref||LUN.code!==code||LUN.room?.status!=='lobby')return;
+  // Do not change the setting until Firebase has accepted it.
+  await ref.child('access').set(mode);
+  if(OL.me===uid&&LUN.ref===ref)toast(mode==='invite'?'Nur ausdrücklich eingeladene Spieler können beitreten.':'Beitritt mit Raumcode erlaubt.');
+ }catch(e){if(OL.me===uid&&LUN.ref===ref)toast('Lobby-Zugriff konnte nicht geändert werden. '+olMsg(e))}
+ finally{olAccessBusy=false;olLobbyShareButton()}
+}
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
  let b=document.getElementById('ol-lobby-share');
  if(!b){b=document.createElement('button');b.type='button';b.id='ol-lobby-share';b.className='btn g';b.textContent='Einladungslink';b.onclick=olLobbyShareRoom;bar.append(b)}
  const r=typeof LUN!=='undefined'?LUN:null;
- b.hidden=!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||!olLobbyCode(r.code);
+ b.hidden=!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||r.room.access==='invite'||!olLobbyCode(r.code);
+ let access=document.getElementById('ol-lobby-access');
+ if(!access){access=document.createElement('button');access.type='button';access.id='ol-lobby-access';access.className='btn g';access.onclick=olLobbyAccess;bar.append(access)}
+ access.hidden=!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby';
+ access.disabled=olAccessBusy;access.textContent=r?.room?.access==='invite'?'Zugang: nur Einladung':'Zugang: Raumcode';access.setAttribute('aria-pressed',String(r?.room?.access==='invite'));
  const info=olPublicRoomInfo();
  if(olPublicRoom&&(!info||info.code!==olPublicRoom.code))void olPublicStop();
  let publish=document.getElementById('ol-lobby-publish');
