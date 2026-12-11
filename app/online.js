@@ -191,6 +191,20 @@ function olSwitchTransport(){
     location.reload();
   }catch(error){olRepairError='Verbindungsmodus konnte nicht geändert werden ('+olDiagCode(error)+').';olRender()}
 }
+// RTDB remembers redirected connection hosts and transport failures independently
+// of the HTTP cache. Reset only these exact connection metadata keys.
+function olResetConnectionMetadata(){
+  if(!OL.profileState||OL.sess||OL.out||cur)return;
+  try{
+    const host=new URL(OL_CONFIG.databaseURL).hostname.toLowerCase();
+    const keys=['firebase:host:'+host,'firebase:previous_websocket_failure'];
+    for(const storage of [localStorage,sessionStorage])for(const key of keys)storage.removeItem(key);
+    sessionStorage.removeItem('2pg-db-transport');
+    const url=new URL(location.href);
+    url.searchParams.delete('firebase-recovery');
+    location.replace(url.href);
+  }catch(e){olRepairError='Verbindungsspeicher konnte nicht zurückgesetzt werden ('+olDiagCode(e)+').';olRender()}
+}
 let olSessionRepairBusy=false,olSessionRepairStatus='';
 function olSwitchSdk(){
   if(!OL.profileState||OL.sess||OL.out||cur)return;
@@ -688,6 +702,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
       (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
       '<button class="btn g" data-o=profile-repair '+(olRepairBusy?'disabled':'')+'>'+(olRepairBusy?'App-Cache wird repariert …':'App-Cache reparieren')+'</button>'+
       '<button class="btn g" data-o=profile-transport>'+(OL.transport==='polling'||OL.transport==='polling-unsupported'?'Standardverbindung verwenden':'Alternative HTTPS-Verbindung testen')+'</button>'+
+      '<button class="btn g" data-o=profile-reset-connection>Firebase-Verbindungsspeicher zurücksetzen</button>'+
       '<button class="btn g" data-o=profile-session '+(olSessionRepairBusy?'disabled':'')+'>'+(olSessionRepairBusy?'Sitzung wird erneuert …':'Firebase-Sitzung erneuern')+'</button>'+
       '<button class="btn g" data-o=profile-sdk>'+(OL_SDK===OL_RECOVERY_SDK?'Standard-SDK verwenden':'Neueres Firebase-SDK testen')+'</button>'+
       (olSessionRepairStatus?'<p role="status">'+olEsc(olSessionRepairStatus)+'</p>':'')+
@@ -1017,6 +1032,7 @@ document.addEventListener('click',e=>{
   else if(o=='profile-repair'){olRepairApp()}
   else if(o=='profile-transport'){olSwitchTransport()}
   else if(o=='profile-session'){olRefreshSession()}
+  else if(o=='profile-reset-connection'){olResetConnectionMetadata()}
   else if(o=='profile-sdk'){olSwitchSdk()}
   else if(o=='m1'||o=='m2'){OL.mode=o=='m1'?'login':'reg';OL.err='';olRender()}
   else if(o=='go')olAuth(OL.mode,($('#olu')||{}).value,($('#olw')||{}).value);
