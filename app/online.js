@@ -1820,7 +1820,7 @@ $('#ov').addEventListener('click',e=>{
   else if(b.dataset.a=='cg'){if(s.role==0)olAgain(0,b.dataset.g);else{olGuestRematch(s);olSend(s.ctl,{a:'again',g:b.dataset.g});b.parentNode.parentNode.querySelectorAll('[data-a]').forEach(x=>x.disabled=true);b.style.outline='2px solid #fff'}}
 });
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(ac&&ac.state=='suspended')ac.resume()}catch(e){}},true));
-addEventListener('pagehide',()=>{const resumable=!!(LUN.ref&&LUN.role==='guest'&&luResumeGame(LUN.room?.game));if(resumable)luRememberGuest();if(!resumable&&gdef?.endless&&gdef.id!=='garagerepublic')cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});
+addEventListener('pagehide',()=>{const resumable=!!(LUN.ref&&LUN.role==='guest'&&luResumeGame(LUN.room?.game));if(resumable)luRememberGuest(LUN.room,true);if(!resumable&&gdef?.endless&&gdef.id!=='garagerepublic')cur?.leave?.();OL.sess?.driftGame?.leave();if(OL.sess)olSend(OL.sess.ctl,{bye:1})});
 $('#olb').onclick=olOpen;
 try{if(localStorage.getItem('2pg_ol')&&olOK())setTimeout(olInit,1200)}catch(e){}
 
