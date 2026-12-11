@@ -46,3 +46,77 @@ test('spot engine is absent from the startup bundle and retained as a deferred c
  assert.match(readFileSync('app/games/spot.js','utf8'),/const SDW=768,SDH=576/);
  assert.match(core,/mk:\(\)=>spot\(\)/);
 });
+
+
+const recoverySource=()=>{
+ const online=readFileSync('app/online.js','utf8');
+ return online.slice(online.indexOf('const OL_AUTO_REPAIR_KEY='),online.indexOf('let olSessionRepairBusy='));
+};
+const failedConnection={rows:{connection:'nicht verbunden',appCheck:'Token erhalten (Serverannahme separat)',
+ ...Object.fromEntries(['name','stats','ad','progress','blocked'].map(k=>[k,'Zeitüberschreitung · 12000 ms']))}};
+const connectionTimeout={code:'profile-timeout'};
+function recoveryHarness(options={}){
+ const host='example.europe-west1.firebasedatabase.app',hostKey='firebase:host:'+host;
+ const storage=(values=new Map())=>({
+  values,getItem:k=>values.get(k)??null,
+  setItem:(k,v)=>{if(options.storageDenied)throw Error('Storage unavailable');values.set(k,v)},
+  removeItem:k=>values.delete(k)
+ });
+ const local=storage(options.localValues||new Map([[hostKey,'old-host'],['firebase:previous_websocket_failure','true'],['2pg','local-save'],['firebase:authUser:test','auth'],['unrelated','untouched']]));
+ const session=storage(options.sessionValues||new Map());
+ const navigations=[],OL={profileState:'error',...options.OL};
+ const api=vm.runInNewContext(recoverySource()+'\n({olMaybeAutoRepair,olResetConnectionMetadata,olRepairUsed})',{
+  OL,cur:options.cur||null,ON:null,olRepairBusy:false,olSessionRepairBusy:false,
+  OL_CONFIG:{databaseURL:'https://'+host},localStorage:local,sessionStorage:session,URL,
+  location:{href:'https://example.test/games/',replace:u=>navigations.push(u)},
+  navigator:{onLine:!options.offline},document:{hidden:!!options.hidden},
+  OL_SDK:options.sdk||'10.12.2',OL_BASE_SDK:'10.12.2',olDisconnectedFailures:0,
+  olRepairError:'',olDiagCode:()=> 'error',olRender:()=>{}
+ });
+ return {api,local,session,navigations,hostKey};
+}
+test('online recovery clears only connection metadata after two full disconnections and persists its one-reset limit across reloads',()=>{
+ const h=recoveryHarness();
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),true);
+ assert.equal(h.navigations.length,1);
+ assert.equal(h.local.values.has(h.hostKey),false);
+ assert.equal(h.local.values.has('firebase:previous_websocket_failure'),false);
+ assert.equal(h.local.values.get('2pg'),'local-save');
+ assert.equal(h.local.values.get('firebase:authUser:test'),'auth');
+ assert.equal(h.local.values.get('unrelated'),'untouched');
+ assert.equal(h.session.values.get('2pg-firebase-auto-repair-v1'),'1');
+ const reloaded=recoveryHarness({localValues:h.local.values,sessionValues:h.session.values});
+ assert.equal(reloaded.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(reloaded.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(reloaded.navigations.length,0);
+});
+test('online recovery avoids unsafe reloads, partial failures and access errors',()=>{
+ for(const options of [{offline:true},{hidden:true},{cur:{}},{OL:{sess:{}}},{OL:{deleting:true}},{OL:{transport:'polling'}},{sdk:'13.4.0'},{storageDenied:true}]){
+  const h=recoveryHarness(options);
+  assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+  assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+  assert.equal(h.navigations.length,0,JSON.stringify(options));
+  assert.equal(h.local.values.get(h.hostKey),'old-host');
+ }
+ const h=recoveryHarness();
+ const partial={rows:{...failedConnection.rows,name:'OK · 2 ms'}};
+ for(const [error,diag] of [[connectionTimeout,partial],[{code:'PERMISSION_DENIED'},failedConnection],[connectionTimeout,{rows:{...failedConnection.rows,connection:'verbunden'}}],[connectionTimeout,{rows:{...failedConnection.rows,appCheck:'Fehler'}}]]){
+  assert.equal(h.api.olMaybeAutoRepair(error,diag),false);
+  assert.equal(h.api.olMaybeAutoRepair(error,diag),false);
+ }
+ assert.equal(h.navigations.length,0);
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(h.api.olMaybeAutoRepair({code:'PERMISSION_DENIED'},failedConnection),false);
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+});
+test('manual recovery remains available without repeated automatic reloads',()=>{
+ const h=recoveryHarness();
+ assert.equal(h.api.olResetConnectionMetadata(),true);
+ assert.equal(h.api.olRepairUsed(),true);
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(h.api.olMaybeAutoRepair(connectionTimeout,failedConnection),false);
+ assert.equal(h.navigations.length,1);
+ assert.equal(h.api.olResetConnectionMetadata(),true);
+ assert.equal(h.navigations.length,2);
+});
