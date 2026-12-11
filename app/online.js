@@ -1437,7 +1437,7 @@ function olConnectionChanged(ss){
    for(const [id,p] of Object.entries(PT))cur?.dragCancel?.(p.p,id);
    clearInput()
   }catch(_){}
-  ss.keys={};ss.sportKeys={};ss.sportTouches?.clear();ss.sportPointers?.clear();ss.sportHostKeys={};ss.statePointers?.clear();ss.pongKeys={};ss.pongPrediction=null;
+  ss.keys={};ss.sportKeys={};ss.sportTouches?.clear();ss.sportPointers?.clear();ss.sportHostKeys={};ss.statePointers?.clear();ss.pongKeys={};ss.pongPrediction=null;ss.positionPrediction=null;
   olConnectionPaint(ss);
   ss.dc=setTimeout(()=>{if(olSessionActive(ss)&&ss.reconnecting)olOppLeft('Die Verbindung konnte nicht wiederhergestellt werden.')},OL_RECONNECT_GRACE);
  }
@@ -1640,7 +1640,8 @@ function olStateUseVideo(ss){
 }
 // Presentation-only prediction for the guest's own Pong paddle. No predicted
 // movement is sent as authority and neither the ball nor scoring is modified.
-function olPongPredictReset(ss){ss.pongPrediction=null}
+const olPredictGame=id=>['pong','hockey','volley'].includes(id);
+function olPongPredictReset(ss){ss.pongPrediction=null;ss.positionPrediction=null}
 function olPongPredict(ss,sample,time,enabled){
  const latest=ss.stateCurrent;
  if(ss.gid!=='pong'||!enabled||!latest||latest.v[8]>0||sample[8]>0||time-latest.at>250||time<latest.at){olPongPredictReset(ss);return sample}
@@ -1669,8 +1670,53 @@ function olPongPredict(ss,sample,time,enabled){
  p.at=time;ss.pongPrediction=p;
  const v=sample.slice();v[5]=p.y;return v
 }
+// Hockey: own mallet only. Volleyball: horizontal movement only; jumping
+// remains authoritative because its velocity and grounded state are not transmitted.
+function olPositionPredict(ss,sample,time,enabled){
+ const game=ss.gid,latest=ss.stateCurrent,hockey=game==='hockey';
+ if((!hockey&&game!=='volley')||!enabled||!latest||time-latest.at>250||time<latest.at){ss.positionPrediction=null;return sample}
+ const x=hockey?6:7,y=hockey?7:8,score=hockey?8:9;
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),ax=latest.v[x],ay=latest.v[y];
+ const minX=hockey?430:452,maxX=hockey?770:754;
+ const keys=ss.keys||{},dx=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),dy=hockey?Number(!!keys.ArrowDown)-Number(!!keys.ArrowUp):0;
+ const touches=[...(ss.statePointers?.values()||[])];
+ const point=hockey?touches.at(-1):touches.filter(p=>p[0]>=400).sort((a,b)=>b[1]-a[1])[0];
+ const active=!!(dx||dy||point),speed=hockey?620:340;
+ let p=ss.positionPrediction;
+ if(!p||p.round!==latest.round||p.a!==latest.v[score]||p.b!==latest.v[score+1]||time-p.at>100||time<p.at)
+  p={x:sample[x],y:sample[y],at:time-16,round:latest.round,a:latest.v[score],b:latest.v[score+1]};
+ const dt=clamp((time-p.at)/1000,0,.05);
+ const horizon=clamp((Number.isFinite(ss.rtt)?ss.rtt/2:25)+(ss.stateDelay??50),16,100)/1000;
+ const approach=(value,target,max)=>value+clamp(target-value,-max,max);
+ if(active){
+  // Volleyball touch takes precedence over horizontal keys, as in its engine.
+  const touch=point&&(!hockey||(!dx&&!dy));
+  if(touch&&hockey){
+   p.x=approach(p.x,clamp(point[0],minX,maxX),1000*dt);
+   p.y=approach(p.y,clamp(point[1],30,450),1000*dt);
+  }else{
+   const velocity=touch?(Math.abs(point[0]-p.x)<6?0:clamp((point[0]-p.x)/22,-1,1)*speed):dx*speed;
+   const goal=touch?ax+clamp(point[0]-ax,-speed*horizon,speed*horizon):ax+velocity*horizon;
+   p.x+=velocity*dt+(clamp(goal,minX,maxX)-(p.x+velocity*dt))*(1-Math.exp(-7*dt));
+   if(hockey)p.y+=dy*speed*dt+(clamp(ay+dy*speed*horizon,30,450)-(p.y+dy*speed*dt))*(1-Math.exp(-7*dt));
+  }
+ }else{
+  const k=1-Math.exp(-22*dt);p.x+=(sample[x]-p.x)*k;p.y+=(sample[y]-p.y)*k;
+  if(Math.abs(p.x-sample[x])<.5)p.x=sample[x];if(Math.abs(p.y-sample[y])<.5)p.y=sample[y];
+ }
+ const limit=hockey?65:35;
+ p.x=clamp(p.x,Math.max(minX,ax-limit),Math.min(maxX,ax+limit));
+ if(hockey){
+  p.y=clamp(p.y,30,450);
+  const d=Math.hypot(p.x-ax,p.y-ay);
+  if(d>limit){p.x=ax+(p.x-ax)*limit/d;p.y=ay+(p.y-ay)*limit/d}
+ }else p.y=sample[y];
+ p.at=time;ss.positionPrediction=p;
+ const v=sample.slice();v[x]=p.x;if(hockey)v[y]=p.y;return v
+}
 function olPongKeyEdge(ss,code,down,emit){
- const key=({KeyW:'ArrowUp',ArrowUp:'ArrowUp',KeyS:'ArrowDown',ArrowDown:'ArrowDown'})[code];
+ const key=({KeyW:'ArrowUp',ArrowUp:'ArrowUp',KeyS:'ArrowDown',ArrowDown:'ArrowDown',KeyA:'ArrowLeft',ArrowLeft:'ArrowLeft',KeyD:'ArrowRight',ArrowRight:'ArrowRight'})[code];
+ if(ss.gid==='pong'&&(key==='ArrowLeft'||key==='ArrowRight'))return false;
  if(!key)return false;
  const held=ss.pongKeys||(ss.pongKeys={}),keys=ss.keys||(ss.keys={});
  const before=Object.values(held).includes(key);
@@ -1691,7 +1737,8 @@ function olStateDraw(ss,g,time){
   if(!ss.stateView||ss.stateViewRound!==ss.stateCurrent.round){ss.stateView=olStateFactory(ss.gid)(ss.t,true);ss.stateViewRound=ss.stateCurrent.round}
   c=g;g.setTransform(1,0,0,1,0,0);
   const sample=olStateBufferedSample(ss.stateFrames,olStatePlayout(ss,time),ss.gid);
-  ss.stateView.netLoad(olPongPredict(ss,sample,time,ss.stateRendering&&!ss.reconnecting&&!ss.dead&&!document.hidden&&!OL.open&&$('#ov').style.display==='none'));
+  const predict=ss.stateRendering&&!ss.reconnecting&&!ss.dead&&!document.hidden&&!OL.open&&$('#ov').style.display==='none';
+  ss.stateView.netLoad(ss.gid==='pong'?olPongPredict(ss,sample,time,predict):olPositionPredict(ss,sample,time,predict));
   ss.stateView.draw();
   if(!ss.stateRendering){
    olStateReleasePointers(ss);ss.stateRendering=true;document.body.classList.add('stateg');
@@ -1908,7 +1955,7 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
   if(m.tw!==undefined)pageTurn(m.tw);
   else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
-  else if(m.o!==undefined){if(ss.gid==='pong'&&m.o!==null){olPongClearKeys(ss);olStateReleasePointers(ss)}if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){olGuestRoundStarted(ss);$('#ov').style.display='none'}else olRemoteOverlay(m.o)}
+  else if(m.o!==undefined){if(olPredictGame(ss.gid)&&m.o!==null){olPongClearKeys(ss);olStateReleasePointers(ss)}if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){olGuestRoundStarted(ss);$('#ov').style.display='none'}else olRemoteOverlay(m.o)}
   else if(m.s)snd(...m.s);
   else if(m.res!==undefined)olGuestResult(ss,m.res);
   else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
@@ -1998,7 +2045,7 @@ function olLeave(msg){
   const sportSurface=e=>gs()?.drift||gs()?.stateRendering?(e.currentTarget===gc):(e.currentTarget===gv);
   const down=e=>{const s=gs();if(!s||s.reconnecting||!sportSurface(e))return;e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=xy(e);
     if(olSport(olSportId(s))){if(!s.sportReady)return;const touches=s.sportTouches||(s.sportTouches=new Map());if(touches.has(e.pointerId)||touches.size>=8)return;const i=s.sportPointerSeq=(s.sportPointerSeq||0)+1;touches.set(e.pointerId,{i,t:0});olSend(s.ctl,{p:'d',i,x,y});return}
-    if(olStateGame(s.gid)){if(s.dead||OL.open||$('#ov').style.display!=='none')return;const pointers=s.statePointers||(s.statePointers=new Map());if(pointers.has(e.pointerId)||pointers.size>=(s.gid==='pong'?1:8))return;pointers.set(e.pointerId,[x,y])}
+    if(olStateGame(s.gid)){if(s.dead||OL.open||$('#ov').style.display!=='none')return;const pointers=s.statePointers||(s.statePointers=new Map());if(pointers.has(e.pointerId)||pointers.size>=(['pong','hockey'].includes(s.gid)?1:8))return;pointers.set(e.pointerId,[x,y])}
     olSend(s.ctl,{p:'d',i:e.pointerId,x,y})};
   const move=e=>{const s=gs();if(!s||s.reconnecting||!sportSurface(e))return;const t=performance.now();const[x,y]=xy(e);
     if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q||t-q.t<14)return;q.t=t;olSend(s.mv?.readyState==='open'?s.mv:s.ctl,{p:'m',i:q.i,x,y});return}
@@ -2023,16 +2070,16 @@ function olLeave(msg){
       if(/^(Arrow|Space|Enter|Backspace)/.test(e.code))e.preventDefault();
       game.key(e.code);return;
     }
-    if(s?.gid==='pong'&&/^(KeyW|KeyS|ArrowUp|ArrowDown)$/.test(e.code)){if(s.dead||OL.open||olSportInputBlocked(e.target)||e.ctrlKey||e.metaKey||e.altKey||$('#ov').style.display!=='none')return;olPongKeyEdge(s,e.code,true,(k,d)=>olSend(s.ctl,{k,d}));e.preventDefault();return}
+    if(s&&olPredictGame(s.gid)&&(s.gid==='pong'?/^(KeyW|KeyS|ArrowUp|ArrowDown)$/:/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/).test(e.code)){if(s.dead||OL.open||olSportInputBlocked(e.target)||e.ctrlKey||e.metaKey||e.altKey||$('#ov').style.display!=='none')return;olPongKeyEdge(s,e.code,true,(k,d)=>olSend(s.ctl,{k,d}));e.preventDefault();return}
     if(s&&olSport(olSportId(s))){if(!s.sportReady||olSportInputBlocked(e.target)||OL.open||e.ctrlKey||e.metaKey||e.altKey)return;if(olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,true,(k,d)=>olSend(s.ctl,{k,d})))e.preventDefault();return}if(!s||e.repeat||e.ctrlKey||e.metaKey||e.altKey||(!/^(Arrow|Space|Enter|Key|Digit)/.test(e.code)&&!((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code))))return;
     if((s.cur||s.gid)==='bball'&&/^Shift(Left|Right)$/.test(e.code)){const first=!s.keys.ShiftLeft&&!s.keys.ShiftRight;s.keys[e.code]=1;if(first)olSend(s.ctl,{k:'BasketGuestSprint',d:1});return}
     if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();
     const k=GM[e.code]||e.code;s.keys[k]=1;olSend(s.ctl,{k,d:1});
   });
-  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(s.gid==='pong'&&olPongKeyEdge(s,e.code,false,(k,d)=>olSend(s.ctl,{k,d})))return;if(olSport(olSportId(s))){olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,false,(k,d)=>olSend(s.ctl,{k,d}));return}if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
+  addEventListener('keyup',e=>{const s=gs();if(!s)return;if(olPredictGame(s.gid)&&olPongKeyEdge(s,e.code,false,(k,d)=>olSend(s.ctl,{k,d})))return;if(olSport(olSportId(s))){olSportKeyEdge(s.sportKeys||(s.sportKeys={}),olSportId(s),e.code,1,false,(k,d)=>olSend(s.ctl,{k,d}));return}if(/^Shift(Left|Right)$/.test(e.code)&&s.keys[e.code]){delete s.keys[e.code];if(!s.keys.ShiftLeft&&!s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});return}const k=GM[e.code]||e.code;if(s.keys[k]){delete s.keys[k];olSend(s.ctl,{k,d:0})}});
   const releaseSports=()=>{const s=gs();if(!s||!olSport(olSportId(s)))return false;olSportRelease(s.sportKeys||{},(k,d)=>olSend(s.ctl,{k,d}));for(const q of s.sportTouches?.values()||[])olSend(s.ctl,{p:'c',i:q.i});s.sportTouches?.clear();return true};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){const s=gs();if(s?.gid==='pong'){olPongClearKeys(s);olStateReleasePointers(s)}releaseSports()}});
-  addEventListener('blur',()=>{const s=gs();if(!s||releaseSports())return;if(olStateGame(s.gid))olStateReleasePointers(s);if(s.gid==='pong')olPongClearKeys(s);if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){const s=gs();if(s&&olPredictGame(s.gid)){olPongClearKeys(s);olStateReleasePointers(s)}releaseSports()}});
+  addEventListener('blur',()=>{const s=gs();if(!s||releaseSports())return;if(olStateGame(s.gid))olStateReleasePointers(s);if(olPredictGame(s.gid))olPongClearKeys(s);if(s.keys.ShiftLeft||s.keys.ShiftRight)olSend(s.ctl,{k:'BasketGuestSprint',d:0});for(const k in s.keys)if(!/^Shift(Left|Right)$/.test(k))olSend(s.ctl,{k,d:0});s.keys={}});
 })();
 
 $('#ov').addEventListener('click',e=>{
