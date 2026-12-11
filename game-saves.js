@@ -5,7 +5,7 @@ const fields={traffic:['trafficCleared','trafficStars'],parking:['parkingCleared
 const pulse={pulseDrafts:'pulse-drafts-v1:',pulseStructures:'pulse-structures-v1:',pulseIcons:'pulse-icons-v1:'};
 const ids=[...Object.keys(fields),...Object.keys(pulse)];
 const names={traffic:'Traffic Control',parking:'Precision Parking',atlas:'Puzzle Atlas',drift:'Drift Duell',race:'Drift Race',garage:'Garage Republic',spot:'Fehlersuche',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons'};
-const DAY=86400000,BACKUP_DAYS=7,EXPORT_FORMAT='play2gether-game-saves',MAX_IMPORT=8000000;
+const DAY=86400000,BACKUP_DAYS=7,EXPORT_FORMAT='play2gether-game-saves',MAX_IMPORT=8000000,CLOUD_BACKUP_DAYS=3,CLOUD_BACKUP_MAX=262144;
 const byteSize=s=>new TextEncoder().encode(s).length;
 const encode64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
 async function pack(raw){
@@ -74,6 +74,31 @@ async function dailyBackup(q,id,d,raw){
  if(!alive(q))return;
  if(existing?.day!==day)await put(slot,{d,ts:Date.now(),day});
  if(alive(q))q.backupDays.set(id,day);
+}
+// Cloud backup history is separate from the live save. One confirmed revision
+// per UTC day, three bounded slots, never an uncommitted local inventory.
+async function cloudBackup(q,id,raw,r,packed){
+ if(!alive(q)||q.cloudBackupDisabled||raw==='{}'||!r)return;
+ const day=Math.floor(Date.now()/DAY);
+ if(q.cloudBackupDays.get(id)===day||q.cloudBackupBusy.has(id))return;
+ if((q.cloudBackupRetry.get(id)||0)>Date.now())return;
+ q.cloudBackupBusy.add(id);
+ try{
+  const d=packed||await pack(raw);
+  if(!alive(q)||q.meta.get(id)?.r!==r)return;
+  if(byteSize(d)>CLOUD_BACKUP_MAX){q.cloudBackupLarge.add(id);return}
+  q.cloudBackupLarge.delete(id);
+  const ts=Date.now(),ref=q.backupRef.child(id).child('s'+(day%CLOUD_BACKUP_DAYS));
+  await bounded(ref.transaction(current=>{
+   if(!alive(q)||q.meta.get(id)?.r!==r||current?.day>=day)return;
+   return {day,ts,r,d};
+  },undefined,false),4000);
+  if(alive(q)){q.cloudBackupDays.set(id,day);q.cloudBackupRetry.delete(id)}
+ }catch(e){
+  if(!alive(q))return;
+  if(/permission.denied/i.test(String(e?.code||e?.message||'')))q.cloudBackupDisabled=true;
+  else q.cloudBackupRetry.set(id,Date.now()+60000);
+ }finally{q.cloudBackupBusy.delete(id)}
 }
 async function safetyBackup(q,id,raw){
  if(!alive(q))throw Error('Account changed');
@@ -186,7 +211,9 @@ async function load(q,id){
 async function push(q,id){
  if(!alive(q))return;
  let raw=capture(q.s,id,q.uid);
- if(q.last.get(id)===raw&&!q.retry.has(id)&&q.ready.has(id))return;
+ if(q.last.get(id)===raw&&!q.retry.has(id)&&q.ready.has(id)){
+  await cloudBackup(q,id,raw,q.meta.get(id)?.r);return
+ }
  await snapshot(q,id,raw);
  if(!alive(q)||(q.blocked.has(id)&&!mergeable.has(id)))return;
  if(!q.ready.has(id)){if(!q.canApply())return;await load(q,id);if(!alive(q)||q.blocked.has(id)||!q.ready.has(id))return;raw=capture(q.s,id,q.uid)}
@@ -195,7 +222,9 @@ async function push(q,id){
   if(merged!==raw){if(!q.canApply())return;apply(q.s,id,q.uid,merged);persistHub(q.s);raw=merged;await snapshot(q,id,raw)}
  }
  const m=q.meta.get(id),h=await fingerprint(raw);
- if(m?.h===h||(!m&&raw==='{}')){q.last.set(id,raw);q.retry.delete(id);return}
+ if(m?.h===h||(!m&&raw==='{}')){
+  q.last.set(id,raw);q.retry.delete(id);await cloudBackup(q,id,raw,m?.r);return
+ }
  const d=await pack(raw);
  if(byteSize(d)>8000000)throw Error('Save exceeds safe RTDB string size; local backup retained');
  if(!alive(q)||capture(q.s,id,q.uid)!==raw){q.again=true;return}
@@ -212,6 +241,7 @@ async function push(q,id){
   warning(q,id,'Cloud-Stand geändert ('+id+'); kein Spielstand wurde überschrieben.');return
  }
  await remember(q,id,r,raw);q.last.set(id,raw);q.retry.delete(id);q.warned.delete(id);
+ await cloudBackup(q,id,raw,r,d);
 }
 async function flush(){
  const q=session;if(!q||loading||q.resolving||!q.ownerReady||!alive(q))return;
@@ -234,7 +264,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -306,9 +336,16 @@ async function listBackups(id){
  const q=managerSession();
  if(!ids.includes(id))throw Error('Unbekanntes Spiel.');
  const slots=['before',...Array.from({length:BACKUP_DAYS},(_,i)=>'daily:'+i)];
- const records=await Promise.all(slots.map(async slot=>({slot,record:await get(key(q.uid,id)+':'+slot)})));
+ const records=await Promise.all(slots.map(async slot=>({slot,source:'local',record:await get(key(q.uid,id)+':'+slot)})));
+ if(alive(q)&&!q.cloudBackupDisabled){
+  try{
+   const ref=q.backupRef.child(id);
+   const cloud=await Promise.all(Array.from({length:CLOUD_BACKUP_DAYS},async(_,i)=>({slot:'cloud:'+i,source:'cloud',record:(await bounded(ref.child('s'+i).once('value'),4000)).val()})));
+   records.push(...cloud);
+  }catch(e){if(/permission.denied/i.test(String(e?.code||e?.message||'')))q.cloudBackupDisabled=true}
+ }
  if(!alive(q))throw Error('Konto wurde gewechselt.');
- return records.filter(x=>typeof x.record?.d==='string'&&Number.isFinite(x.record.ts)).map(x=>({slot:x.slot,ts:x.record.ts})).sort((a,b)=>b.ts-a.ts);
+ return records.filter(x=>typeof x.record?.d==='string'&&Number.isFinite(x.record.ts)).map(x=>({slot:x.slot,ts:x.record.ts,source:x.source,r:x.record.r||null})).sort((a,b)=>b.ts-a.ts);
 }
 async function replaceSave(id,raw,expectedSession=null){
  const q=managerSession();
@@ -332,18 +369,20 @@ async function replaceSave(id,raw,expectedSession=null){
   return true;
  }finally{q.resolving=false;if(alive(q))schedule()}
 }
-async function restoreBackup(id,slot){
+async function restoreBackup(id,slot,expectedTs=null,expectedRevision=null){
  const q=managerSession();
- if(!ids.includes(id)||!/^before$|^daily:[0-6]$/.test(slot))throw Error('Ungültiges Backup.');
- const record=await get(key(q.uid,id)+':'+slot);
+ if(!ids.includes(id)||! /^(before|daily:[0-6]|cloud:[0-2])$/.test(slot))throw Error('Ungültiges Backup.');
+ const cloud=slot.startsWith('cloud:');
+ const record=cloud?(await bounded(q.backupRef.child(id).child('s'+slot.slice(6)).once('value'),4000)).val():await get(key(q.uid,id)+':'+slot);
  if(!alive(q)||!record?.d)throw Error('Backup nicht verfügbar.');
+ if((expectedTs!==null&&record.ts!==expectedTs)||(cloud&&(expectedRevision===null||record.r!==expectedRevision)))throw Error('Backup wurde inzwischen geändert. Bitte neu auswählen.');
  const raw=await unpack(record.d);
  if(!alive(q))throw Error('Konto wurde gewechselt.');
  return replaceSave(id,raw,q);
 }
 function getStatus(){
  const q=session;
- return {signedIn:!!q&&alive(q),account:q&&alive(q)?q.uid:null,loading,ready:!!q?.ownerReady,items:ids.map(id=>({id,name:names[id],state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
+ return {signedIn:!!q&&alive(q),account:q&&alive(q)?q.uid:null,loading,ready:!!q?.ownerReady,cloudBackupsAvailable:!!q&&!q.cloudBackupDisabled,items:ids.map(id=>({id,name:names[id],cloudBackupLarge:!!q?.cloudBackupLarge.has(id),state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
 }
 root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
