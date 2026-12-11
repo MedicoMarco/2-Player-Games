@@ -1494,21 +1494,36 @@ function olNew(role,mid,gid,names,t){
 /* Shared direct-game state transport v1: the host remains the sole simulation authority.
    The video track is suspended only after the guest proves it can render. */
 const OL_STATE_INTERVAL=1000/30,OL_STATE_DELAY=50;
-const olStateGame=id=>id==='pong'||id==='hockey';
+const olStateGame=id=>['pong','hockey','bball','kicker'].includes(id);
+const olStateFactory=id=>id==='pong'?typeof pong==='function'&&pong:id==='hockey'?typeof hockey==='function'&&hockey:id==='bball'?typeof bball==='function'&&bball:id==='kicker'?typeof kicker==='function'&&kicker:null;
 const olStateModeKey=id=>id==='pong'?'pongMode':'stateMode';
 const olStateFrameKey=id=>id==='pong'?'pongFrame':'stateFrame';
 const olStateMode=(ss,mode)=>olSend(ss.ctl,{[olStateModeKey(ss.gid)]:mode});
 function olStateValid(packet,target,game='pong'){
  const v=packet?.v, hockey=game==='hockey';
- if(!olStateGame(game)||packet?.version!==1||!Number.isSafeInteger(packet.round)||packet.round<1||!Number.isSafeInteger(packet.seq)||packet.seq<1||!Array.isArray(v)||v.length!==(hockey?14:9)||!v.every(Number.isFinite))return false;
+ if(!olStateGame(game)||packet?.version!==1||!Number.isSafeInteger(packet.round)||packet.round<1||!Number.isSafeInteger(packet.seq)||packet.seq<1||!Array.isArray(v)||v.length!==({pong:9,hockey:14,bball:38,kicker:16}[game])||!v.every(Number.isFinite))return false;
  const range=(n,min,max)=>n>=min&&n<=max,score=n=>Number.isInteger(n)&&range(n,0,target);
  if(!range(v[0],-100,900)||!range(v[1],0,480)||!range(v[2],-1600,1600)||!range(v[3],-1600,1600))return false;
+ if(game==='bball'){
+  if(!range(v[4],0,300)||![-1,0,1].includes(v[5])||!range(v[6],0,30+target*5)||!range(v[7],0,12)||!range(v[8],0,86400)||![0,1].includes(v[9])||!Number.isInteger(v[10])||!range(v[10],0,16)||!range(v[11],0,2)||![v[12],v[13]].every(n=>Number.isInteger(n)&&range(n,0,10000)))return false;
+  for(let i=14;i<38;i+=12)if(!range(v[i],61,739)||!range(v[i+1],120,354)||!range(v[i+2],-300,300)||!range(v[i+3],-300,300)||!range(v[i+4],0,100)||![0,1].includes(v[i+5])||!range(v[i+6],0,1.15)||!range(v[i+7],0,.34)||![0,1].includes(v[i+8])||!range(v[i+9],.02,.18)||!range(v[i+10],-25,25)||!range(v[i+11],-25,25))return false;
+  return true
+ }
+ if(game==='kicker')return score(v[4])&&score(v[5])&&Number.isInteger(v[6])&&range(v[6],0,4)&&range(v[7],-.1,1.35)&&[-1,0,1].includes(v[8])&&range(v[9],0,.12)&&[10,13].every(i=>range(v[i],-1,1)&&range(v[i+1],0,.54)&&range(v[i+2],0,.32));
  if(hockey)return range(v[4],30,370)&&range(v[5],30,450)&&range(v[6],430,770)&&range(v[7],30,450)&&score(v[8])&&score(v[9])&&range(v[10],-1,1)&&Number.isSafeInteger(v[11])&&v[11]>=0&&range(v[12],-100,900)&&range(v[13],-100,580);
  return range(v[4],45,435)&&range(v[5],45,435)&&score(v[6])&&score(v[7])&&range(v[8],-1,1)
 }
 function olStateSample(previous,current,time,game='pong'){
  if(!previous||previous.round!==current.round)return current.v.slice();
- const a=previous.v,b=current.v,hockey=game==='hockey',score=hockey?8:6,wait=hockey?10:8;
+ const a=previous.v,b=current.v,hockey=game==='hockey';
+ if(game==='bball'||game==='kicker'){
+  const mix=Math.max(0,Math.min(1,(time-previous.at)/Math.max(1,current.at-previous.at))),v=(time<current.at?a:b).slice();
+  const basketball=game==='bball',cut=basketball?a[5]!==b[5]||a[9]!==b[9]||a[12]!==b[12]||a[13]!==b[13]:a[4]!==b[4]||a[5]!==b[5]||a[6]!==b[6];
+  if(cut||Math.hypot(a[0]-b[0],a[1]-b[1])>160)return v;
+  for(const i of basketball?[0,1,4,6,7,8,11,14,15,18,20,21,24,25,26,27,30,32,33,36,37]:[0,1,7,9,10,11,12,13,14,15])v[i]=a[i]+(b[i]-a[i])*mix;
+  return v
+ }
+ const score=hockey?8:6,wait=hockey?10:8;
  if(a[score]!==b[score]||a[score+1]!==b[score+1]||Math.hypot(a[0]-b[0],a[1]-b[1])>160||b[wait]>a[wait]+.2)return (time<current.at?a:b).slice();
  const mix=Math.max(0,Math.min(1,(time-previous.at)/Math.max(1,current.at-previous.at)));
  const v=(time<current.at?a:b).slice();for(const i of hockey?[0,1,4,5,6,7]:[0,1,4,5])v[i]=a[i]+(b[i]-a[i])*mix;
@@ -1548,7 +1563,7 @@ function olStateTick(time){
  const reliable=!ss.stateSeq||ss.stateLastRound!==ss.round||time-(ss.stateReliableAt??-Infinity)>=1000||ss.mv?.readyState!=='open';
  const ch=reliable?ss.ctl:ss.mv;
  if(ch?.readyState!=='open'||ch.bufferedAmount>16384)return;
- const packet={version:1,round:ss.round,seq:++ss.stateSeq,v:cur.netSnapshot().map(n=>Math.round(n*100)/100)};
+ const packet={version:1,round:ss.round,seq:++ss.stateSeq,v:cur.netSnapshot().map(n=>Math.round(n*1000)/1000)};
  ss.stateSentAt=time;ss.stateLastRound=ss.round;if(reliable)ss.stateReliableAt=time;
  olSend(ch,{[olStateFrameKey(ss.gid)]:packet})
 }
@@ -1569,6 +1584,7 @@ function olStateBufferedSample(frames,time,game='pong'){
 // End captured touches before hiding a surface; a delayed move must not leave
 // a remote mallet held down. Keep the legacy pointer-up packet for old Pong hosts.
 function olStateReleasePointers(ss){
+ for(const q of ss.sportTouches?.values()||[])olSend(ss.ctl,{p:'c',i:q.i});ss.sportTouches?.clear();
  for(const [id,point] of ss.statePointers||[])olSend(ss.ctl,{p:'u',i:id,x:point[0],y:point[1]});
  ss.statePointers?.clear();
 }
@@ -1581,7 +1597,7 @@ function olStateDraw(ss,g,time){
  const original=c,oldLS=LS;
  if(!ss.reconnecting&&!ss.dead&&!document.hidden&&time-ss.stateCurrent.at>3000){return olStateUseVideo(ss)}
  try{
-  if(!ss.stateView||ss.stateViewRound!==ss.stateCurrent.round){ss.stateView=(ss.gid==='hockey'?hockey:pong)(ss.t);ss.stateViewRound=ss.stateCurrent.round}
+  if(!ss.stateView||ss.stateViewRound!==ss.stateCurrent.round){ss.stateView=olStateFactory(ss.gid)(ss.t,true);ss.stateViewRound=ss.stateCurrent.round}
   c=g;g.setTransform(1,0,0,1,0,0);
   ss.stateView.netLoad(olStateBufferedSample(ss.stateFrames,time-OL_STATE_DELAY,ss.gid));
   ss.stateView.draw();
@@ -1724,7 +1740,7 @@ function olGuestOpen(){
   if(ss.garage){startOnlineGarage(ss);olCards();window.gameChat?.peer(ss);return}
   if(ss.boardDuel||ss.drift||olStateGame(ss.gid)){clearInput();cur?.leave?.();cur=null}
   setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
-  if(olStateGame(ss.gid)&&(ss.gid==='pong'?typeof pong==='function':typeof hockey==='function'))olStateMode(ss,'v1');
+  if(olStateGame(ss.gid)&&olStateFactory(ss.gid))olStateMode(ss,'v1');
   olCards();
   window.gameChat?.peer(ss);
 }
