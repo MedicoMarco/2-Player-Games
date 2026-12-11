@@ -86,6 +86,27 @@ joinBlock.addEventListener('submit',async e=>{
  finally{joinButton.disabled=false;joinInput.disabled=false}
 });
 lobbyActions.append(createBlock,joinBlock);
+const resumePanel=el('div','pd-lobby-block'),resumeText=el('p','pd-muted'),resumeStatus=el('p','pd-muted');
+resumePanel.hidden=true;resumeStatus.setAttribute('role','status');
+let resumeBusy=false;
+const resumeButton=button('Partie fortsetzen',async()=>{
+ if(resumeBusy)return;
+ resumeBusy=true;resumeButton.disabled=true;resumeStatus.textContent='Verbindung zur bisherigen Partie wird aufgebaut …';
+ try{await olLobbyResume();resumeStatus.textContent='Partie fortgesetzt.'}
+ catch(error){resumeStatus.textContent=error?.message||'Wiederbeitritt fehlgeschlagen.';if(cur)toast(resumeStatus.textContent)}
+ finally{resumeBusy=false;refreshResumePanel()}
+},'pd-primary');
+const forgetResumeButton=button('Wiederbeitritt ausblenden',()=>{
+ const ticket=luResumeCandidate();if(ticket&&!resumeBusy)luForgetResume(ticket.uid,ticket.code);
+ refreshResumePanel()
+},'pd-button');
+resumePanel.append(el('h3','','Vorherige Online-Partie'),resumeText,resumeStatus,resumeButton,forgetResumeButton);
+function refreshResumePanel(){
+ const ticket=olLobbyAccount()&&!cur&&!olLobbyBlocked()?luResumeCandidate():null;
+ resumePanel.hidden=!ticket;
+ resumeButton.disabled=resumeBusy;forgetResumeButton.disabled=resumeBusy;
+ if(ticket)resumeText.textContent=olGameName(ticket.game)+' · Ursprünglicher Platz '+(ticket.seat+1)+'. Der Host muss die Partie noch offen halten.';
+}
 const publicPanel=el('section','pd-public-lobbies'),publicHead=el('div','pd-section-head'),publicRows=el('div','pd-public-rows'),publicMessage=el('p','pd-muted','Melde dich an, um öffentliche Lobbys zu sehen.');
 publicPanel.setAttribute('aria-label','Öffentliche Lobbys');publicMessage.setAttribute('role','status');
 const publicRefresh=button('Aktualisieren',()=>refreshPublicLobbies(true),'pd-button');
@@ -116,7 +137,7 @@ async function refreshPublicLobbies(force=false){
  }catch(error){if(epoch===publicEpoch){publicEntries=[];publicRows.replaceChildren();publicMessage.textContent='Öffentliches Verzeichnis momentan nicht verfügbar. Raumcodes funktionieren weiterhin.';publicLoaded=Date.now()}}
  finally{if(epoch===publicEpoch){publicBusy=false;publicRefresh.disabled=!olLobbyAccount()}}
 }
-lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus,publicPanel);
+lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus,resumePanel,publicPanel);
 sections.multi.append(lobbyPanel,el('h2','','Multiplayer-Spiele'),multiGrid);
 function receiveLobbyLink(){
  const code=olLobbyLinkCode(location.hash);if(!code||cur||olLobbyBlocked())return;
@@ -253,7 +274,7 @@ function navigate(id,{keepSearch=false,focus=false}={}){
  route=id;if(id!=='all'&&!keepSearch)search.value='';
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
- if(id==='multi')void refreshPublicLobbies();
+ if(id==='multi'){refreshResumePanel();void refreshPublicLobbies()}
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true})}
  window.scrollTo({top:0,behavior:'instant'});
 }
@@ -343,5 +364,5 @@ menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='multi')void refreshPublicLobbies();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='multi'){refreshResumePanel();void refreshPublicLobbies()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
 })(globalThis);
