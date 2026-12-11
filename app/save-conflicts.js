@@ -49,7 +49,7 @@
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
     const h=el('h2','Cloud-Spielstände');h.id='save-manager-title';
     const status=el('p','');status.setAttribute('role','status');
-    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire ist separat in dieser Verwaltung integriert. Online-Ranglisten und Koop-Kampagnen behalten ihre eigenen Speicherpfade.');
+    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire ist separat in dieser Verwaltung integriert. Gemeinsame Puzzle-Atlas-Expeditionen lassen sich ebenfalls ansehen; ihre Cloud-Spielstände bleiben gemeinsam geschützt.');
     const controls=el('div','','save-conflict-actions');
     const select=el('select');select.setAttribute('aria-label','Spielstand auswählen');
     const list=el('div','','save-conflict-actions');
@@ -79,6 +79,38 @@
       const epoch=++viewEpoch,id=select.value;
       const s=api.getStatus(),labels={ready:'Bereit',pending:'Abgleich ausstehend',conflict:'Konflikt',offline:'Nicht angemeldet'};
       if(!s.signedIn||s.loading){list.replaceChildren(el('p','Melde dich an und warte auf den Kontoladevorgang.'));return}
+      if(id==='coop'){
+        list.replaceChildren(el('p','Gemeinsame Expeditionen werden direkt in Puzzle Atlas gespeichert. Hier kannst du den Teamfortschritt ansehen und deinen eigenen Pfad exportieren. Ein Import oder Überschreiben des gemeinsamen Stands ist nicht möglich.'));
+        const friends=api.coopFriends();
+        if(!friends.length){list.append(el('p','Keine bestätigten, verfügbaren Freunde gefunden.'));return}
+        const partner=el('select');partner.setAttribute('aria-label','Rätselpartner auswählen');
+        const placeholder=el('option','Partner auswählen');placeholder.value='';partner.append(placeholder);
+        for(const friend of friends){const o=el('option',friend.name);o.value=friend.uid;partner.append(o)}
+        const runs=el('div','','save-conflict-actions');list.append(partner,runs);
+        let request=0;
+        partner.onchange=async()=>{
+          const uid=partner.value,token=++request;
+          incoming.replaceChildren();runs.replaceChildren();if(!uid)return;
+          runs.append(el('p','Expeditionen werden geladen …'));
+          try{
+            const entries=await api.coopSources(uid);
+            if(!same()||epoch!==viewEpoch||token!==request)return;
+            runs.replaceChildren();
+            if(!entries.length)runs.append(el('p','Keine gemeinsamen Expeditionen gefunden.'));
+            for(const entry of entries){
+              const row=el('div','','save-coop-entry');
+              row.append(el('strong','Expedition · '+fmt(entry.created)),el('p','Du: '+entry.own+'/'+entry.total+' · Partner: '+entry.partner+'/'+entry.total));
+              const bar=el('progress');bar.max=entry.total*2;bar.value=entry.own+entry.partner;bar.setAttribute('aria-label','Gemeinsamer Fortschritt');
+              row.append(bar,button('Eigenen Fortschritt exportieren',()=>handle(async()=>{
+                const data=await api.coopExport(uid,entry.id);checkAccount();
+                if(epoch!==viewEpoch||token!==request||!api.coopFriends().some(f=>f.uid===uid))throw Error('Auswahl oder Zugriff wurde geändert.');
+                download(data,'puzzle-atlas-eigener-fortschritt');report('Eigener Expeditionsfortschritt exportiert.');
+              })));runs.append(row);
+            }
+          }catch(error){if(same()&&epoch===viewEpoch&&token===request)runs.replaceChildren(el('p',error.message||'Expeditionen nicht verfügbar.'))}
+        };
+        return;
+      }
       if(id==='factory'){
         list.replaceChildren(el('p','Factory Empire nutzt sein bestehendes segmentiertes Cloud-Speicherformat. Cloud-Stände werden nur auf Wunsch geladen.'),button('Aktuellen Cloud-Stand öffnen',()=>handle(()=>factoryEntry('cloud'))));
         const sources=await api.factorySources();if(!same()||epoch!==viewEpoch)return;
@@ -97,7 +129,8 @@
     }
     for(const item of initial.items){const o=el('option',item.name);o.value=item.id;select.append(o)}
     const factoryOption=el('option','Factory Empire');factoryOption.value='factory';select.append(factoryOption);
-    select.onchange=()=>{incoming.replaceChildren();void refresh().catch(e=>report(e.message))};
+    const coopOption=el('option','Puzzle Atlas – gemeinsame Expeditionen');coopOption.value='coop';select.append(coopOption);
+    select.onchange=()=>{incoming.replaceChildren();importButton.disabled=select.value==='coop';void refresh().catch(e=>report(e.message))};
     const sync=button('Jetzt synchronisieren',()=>handle(async()=>{checkAccount();await api.flush();await refresh();report('Abgleich ausgeführt. Ausstehende oder Konflikt-Stände sind weiterhin markiert.')}));
     const exportButton=button('Zentrale Spielstände exportieren (JSON)',()=>handle(async()=>{
       const data=await api.exportSaves();checkAccount();
@@ -110,6 +143,7 @@
       const chosen=file.files?.[0];file.value='';if(!chosen)return;
       if(chosen.size>32000000)throw Error('Datei ist zu groß.');
       const raw=await chosen.text();checkAccount();
+      if(select.value==='coop')throw Error('Gemeinsame Expeditionen können nicht aus Dateien überschrieben werden.');
       if(select.value==='factory'){
         const value=api.validateFactoryImport(JSON.parse(raw));prepareFactory(value);return;
       }
