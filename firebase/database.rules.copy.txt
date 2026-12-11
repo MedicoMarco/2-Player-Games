@@ -150,6 +150,29 @@
             }
           }
         },
+        "gameSaveBackups": {
+          "$game": {
+            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons)$/)",
+            "$slot": {
+              ".validate": "$slot.matches(/^s[0-2]$/) && newData.hasChildren(['day','ts','r','d']) && ((newData.child('day').val() % 3 === 0 && $slot === 's0') || (newData.child('day').val() % 3 === 1 && $slot === 's1') || (newData.child('day').val() % 3 === 2 && $slot === 's2')) && (!data.exists() || newData.child('day').val() >= data.child('day').val())",
+              "day": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() * 86400000 <= now + 300000"
+              },
+              "ts": {
+                ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('day').val() * 86400000 && newData.val() < (newData.parent().child('day').val() + 1) * 86400000 && newData.val() <= now + 300000"
+              },
+              "r": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,80}$/)"
+              },
+              "d": {
+                ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 262144 && (newData.val().beginsWith('j') || newData.val().beginsWith('g'))"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
         "factory": {
           ".validate": "newData.hasChildren()"
         },
