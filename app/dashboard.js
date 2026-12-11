@@ -56,7 +56,43 @@ const empty=el('div','pd-empty');empty.hidden=true;all.append(empty);
 const friendRows=el('div','pd-friend-list'),friendActions=el('div','pd-action-row');
 friendActions.append(button('Freunde verwalten',()=>{OL.tab='fr';OL.view='main';olOpen()},'pd-primary'),button('Chats öffnen',()=>chat.click()));
 sections.friends.append(friendActions,friendRows);
-const multiGrid=el('div','pd-grid');sections.multi.append(el('p','pd-muted','Spiele lokal am selben Gerät oder lade deine Freunde online ein.'),multiGrid);
+const multiGrid=el('div','pd-grid'),lobbyPanel=el('section','pd-lobby-panel'),lobbyActions=el('div','pd-lobby-actions');
+lobbyPanel.setAttribute('aria-label','Online-Lobbys');
+const lobbyGame=el('select','pd-select'),lobbyGameLabel=el('label','pd-field','Online-Spiel');
+lobbyGame.setAttribute('aria-label','Online-Spiel auswählen');
+for(const g of olLobbyGames()){const o=el('option','',g.name);o.value=g.id;lobbyGame.append(o)}
+lobbyGameLabel.append(lobbyGame);
+const lobbyOpen=button('Lobby einrichten',()=>{if(olLobbyBlocked()){lobbyStatus.textContent='Beende zuerst die laufende Partie oder Einladung.';return}olLobbyOpen(lobbyGame.value)},'pd-primary');
+const lobbyExplain=el('p','pd-muted');
+const describeLobby=()=>{
+ const g=olLobbyGames().find(g=>g.id===lobbyGame.value);
+ lobbyOpen.textContent=g?.kind==='room'?'Lobby einrichten':g?.kind==='coop'?'Koop-Expedition öffnen':'Freund einladen';
+ lobbyExplain.textContent=g?.kind==='room'?'Erstelle einen privaten Raum im Spiel und teile den Raumcode oder Einladungslink.':g?.kind==='coop'?'Wähle einen bestätigten Freund und eure gemeinsame Expedition.':'Wähle einen Freund für eine direkte Online-Partie.';
+};
+lobbyGame.onchange=describeLobby;describeLobby();
+const createBlock=el('div','pd-lobby-block');createBlock.append(el('h3','','Online-Partie starten'),lobbyGameLabel,lobbyExplain,lobbyOpen);
+const joinBlock=el('form','pd-lobby-block'),joinLabel=el('label','pd-field','Raumcode'),joinInput=el('input','pd-select');
+joinInput.type='text';joinInput.maxLength=20;joinInput.autocomplete='off';joinInput.spellcheck=false;joinInput.setAttribute('autocapitalize','characters');joinInput.placeholder='20-stelliger Raumcode';joinLabel.append(joinInput);
+const joinButton=el('button','pd-primary','Beitreten');joinButton.type='submit';
+const lobbyStatus=el('p','pd-muted');lobbyStatus.setAttribute('role','status');
+joinBlock.append(el('h3','','Lobby beitreten'),joinLabel,el('p','pd-muted','Das passende Spiel wird automatisch erkannt.'),joinButton);
+joinBlock.addEventListener('submit',async e=>{
+ e.preventDefault();if(joinButton.disabled)return;
+ joinButton.disabled=true;joinInput.disabled=true;lobbyStatus.textContent='Lobby wird gesucht …';
+ const code=joinInput.value;
+ try{await olLobbyEnter(code);joinInput.value='';lobbyStatus.textContent='Lobby beigetreten.';
+  if(olLobbyLinkCode(location.hash)===olLobbyCode(code)){const url=new URL(location.href);url.hash='';history.replaceState(null,'',url.href)}
+ }catch(error){lobbyStatus.textContent=error?.message||'Beitritt fehlgeschlagen.'}
+ finally{joinButton.disabled=false;joinInput.disabled=false}
+});
+lobbyActions.append(createBlock,joinBlock);
+lobbyPanel.append(el('h2','','Online-Lobbys'),el('p','pd-muted','Ein gemeinsamer Einstieg für Direktmatches, Raumspiele und Koop-Expeditionen.'),lobbyActions,lobbyStatus);
+sections.multi.append(lobbyPanel,el('h2','','Multiplayer-Spiele'),multiGrid);
+function receiveLobbyLink(){
+ const code=olLobbyLinkCode(location.hash);if(!code||cur||olLobbyBlocked())return;
+ joinInput.value=code;navigate('multi');lobbyStatus.textContent='Einladungslink erkannt. Melde dich an und bestätige den Beitritt.';
+}
+root.addEventListener('hashchange',receiveLobbyLink);
 const rankGrid=el('div','pd-grid');sections.ranks.append(el('p','pd-muted','Vergleiche deine persönlichen Bestleistungen mit Freunden.'),rankGrid);
 const profile=el('div','pd-profile');sections.profile.append(profile);
 const settingsPanel=el('div','pd-settings-panel'),settingsList=el('div','pd-settings-list');
@@ -270,7 +306,7 @@ root.addEventListener('gamepadconnected',startPad);root.addEventListener('gamepa
 root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePad()});
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
 root.PlatformDashboard={render,renderSocial,navigate,openDetail,modes,personal,globalPrefs,supportedGamepads:[...supported]};
-navigate('home');
+navigate('home');receiveLobbyLink();
 // Publish only after the new layout and initial route have been built.
 menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
