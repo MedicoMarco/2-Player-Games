@@ -141,6 +141,9 @@ try{
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
  const lobby=page.getByRole('region',{name:'Online-Lobbys'});
  const publicLobby=page.getByRole('region',{name:'Öffentliche Lobbys'});
+ const historyPanel=page.getByRole('region',{name:'Spielverlauf'});
+ assert.equal(await historyPanel.getByRole('button',{name:'Verlauf löschen'}).isDisabled(),true);
+ assert.match(await historyPanel.innerText(),/Melde dich an/);
  assert.equal(await publicLobby.getByRole('button',{name:'Aktualisieren'}).isDisabled(),true);
  assert.match(await publicLobby.innerText(),/Melde dich an/);
  await lobby.getByLabel('Online-Spiel auswählen').selectOption('driftrace');
