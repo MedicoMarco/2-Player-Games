@@ -537,3 +537,45 @@ test('Prediction does not advance a displayed pre-goal sample into the new score
   assert.deepEqual((game==='pong'?h.api.olPongPredict:h.api.olPositionPredict)(s,v,150,true),v);
  }
 });
+
+test('Firebase room status differentiates offline, pending, failed and acknowledged writes',()=>{
+ const source=fs.readFileSync('app/online.js','utf8'),part=source.slice(source.indexOf('function olRoomConnectionInfo('),source.indexOf('function olRoomConnectionPaint('));
+ const info=new Function(part+'\nreturn olRoomConnectionInfo')(),now=200000;
+ assert.equal(info(null,true,null,now),null);
+ assert.equal(info({},false,{ack:now},now).state,'reconnecting');
+ assert.equal(info({},null,null,now).state,'connecting');
+ assert.equal(info({},true,null,now).state,'connecting');
+ assert.equal(info({},true,{ack:now,error:true},now).state,'reconnecting');
+ assert.equal(info({},true,{pending:now-11000},now).state,'reconnecting');
+ assert.equal(info({},true,{ack:now-1000,ms:82},now).label,'Firebase synchronisiert · 82 ms DB-Antwort');
+ assert.equal(info({},true,{ack:now-181000},now).state,'connecting');
+});
+function replayHarness(){
+ const source=fs.readFileSync('app/online.js','utf8');
+ const transport=source.slice(source.indexOf('const OL_STATE_INTERVAL='),source.indexOf('/* ---- Host (Spieler 1'));
+ const history=source.slice(source.indexOf('const OL_HISTORY_LIMIT='),source.indexOf('function olFin(w){'));
+ const OL={me:'alice'};
+ const api=new Function('OL',transport+'\n'+history+'\nreturn {olReplayCapture,olReplayValid,olReplaySample};')(OL);
+ return {api,OL,ss:{gid:'pong',t:5,accountUid:'alice'},v:[400,240,340,0,240,240,0,0,0]};
+}
+test('Replay capture is account-scoped, bounded, validated and sampled without mutating state',()=>{
+ const h=replayHarness(),{ss,v,api}=h;
+ assert.equal(api.olReplayCapture(ss,1,v,100),true);
+ assert.equal(api.olReplayCapture(ss,1,v,150),false);
+ const next=v.slice();next[0]=420;
+ assert.equal(api.olReplayCapture(ss,1,next,200),true);
+ const log=ss.replayLog,replay={gid:'pong',t:5,names:['Alice','Bob'],frames:log.frames};
+ assert.equal(api.olReplayValid(replay),true);
+ assert.equal(api.olReplaySample(log.frames,50,'pong')[0],410);
+ assert.equal(log.frames[0].v[0],400);
+ h.OL.me='bob';assert.equal(api.olReplayCapture(ss,1,next,300),false);h.OL.me='alice';
+ assert.equal(api.olReplayCapture(ss,1,next,300101),false);assert.equal(log.truncated,true);
+ assert.equal(api.olReplayValid({...replay,frames:[log.frames[0],{...log.frames[1],at:0}]}),false);
+ assert.equal(api.olReplayValid({...replay,frames:[log.frames[0],{...log.frames[1],v:[NaN]}]}),false);
+ assert.equal(api.olReplayCapture(ss,2,v,400000),true);assert.equal(ss.replayLog.frames.length,1);assert.equal(ss.replayLog.round,2);
+});
+test('Replay interpolation never bridges an extended network interruption',()=>{
+ const h=replayHarness(),a={at:0,round:1,v:h.v},b={at:1000,round:1,v:h.v.map((n,i)=>i===0?500:n)};
+ assert.equal(h.api.olReplaySample([a,b],700,'pong')[0],400);
+ assert.equal(h.api.olReplaySample([a,b],1000,'pong')[0],500);
+});
