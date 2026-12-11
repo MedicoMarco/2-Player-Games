@@ -44,3 +44,24 @@ test('cloud backup history is private, limited to supported games and bounded sl
  await assertFails(set(ref(a,path),{...value,day:day-3,ts:ts-3*86400000}));
  await assertSucceeds(set(ref(a,'users/alice/gameSaves/garage'),{r:'r2',d:'j{}'}));
 });
+
+test('shared expedition access requires mutual friendship and protects the partner path and campaign identity',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),id='-0123456789012345678';
+ const path='atlasPairs/alice/bob/'+id;
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'friends/alice/bob':true,'friends/bob/alice':true}));
+ const run={v:1,seed:'123456789012',created:Date.now()};
+ await assertSucceeds(set(ref(a,path),run));
+ await assertSucceeds(get(ref(b,path)));
+ await assertFails(get(ref(m,path)));
+ await assertSucceeds(set(ref(a,path+'/players/p0/solved/r0'),true));
+ await assertSucceeds(set(ref(b,path+'/players/p1/solved/r0'),true));
+ await assertFails(set(ref(a,path+'/players/p1/solved/r1'),true));
+ await assertFails(set(ref(a,path+'/players/p1/drafts/r2'),'0'.repeat(25)));
+ await assertFails(remove(ref(a,path+'/players/p0/solved/r0')));
+ await assertFails(set(ref(a,path+'/seed'),'replacement-seed'));
+ await assertFails(remove(ref(b,path)));
+ await assertFails(set(ref(b,path),run));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/bob/alice'),true));
+ await assertFails(get(ref(a,path)));
+ await assertFails(set(ref(a,path+'/players/p0/solved/r1'),true));
+});
