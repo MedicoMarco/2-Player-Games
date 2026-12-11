@@ -105,6 +105,7 @@ async function conflict(q,id,local,remote,r){
  if(!alive(q))return;
  if(latest?.r!==r||!q.canApply()||capture(q.s,id,q.uid)!==local){q.notify('Spielstand wurde während der Auswahl geändert. Bitte erneut auswählen.');return;}
  await put(key(q.uid,id)+':backup:'+revision(),{d:await pack(choice==='1'?remote:local),ts:Date.now()});
+ await safetyBackup(q,id,choice==='1'?remote:local);
  if(!alive(q)||!q.canApply()||capture(q.s,id,q.uid)!==local)return;
  if(choice==='2'){
   apply(q.s,id,q.uid,remote);persistHub(q.s);await snapshot(q,id,remote);await remember(q,id,r,remote);
@@ -309,8 +310,9 @@ async function listBackups(id){
  if(!alive(q))throw Error('Konto wurde gewechselt.');
  return records.filter(x=>typeof x.record?.d==='string'&&Number.isFinite(x.record.ts)).map(x=>({slot:x.slot,ts:x.record.ts})).sort((a,b)=>b.ts-a.ts);
 }
-async function replaceSave(id,raw){
+async function replaceSave(id,raw,expectedSession=null){
  const q=managerSession();
+ if(expectedSession&&q!==expectedSession)throw Error('Konto wurde gewechselt.');
  if(q.resolving||q.blocked.has(id)||!q.ready.has(id))throw Error('Bitte zuerst die Cloud-Verbindung oder den offenen Konflikt klären.');
  raw=validateImported(id,raw);
  q.resolving=true;
@@ -337,13 +339,13 @@ async function restoreBackup(id,slot){
  if(!alive(q)||!record?.d)throw Error('Backup nicht verfügbar.');
  const raw=await unpack(record.d);
  if(!alive(q))throw Error('Konto wurde gewechselt.');
- return replaceSave(id,raw);
+ return replaceSave(id,raw,q);
 }
 function getStatus(){
  const q=session;
- return {signedIn:!!q&&alive(q),loading,ready:!!q?.ownerReady,items:ids.map(id=>({id,name:names[id],state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
+ return {signedIn:!!q&&alive(q),account:q&&alive(q)?q.uid:null,loading,ready:!!q?.ownerReady,items:ids.map(id=>({id,name:names[id],state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
 }
-root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value)=>replaceSave(id,JSON.stringify(value)),getStatus,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 root.document?.getElementById('save-conflicts')?.addEventListener('click',()=>void resolveConflicts());
 if(root.addEventListener){
