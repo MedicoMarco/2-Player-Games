@@ -37,3 +37,5 @@
 #ol-lobby-share[hidden]{display:none!important}#ol-lobby-share{font-size:12px;min-height:32px}
 
 #ol-lobby-publish[hidden]{display:none!important}#ol-lobby-publish{font-size:12px;min-height:32px}#ol-lobby-publish[aria-pressed="true"]{border:1px solid #368264}
+
+#ol-lobby-access[hidden]{display:none!important}#ol-lobby-access{font-size:12px;min-height:32px}#ol-lobby-access[aria-pressed="true"]{border:1px solid #368264}
