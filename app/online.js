@@ -541,6 +541,7 @@ function olPresence(){
     pulse();luPulse();olInvites();olBadge();
   };
   const changed=snap=>{
+    if(!valid())return;
     clearTimeout(retry);retry=null;
     OL.firebaseConnected=!!snap.val()&&valid();olRoomConnectionPaint();
     session=snap.val()&&valid()?{id:db.ref('presence/'+me+'/tabs').push().key,ready:false}:null;
@@ -1274,11 +1275,13 @@ function olLobbyShareButton(){
  let b=document.getElementById('ol-lobby-share');
  if(!b){b=document.createElement('button');b.type='button';b.id='ol-lobby-share';b.className='btn g';b.textContent='Einladungslink';b.onclick=olLobbyShareRoom;bar.append(b)}
  const r=typeof LUN!=='undefined'?LUN:null;
+ if(typeof olRoomConnectionPaint==='function')olRoomConnectionPaint();
+ if(r?.ref&&r.room&&OL.firebaseConnected===true&&r.health?.ref!==r.ref&&typeof luPulse==='function')luPulse();
  b.hidden=!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||r.room.access==='invite'||!olLobbyCode(r.code);
  let access=document.getElementById('ol-lobby-access');
  if(!access){access=document.createElement('button');access.type='button';access.id='ol-lobby-access';access.className='btn g';access.onclick=olLobbyAccess;bar.append(access)}
  access.hidden=!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby';
- access.disabled=olAccessBusy;access.textContent=r?.room?.access==='invite'?'Zugang: nur Einladung':'Zugang: Raumcode';access.setAttribute('aria-pressed',String(r?.room?.access==='invite'));
+ access.disabled=olAccessBusy||OL.firebaseConnected===false;access.textContent=r?.room?.access==='invite'?'Zugang: nur Einladung':'Zugang: Raumcode';access.setAttribute('aria-pressed',String(r?.room?.access==='invite'));
  const info=olPublicRoomInfo();
  if(olPublicRoom&&(!info||info.code!==olPublicRoom.code))void olPublicStop();
  let publish=document.getElementById('ol-lobby-publish');
@@ -1621,6 +1624,8 @@ function olStateRestoreVideo(ss){
 function olStateTick(time){
  const ss=OL.sess;
  if(!ss||ss.role||!olStateGame(ss.gid)||!ss.live||ss.dead||ss.reconnecting)return;
+ if(typeof olReplayCapture==='function'&&typeof idle!=='undefined'&&!idle&&!over&&cur?.netSnapshot&&ss.round&&(!ss.replayLog||time-ss.replayLog.start<=OL_REPLAY_MS)&&(!ss.replayLog?.frames.length||time-ss.replayLog.start-ss.replayLog.frames.at(-1).at>=OL_REPLAY_STEP))olReplayCapture(ss,ss.round,cur.netSnapshot().map(n=>Math.round(n*1000)/1000),time);
+ if(ss.replayLog&&time-ss.replayLog.start>300000)ss.replayLog.truncated=true;
  if(!ss.stateRequested){if(ss.stateVideoPaused&&time-(ss.stateRestoreAt??-Infinity)>=1000){ss.stateRestoreAt=time;olStateRestoreVideo(ss)}return}
  if(!cur?.netSnapshot||!ss.round)return;
  if(time-(ss.stateSentAt??-Infinity)<OL_STATE_INTERVAL)return;
@@ -1667,6 +1672,7 @@ function olStateReceive(ss,packet,time=performance.now()){
  ss.stateFramesReceived=(ss.stateFramesReceived||0)+1;
  olStateTiming(ss,last,current);
  if(!last||last.round!==packet.round||current.at-last.at>500)ss.stateFrames=[];
+ if(typeof olReplayCapture==='function'&&ss.historyPlaying&&!ss.guestResultRecorded)olReplayCapture(ss,packet.round,current.v,time);
  ss.stateCurrent=current;const frames=ss.stateFrames||(ss.stateFrames=[]);frames.push(current);if(frames.length>16)frames.shift();return true
 }
 function olStateBufferedSample(frames,time,game='pong'){
@@ -1836,7 +1842,7 @@ function olLive(){
   window.gameChat?.peer(ss);
 }
 function olRound(){
-  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;ss.replayLog=null;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
   if(ss.garage){startOnlineGarage(ss);return}
   if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
@@ -1890,9 +1896,108 @@ function olAgain(p,g){
   ov.insertAdjacentHTML('beforeend',`<p class=olwait>${ss.gid=='cup'?'Bereit'+(ss.nxt?' · Nächstes: '+olEsc((GAMES.find(x=>x.id==ss.nxt)||{}).n||''):''):'Revanche'}: ${olEsc(ss.names[0])} ${ss.again[0]?'✓':'…'} · ${olEsc(ss.names[1])} ${ss.again[1]?'✓':'…'}</p>`);
   ON.send({o:ov.innerHTML});
 }
+// Account-scoped local match history; store metadata separately from replay frames.
+// Replays contain only validated public rendering state, never chat or video.
+const OL_HISTORY_LIMIT=40,OL_REPLAY_LIMIT=5,OL_REPLAY_MS=300000,OL_REPLAY_STEP=100;
+let olHistoryDB=null,olHistoryVersion=0;
+function olHistoryOpen(){
+ if(olHistoryDB)return olHistoryDB;
+ olHistoryDB=new Promise((resolve,reject)=>{
+  let request;try{request=indexedDB.open('2pg-match-history',1)}catch(e){reject(e);return}
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   for(const name of ['history','replays'])db.createObjectStore(name,{keyPath:'key'}).createIndex('owner','uid');
+  };
+  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();olHistoryDB=null};resolve(db)};
+  request.onerror=()=>reject(request.error||Error('Spielverlauf nicht verfügbar'));
+  request.onblocked=()=>reject(Error('Spielverlauf ist in einem anderen Tab geöffnet'));
+ }).catch(e=>{olHistoryDB=null;throw e});
+ return olHistoryDB
+}
+function olHistoryKey(uid,id){return uid+':'+id}
+function olHistoryRead(store,uid,id){
+ return olHistoryOpen().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,'readonly'),s=tx.objectStore(store);
+  const req=id?s.get(olHistoryKey(uid,id)):s.index('owner').getAll(uid);
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.onabort=()=>reject(tx.error)
+ }))
+}
+async function olHistoryList(uid=OL.me){
+ if(!uid||uid!==OL.me)return [];
+ const rows=await olHistoryRead('history',uid);
+ return uid===OL.me?rows.sort((a,b)=>b.at-a.at):[]
+}
+async function olHistoryReplay(uid,id){
+ if(!uid||uid!==OL.me)return null;
+ const v=await olHistoryRead('replays',uid,id);
+ return uid===OL.me&&v?.uid===uid&&v.id===id?v:null
+}
+async function olHistoryClear(uid=OL.me){
+ if(!uid||uid!==OL.me)return;
+ const db=await olHistoryOpen();if(uid!==OL.me)return;
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(['history','replays'],'readwrite');
+  for(const name of ['history','replays']){
+   const s=tx.objectStore(name),req=s.index('owner').openKeyCursor(IDBKeyRange.only(uid));
+   req.onsuccess=()=>{const cur=req.result;if(cur){s.delete(cur.primaryKey);cur.continue()}}
+  }
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+ });olHistoryVersion++
+}
+function olHistoryWrite(row,replay){
+ return olHistoryOpen().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(['history','replays'],'readwrite'),h=tx.objectStore('history'),r=tx.objectStore('replays');
+  h.put(row);if(replay)r.put(replay);
+  const req=h.index('owner').getAll(row.uid);
+  req.onsuccess=()=>{
+   const rows=req.result.sort((a,b)=>b.at-a.at||b.id.localeCompare(a.id));let replays=0;
+   for(let i=0;i<rows.length;i++){
+    const item=rows[i];
+    if(i>=OL_HISTORY_LIMIT){h.delete(item.key);r.delete(item.key)}
+    else if(item.replay&&++replays>OL_REPLAY_LIMIT){r.delete(item.key);h.put({...item,replay:false})}
+   }
+  };
+  tx.oncomplete=()=>{olHistoryVersion++;resolve()};tx.onabort=()=>reject(tx.error)
+ }))
+}
+function olReplayCapture(ss,round,v,time,force=false){
+ if(!ss||ss.dead||ss.accountUid!==OL.me||!olStateGame(ss.gid)||!Number.isFinite(time)||!olStateValid({version:1,round,seq:1,v},ss.t,ss.gid))return false;
+ let log=ss.replayLog;
+ if(!log||log.round!==round)log=ss.replayLog={round,start:time,frames:[],truncated:false};
+ if(time<log.start)return false;
+ const at=Math.round(time-log.start),prev=log.frames.at(-1);
+ if(at>OL_REPLAY_MS||log.frames.length>=Math.ceil(OL_REPLAY_MS/OL_REPLAY_STEP)+1){log.truncated=true;return false}
+ if(prev&&at<=prev.at)return false;
+ if(prev&&!force&&at-prev.at<OL_REPLAY_STEP)return false;
+ log.frames.push({at,round,v:v.slice()});return true
+}
+function olReplaySample(frames,time,game){
+ if(!frames?.length)return null;
+ let lo=0,hi=frames.length-1;
+ if(time<=frames[0].at)return frames[0].v.slice();
+ if(time>=frames[hi].at)return frames[hi].v.slice();
+ while(lo+1<hi){const m=(lo+hi)>>1;if(frames[m].at<=time)lo=m;else hi=m}
+ if(frames[hi].at-frames[lo].at>500)return frames[lo].v.slice();
+ return olStateSample(frames[lo],frames[hi],time,game)
+}
+function olMatchRecord(ss,w){
+ if(!ss||!ss.accountUid||ss.accountUid!==OL.me||![0,1,2].includes(w))return;
+ const uid=ss.accountUid,gid=ss.cur||ss.gid,id=ss.mid+':'+(ss.historyIndex=(ss.historyIndex||0)+1),key=olHistoryKey(uid,id);
+ const log=ss.replayLog;ss.replayLog=null;
+ const replay=log?.frames.length>=2&&olStateGame(gid)&&gid===ss.gid?{key,uid,id,gid,t:ss.t,names:ss.names.map(n=>String(n).slice(0,80)),frames:log.frames,truncated:log.truncated,view:ss.role?'guest':'host'}:null;
+ const row={key,uid,id,gid,at:Date.now(),opponent:String(ss.names?.[ss.role?0:1]||'Mitspieler').slice(0,80),result:w===0?'d':w===ss.role+1?'w':'l',replay:!!replay,duration:replay?replay.frames.at(-1).at:0,truncated:!!replay?.truncated};
+ void olHistoryWrite(row,replay).catch(()=>{if(OL.me===uid)toast('Spielverlauf konnte lokal nicht gespeichert werden.')})
+}
+
 function olFin(w){
   const ss=OL.sess;if(!ss||ss.dead||ss.role||ss.hostResultRecorded||ss.accountUid!==OL.me||![0,1,2].includes(w))return;
-  ss.hostResultRecorded=true;ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
+  ss.hostResultRecorded=true;
+  if(olStateGame(ss.gid)&&cur?.netSnapshot&&ss.round){
+   const v=cur.netSnapshot().map(n=>Math.round(n*1000)/1000);
+   olReplayCapture(ss,ss.round,v,performance.now(),true);
+   if(ss.stateRequested&&ss.ctl?.readyState==='open'&&olStateValid({version:1,round:ss.round,seq:1,v},ss.t,ss.gid))olSend(ss.ctl,{[olStateFrameKey(ss.gid)]:{version:1,round:ss.round,seq:++ss.stateSeq,v}});
+  }
+  olMatchRecord(ss,w);ON.send({res:w});olRecord(w==0?'d':w==1?'w':'l');
 }
 function olRecord(k){
   OL.stats[k]=(OL.stats[k]||0)+1;ach('online','Erstes Online-Match');
@@ -1968,7 +2073,7 @@ function olRemoteOverlay(raw){
 function olGuestResult(ss,w){
   if(!ss||!ss.live||ss.dead||ss.role!==1||!ss.accountUid||ss.accountUid!==OL.me||!ss.guestResultArmed||![0,1,2].includes(w))return false;
   ss.guestResultArmed=false;ss.guestResultRecorded=true;ss.guestRematchRequested=false;
-  olRecord(w===0?'d':w===2?'w':'l');return true;
+  if(typeof olMatchRecord==='function')olMatchRecord(ss,w);olRecord(w===0?'d':w===2?'w':'l');return true;
 }
 function olGuestRematch(ss){
   if(ss?.guestResultRecorded&&!ss.guestResultArmed&&!ss.dead&&ss.accountUid===OL.me)ss.guestRematchRequested=true;
@@ -2004,7 +2109,7 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
   if(m.tw!==undefined)pageTurn(m.tw);
   else if(m.g!==undefined){if(olSport(m.g)||olSport(olSportId(ss))){ss.sportKeys={};ss.sportTouches=new Map();ss.sportReady=false;}ss.cur=m.g;ss.worldVariant=undefined;$('#gt').textContent=olGameName(m.g);olUpdateGame()}
   else if((ss.cur||ss.gid)==='racing'&&[0,1,2].includes(m.worldVariant))ss.worldVariant=m.worldVariant;
-  else if(m.o!==undefined){if(olPredictGame(ss.gid)&&m.o!==null){olPongClearKeys(ss);olStateReleasePointers(ss)}if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){olGuestRoundStarted(ss);$('#ov').style.display='none'}else olRemoteOverlay(m.o)}
+  else if(m.o!==undefined){if(olPredictGame(ss.gid)&&m.o!==null){olPongClearKeys(ss);olStateReleasePointers(ss)}if(olSport(olSportId(ss)))ss.sportReady=m.o===null;if(m.o===null){ss.historyPlaying=true;olGuestRoundStarted(ss);$('#ov').style.display='none'}else{ss.historyPlaying=false;olRemoteOverlay(m.o)}}
   else if(m.s)snd(...m.s);
   else if(m.res!==undefined)olGuestResult(ss,m.res);
   else if(m.bye)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');
