@@ -129,31 +129,80 @@ async function olInit(){
   olRender();return true;
 }
 
+// Keep failed profile reads distinct from a genuinely empty account.
+let olProfileTask=null,olProfileRetry=null,olProfileAttempts=0,olProfileEpoch=0;
+function olStopProfileRetry(){
+  clearTimeout(olProfileRetry);olProfileRetry=null;olProfileTask=null;
+  olProfileAttempts=0;olProfileEpoch++;OL.profileState='';OL.profileError='';
+}
+function olProfileActive(u,epoch){
+  return olProfileEpoch===epoch&&OL.auth?.currentUser?.uid===u.uid&&OL.me===u.uid&&!OL.deleting;
+}
+function olReadWithTimeout(promise,ms=12000){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(new Error('profile-timeout'),{code:'profile-timeout'})),ms)})]).finally(()=>clearTimeout(timer));
+}
+function olProfileMessage(error){
+  const code=String(error?.code||error?.message||'unknown');
+  if(/permission.denied/i.test(code))return 'Datenbankzugriff verweigert (PERMISSION_DENIED). App Check oder Datenbankregeln prüfen.';
+  if(code==='profile-timeout')return 'Zeitüberschreitung beim Laden des Kontos (profile-timeout).';
+  if(code==='profile-missing')return 'Das Kontoprofil enthält noch keinen bestätigten Benutzernamen.';
+  return 'Kontoprofil konnte nicht geladen werden ('+code.slice(0,100)+').';
+}
 async function olIn(u){
   if(OL.me===u.uid&&OL.unl)return;
+  if(olProfileTask&&OL.me===u.uid)return olProfileTask;
+  if(OL.me!==u.uid)olStopProfileRetry();
+  clearTimeout(olProfileRetry);olProfileRetry=null;
+  OL.me=u.uid;OL.profileState='loading';OL.profileError='';OL.blocksReady=false;
+  const epoch=olProfileEpoch;
+  olRender();
+  const task=olInProfile(u,epoch).catch(error=>{
+    if(!olProfileActive(u,epoch))return;
+    OL.profileState='error';OL.profileError=olProfileMessage(error);
+    console.warn('Online account initialization failed',error?.code||error?.message);
+    try{olRender()}catch(e){console.warn('Online error rendering failed',e?.message)}
+    // Refresh diagnostics only; never disable enforcement or substitute a fake token.
+    if(OL.appCheck?.getToken)Promise.resolve().then(()=>OL.appCheck.getToken(false)).catch(e=>{
+      if(!olProfileActive(u,epoch)||OL.profileState!=='error')return;
+      OL.profileError=olProfileMessage(error)+' App Check: '+String(e?.code||e?.message||'Tokenfehler').slice(0,100);
+      console.warn('Online App Check token unavailable',e?.code||e?.message);olRender();
+    });
+    const delay=Math.min(30000,3000*2**Math.min(olProfileAttempts++,4));
+    olProfileRetry=setTimeout(()=>{if(olProfileActive(u,epoch)&&!OL.unl)olIn(u)},delay);
+  }).finally(()=>{if(olProfileTask===task)olProfileTask=null});
+  olProfileTask=task;
+  return task;
+}
+async function olInProfile(u,epoch){
   window.GameSaves?.detach();
   OL.me=u.uid;
   OL.pready=0;progState=null;clearTimeout(progT);progT=0;
   // Do not download the Factory Empire save until the game needs it.
   const readProfile=async()=>Object.fromEntries(await Promise.all(['name','stats','ad','progress'].map(async key=>[key,(await OL.db.ref('users/'+u.uid+'/'+key).once('value')).val()])));
-  let p=await readProfile();
-  if(!p.name){await new Promise(r=>setTimeout(r,900));p=await readProfile()}
-  if(OL.me!==u.uid)return;
+  const readAccount=()=>olReadWithTimeout(Promise.all([readProfile(),OL.db.ref('blocked/'+u.uid).once('value')]));
+  let [p,blocks]=await readAccount();
+  if(!p.name){await new Promise(r=>setTimeout(r,900));if(!olProfileActive(u,epoch))return;[p,blocks]=await readAccount()}
+  if(!olProfileActive(u,epoch))return;
+  if(typeof p.name!=='string'||!p.name.trim())throw Object.assign(new Error('profile-missing'),{code:'profile-missing'});
   // Finish an open local game before restoring account-owned state.
   if(cur&&!ON)toMenu();
   try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>OL.me===u.uid&&OL.auth?.currentUser?.uid===u.uid&&!OL.deleting,notify:toast,canApply:()=>!cur})}catch(e){toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
-  if(OL.me!==u.uid)return;
-  OL.name=p?p.name:String(u.email||'?').split('@')[0];OL.stats=(p&&p.stats)||{};
+  if(!olProfileActive(u,epoch))return;
+  OL.name=p.name;OL.stats=p.stats||{};
   /* Adaptive Bot-Stärke pro Spiel: Wert aus dem Account hat Vorrang, lokale Werte ohne Gegenstück werden hochgeladen */
   try{const ad=(p&&p.ad)||{};S.ar=S.ar||{};S.am=S.am||{};for(const g in ad){const q=ad[g];if(q&&Number.isFinite(q.r)){S.ar[g]=Math.max(0,Math.min(2,q.r));S.am[g]={s:adNum(q.s,.45),d:adNum(q.d,0),n:adNum(q.n,0),k:adNum(q.k,0),v:adNum(q.v,0)}}}
     const up={};for(const g in S.ar){if(ad[g]||!Number.isFinite(S.ar[g]))continue;const m=S.am[g]||(S.am[g]={s:.3,d:0,n:0,k:0,v:0});up[g]={r:Math.round(S.ar[g]*1000)/1000,s:m.s,d:m.d,n:m.n,k:m.k,v:m.v}}
     if(Object.keys(up).length)OL.db.ref('users/'+u.uid+'/ad').update(up).catch(()=>{});save()}catch(e){}
   try{progMerge(p&&p.progress);progState={uid:u.uid,ack:p?.progress||null,busy:false,again:false};OL.pready=1;progPush(1)}catch(e){OL.pready=0}
   try{localStorage.setItem('2pg_ol','1')}catch(e){}
-  try{OL.BL=(await OL.db.ref('blocked/'+u.uid).once('value')).val()||{};OL.blocksReady=true}catch(e){OL.blocksReady=false;toast('Blockierliste konnte nicht geladen werden. Online-Kontakte sind vorübergehend gesperrt.')}
-  olUpdateGame();olPresence();olListen();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
+  OL.BL=blocks.val()||{};OL.blocksReady=true;
+  olUpdateGame();olPresence();olListen();
+  OL.profileState='';OL.profileError='';olProfileAttempts=0;
+  olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
 }
 function olGone(){
+  olStopProfileRetry();
   window.GameSaves?.detach();
   stopOutgoingRequests();
   window.gameNotifications?.signedOut();
@@ -444,6 +493,7 @@ async function olAuth(mode,name,pw){
   OL.busy=0;olRender();
 }
 async function olLogout(){
+  if(OL.profileState){olStopProfileRetry();await OL.auth.signOut();try{localStorage.removeItem('2pg_ol')}catch(e){}return}
   try{if(progT)progPush(1)}catch(e){}
   olCancelOut();
   if(OL.sess)olLeave();
@@ -498,6 +548,12 @@ function olRender(){
 <div class=olerr>${olEsc(OL.err)}</div>
 <button class=btn data-o=go ${OL.busy?'disabled':''}>${OL.busy?'Bitte warten…':lg?'Anmelden':'Konto erstellen'}</button>
 ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.</p>'}`;
+  }else if(OL.profileState){
+    const loading=OL.profileState==='loading',name=String(OL.auth.currentUser?.email||'').split('@')[0];
+    h='<p><b>'+olEsc(name||'Konto')+'</b> · Anmeldung bestätigt, Profil noch nicht geladen.</p><p role="status">'+olEsc(loading?'Kontodaten werden geladen …':OL.profileError)+'</p>'+
+      '<p>Online-Kontakte und Cloud-Abgleich warten auf einen erfolgreichen, sicheren Profilabruf.</p>'+
+      (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
+      '<button class="btn g" data-o=out>Abmelden</button>';
   }else if(OL.view=='delete'){
     t='Account löschen';
     h=`<p><b>Deinen Account „${olEsc(OL.name)}“ endgültig löschen?</b></p><p>Gelöscht werden deine Anmeldung, dein Profil, dein Fortschritt (Erfolge, Siege usw.) und deine Statistik sowie Freunde, Anfragen, Einladungen und Blockierungen in Firebase. Für das Entfernen gespeicherter Chatnachrichten und Meldedaten kontaktiere den Betreiber. Spielräume mit deinen Daten werden geschlossen. Das kann nicht rückgängig gemacht werden.</p><label>Aktuelles Passwort<input id=oldpw type=password autocomplete=current-password ${OL.deleting?'disabled':''}></label><label style="display:block"><input id=oldconfirm type=checkbox style="width:auto"> Ich möchte meinen Account und die zugehörigen Daten endgültig löschen.</label><div class=olerr role=alert>${olEsc(OL.deleteError||'')}</div><button class="btn r" data-o=delete-confirm ${OL.deleting?'disabled':''}>${OL.deleting?'Account wird gelöscht…':'Endgültig löschen'}</button><button class=btn data-o=back ${OL.deleting?'disabled':''}>Abbrechen</button>`;
@@ -518,7 +574,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 <div class=olerr id=olm style="color:var(--mu)"></div><button class="btn r" data-o=delete-open style="align-self:flex-start">Account löschen</button>`;
   }
   $('#olp').innerHTML=`<div class=olc><div class=olh><h2>${t}</h2><button data-o=close aria-label="Schließen">✕</button></div><div class=olb>${h}</div></div>`;
-  if(OL.me&&OL.view=='main'){olUpd();window.gameNotifications?.render()}
+  if(OL.me&&OL.view=='main'&&!OL.profileState){olUpd();window.gameNotifications?.render()}
 }
 
 function olUpd(syncChat=true){
@@ -818,6 +874,7 @@ document.addEventListener('click',e=>{
   if(o=='delete-confirm')return olDeleteAccount();
   if(o=='close')olClose();
   else if(o=='retry'){OL.err='';olInit()}
+  else if(o=='profile-retry'){const account=OL.auth?.currentUser;if(account)olIn(account)}
   else if(o=='m1'||o=='m2'){OL.mode=o=='m1'?'login':'reg';OL.err='';olRender()}
   else if(o=='go')olAuth(OL.mode,($('#olu')||{}).value,($('#olw')||{}).value);
   else if(o=='out')olLogout();
