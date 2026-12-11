@@ -106,11 +106,30 @@ async function safetyBackup(q,id,raw){
  if(!alive(q))throw Error('Account changed');
  await put(key(q.uid,id)+':before',{d,ts:Date.now()});
 }
-async function snapshot(q,id,raw){
- const d=await pack(raw);
- if(!alive(q))return;
- await put(key(q.uid,id)+':local',d);
- try{await dailyBackup(q,id,d,raw)}catch(e){warning(q,id,'Tagesbackup konnte nicht gespeichert werden ('+id+').')}
+// Serialize local snapshots per game independently of the network queue.
+// A delayed compression or IndexedDB write must not replace a newer snapshot.
+function snapshot(q,id,raw){
+ const previous=q.snapshotJobs.get(id);
+ if(previous?.raw===raw)return previous.promise;
+ if(!previous&&q.snapshotLast.get(id)===raw)return Promise.resolve();
+ const job={raw,promise:null};
+ job.promise=(previous?.promise.catch(()=>{})||Promise.resolve()).then(async()=>{
+  if(!alive(q)||capture(q.s,id,q.uid)!==raw)return;
+  const d=await pack(raw);
+  if(!alive(q)||capture(q.s,id,q.uid)!==raw)return;
+  await put(key(q.uid,id)+':local',d);
+  q.snapshotLast.set(id,raw);
+  try{await dailyBackup(q,id,d,raw)}catch(e){warning(q,id,'Tagesbackup konnte nicht gespeichert werden ('+id+').')}
+ }).finally(()=>{if(q.snapshotJobs.get(id)===job)q.snapshotJobs.delete(id)});
+ q.snapshotJobs.set(id,job);
+ return job.promise;
+}
+async function snapshotDirty(q){
+ await Promise.all(ids.map(async id=>{
+  if(!alive(q))return;
+  try{await snapshot(q,id,capture(q.s,id,q.uid))}
+  catch(e){warning(q,id,'Lokaler Spielstand konnte nicht gesichert werden ('+id+').')}
+ }));
 }
 async function recover(q,id){
  const v=await get(key(q.uid,id)+':local');
@@ -230,11 +249,15 @@ async function push(q,id){
  if(!alive(q)||capture(q.s,id,q.uid)!==raw){q.again=true;return}
  const r=revision(),expected=m?.r||null;
  const result=await q.ref.child(id).transaction(current=>{
-  if(!alive(q)||(current?.r||null)!==expected)return;
+  if(!alive(q))return;
+  // Firebase may first call the updater with an empty cache. A null no-op
+  // can only commit against an empty server node; never treat it as a save.
+  if(current==null&&expected!==null)return null;
+  if((current?.r||null)!==expected)return;
   return {r,d};
  },undefined,false);
  if(!alive(q))return;
- if(!result.committed){
+ if(!result.committed||result.snapshot?.val()?.r!==r){
   q.ready.delete(id);q.retry.add(id);
   // A losing CAS must re-read even for complex saves, not wait for another edit.
   if(q.canApply())q.again=true;
@@ -245,7 +268,12 @@ async function push(q,id){
 }
 async function flush(){
  const q=session;if(!q||loading||q.resolving||!q.ownerReady||!alive(q))return;
- if(q.busy){q.again=true;return q.busy}
+ if(q.busy){
+  q.again=true;
+  // Firebase may hold transactions while offline; keep saving locally regardless.
+  await snapshotDirty(q);
+  return;
+ }
  q.busy=(async()=>{
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await push(q,id)}catch(e){q.retry.add(id);warning(q,id,'Spielstand nicht in Cloud gesichert ('+id+'); lokaler Stand bleibt erhalten.')}}));
  })();
@@ -256,6 +284,9 @@ function detach(){clearTimeout(timer);const q=session;session=null;loading=false
 async function resolveConflicts(){const q=session;if(!q||loading||!alive(q)||!q.canApply()||q.resolving)return;q.resolving=true;try{if(q.busy)await q.busy;for(const id of [...q.pending]){if(!alive(q)||!q.canApply())break;q.ready.delete(id);try{await load(q,id);if(!q.blocked.has(id))q.pending.delete(id)}catch(e){q.notify('Spielstand konnte nicht geladen werden ('+id+').')}}}finally{q.resolving=false;if(alive(q)){showPending(q);schedule()}}}
 async function leaveAccount(){
  const q=session;if(!q||!q.ownerReady)return;
+ // Drain local writes before archiving the latest account snapshot.
+ await Promise.all([...q.snapshotJobs.values()].map(job=>job.promise));
+ if(!alive(q))return;
  const archived=Object.keys(fields).map(id=>[id,capture(q.s,id,q.uid)]);
  const guest=await Promise.all(Object.keys(fields).map(async id=>{const d=await get(key('guest',id)+':local');return [id,d?await unpack(d):'{}']}));
  for(const [id,raw] of archived)await put(key(q.uid,id)+':local',await pack(raw));
@@ -264,7 +295,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true,coopFriends=()=>[],chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,coopFriends,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,coopFriends,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),snapshotJobs:new Map(),snapshotLast:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
