@@ -1491,87 +1491,95 @@ function olNew(role,mid,gid,names,t){
   return ss;
 }
 
-/* Pong state transport v1: the host remains the sole simulation authority.
+/* Shared direct-game state transport v1: the host remains the sole simulation authority.
    The video track is suspended only after the guest proves it can render. */
-const OL_PONG_INTERVAL=1000/30,OL_PONG_DELAY=50;
-function olPongValid(packet,target){
- const v=packet?.v;
- return packet?.version===1&&Number.isSafeInteger(packet.round)&&packet.round>0&&Number.isSafeInteger(packet.seq)&&packet.seq>0&&Array.isArray(v)&&v.length===9&&v.every(Number.isFinite)&&v[0]>=-100&&v[0]<=900&&v[1]>=0&&v[1]<=480&&Math.abs(v[2])<=1600&&Math.abs(v[3])<=1600&&v[4]>=45&&v[4]<=435&&v[5]>=45&&v[5]<=435&&[v[6],v[7]].every(n=>Number.isInteger(n)&&n>=0&&n<=target)&&v[8]>=-1&&v[8]<=1;
+const OL_STATE_INTERVAL=1000/30,OL_STATE_DELAY=50;
+const olStateGame=id=>id==='pong'||id==='hockey';
+const olStateModeKey=id=>id==='pong'?'pongMode':'stateMode';
+const olStateFrameKey=id=>id==='pong'?'pongFrame':'stateFrame';
+const olStateMode=(ss,mode)=>olSend(ss.ctl,{[olStateModeKey(ss.gid)]:mode});
+function olStateValid(packet,target,game='pong'){
+ const v=packet?.v, hockey=game==='hockey';
+ if(!olStateGame(game)||packet?.version!==1||!Number.isSafeInteger(packet.round)||packet.round<1||!Number.isSafeInteger(packet.seq)||packet.seq<1||!Array.isArray(v)||v.length!==(hockey?14:9)||!v.every(Number.isFinite))return false;
+ const range=(n,min,max)=>n>=min&&n<=max,score=n=>Number.isInteger(n)&&range(n,0,target);
+ if(!range(v[0],-100,900)||!range(v[1],0,480)||!range(v[2],-1600,1600)||!range(v[3],-1600,1600))return false;
+ if(hockey)return range(v[4],30,370)&&range(v[5],30,450)&&range(v[6],430,770)&&range(v[7],30,450)&&score(v[8])&&score(v[9])&&range(v[10],-1,1)&&Number.isSafeInteger(v[11])&&v[11]>=0&&range(v[12],-100,900)&&range(v[13],-100,580);
+ return range(v[4],45,435)&&range(v[5],45,435)&&score(v[6])&&score(v[7])&&range(v[8],-1,1)
 }
-function olPongSample(previous,current,time){
+function olStateSample(previous,current,time,game='pong'){
  if(!previous||previous.round!==current.round)return current.v.slice();
- const a=previous.v,b=current.v;
- if(a[6]!==b[6]||a[7]!==b[7]||Math.hypot(a[0]-b[0],a[1]-b[1])>160||b[8]>a[8]+.2)return b.slice();
+ const a=previous.v,b=current.v,hockey=game==='hockey',score=hockey?8:6,wait=hockey?10:8;
+ if(a[score]!==b[score]||a[score+1]!==b[score+1]||Math.hypot(a[0]-b[0],a[1]-b[1])>160||b[wait]>a[wait]+.2)return (time<current.at?a:b).slice();
  const mix=Math.max(0,Math.min(1,(time-previous.at)/Math.max(1,current.at-previous.at)));
- const v=b.slice();for(const i of [0,1,4,5])v[i]=a[i]+(b[i]-a[i])*mix;
+ const v=(time<current.at?a:b).slice();for(const i of hockey?[0,1,4,5,6,7]:[0,1,4,5])v[i]=a[i]+(b[i]-a[i])*mix;
  return v
 }
-function olPongHostControl(ss,m){
- if(ss.gid!=='pong'||ss.role||ss.dead)return false;
- if(m.pongMode==='v1'){
-  if(!ss.pongRequested){ss.pongRequested=true;ss.pongSeq=0}
+function olStateHostControl(ss,m){
+ if(!olStateGame(ss.gid)||ss.role||ss.dead)return false;
+ if(m[olStateModeKey(ss.gid)]==='v1'){
+  if(!ss.stateRequested){ss.stateRequested=true;ss.stateSeq=0}
   return true
  }
- if(m.pongMode==='ready'){
-  if(ss.pongRequested&&ss.pongSeq>0&&ss.snd?.track&&!ss.pongVideoPaused&&!ss.pongSwitching){
-   const track=ss.snd.track;ss.pongVideoTrack=track;ss.pongSwitching=true;
-   Promise.resolve(ss.snd.replaceTrack(null)).then(()=>{ss.pongVideoPaused=true}).catch(()=>{}).finally(()=>{
-    ss.pongSwitching=false;if(!ss.pongRequested)olPongRestoreVideo(ss)
+ if(m[olStateModeKey(ss.gid)]==='ready'){
+  if(ss.stateRequested&&ss.stateSeq>0&&ss.snd?.track&&!ss.stateVideoPaused&&!ss.stateSwitching){
+   const track=ss.snd.track;ss.stateVideoTrack=track;ss.stateSwitching=true;
+   Promise.resolve(ss.snd.replaceTrack(null)).then(()=>{ss.stateVideoPaused=true}).catch(()=>{}).finally(()=>{
+    ss.stateSwitching=false;if(!ss.stateRequested)olStateRestoreVideo(ss)
    })
   }
   return true
  }
- if(m.pongMode==='video'){
-  ss.pongRequested=false;olPongRestoreVideo(ss);return true
+ if(m[olStateModeKey(ss.gid)]==='video'){
+  ss.stateRequested=false;olStateRestoreVideo(ss);return true
  }
  return false
 }
-function olPongRestoreVideo(ss){
- if(!ss.pongVideoPaused||ss.pongSwitching||!ss.pongVideoTrack||!olSessionActive(ss))return;
- ss.pongSwitching=true;
- Promise.resolve(ss.snd.replaceTrack(ss.pongVideoTrack)).then(()=>{ss.pongVideoPaused=false}).catch(()=>{}).finally(()=>{ss.pongSwitching=false})
+function olStateRestoreVideo(ss){
+ if(!ss.stateVideoPaused||ss.stateSwitching||!ss.stateVideoTrack||!olSessionActive(ss))return;
+ ss.stateSwitching=true;
+ Promise.resolve(ss.snd.replaceTrack(ss.stateVideoTrack)).then(()=>{ss.stateVideoPaused=false}).catch(()=>{}).finally(()=>{ss.stateSwitching=false})
 }
-function olPongTick(time){
+function olStateTick(time){
  const ss=OL.sess;
- if(!ss||ss.role||ss.gid!=='pong'||!ss.pongRequested||!ss.live||ss.dead||ss.reconnecting||!cur?.netSnapshot||!ss.round)return;
- if(time-(ss.pongSentAt??-Infinity)<OL_PONG_INTERVAL)return;
- const reliable=!ss.pongSeq||ss.pongLastRound!==ss.round||time-(ss.pongReliableAt??-Infinity)>=1000||ss.mv?.readyState!=='open';
+ if(!ss||ss.role||!olStateGame(ss.gid)||!ss.stateRequested||!ss.live||ss.dead||ss.reconnecting||!cur?.netSnapshot||!ss.round)return;
+ if(time-(ss.stateSentAt??-Infinity)<OL_STATE_INTERVAL)return;
+ const reliable=!ss.stateSeq||ss.stateLastRound!==ss.round||time-(ss.stateReliableAt??-Infinity)>=1000||ss.mv?.readyState!=='open';
  const ch=reliable?ss.ctl:ss.mv;
  if(ch?.readyState!=='open'||ch.bufferedAmount>16384)return;
- const packet={version:1,round:ss.round,seq:++ss.pongSeq,v:cur.netSnapshot().map(n=>Math.round(n*100)/100)};
- ss.pongSentAt=time;ss.pongLastRound=ss.round;if(reliable)ss.pongReliableAt=time;
- olSend(ch,{pongFrame:packet})
+ const packet={version:1,round:ss.round,seq:++ss.stateSeq,v:cur.netSnapshot().map(n=>Math.round(n*100)/100)};
+ ss.stateSentAt=time;ss.stateLastRound=ss.round;if(reliable)ss.stateReliableAt=time;
+ olSend(ch,{[olStateFrameKey(ss.gid)]:packet})
 }
-function olPongReceive(ss,packet,time=performance.now()){
- if(ss.gid!=='pong'||!ss.role||ss.pongFallback||!olPongValid(packet,ss.t))return false;
- const last=ss.pongCurrent;
+function olStateReceive(ss,packet,time=performance.now()){
+ if(!olStateGame(ss.gid)||!ss.role||ss.stateFallback||!olStateValid(packet,ss.t,ss.gid))return false;
+ const last=ss.stateCurrent;
  if(last&&(packet.round<last.round||packet.seq<=last.seq))return false;
  const current={...packet,v:packet.v.slice(),at:time};
- if(!last||last.round!==packet.round)ss.pongFrames=[];
- ss.pongCurrent=current;const frames=ss.pongFrames||(ss.pongFrames=[]);frames.push(current);if(frames.length>8)frames.shift();return true
+ if(!last||last.round!==packet.round)ss.stateFrames=[];
+ ss.stateCurrent=current;const frames=ss.stateFrames||(ss.stateFrames=[]);frames.push(current);if(frames.length>8)frames.shift();return true
 }
-function olPongBufferedSample(frames,time){
+function olStateBufferedSample(frames,time,game='pong'){
  if(!frames?.length)return null;
  let i=1;while(i<frames.length&&frames[i].at<time)i++;
  if(i===frames.length)return frames.at(-1).v.slice();
- return olPongSample(frames[i-1],frames[i]||frames[0],time)
+ return olStateSample(frames[i-1],frames[i]||frames[0],time,game)
 }
-function olPongDraw(ss,g,time){
- if(!ss.pongCurrent||ss.pongFallback)return false;
+function olStateDraw(ss,g,time){
+ if(!ss.stateCurrent||ss.stateFallback)return false;
  const original=c,oldLS=LS;
- if(!ss.reconnecting&&!ss.dead&&!document.hidden&&time-ss.pongCurrent.at>3000){ss.pongFallback=true;ss.pongRendering=false;document.body.classList.remove('pongg');olSend(ss.ctl,{pongMode:'video'});return false}
+ if(!ss.reconnecting&&!ss.dead&&!document.hidden&&time-ss.stateCurrent.at>3000){ss.stateFallback=true;ss.stateRendering=false;document.body.classList.remove('stateg');olStateMode(ss,'video');return false}
  try{
-  if(!ss.pongView)ss.pongView=pong(ss.t);
+  if(!ss.stateView||ss.stateViewRound!==ss.stateCurrent.round){ss.stateView=(ss.gid==='hockey'?hockey:pong)(ss.t);ss.stateViewRound=ss.stateCurrent.round}
   c=g;g.setTransform(1,0,0,1,0,0);
-  ss.pongView.netLoad(olPongBufferedSample(ss.pongFrames,time-OL_PONG_DELAY));
-  ss.pongView.draw();
-  if(!ss.pongRendering){
-   ss.pongRendering=true;document.body.classList.add('pongg');
-   olSend(ss.ctl,{pongMode:'ready'})
+  ss.stateView.netLoad(olStateBufferedSample(ss.stateFrames,time-OL_STATE_DELAY,ss.gid));
+  ss.stateView.draw();
+  if(!ss.stateRendering){
+   ss.stateRendering=true;document.body.classList.add('stateg');
+   olStateMode(ss,'ready')
   }
   return true
  }catch(_){
-  ss.pongFallback=true;ss.pongRendering=false;document.body.classList.remove('pongg');olSend(ss.ctl,{pongMode:'video'});return false
+  ss.stateFallback=true;ss.stateRendering=false;document.body.classList.remove('stateg');olStateMode(ss,'video');return false
  }finally{c=original;LS=oldLS}
 }
 
@@ -1621,7 +1629,7 @@ function olRound(){
     cur=makeNewDuel(gdef.engine(),c,ss);
     ON.send({duelStart:ss.round});
   }else cur=gdef.mk();
-  if(ss.gid==='pong')ss.round++;
+  if(olStateGame(ss.gid))ss.round++;
   if(ss.drift)ON.send({driftStart:cur.seed});
    if(ss.cur==='racing')ON.send({worldVariant:cur.worldVariant});
   $('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=gdef.n;$('#hint').textContent='';cs();olUpdateGame();
@@ -1645,7 +1653,7 @@ function olHostMsg(m){
   if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!over&&m.round===ss.round)cur?.receive(m.duel);return}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(ss.drift&&Object.hasOwn(m,'driftPaint')){cur?.paint?.(1,m.driftPaint);return}
-  if(olPongHostControl(ss,m))return;
+  if(olStateHostControl(ss,m))return;
   if(olSportsHostInput(ss,m))return;
   if(!ss.boardDuel&&m.k!==undefined)rKey(String(m.k),m.d?1:0);
   else if(!ss.boardDuel&&m.p){
@@ -1689,7 +1697,7 @@ async function olGuest(mid,m){
     if(ch.label=='ctl'){ss.ctl=ch;ch.onmessage=ev=>{if(OL.sess===ss)try{olGuestMsg(JSON.parse(ev.data))}catch(x){}};ch.onopen=()=>{if(olSessionActive(ss)){olGuestOpen();olConnectionRestored(ss)}};ch.onclose=()=>olConnectionChanged(ss);if(ch.readyState=='open')ch.onopen()}
     else {
       ss.mv=ch;
-      if(ss.gid==='pong')ch.onmessage=ev=>{if(olSessionActive(ss))try{olPongReceive(ss,JSON.parse(ev.data).pongFrame)}catch(_){}};
+      if(olStateGame(ss.gid))ch.onmessage=ev=>{if(olSessionActive(ss))try{olStateReceive(ss,JSON.parse(ev.data)[olStateFrameKey(ss.gid)])}catch(_){}};
       if(ss.drift||ss.garage)ch.onmessage=ev=>{if(OL.sess===ss&&!ss.dead)try{const packet=JSON.parse(ev.data);if(ss.garage)receiveOnlineGarage(ss,packet.gr);else ss.driftGame?.receive(packet.driftFrame)}catch(_){}};
     }
   };
@@ -1702,9 +1710,9 @@ function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
   ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;olConnectionPaint(ss);olConnectionMonitor(ss);
   if(ss.garage){startOnlineGarage(ss);olCards();window.gameChat?.peer(ss);return}
-  if(ss.boardDuel||ss.drift||ss.gid==='pong'){clearInput();cur?.leave?.();cur=null}
+  if(ss.boardDuel||ss.drift||olStateGame(ss.gid)){clearInput();cur?.leave?.();cur=null}
   setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
-  if(ss.gid==='pong'&&typeof pong==='function')olSend(ss.ctl,{pongMode:'v1'});
+  if(olStateGame(ss.gid)&&(ss.gid==='pong'?typeof pong==='function':typeof hockey==='function'))olStateMode(ss,'v1');
   olCards();
   window.gameChat?.peer(ss);
 }
@@ -1758,7 +1766,7 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
   const ss=OL.sess;if(!ss||!ss.role||ss.dead||ss.accountUid!==OL.me)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
-  if(ss.gid==='pong'&&Object.hasOwn(m,'pongFrame')){olPongReceive(ss,m.pongFrame);return}
+  if(olStateGame(ss.gid)&&Object.hasOwn(m,olStateFrameKey(ss.gid))){olStateReceive(ss,m[olStateFrameKey(ss.gid)]);return}
   if(ss.drift&&Object.hasOwn(m,'driftStart')){
     if(ss.dead||ss.driftGame||!Number.isInteger(m.driftStart)||m.driftStart<0||m.driftStart>4294967295)return;
     // Keep game-specific settings separate from the guest's saved menu choices.
@@ -1804,8 +1812,8 @@ function olLeave(msg){
   const o=ON;ON=null;cup=null;TBw=9;skin();pageTurn(9);
   if(o&&o.s0){S.cpu=o.s0.cpu;S.t=o.s0.t}
   n1='Spieler 1';over=0;idle=0;
-  document.body.classList.remove('onl','onl-guest','duelg','pongg');
-  try{ss.pongVideoTrack?.stop()}catch(_){}
+  document.body.classList.remove('onl','onl-guest','duelg','stateg');
+  try{ss.stateVideoTrack?.stop()}catch(_){}
   const v=$('#gv');try{v.srcObject=null}catch(e){}
   olUpdateGame();olCards();
   if($('#game').style.display!='none'||cur)toMenu();
@@ -1842,7 +1850,7 @@ function olLeave(msg){
   gc.addEventListener('pointerup',e=>endDuelPointer(e,false));
   gc.addEventListener('pointercancel',e=>endDuelPointer(e,true));
   gc.addEventListener('lostpointercapture',e=>endDuelPointer(e,true));
-  const xy=e=>{const s=gs();let[x,y]=cpt(e,s?.drift||s?.pongRendering?gc:gv,W,H);if(s&&(s.cur||s.gid)=='tennis'){/* Gast-Ansicht wird lokal gezeichnet, keine Spiegelung nötig */}else if(s&&(s.cur||s.gid)=='chess'&&CHS&&GCH&&GCH.rot()&&x>162&&x<638&&y>4&&y<476){x=W-x;y=H-y}return[+x.toFixed(1),+y.toFixed(1)]};
+  const xy=e=>{const s=gs();let[x,y]=cpt(e,s?.drift||s?.stateRendering?gc:gv,W,H);if(s&&(s.cur||s.gid)=='tennis'){/* Gast-Ansicht wird lokal gezeichnet, keine Spiegelung nötig */}else if(s&&(s.cur||s.gid)=='chess'&&CHS&&GCH&&GCH.rot()&&x>162&&x<638&&y>4&&y<476){x=W-x;y=H-y}return[+x.toFixed(1),+y.toFixed(1)]};
   /* Schach online: Der Gast zeichnet lokal (chessGuest); Klicks werden nur gedreht, wenn Gast- und Host-Brett unterschiedlich orientiert sind */
   {
     const g=gc.getContext('2d');let lastDuelFrame=0;
@@ -1859,7 +1867,7 @@ function olLeave(msg){
         if(!document.hidden&&!s.dead&&!s.reconnecting)display?.update(dt);
         display?.draw();return;
       }
-      if(s.gid==='pong'&&olPongDraw(s,g,t)){paintGameWorld(id,gc,s.worldVariant);return}
+      if(olStateGame(s.gid)&&olStateDraw(s,g,t)){paintGameWorld(id,gc,s.worldVariant);return}
       if(tn&&TNS&&typeof tennisGuest==='function')tennisGuest(g);
       if(on&&CHS&&typeof chess==='function')chessGuest(g);
       paintGameWorld(id,gv,s.worldVariant);
@@ -1867,7 +1875,7 @@ function olLeave(msg){
     fr();
   }
   let lm=0;
-  const sportSurface=e=>gs()?.drift||gs()?.pongRendering?(e.currentTarget===gc):(e.currentTarget===gv);
+  const sportSurface=e=>gs()?.drift||gs()?.stateRendering?(e.currentTarget===gc):(e.currentTarget===gv);
   const down=e=>{const s=gs();if(!s||s.reconnecting||!sportSurface(e))return;e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=xy(e);
     if(olSport(olSportId(s))){if(!s.sportReady)return;const touches=s.sportTouches||(s.sportTouches=new Map());if(touches.has(e.pointerId)||touches.size>=8)return;const i=s.sportPointerSeq=(s.sportPointerSeq||0)+1;touches.set(e.pointerId,{i,t:0});olSend(s.ctl,{p:'d',i,x,y});return}
     olSend(s.ctl,{p:'d',i:e.pointerId,x,y})};
