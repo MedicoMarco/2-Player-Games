@@ -1202,10 +1202,10 @@ function olPublicStop(){
  const previous=olPublicRoom;if(!previous)return Promise.resolve();
  olPublicRoom=null;clearInterval(previous.timer);
  return olPublicQueueWork(async()=>{
-  if(OL.me!==previous.uid||OL.db!==previous.db)return;
+  if(OL.me!==previous.uid||OL.db!==previous.db)throw Error('Konto wurde gewechselt.');
   // Do not remove a different room advertised by another tab of this account.
   await previous.ref.transaction(v=>v==null?null:v.code===previous.code?null:undefined,undefined,false);
- }).catch(()=>{});
+ }).then(()=>true,()=>false);
 }
 function olPublicRefresh(state){
  if(olPublicRoom!==state||state.busy)return Promise.resolve(false);
@@ -1224,7 +1224,7 @@ function olPublicRefresh(state){
  }).finally(()=>{state.busy=false;olLobbyShareButton()});
 }
 function olPublicToggle(){
- if(olPublicRoom){void olPublicStop();olLobbyShareButton();toast('Lobby aus dem öffentlichen Verzeichnis entfernt.');return}
+ if(olPublicRoom){void olPublicStop().then(ok=>toast(ok?'Öffentliche Freigabe beendet.':'Freigabe konnte nicht bestätigt werden. Der Eintrag läuft automatisch ab.'));olLobbyShareButton();return}
  const info=olPublicRoomInfo();if(!info)return;
  const state={uid:OL.me,db:OL.db,code:info.code,ref:OL.db.ref('lobbyDirectory/'+OL.me),busy:false,timer:null};
  olPublicRoom=state;state.timer=setInterval(()=>{if(!olPublicRoomInfo()||olPublicRoomInfo().code!==state.code)void olPublicStop();else void olPublicRefresh(state)},45000);
@@ -1239,7 +1239,7 @@ async function olPublicList(){
   Promise.resolve(query.once('value')).then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)});
  });
  if(!olLobbyAccount()||OL.me!==me||OL.db!==db)throw Error('Konto wurde gewechselt.');
- return Object.entries(snap.val()||{}).filter(([uid,v])=>uid!==me&&olAllowed(uid)&&olLobbyCode(v?.code)===v.code&&olRoomGame(v.game)&&Number.isFinite(v.ts)&&v.ts>=olNow()-OL_LOBBY_LEASE&&Number.isInteger(v.players)&&v.players>=1&&Number.isInteger(v.open)&&v.open>=1&&v.players+v.open<=(v.game==='ludo'?4:10)).map(([,v])=>({code:v.code,game:v.game,players:v.players,open:v.open,ts:v.ts})).sort((a,b)=>b.ts-a.ts)
+ return Object.entries(snap.val()||{}).filter(([uid,v])=>v&&uid!==me&&olAllowed(uid)&&olLobbyCode(v.code)===v.code&&olRoomGame(v.game)&&Number.isFinite(v.ts)&&v.ts>=olNow()-OL_LOBBY_LEASE&&Number.isInteger(v.players)&&v.players>=1&&Number.isInteger(v.open)&&v.open>=1&&v.players+v.open<=(v.game==='ludo'?4:10)).map(([,v])=>({code:v.code,game:v.game,players:v.players,open:v.open,ts:v.ts})).sort((a,b)=>b.ts-a.ts)
 }
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
