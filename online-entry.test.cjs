@@ -371,3 +371,51 @@ test('sport renderer switching cancels held touch actions instead of shooting',(
  assert.deepEqual(h.sent.map(x=>x.p),[{p:'c',i:8},{p:'c',i:9}]);
  assert.equal(h.guest.sportTouches.size,0);
 });
+
+
+function stateBallFixture(game,remote=false){
+ const source=fs.readFileSync('app/games/'+game+'.js','utf8'),keys={};
+ let seed=12345678,finished=0,time=0;
+ const rnd=(a,b)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296};
+ const factory=new Function('S','W','H','ON','cl','LV','rnd','K','KM','PT','kx','ky','snd','spark','fin','now','B','R',source+'\nreturn '+game+'(5,'+remote+')');
+ const inst=factory({cpu:remote?2:0,t:5},800,480,{role:0},(x,a,b)=>Math.max(a,Math.min(b,x)),a=>a[1],rnd,keys,[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']],{},i=>(keys[i?'ArrowRight':'KeyD']?1:0)-(keys[i?'ArrowLeft':'KeyA']?1:0),i=>(keys[i?'ArrowDown':'KeyS']?1:0)-(keys[i?'ArrowUp':'KeyW']?1:0),()=>{},()=>{},()=>{finished++},()=>time,'#00f','#f00');
+ return {inst,keys,finished:()=>finished,step:dt=>{time+=dt*1000;inst.update(dt)}};
+}
+test('Penalty shootout and volleyball actual simulation snapshots are valid and round-trip without guest physics',()=>{
+ for(const game of ['elf','volley']){
+  const h=pongTransportHarness(game),host=stateBallFixture(game),guest=stateBallFixture(game,true);
+  const seen=new Set();
+  for(let i=0;i<4200&&!host.finished();i++){
+   const k=host.keys;
+   k.KeyD=i%180<90;k.ArrowLeft=i%180<90;k.KeyW=i%160<80;k.ArrowUp=i%160<80;
+   if(game==='elf'){
+    const p=host.inst.who(),key=p?'Enter':'Space';
+    if(i%90===0&&p<2){k[key]=true;host.inst.key(key,p)}
+    if(i%90===46){k.Space=k.Enter=false}
+   }
+   host.step(1/60);
+   if(i%2!==0)continue;
+   const v=host.inst.netSnapshot().map(n=>Math.round(n*1000)/1000);
+   const p={version:1,round:1,seq:i+1,v};
+   assert.equal(h.api.olStateValid(p,5,game),true,game+' invalid snapshot '+JSON.stringify(v));
+   assert.equal(h.api.olStateReceive(h.guest,p,i*16),true);
+   guest.inst.netLoad(v);
+   assert.deepEqual(guest.inst.netSnapshot().map(n=>Math.round(n*1000)/1000),v,game+' roundtrip');
+   seen.add(game==='elf'?v[5]:v[9]+v[10]);
+  }
+  assert.equal(guest.finished(),0);
+  assert.ok(seen.size>1,game+' changed state');
+ }
+});
+test('Penalty and volleyball interpolation holds discrete turn and score changes; penalty gestures cancel safely',()=>{
+ for(const game of ['elf','volley']){
+  const h=pongTransportHarness(game),a=stateBallFixture(game).inst.netSnapshot(),b=a.slice();
+  b[0]+=20;
+  assert.equal(h.api.olStateSample({round:1,v:a,at:0},{round:1,v:b,at:40},20,game)[0],a[0]+10);
+  const index=game==='elf'?4:9;b[index]++;
+  assert.deepEqual(h.api.olStateSample({round:1,v:a,at:0},{round:1,v:b,at:40},20,game),a);
+  b[index]=-1;assert.equal(h.api.olStateValid({version:1,round:1,seq:1,v:b},5,game),false);
+ }
+ const h=pongTransportHarness('elf');h.guest.ctl=h.ss.ctl;h.guest.statePointers=new Map([[7,[400,200]]]);
+ h.api.olStateReleasePointers(h.guest);assert.deepEqual(h.sent.map(x=>x.p),[{p:'c',i:7,x:400,y:200}]);
+});
