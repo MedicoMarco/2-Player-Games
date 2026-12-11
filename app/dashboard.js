@@ -268,6 +268,9 @@ root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEv
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
 root.PlatformDashboard={render,renderSocial,navigate,openDetail,modes,personal,globalPrefs,supportedGamepads:[...supported]};
 navigate('home');
+// Publish only after the new layout and initial route have been built.
+menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
+document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
 setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
