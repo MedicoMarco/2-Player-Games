@@ -139,6 +139,15 @@ try{
  await nav('profile').click();assert.match(await page.locator('.pd-profile').innerText(),/Gastprofil/);
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
+ const lobby=page.getByRole('region',{name:'Online-Lobbys'});
+ await lobby.getByLabel('Online-Spiel auswählen').selectOption('driftrace');
+ assert.equal(await lobby.getByRole('button',{name:'Lobby einrichten'}).isVisible(),true);
+ await lobby.getByLabel('Raumcode').fill('bad');await lobby.getByRole('button',{name:'Beitreten',exact:true}).click();
+ await lobby.getByText('Bitte einen gültigen 20-stelligen Raumcode eingeben.').waitFor();
+ await page.evaluate(()=>location.hash='room='+'A'.repeat(20));
+ await page.waitForFunction(()=>document.querySelector('.pd-lobby-block input').value==='A'.repeat(20));
+ assert.ok((await lobby.innerText()).includes('Einladungslink erkannt'));
+
  assert.deepEqual(errors,[]);
  console.log('Dashboard routes, mobile widths, actual progress, filters, settings isolation, keyboard and game launch passed.');
 }finally{await browser.close()}
