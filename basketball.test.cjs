@@ -1,5 +1,5 @@
 'use strict';
-const html=require('node:fs').readFileSync('index.html','utf8');
+const html=require('./scripts/app-source.cjs')();
 const source=html.slice(html.indexOf("const bball=()=>{"),html.indexOf("\nRULES.bball=",html.indexOf("const bball=()=>{"))).replace("    dbg:()=>","    test:{P,ball,stats,rating,give,shoot,defend,actionDown,actionUp,inbound,step,setTime:v=>time=v,setClock:v=>shotClock=v,setOT:v=>ot=v},\n    dbg:()=>");
 function make(diff=1,solo=false,cpu=solo?2:0){
  let ended=null,keys={};const c=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const html=fs.readFileSync('index.html','utf8');
+const html=require('./scripts/app-source.cjs')();
 const src=html.slice(html.indexOf('function olIce(ss,v,from)'),html.indexOf('\nfunction olNew('));
 async function main(){
  const calls=[],errors=[],OL={sess:null};let listener,fail;

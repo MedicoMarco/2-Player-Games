@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8');
+const html=require('./scripts/app-source.cjs')();
 const start=html.indexOf('function mmOK('),end=html.indexOf('function mmNew(',start);
 assert.ok(start>=0&&end>start);
 const mmOK=new Function('cdR','cdS',html.slice(start,end)+';return mmOK')(c=>c%13,c=>Math.floor(c/13));

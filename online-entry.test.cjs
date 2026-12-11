@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8'),rules=JSON.parse(fs.readFileSync('firebase/database.rules.json','utf8')).rules;
+const html=require('./scripts/app-source.cjs')(),rules=JSON.parse(fs.readFileSync('firebase/database.rules.json','utf8')).rules;
 const source=html.slice(html.indexOf('const olSport=id=>'),html.indexOf('const olSportId='));
 const api=new Function(source+'return {olDuelGame,olRoomGame,olOnlineGame,ONLINE_DUEL_GAMES,ONLINE_ROOM_GAMES}')();
 const re=new RegExp(rules.matches.$mid.game['.validate'].match(/matches\(\/(.+)\/\)/)[1]);

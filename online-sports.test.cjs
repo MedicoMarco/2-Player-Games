@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync('index.html','utf8');
+const html=require('./scripts/app-source.cjs')();
 const source=html.slice(html.indexOf('const olSport=id=>'),html.indexOf('function rKey(k,d)'));
 const build=new Function('K','W','H','cl','rKey','pDown','pMove','pUp','cur', 'let idle=0,over=0;'+source+'return {olSportKey,olSportKeyEdge,olSportRelease,olSportsHostInput,setPhase:(a,b)=>{idle=a;over=b}}');
 const K={},events=[],calls=[];

@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
-const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+const html = require('./scripts/app-source.cjs')();
 const root = require('node:path');
 const factoryScripts = [...html.matchAll(/<script src="\.\/(factory-empire\/[^"?]+\.js)(\?[^"]*)?"><\/script>/g)]
  .map(([, file, query]) => ({ file, url: file+(query||''), source: fs.readFileSync(root.join(__dirname, file), 'utf8') }));
