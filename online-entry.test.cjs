@@ -169,6 +169,8 @@ const resumeSource=fs.readFileSync('app/core-src/rooms.js','utf8').split("const 
 function resumeHarness(game='ludo'){
  const now=1700000000000,uid='alice',code='A'.repeat(20),calls=[],stored=new Map(),storage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
  const room={game,host:'bob',ts:now-60000,status:'play',seats:{0:{k:'p',uid:'bob'},1:{k:'p',uid}},pings:{bob:now-1000,alice:now-1000},snap:JSON.stringify({snap:{seq:8}}),act:{alice:JSON.stringify({n:12,a:'roll'})}};
+ if(game==='nereid')room.snap=JSON.stringify({snap:{seq:8,rn:123,players:[]}});
+ if(game==='driftrace'){room.snap=JSON.stringify({run:'B'.repeat(20),ids:['bob','alice'],packet:{seq:0}});room.act.alice=JSON.stringify({seq:12,run:'B'.repeat(20),mask:0})}
  const ref={once:async event=>{calls.push(['read',event]);return {val:()=>room}}};
  const OL={me:uid,auth:{currentUser:{uid}},BL:{},db:{ref:path=>path?ref:{update:async v=>{calls.push(['update',v])}}}};
  const LUN={ref,code,role:'guest',seat:1,room,actN:15};
@@ -208,4 +210,24 @@ test('rejoin rejects lost seats, stale host, invalid snapshot, block, account or
  await assert.rejects(h.api.luResumeGuest(ticket,'ludo',()=>false));
  assert.equal(h.calls.length,0);
  h.OL.me='other';assert.equal(h.api.luResumeCandidate(),null);
+});
+
+test('real-time guest resume uses Nereid snapshots and Drift Race frame sequences',async()=>{
+ for(const game of ['nereid','driftrace']){
+  const h=resumeHarness(game),ticket=h.api.luResumeCandidate();
+  const result=await h.api.luResumeGuest(ticket,game,()=>true);
+  assert.equal(result.seat,1);assert.equal(result.actN,15);
+  h.room.act.alice=JSON.stringify(game==='driftrace'?{seq:28}:{n:28});
+  assert.equal((await h.api.luResumeGuest(ticket,game,()=>true)).actN,28);
+  h.LUN.ref=h.ref;h.LUN.actN=31;h.api.luRememberGuest(h.room);
+  assert.equal(h.api.luResumeCandidate().actN,15);
+  h.api.luRememberGuest(h.room,true);assert.equal(h.api.luResumeCandidate().actN,31);
+ }
+});
+test('real-time resume rejects incomplete snapshots and a mismatched race roster',async()=>{
+ for(const [game,payload] of [['nereid',{snap:{seq:8}}],['driftrace',{run:'B'.repeat(20),ids:['bob','other'],packet:{seq:0}}],['driftrace',{run:'invalid',ids:['bob','alice'],packet:{seq:0}}]]){
+  const h=resumeHarness(game);h.room.snap=JSON.stringify(payload);
+  await assert.rejects(h.api.luResumeGuest(h.api.luResumeCandidate(),game,()=>true));
+  assert.equal(h.calls.some(c=>c[0]==='update'),false);
+ }
 });
