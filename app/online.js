@@ -1494,15 +1494,16 @@ function olNew(role,mid,gid,names,t){
 /* Shared direct-game state transport v1: the host remains the sole simulation authority.
    The video track is suspended only after the guest proves it can render. */
 const OL_STATE_INTERVAL=1000/30,OL_STATE_DELAY=50;
-const olStateGame=id=>['pong','hockey','bball','kicker','elf','volley'].includes(id);
-const olStateFactory=id=>id==='pong'?typeof pong==='function'&&pong:id==='hockey'?typeof hockey==='function'&&hockey:id==='bball'?typeof bball==='function'&&bball:id==='kicker'?typeof kicker==='function'&&kicker:id==='elf'?typeof elf==='function'&&elf:id==='volley'?typeof volley==='function'&&volley:null;
+const olStateGame=id=>['pong','hockey','bball','kicker','elf','volley','tug'].includes(id);
+const olStateFactory=id=>id==='pong'?typeof pong==='function'&&pong:id==='hockey'?typeof hockey==='function'&&hockey:id==='bball'?typeof bball==='function'&&bball:id==='kicker'?typeof kicker==='function'&&kicker:id==='elf'?typeof elf==='function'&&elf:id==='volley'?typeof volley==='function'&&volley:id==='tug'?typeof tug==='function'&&tug:null;
 const olStateModeKey=id=>id==='pong'?'pongMode':'stateMode';
 const olStateFrameKey=id=>id==='pong'?'pongFrame':'stateFrame';
 const olStateMode=(ss,mode)=>olSend(ss.ctl,{[olStateModeKey(ss.gid)]:mode});
 function olStateValid(packet,target,game='pong'){
  const v=packet?.v, hockey=game==='hockey';
- if(!olStateGame(game)||packet?.version!==1||!Number.isSafeInteger(packet.round)||packet.round<1||!Number.isSafeInteger(packet.seq)||packet.seq<1||!Array.isArray(v)||v.length!==({pong:9,hockey:14,bball:38,kicker:16,elf:30,volley:13}[game])||!v.every(Number.isFinite))return false;
+ if(!olStateGame(game)||packet?.version!==1||!Number.isSafeInteger(packet.round)||packet.round<1||!Number.isSafeInteger(packet.seq)||packet.seq<1||!Array.isArray(v)||v.length!==({pong:9,hockey:14,bball:38,kicker:16,elf:30,volley:13,tug:9}[game])||!v.every(Number.isFinite))return false;
  const range=(n,min,max)=>n>=min&&n<=max,score=n=>Number.isInteger(n)&&range(n,0,target);
+ if(game==='tug')return range(v[0],-2,2)&&range(v[1],0,.4)&&range(v[2],-.1,1.2)&&[v[3],v[4]].every(n=>Number.isInteger(n)&&range(n,0,Math.ceil(target/2)))&&v.slice(5).every(n=>range(n,0,1));
  if(game==='elf'){
   const integer=(n,min,max)=>Number.isInteger(n)&&range(n,min,max);
   return range(v[0],0,800)&&range(v[1],0,480)&&range(v[2],3,20)&&range(v[3],0,2)&&integer(v[4],0,100000)&&integer(v[5],0,3)&&range(v[6],-.1,12)&&integer(v[7],0,3)&&range(v[8],140,660)&&range(v[9],90,325)&&range(v[10],0,1)&&range(v[11],206,594)&&range(v[12],143,267)&&[0,1].includes(v[13])&&range(v[14],206,594)&&range(v[15],-.1,2)&&range(v[16],0,1)&&range(v[17],0,1)&&[18,19,20,21,24,25].every(i=>integer(v[i],0,100000))&&v[18]<=v[20]&&v[19]<=v[21]&&integer(v[22],0,511)&&integer(v[23],0,511)&&integer(v[26],0,7)&&integer(v[27],-1,3)&&integer(v[28],-1,2)&&range(v[29],0,1)&&((v[27]===-1)===(v[28]===-1))&&(v[5]!==1||v[16]>0)
@@ -1521,6 +1522,11 @@ function olStateValid(packet,target,game='pong'){
 function olStateSample(previous,current,time,game='pong'){
  if(!previous||previous.round!==current.round)return current.v.slice();
  const a=previous.v,b=current.v,hockey=game==='hockey';
+ if(game==='tug'){
+  const v=(time<current.at?a:b).slice();if(a[3]!==b[3]||a[4]!==b[4]||Math.abs(a[0]-b[0])>.5||(!a[2]!==!b[2]))return v;
+  const mix=Math.max(0,Math.min(1,(time-previous.at)/Math.max(1,current.at-previous.at)));
+  for(const i of [0,5,6])v[i]=a[i]+(b[i]-a[i])*mix;return v
+ }
  if(game==='elf'||game==='volley'){
   const mix=Math.max(0,Math.min(1,(time-previous.at)/Math.max(1,current.at-previous.at))),v=(time<current.at?a:b).slice();
   const cut=game==='elf'?a[4]!==b[4]||a[5]!==b[5]||a[18]!==b[18]||a[19]!==b[19]||a[13]!==b[13]:a[9]!==b[9]||a[10]!==b[10]||a[12]!==b[12]||b[11]>a[11]+.2;
@@ -1579,13 +1585,41 @@ function olStateTick(time){
  ss.stateSentAt=time;ss.stateLastRound=ss.round;if(reliable)ss.stateReliableAt=time;
  olSend(ch,{[olStateFrameKey(ss.gid)]:packet})
 }
+// Adaptive presentation buffer: estimate arrival jitter using sequence gaps.
+// Long stalls and round changes reset the estimator instead of inflating delay.
+function olStateTiming(ss,last,current){
+ const initial=OL_STATE_DELAY;
+ if(!last||last.round!==current.round||current.at-last.at>500){
+  ss.stateJitter=0;ss.stateDelay=initial;ss.stateCadence=OL_STATE_INTERVAL;ss.statePlayout=null;return
+ }
+ const gap=current.at-last.at,steps=current.seq-last.seq;
+ if(gap<=0||steps<=0||steps>15)return;
+ const cadence=ss.stateCadence??OL_STATE_INTERVAL;
+ const sample=gap/steps;
+ // Smooth observed cadence to account for hosts running at reduced frame rates.
+ ss.stateCadence=Math.max(OL_STATE_INTERVAL,Math.min(100,cadence+(sample-cadence)*.08));
+ const jitter=ss.stateJitter??0;
+ ss.stateJitter=jitter+(Math.min(150,Math.abs(gap-cadence*steps))-jitter)*.125;
+ const goal=Math.max(35,Math.min(150,ss.stateCadence+12+ss.stateJitter*2));
+ const delay=ss.stateDelay??initial;
+ // Increase rapidly for bursts, reduce slowly when the connection stabilizes.
+ ss.stateDelay=delay+(goal-delay)*(goal>delay?.25:.035);
+}
+function olStatePlayout(ss,time){
+ const target=time-(ss.stateDelay??OL_STATE_DELAY);
+ const old=ss.statePlayout;
+ // Buffer adjustments may hold a frame but must never rewind a visible timeline.
+ const next=old==null?target:Math.max(old,target);
+ ss.statePlayout=next;return next
+}
 function olStateReceive(ss,packet,time=performance.now()){
  if(!olStateGame(ss.gid)||!ss.role||ss.stateFallback||!olStateValid(packet,ss.t,ss.gid))return false;
  const last=ss.stateCurrent;
  if(last&&(packet.round<last.round||packet.seq<=last.seq))return false;
  const current={...packet,v:packet.v.slice(),at:time};
- if(!last||last.round!==packet.round)ss.stateFrames=[];
- ss.stateCurrent=current;const frames=ss.stateFrames||(ss.stateFrames=[]);frames.push(current);if(frames.length>8)frames.shift();return true
+ olStateTiming(ss,last,current);
+ if(!last||last.round!==packet.round||current.at-last.at>500)ss.stateFrames=[];
+ ss.stateCurrent=current;const frames=ss.stateFrames||(ss.stateFrames=[]);frames.push(current);if(frames.length>16)frames.shift();return true
 }
 function olStateBufferedSample(frames,time,game='pong'){
  if(!frames?.length)return null;
@@ -1611,7 +1645,7 @@ function olStateDraw(ss,g,time){
  try{
   if(!ss.stateView||ss.stateViewRound!==ss.stateCurrent.round){ss.stateView=olStateFactory(ss.gid)(ss.t,true);ss.stateViewRound=ss.stateCurrent.round}
   c=g;g.setTransform(1,0,0,1,0,0);
-  ss.stateView.netLoad(olStateBufferedSample(ss.stateFrames,time-OL_STATE_DELAY,ss.gid));
+  ss.stateView.netLoad(olStateBufferedSample(ss.stateFrames,olStatePlayout(ss,time),ss.gid));
   ss.stateView.draw();
   if(!ss.stateRendering){
    olStateReleasePointers(ss);ss.stateRendering=true;document.body.classList.add('stateg');
