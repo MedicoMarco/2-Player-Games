@@ -97,8 +97,17 @@ function progress(g){
 }
 function cover(g,cls='pd-cover'){
  const box=el('div',cls);box.style.setProperty('--game-accent',KC[g.cat]||'#385d88');
- if(g.th){const im=el('img');im.alt='';im.loading='lazy';im.decoding='async';im.src=g.th;box.append(im)}
- else {const fallback=el('span','pd-cover-symbol');if(typeof g.ic==='string'&&g.ic.startsWith('<svg'))fallback.innerHTML=g.ic;else fallback.textContent=g.ic||'◇';box.append(fallback)}
+ const fallback=el('span','pd-cover-symbol');
+ if(typeof g.ic==='string'&&g.ic.startsWith('<svg'))fallback.innerHTML=g.ic;else fallback.textContent=g.ic||'◇';
+ box.append(fallback);
+ // Original static artwork does not require the deferred game engine.
+ const src=g.th||(/^[a-z]+$/.test(g.id)?'./previews/'+g.id+'.webp':null);
+ if(src){
+  const im=el('img');im.alt='';im.loading='lazy';im.decoding='async';im.style.visibility='hidden';
+  im.onload=()=>{im.style.visibility='';fallback.remove();if(!g.th)g.th=src};
+  im.onerror=()=>{im.remove()};
+  box.append(im);im.src=src;
+ }
  return box;
 }
 function favorite(g){const selected=S.fav.includes(g.id),b=button(selected?'★':'☆',()=>{S.fav=selected?S.fav.filter(x=>x!==g.id):[...S.fav,g.id];save();if(!selected)ach('fav','Erster Favorit');render()},'pd-fav');b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(selected?'Favorit entfernen: ':'Favorit hinzufügen: ')+g.n);return b}
