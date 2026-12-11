@@ -794,10 +794,13 @@ function luForgetResume(uid,code){
  const v=luResumeStored();
  if(v&&v.uid===uid&&(!code||v.code===code))try{sessionStorage.removeItem(LU_RESUME_KEY)}catch(_){}
 }
-function luRememberGuest(room=LUN.room){
+function luRememberGuest(room=LUN.room,force=false){
  if(!OL.me||LUN.role!=='guest'||!LUN.ref||!luResumeGame(room?.game)||!['lobby','play'].includes(room.status)||! /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(LUN.code))return;
  const s=room.seats?.[LUN.seat];if(s?.k!=='p'||s.uid!==OL.me||LUN.seat<1)return;
- const existing=luResumeStored(),actN=Math.max(luResumeNumber(LUN.actN),existing?.uid===OL.me&&existing.code===LUN.code?luResumeNumber(existing.actN):0);
+ const existing=luResumeStored();
+ // Avoid synchronous storage writes on every real-time snapshot; pagehide forces the latest ticket.
+ if(!force&&['nereid','driftrace'].includes(room.game)&&existing?.uid===OL.me&&existing.code===LUN.code&&existing.seat===LUN.seat&&olNow()-existing.at>=0&&olNow()-existing.at<1000)return;
+ const actN=Math.max(luResumeNumber(LUN.actN),existing?.uid===OL.me&&existing.code===LUN.code?luResumeNumber(existing.actN):0);
  try{sessionStorage.setItem(LU_RESUME_KEY,JSON.stringify({uid:OL.me,code:LUN.code,game:room.game,seat:LUN.seat,at:olNow(),actN}))}catch(_){}
 }
 function luResumeBounded(p){
@@ -819,7 +822,7 @@ async function luResumeGuest(ticket,game,active){
  if(Object.values(room.seats||{}).some(s=>s?.k==='p'&&s.uid!==uid&&OL.BL?.[s.uid]))throw Error('Der Raum enthält einen blockierten Spieler.');
  if(room.status==='play'){
   let snap;try{const payload=JSON.parse(room.snap);snap=game==='driftrace'?payload.packet:payload.snap;
-   if(game==='driftrace'&&(!Array.isArray(payload.ids)||!payload.ids.includes(uid)||payload.ids[0]!==room.host))snap=null;
+   if(game==='driftrace'&&(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(payload.run||'')||!Array.isArray(payload.ids)||payload.ids.length<2||payload.ids.length>10||new Set(payload.ids).size!==payload.ids.length||!payload.ids.includes(uid)||payload.ids[0]!==room.host))snap=null;
    if(game==='nereid'&&!Array.isArray(snap?.players))snap=null;
   }catch(_){}
   if(!snap||!Number.isSafeInteger(snap.seq)||snap.seq<(game==='driftrace'?0:1))throw Error('Der aktuelle Spielzustand ist noch nicht verfügbar.');
