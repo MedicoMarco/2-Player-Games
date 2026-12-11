@@ -564,6 +564,7 @@ function olPresence(){
   connected.on('value',changed);
 }
 function olUpdateGame(){
+  olLobbyShareButton();
   if(!cur&&!OL.sess&&progState?.incoming)progPush();
   const game=OL.sess?.cur||OL.sess?.gid||(cur&&gdef?.id)||null;
   if(OL.game===game)return;
