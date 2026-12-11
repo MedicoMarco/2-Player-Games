@@ -262,9 +262,9 @@ async function leaveAccount(){
  if(!alive(q))return;
  detach();for(const [id,raw] of guest)apply(q.s,id,'guest',raw);q.s.gameSaveOwner='guest';persistHub(q.s);
 }
-async function attach({s,uid,db,active,notify,canApply=()=>true,chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
+async function attach({s,uid,db,active,notify,canApply=()=>true,coopFriends=()=>[],chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,coopFriends,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -485,11 +485,49 @@ async function factoryRestoreRequest(uid){
  if(!alive(q)||!request||!factoryRuntime().validSave(request.value))return null;
  return request;
 }
+// Shared campaigns stay on their authoritative pair path. Never import or
+// overwrite a partner's progress through the private save manager.
+const COOP_TOTAL=192,COOP_UID=/^[A-Za-z0-9_-]{1,128}$/,COOP_EXP=/^[A-Za-z0-9_-]{20}$/;
+function coopFriends(){
+ const q=managerSession();
+ return q.coopFriends().filter(f=>f&&typeof f.uid==='string'&&COOP_UID.test(f.uid)&&f.uid!==q.uid).map(f=>({uid:f.uid,name:String(f.name||'Partner')}));
+}
+function coopAllowed(q,partner){
+ return alive(q)&&COOP_UID.test(q.uid)&&typeof partner==='string'&&COOP_UID.test(partner)&&partner!==q.uid&&q.coopFriends().some(f=>f.uid===partner);
+}
+function coopRef(q,partner){
+ if(!coopAllowed(q,partner))throw Error('Keine aktive Freundschaft oder kein Zugriff auf diesen Spielstand.');
+ return q.db.ref('atlasPairs/'+[q.uid,partner].sort().join('/'));
+}
+function coopRunValid(run){
+ return run?.v===1&&typeof run.seed==='string'&&/^[A-Za-z0-9-]{12,80}$/.test(run.seed)&&Number.isFinite(run.created)&&run.created>0;
+}
+function coopCount(p){return Object.entries(p?.solved||{}).filter(([k,v])=>/^r(0|[1-9][0-9]{0,2})$/.test(k)&&Number(k.slice(1))<COOP_TOTAL&&v===true).length}
+async function coopSources(partner){
+ const q=managerSession(),ref=coopRef(q,partner),role=[q.uid,partner].sort().indexOf(q.uid);
+ const rows=(await bounded(ref.once('value'),10000)).val()||{};
+ if(!coopAllowed(q,partner))throw Error('Zugriff auf Expeditionen wurde geändert.');
+ return Object.entries(rows).filter(([id,run])=>COOP_EXP.test(id)&&coopRunValid(run)).map(([id,run])=>({id,created:run.created,own:coopCount(run.players?.['p'+role]),partner:coopCount(run.players?.['p'+(1-role)]),total:COOP_TOTAL})).sort((a,b)=>b.created-a.created);
+}
+async function coopExport(partner,id){
+ const q=managerSession();
+ if(typeof id!=='string'||!COOP_EXP.test(id))throw Error('Ungültige Expedition.');
+ const ref=coopRef(q,partner),role=[q.uid,partner].sort().indexOf(q.uid);
+ const run=(await bounded(ref.child(id).once('value'),10000)).val();
+ if(!coopAllowed(q,partner)||!q.canApply()||!coopRunValid(run))throw Error('Expedition nicht verfügbar.');
+ // Own progress only: no partner drafts, inventory, private account data or chat.
+ const own=run.players?.['p'+role]||{},progress={};
+ for(const kind of ['solved','items','used','drafts']){
+  const entries=Object.entries(own[kind]||{}).filter(([k,v])=>/^r(0|[1-9][0-9]{0,2})$/.test(k)&&Number(k.slice(1))<COOP_TOTAL&&(kind==='drafts'?typeof v==='string'&&/^[01]{25,49}$/.test(v):v===true));
+  if(entries.length)progress[kind]=Object.fromEntries(entries);
+ }
+ return {format:'play2gether-atlas-own-progress',version:1,expedition:id,role,created:run.created,exportedAt:Date.now(),progress};
+}
 function getStatus(){
  const q=session;
  return {signedIn:!!q&&alive(q),account:q&&alive(q)?q.uid:null,loading,ready:!!q?.ownerReady,cloudBackupsAvailable:!!q&&!q.cloudBackupDisabled,items:ids.map(id=>({id,name:names[id],cloudBackupLarge:!!q?.cloudBackupLarge.has(id),state:!q?'offline':q.blocked.has(id)?'conflict':q.retry.has(id)?'pending':q.ready.has(id)?'ready':'pending'}))};
 }
-root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,factorySources,factoryExport,stageFactoryRestore,factoryRestoreRequest,recordFactoryBackup,validateFactoryImport,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
+root.GameSaves={pack,unpack,fields,pulse,mergeProgress,attach,detach,leaveAccount,schedule,flush,resolveConflicts,exportSaves,parseExport,listBackups,restoreBackup,importSave:(id,value,account)=>{const q=managerSession();if(account!==q.uid)throw Error('Konto wurde gewechselt.');return replaceSave(id,JSON.stringify(value),q)},getStatus,coopFriends,coopSources,coopExport,factorySources,factoryExport,stageFactoryRestore,factoryRestoreRequest,recordFactoryBackup,validateFactoryImport,get loading(){return loading},get ownerReady(){return !session||session.ownerReady}};
 if(typeof module!=='undefined')module.exports=root.GameSaves;
 root.document?.getElementById('save-conflicts')?.addEventListener('click',()=>void resolveConflicts());
 if(root.addEventListener){
