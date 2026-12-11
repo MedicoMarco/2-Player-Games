@@ -426,7 +426,7 @@ async function recordFactoryBackup(uid,value){
 async function factorySources(){
  const q=managerSession(),runtime=factoryRuntime();
  const entries=[];
- for(const [id,suffix,label] of [['local','','Lokale Fabrik'],['compatible','.compatible','Kompatibler lokaler Stand'],['recovery','.recovery','Lokaler Wiederherstellungspunkt'],['cloudCopy','.cloud-backup','Gesicherter früherer Cloud-Stand']]){
+ for(const [id,suffix,label] of [['local','','Lokale Fabrik'],['compatible','.compatible','Kompatibler lokaler Stand'],['recovery','.recovery','Lokaler Wiederherstellungspunkt'],['cloudCopy','.cloud-backup','Gesicherter früherer Cloud-Stand'],['before','.manager-before','Stand vor Wiederherstellung']]){
   const value=await factoryRead(q,suffix);
   if(value)entries.push({id,label,ts:value.ts,r:runtime.revision(value),cash:value.m});
  }
@@ -441,7 +441,7 @@ async function factorySources(){
 async function factoryExport(source,expectedRevision=null){
  const q=managerSession(),runtime=factoryRuntime();
  let value;
- const suffixes={local:'',compatible:'.compatible',recovery:'.recovery',cloudCopy:'.cloud-backup'};
+ const suffixes={local:'',compatible:'.compatible',recovery:'.recovery',cloudCopy:'.cloud-backup',before:'.manager-before'};
  if(source==='cloud')value=await factoryCloud(q);
  else if(Object.hasOwn(suffixes,source))value=await factoryRead(q,suffixes[source]);
  else if(/^day:[0-6]$/.test(source))value=(await get(factoryKey(q.uid)+'.manager-day-'+source.slice(4)))?.value;
