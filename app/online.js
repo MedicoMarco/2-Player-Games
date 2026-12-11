@@ -1546,16 +1546,24 @@ function olPongReceive(ss,packet,time=performance.now()){
  if(ss.gid!=='pong'||!ss.role||ss.pongFallback||!olPongValid(packet,ss.t))return false;
  const last=ss.pongCurrent;
  if(last&&(packet.round<last.round||packet.seq<=last.seq))return false;
- ss.pongPrevious=last?.round===packet.round?last:null;
- ss.pongCurrent={...packet,v:packet.v.slice(),at:time};return true
+ const current={...packet,v:packet.v.slice(),at:time};
+ if(!last||last.round!==packet.round)ss.pongFrames=[];
+ ss.pongCurrent=current;const frames=ss.pongFrames||(ss.pongFrames=[]);frames.push(current);if(frames.length>8)frames.shift();return true
+}
+function olPongBufferedSample(frames,time){
+ if(!frames?.length)return null;
+ let i=1;while(i<frames.length&&frames[i].at<time)i++;
+ if(i===frames.length)return frames.at(-1).v.slice();
+ return olPongSample(frames[i-1],frames[i]||frames[0],time)
 }
 function olPongDraw(ss,g,time){
  if(!ss.pongCurrent||ss.pongFallback)return false;
  const original=c,oldLS=LS;
+ if(!ss.reconnecting&&!ss.dead&&!document.hidden&&time-ss.pongCurrent.at>3000){ss.pongFallback=true;ss.pongRendering=false;document.body.classList.remove('pongg');olSend(ss.ctl,{pongMode:'video'});return false}
  try{
   if(!ss.pongView)ss.pongView=pong(ss.t);
   c=g;g.setTransform(1,0,0,1,0,0);
-  ss.pongView.netLoad(olPongSample(ss.pongPrevious,ss.pongCurrent,time-OL_PONG_DELAY));
+  ss.pongView.netLoad(olPongBufferedSample(ss.pongFrames,time-OL_PONG_DELAY));
   ss.pongView.draw();
   if(!ss.pongRendering){
    ss.pongRendering=true;document.body.classList.add('pongg');
