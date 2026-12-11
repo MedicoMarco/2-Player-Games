@@ -1597,7 +1597,7 @@ function olStateBufferedSample(frames,time,game='pong'){
 // a remote mallet held down. Keep the legacy pointer-up packet for old Pong hosts.
 function olStateReleasePointers(ss){
  for(const q of ss.sportTouches?.values()||[])olSend(ss.ctl,{p:'c',i:q.i});ss.sportTouches?.clear();
- for(const [id,point] of ss.statePointers||[])olSend(ss.ctl,{p:'u',i:id,x:point[0],y:point[1]});
+ for(const [id,point] of ss.statePointers||[])olSend(ss.ctl,{p:ss.gid==='elf'?'c':'u',i:id,x:point[0],y:point[1]});
  ss.statePointers?.clear();
 }
 function olStateUseVideo(ss){
@@ -1698,7 +1698,7 @@ function olHostMsg(m){
   if(!ss.boardDuel&&m.k!==undefined)rKey(String(m.k),m.d?1:0);
   else if(!ss.boardDuel&&m.p){
     const id='g'+m.i,x=cl(+m.x||0,-60,W+60),y=cl(+m.y||0,-60,H+60);
-    if(m.p=='d')pDown(1,id,x,y);else if(m.p=='m')pMove(1,id,x,y,!!m.mo);else if(m.p=='u'){pMove(1,id,x,y,false);pUp(1,id)}
+    if(m.p=='d')pDown(1,id,x,y);else if(m.p=='m')pMove(1,id,x,y,!!m.mo);else if(m.p=='u'){pMove(1,id,x,y,false);pUp(1,id)}else if(m.p==='c'&&olStateGame(ss.gid))pUp(1,id,true)
   }else if(m.a=='again')olAgain(1,m.g);
   else if(m.bye)olOppLeft(olEsc(ss.names[1])+' hat das Spiel verlassen.');
 }
@@ -1927,7 +1927,7 @@ function olLeave(msg){
   const up=(e,cancel=false)=>{const s=gs();if(!s||!sportSurface(e))return;const[x,y]=xy(e);
     if(olSport(olSportId(s))){const q=s.sportTouches?.get(e.pointerId);if(!q)return;s.sportTouches.delete(e.pointerId);olSend(s.ctl,{p:cancel?'c':'u',i:q.i,x,y});return}
     if(olStateGame(s.gid)&&!s.statePointers?.delete(e.pointerId))return;
-    olSend(s.ctl,{p:'u',i:e.pointerId,x,y})};
+    olSend(s.ctl,{p:cancel&&s.gid==='elf'&&s.stateRendering?'c':'u',i:e.pointerId,x,y})};
   for(const surface of [gv,gc]){
     surface.addEventListener('pointerdown',down);surface.addEventListener('pointermove',move);
     surface.addEventListener('pointerup',e=>up(e));surface.addEventListener('pointercancel',e=>up(e,true));surface.addEventListener('lostpointercapture',e=>{if(olSport(olSportId(gs()))||olStateGame(gs()?.gid))up(e,true)});
