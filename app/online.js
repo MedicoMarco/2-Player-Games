@@ -713,10 +713,14 @@ function olInvites(){
   }
   olCards();
 }
+async function olPrepareGameAssets(gid){
+ const ids=gid==='cup'?cupAll().filter(olDuelGame):[gid];
+ await Promise.all(ids.filter(id=>window.LazyGames.has(id)&&!window.LazyGames.ready(id)).map(id=>window.LazyGames.load(id)));
+}
 async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
-  const account=OL.me,assets=gid==='cup'?'spot':gid;if(window.LazyGames.has(assets)&&!window.LazyGames.ready(assets)){try{await window.LazyGames.load(assets)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;}
+  const account=OL.me;try{await olPrepareGameAssets(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;
   if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
@@ -780,7 +784,7 @@ async function olAcceptOnce(u){
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
     if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
-    const account=OL.me,assets=m.game==='cup'?'spot':m.game;if(window.LazyGames.has(assets)&&!window.LazyGames.ready(assets)){await window.LazyGames.load(assets);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;}
+    const account=OL.me;await olPrepareGameAssets(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
     await olGuest(v.mid,Object.assign(m,{gc}));
@@ -1175,7 +1179,7 @@ function olLeave(msg){
         display?.draw();return;
       }
       if(tn&&TNS)tennisGuest(g);
-      if(on&&CHS)chessGuest(g);
+      if(on&&CHS&&typeof chess==='function')chessGuest(g);
       paintGameWorld(id,gv,s.worldVariant);
     };
     fr();

@@ -90,7 +90,8 @@ const entries=[
  {id:'platform-assets-saves-20261211',title:'Schnellerer Start und Spielstände',body:'Vorschaubilder werden bei Bedarf geladen. Super Bowling lädt erst beim Öffnen. Konflikte zwischen lokalem und Cloud-Spielstand lassen sich in einem eigenen Fenster sicher klären.'},
  {id:'platform-modular-lazy-20261211',title:'Technischer Plattform-Umbau',body:'Weitere Spiele laden ihre Module erst bei Bedarf. Der Hauptseiten-Code wurde aufgeteilt und die Ausführung fremder Inline-Skripte stärker eingeschränkt.'},
  {id:'platform-heavy-games-lazy-20261211',title:'Schnellerer Start großer Spiele',body:'Factory Empire, Abyss Protocol und weitere Module von Garage Republic werden erst beim Öffnen geladen. Bereits geladene Module können offline aus dem Cache genutzt werden.'},
- {id:'platform-more-lazy-20261211',title:'Spiele schneller öffnen',body:'Drift Duell, Vier gewinnt, Schiffe versenken, Fehlersuche, Kristallfeld, Höllenwacht und Solitär laden ihre Spielmodule bei Bedarf statt beim Seitenstart.'}
+ {id:'platform-more-lazy-20261211',title:'Spiele schneller öffnen',body:'Drift Duell, Vier gewinnt, Schiffe versenken, Fehlersuche, Kristallfeld, Höllenwacht und Solitär laden ihre Spielmodule bei Bedarf statt beim Seitenstart.'},
+ {id:'platform-classic-engines-20261211',title:'Kompaktere Spielübersicht',body:'Weitere 17 Sport- und Rätselspiele laden ihre Spiel-Engine erst beim Öffnen. Online-Cups bereiten benötigte Spielmodule vor dem Verbindungsaufbau vor.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
