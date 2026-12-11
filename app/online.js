@@ -460,6 +460,7 @@ async function olInProfile(u,epoch,diag){
   olDiagStop();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
 }
 function olGone(){
+  void olPublicStop();
   olSessionRepairStatus='';olStopProfileRetry();
   window.GameSaves?.detach();
   stopOutgoingRequests();
@@ -1183,12 +1184,75 @@ function olLobbyShareRoom(){
  if(!navigator.clipboard?.writeText){toast('Einladungslink kann hier nicht kopiert werden. Nutze den Raumcode.');return}
  navigator.clipboard.writeText(link).then(()=>toast('Einladungslink kopiert. Nur mit gewünschten Mitspielern teilen.')).catch(()=>toast('Link konnte nicht kopiert werden. Nutze den Raumcode.'));
 }
+// Public directory is opt-in per room, private by default. Only a host can
+// advertise a waiting room; the existing room/seat rules still govern joining.
+const OL_LOBBY_LEASE=120000;
+let olPublicRoom=null,olPublicQueue=Promise.resolve();
+function olPublicRoomInfo(){
+ const r=typeof LUN!=='undefined'?LUN:null;
+ if(!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby'||!olLobbyCode(r.code)||!olRoomGame(r.room.game))return null;
+ const seats=Object.values(r.room.seats||{}),players=seats.filter(s=>s?.k==='p').length,open=seats.filter(s=>s?.k==='open').length;
+ if(!open||!players)return null;
+ return {code:r.code,game:r.room.game,players,open}
+}
+function olPublicQueueWork(fn){
+ const result=olPublicQueue.then(fn,fn);olPublicQueue=result.catch(()=>{});return result
+}
+function olPublicStop(){
+ const previous=olPublicRoom;if(!previous)return Promise.resolve();
+ olPublicRoom=null;clearInterval(previous.timer);
+ return olPublicQueueWork(async()=>{
+  if(OL.me!==previous.uid||OL.db!==previous.db)return;
+  // Do not remove a different room advertised by another tab of this account.
+  await previous.ref.transaction(v=>v==null?null:v.code===previous.code?null:undefined,undefined,false);
+ }).catch(()=>{});
+}
+function olPublicRefresh(state){
+ if(olPublicRoom!==state||state.busy)return Promise.resolve(false);
+ state.busy=true;
+ return olPublicQueueWork(async()=>{
+  const info=olPublicRoomInfo();
+  if(olPublicRoom!==state||!info||info.code!==state.code||OL.me!==state.uid||OL.db!==state.db)return false;
+  await state.ref.set({...info,ts:olTS()});
+  return olPublicRoom===state;
+ }).catch(error=>{
+  if(olPublicRoom===state){
+   if(/permission|denied/i.test(String(error?.code||error?.message||''))){void olPublicStop();toast('Öffentliche Lobbys sind nicht verfügbar. Der Raum bleibt über seinen Code erreichbar.')}
+   else toast('Lobby-Verzeichnis vorübergehend nicht erreichbar.');
+  }
+  return false
+ }).finally(()=>{state.busy=false;olLobbyShareButton()});
+}
+function olPublicToggle(){
+ if(olPublicRoom){void olPublicStop();olLobbyShareButton();toast('Lobby aus dem öffentlichen Verzeichnis entfernt.');return}
+ const info=olPublicRoomInfo();if(!info)return;
+ const state={uid:OL.me,db:OL.db,code:info.code,ref:OL.db.ref('lobbyDirectory/'+OL.me),busy:false,timer:null};
+ olPublicRoom=state;state.timer=setInterval(()=>{if(!olPublicRoomInfo()||olPublicRoomInfo().code!==state.code)void olPublicStop();else void olPublicRefresh(state)},45000);
+ olLobbyShareButton();void olPublicRefresh(state).then(ok=>{if(ok)toast('Lobby ist öffentlich auffindbar.')});
+}
+async function olPublicList(){
+ if(!olLobbyAccount())throw Error('Melde dich an, um öffentliche Lobbys zu sehen.');
+ const me=OL.me,db=OL.db;
+ const query=db.ref('lobbyDirectory').orderByChild('ts').startAt(olNow()-OL_LOBBY_LEASE).limitToLast(50);
+ const snap=await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('Lobby-Verzeichnis antwortet nicht.')),8000);
+  Promise.resolve(query.once('value')).then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)});
+ });
+ if(!olLobbyAccount()||OL.me!==me||OL.db!==db)throw Error('Konto wurde gewechselt.');
+ return Object.entries(snap.val()||{}).filter(([uid,v])=>uid!==me&&olAllowed(uid)&&olLobbyCode(v?.code)===v.code&&olRoomGame(v.game)&&Number.isFinite(v.ts)&&v.ts>=olNow()-OL_LOBBY_LEASE&&Number.isInteger(v.players)&&v.players>=1&&Number.isInteger(v.open)&&v.open>=1&&v.players+v.open<=(v.game==='ludo'?4:10)).map(([,v])=>({code:v.code,game:v.game,players:v.players,open:v.open,ts:v.ts})).sort((a,b)=>b.ts-a.ts)
+}
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
  let b=document.getElementById('ol-lobby-share');
  if(!b){b=document.createElement('button');b.type='button';b.id='ol-lobby-share';b.className='btn g';b.textContent='Einladungslink';b.onclick=olLobbyShareRoom;bar.append(b)}
  const r=typeof LUN!=='undefined'?LUN:null;
  b.hidden=!olLobbyAccount()||!r?.ref||r.room?.status!=='lobby'||!olLobbyCode(r.code);
+ const info=olPublicRoomInfo();
+ if(olPublicRoom&&(!info||info.code!==olPublicRoom.code))void olPublicStop();
+ let publish=document.getElementById('ol-lobby-publish');
+ if(!publish){publish=document.createElement('button');publish.type='button';publish.id='ol-lobby-publish';publish.className='btn g';publish.onclick=olPublicToggle;bar.append(publish)}
+ publish.hidden=!info;publish.textContent=olPublicRoom?'Nicht mehr öffentlich':'Öffentlich auflisten';
+ publish.setAttribute('aria-pressed',String(!!olPublicRoom));
 }
 
 /* ---- Klick-Verteilung ---- */
