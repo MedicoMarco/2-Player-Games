@@ -1,13 +1,14 @@
 /* ===== Basketball Duel ===== */
-const bball=()=>{
+const bball=(target=S.t,remote=false)=>{
   // Shared-court 1v1 streetball. Horizontal ground plane + independent ball height.
-  const solo=isSolo(),cpu=!!S.cpu,ai=cpu?1:-1,STEP=1/120,seconds=30+S.t*5;
+  const solo=!remote&&isSolo(),cpu=!remote&&!!S.cpu,ai=cpu?1:-1,STEP=1/120,seconds=30+target*5;
   const X0=46,X1=754,Y0=105,Y1=369,CY=237,GR=850,RAD=15;
   const colors=['#52a9fa','#f27572'],sc=[0,0],stats=[0,1].map(()=>({shots:0,made:0,steals:0,blocks:0,rebounds:0,perfect:0}));
   const P=[0,1].map(i=>({x:i?510:290,y:CY,vx:0,vy:0,energy:100,sprint:false,action:false,charge:0,cd:0,jump:0,protect:0,aiDelay:0,aiTarget:0,aiThink:0,aiX:0,aiY:0,aiRun:false,aiState:null}));
   const hoops=[{x:713,y:CY,z:64},{x:87,y:CY,z:64}],ball={owner:0,x:0,y:0,z:13,vx:0,vy:0,vz:0,shot:null,lock:0,last:0};
   const touches=new Map(),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),attack=i=>i===0?1:-1,opp=i=>1-i;
   let time=seconds,shotClock=12,elapsed=0,acc=0,finished=false,ot=false,check=0,checkOwner=0,lastPoss=0,notice='LOS!',noticeT=1,possessions=0,turnovers=0;
+  const notices=['LOS!','DUNK!','PERFEKT','BEDRÄNGT','GUTER WURF','ZU FRÜH','ZU SPÄT','STEAL!','BLOCK!','RING · REBOUND','REBOUND','SHOT CLOCK · BALLWECHSEL','GOLDEN BASKET · NÄCHSTER KORB GEWINNT','2 PUNKTE','3 PUNKTE','2 PUNKTE · GREEN!','3 PUNKTE · GREEN!'];
   const say=(s,t=1)=>{notice=s;noticeT=t};
   function held(i){const p=P[i];ball.x=p.x+attack(i)*9;ball.y=p.y+Math.sin(elapsed*15)*5;ball.z=12+9*Math.abs(Math.sin(elapsed*11))}
   function give(i,rebound=false){
@@ -26,7 +27,7 @@ const bball=()=>{
     const pressure=front?cl((83-gap)/83,0,1):cl((42-gap)/70,0,.4);
     const target=.43+cl(d/610,0,1)*.39;
     const window=cl(.14-d*.000115-pressure*.05,.035,.135)*(i===ai?1:LV([1.3,1,.85]));
-    return {d,pressure,target,window,points:d>=247?3:2,dunk:d<42&&gap>37};
+    return {d,pressure,target,window:remote&&Number.isFinite(p.netWindow)?p.netWindow:window,points:d>=247?3:2,dunk:d<42&&gap>37};
   };
   function loose(x,y,vx,vy,vz,lock=.18){ball.owner=-1;ball.shot=null;ball.x=x;ball.y=y;ball.vx=vx;ball.vy=vy;ball.vz=vz;ball.lock=lock}
   function shoot(i){
@@ -219,14 +220,14 @@ const bball=()=>{
     drawHoop(0);drawHoop(1);const order=[0,1].sort((a,b)=>P[a].y-P[b].y);for(const i of order)drawPlayer(i);
     circ(ball.x,ball.y,8,'#17233445');drawBall(ball.x,ball.y-ball.z,7.5,'#ee8944');
     rr(12,9,776,65,13,'#0e1928');const short=s=>String(s).slice(0,15);
-    textAt(cover?'SPIELER 1':solo?'DU':short(n1),148,27,11,colors[0],'800');textAt(sc[0],148,58,29,'#c5e1ff','900');
-    textAt(cover?'SPIELER 2':cpu?'CPU':short(n2()),652,27,11,colors[1],'800');textAt(sc[1],652,58,29,'#ffd1cd','900');
+    textAt(cover?'SPIELER 1':solo?'DU':short(ON?.names?.[0]||n1),148,27,11,colors[0],'800');textAt(sc[0],148,58,29,'#c5e1ff','900');
+    textAt(cover?'SPIELER 2':cpu?'CPU':short(ON?.names?.[1]||n2()),652,27,11,colors[1],'800');textAt(sc[1],652,58,29,'#ffd1cd','900');
     textAt(ot?'GOLDEN BASKET':Math.ceil(time)+' s',400,33,23,'#fff','900');textAt('SHOT CLOCK  '+Math.ceil(shotClock),400,58,12,shotClock<4?'#ff8b76':'#b8cbdc','800');
     if(!cover&&noticeT>0){rr(260,79,280,23,6,'#162535ee');textAt(notice,400,95,11,'#ffe0a2','800')}
     if(!cover)for(let i=0;i<2;i++){
       if(i===ai)continue;const l=touchLayout(i),p=P[i],co=colors[i],y=431;
       const t=[...touches.values()].find(t=>t.i===i&&t.kind==='move');circ(l.jx,y,34,'#1b2b3e');circ(l.jx,y,28,'#42566b');
-      circ(l.jx+(t?cl(t.x-t.x0,-25,25):0),y+(t?cl(t.y-t.y0,-25,25):0),13,'#9bafc3');textAt('MOVE',l.jx,478,10,'#b7c8db','700');
+      circ(l.jx+(remote?p.netDX||0:t?cl(t.x-t.x0,-25,25):0),y+(remote?p.netDY||0:t?cl(t.y-t.y0,-25,25):0),13,'#9bafc3');textAt('MOVE',l.jx,478,10,'#b7c8db','700');
       circ(l.ax,y,34,p.action?'#4f906f':co);textAt(ball.owner===i?'WURF':'BLOCK',l.ax,y+4,11,'#142537','900');textAt(ball.owner===i?'HALTEN':'STEAL',l.ax,478,10,'#b7c8db','700');
       circ(l.sx,y,28,p.sprint?'#8de6bd':'#304359');textAt('SPRINT',l.sx,y+4,10,p.sprint?'#142537':'#fff','800');
     }
@@ -244,6 +245,8 @@ const bball=()=>{
   }
   return {
     renderCover,
+    netSnapshot(){return [ball.x,ball.y,ball.vx,ball.vy,ball.z,ball.owner,time,shotClock,elapsed,+ot,Math.max(0,notices.indexOf(notice)),noticeT,...sc,...P.flatMap((p,i)=>{const t=[...touches.values()].find(t=>t.i===i&&t.kind==='move');return [p.x,p.y,p.vx,p.vy,p.energy,+p.action,p.charge,p.jump,+p.sprint,rating(i).window,t?cl(t.x-t.x0,-25,25):0,t?cl(t.y-t.y0,-25,25):0]})]},
+    netLoad(v){[ball.x,ball.y,ball.vx,ball.vy,ball.z,ball.owner,time,shotClock,elapsed]=v;ot=!!v[9];notice=notices[v[10]];noticeT=v[11];sc[0]=v[12];sc[1]=v[13];for(let i=0;i<2;i++){const p=P[i],q=v.slice(14+i*12);[p.x,p.y,p.vx,p.vy,p.energy]=q;p.action=!!q[5];p.charge=q[6];p.jump=q[7];p.sprint=!!q[8];[p.netWindow,p.netDX,p.netDY]=q.slice(9,12)}},
     inputPlayer(x,y){return cpu?0:x<400?0:1},
     dragStart(x,y,p,id){
       if(finished||p===ai||!P[p]||touches.has(id))return;const l=touchLayout(p);if(y<387)return;
