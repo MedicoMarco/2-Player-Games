@@ -117,3 +117,44 @@ test('a remote revision changed during the conflict dialog is never applied sile
   assert.equal(shared.get('users/a/gameSaves/garage').r,'changed');
  }finally{a.api.detach();b.api.detach()}
 });
+
+test('daily backup survives later edits, restore creates a safety copy and syncs via revision checks',async()=>{
+ const cloud=new Map(),a=client(cloud);
+ try{
+  const s={garageRepublic:{cash:100}};await a.attach(s);await a.api.flush();
+  const backups=await a.api.listBackups('garage');assert.equal(backups.length,1);assert.match(backups[0].slot,/^daily:/);
+  s.garageRepublic.cash=75;await a.api.flush();
+  assert.equal((await a.api.listBackups('garage')).filter(b=>b.slot.startsWith('daily:')).length,1);
+  await a.api.restoreBackup('garage',backups[0].slot);assert.equal(s.garageRepublic.cash,100);
+  await a.api.flush();
+  const before=JSON.parse(a.storage.get('gs:v1:a:garage:before'));
+  assert.equal(JSON.parse(await a.api.unpack(before.d)).garageRepublic.cash,75);
+  assert.equal(JSON.parse(await a.api.unpack(cloud.get('users/a/gameSaves/garage').d)).garageRepublic.cash,100);
+ }finally{a.api.detach()}
+});
+test('portable export imports only a selected game, rejects foreign keys and invalid account',async()=>{
+ const a=client();
+ try{
+  const s={garageRepublic:{cash:30},parkingCleared:5};await a.attach(s);await a.api.flush();
+  const parsed=a.api.parseExport(JSON.stringify(await a.api.exportSaves()));
+  assert.equal(parsed.garage.garageRepublic.cash,30);assert.equal(parsed.parking.parkingCleared,5);
+  assert.throws(()=>a.api.parseExport(JSON.stringify({format:'play2gether-game-saves',version:2,games:{}})));
+  assert.throws(()=>a.api.parseExport('{"format":"play2gether-game-saves","version":1,"games":{"garage":{"garageRepublic":{"cash":0,"__proto__":{}}}}}'));
+  assert.throws(()=>a.api.parseExport(JSON.stringify({format:'play2gether-game-saves',version:1,games:{unknown:{}}})));
+  assert.throws(()=>a.api.importSave('garage',parsed.garage,'b'),/Konto/);
+  await a.api.importSave('parking',{parkingCleared:1},'a');assert.equal(s.parkingCleared,5);
+  await a.api.importSave('garage',{garageRepublic:{cash:12}},'a');assert.equal(s.garageRepublic.cash,12);assert.equal(s.parkingCleared,5);
+  await a.api.flush();
+ }finally{a.api.detach()}
+});
+test('import refuses to change state after a remote revision changes',async()=>{
+ const shared=new Map(),a=client(shared),b=client(shared);
+ try{
+  const x={garageRepublic:{cash:10}};await a.attach(x);await a.api.flush();
+  const y={};await b.attach(y);await b.api.flush();
+  x.garageRepublic.cash=20;await a.api.flush();
+  await assert.rejects(b.api.importSave('garage',{garageRepublic:{cash:99}},'a'),/Cloud-Stand/);
+  assert.equal(y.garageRepublic.cash,10);
+  assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,20);
+ }finally{a.api.detach();b.api.detach()}
+});
