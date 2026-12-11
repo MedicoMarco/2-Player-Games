@@ -89,11 +89,45 @@ test('public lobby directory is opt-in, bounded, authenticated, and cannot revea
  await assertFails(get(ref(b,'rooms/'+code)));
  await assertFails(get(ref(b,'lobbyDirectory')));
  await assertFails(readList(list(anon)));
- await assertFails(readList(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(0),limitToLast(50))));
+ // Older explicitly public metadata may be queried, but only in a bounded window; the client filters expired rows.
+ await assertSucceeds(readList(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(0),limitToLast(50))));
+ await assertFails(readList(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(Date.now()-120000))));
  await assertFails(readList(query(ref(b,'lobbyDirectory'),orderByChild('ts'),startAt(Date.now()-120000),limitToLast(51))));
  await assertFails(remove(ref(b,'lobbyDirectory/alice')));
  await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),'rooms/'+code+'/status'),'play'));
  await assertFails(set(ref(a,'lobbyDirectory/alice'),value));
  await assertSucceeds(remove(ref(a,'lobbyDirectory/alice')));
  assert.equal((await assertSucceeds(readList(list(b)))).exists(),false);
+});
+
+test('invitation-only rooms require an unexpired invitation from the actual host, not merely a code',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),code='C'.repeat(20),other='D'.repeat(20),path='rooms/'+code,ts=Date.now();
+ const room={host:'alice',hn:'alice',ts,status:'lobby',game:'ludo',cfg:{d:1,force:false,all:false,np:4},seats:{0:{k:'p',uid:'alice',name:'alice'},1:{k:'open'},2:{k:'open'},3:{k:'off'}}};
+ await env.withSecurityRulesDisabled(ctx=>update(ref(ctx.database()),{[path]:room,['rooms/'+other]:room,'friends/alice/bob':true,'friends/bob/alice':true}));
+ const claim=(uid,seat)=>update(ref(db(uid)),{[path+'/seats/'+seat]:{k:'p',uid,name:uid},[path+'/pings/'+uid]:serverTimestamp(),['expiry/rooms/'+code]:serverTimestamp()});
+ await assertFails(set(ref(b,path+'/access'),'invite'));
+ await assertSucceeds(set(ref(a,path+'/access'),'invite'));
+ await assertFails(get(ref(b,path+'/game')));
+ await assertFails(claim('bob',1));
+ await assertFails(set(ref(a,'lobbyDirectory/alice'),{code,game:'ludo',players:1,open:2,ts:serverTimestamp()}));
+ const invite={mid:'room:'+code,code,name:'alice',game:'ludo',t:0,ts:serverTimestamp()};
+ await assertSucceeds(update(ref(a),{'invites/bob/alice':invite,'expiry/invites/bob/alice':serverTimestamp()}));
+ await assertSucceeds(get(ref(b,path+'/game')));
+ await assertFails(get(ref(b,path)));
+ await assertFails(get(ref(m,path+'/game')));
+ await assertFails(claim('mod',1));
+ await assertSucceeds(claim('bob',1));
+ await assertSucceeds(remove(ref(b,'invites/bob/alice')));
+ await assertSucceeds(get(ref(b,path)));
+ await assertFails(claim('mod',2));
+ await assertFails(remove(ref(b,path+'/access')));
+ await assertSucceeds(set(ref(a,path+'/access'),'code'));
+ await assertSucceeds(get(ref(m,path+'/game')));
+ await assertSucceeds(set(ref(a,'lobbyDirectory/alice'),{code,game:'ludo',players:2,open:1,ts:serverTimestamp()}));
+ await assertFails(set(ref(a,path+'/access'),'invite'));
+ await assertSucceeds(remove(ref(a,'lobbyDirectory/alice')));
+ await assertSucceeds(set(ref(a,path+'/access'),'invite'));
+ await env.withSecurityRulesDisabled(ctx=>set(ref(ctx.database(),'invites/mod/alice'),{...invite,ts:ts-360000}));
+ await assertFails(get(ref(m,path+'/game')));
+ await assertFails(claim('mod',2));
 });
