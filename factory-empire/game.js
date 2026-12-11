@@ -1068,7 +1068,7 @@ function itemPos(o){const b=(o.r+2)%4,e=o.ein==null||o.ein==o.r?b:o.ein,R=TS/2,c
  const a=t*PI/2,u=R*(1-Math.sin(a)),v=R*(1-Math.cos(a));return[cx+DX[e]*u+DX[o.r]*v,cy+DY[e]*u+DY[o.r]*v]}
 /* ---- Speichern ---- */
 const cloud={ref:null,uid:null,base:null,status:'guest',pending:null,busy:false,localSaved:true,localKey:null,migrationBlocked:false,localMigrationBlocked:false,last:0,backoff:0,remote:null};
-let saveOpen=false, saveAfterTick=false;
+let saveOpen=false, saveAfterTick=false,managedRestore=null;
 const {validSave,revision,cloudRevision,packCloudSave,unpackCloudSave,shardCloudSave,byteSize,openSaveStorage}=FactoryRuntime;
 let saveStorage=null,latestLocalAttempt=0;
 const diskSaves=new Map(),diskWrites=new Map();
@@ -1240,6 +1240,9 @@ async function loadFactory(){
   }catch{saveStorage=null;}
  }
  const local=readAccountSave();
+ if(stillSignedIn()&&typeof window!=='undefined'){
+  try{managedRestore=await window.GameSaves?.factoryRestoreRequest(cloud.uid)||null}catch(_){}
+ }
  if(!stillSignedIn()){applySave(local);return}
  cloud.status='loading';
  try{
@@ -1338,6 +1341,7 @@ async function flushCloud(force=false){
    cloud.remote=remote;cloud.status=validSave(remote)?'conflict':remote==null?'offline':'invalid';return;
   }
   // Commit acknowledged: all immutable parts were uploaded before publishing the manifest.
+  if(typeof window!=='undefined')window.GameSaves?.recordFactoryBackup?.(cloud.uid,{...data,base:data.rev})?.catch(()=>{});
   if(typeof S!=='undefined'&&typeof save==='function'&&typeof window!=='undefined')window.FriendRanks?.recordBest(S,'fr-fabrik-units',Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(data.units)||0))),save);
   if(replacedShard&&replacedShard!==data.rev)removeCloudParts(replacedShard);
   cloud.base=data.rev;cloud.backoff=0;cloud.error=null;cloud.detail=null;
@@ -1374,20 +1378,31 @@ async function keepLocalSave(){
  cloud.base=revision(cloud.remote);cloud.remote=null;cloud.status='pending';saveOpen=false;sv(true);
 }
 let confirmLocal=false;
-async function restoreLocalBackup(){
- const local=readLocal(KEY+'.recovery');
- if(!validSave(local)||cloud.busy)return;
+async function restoreLocalBackup(selected=null){
+ const local=selected||readLocal(KEY+'.recovery');
+ if(!validSave(local)||cloud.busy||!ready||preview)return;
  if(!stillSignedIn()){
-  if(!(await storeBackup(KEY+'.recovery',snapshot()))){toast('Aktueller Stand konnte nicht gesichert werden.');return}
+  if(selected)return;
+  if(!(await storeBackup(KEY+'.manager-before',snapshot()))){toast('Aktueller Stand konnte nicht gesichert werden.');return}
   applySave(local);sv(false);saveOpen=false;return;
  }
  cloud.busy=true;
  try{
   const remote=await readCloudSave();
-  if(!stillSignedIn())return;
-  if(!validSave(remote)){toast('Kein gültiger Cloud-Stand zum Vergleich verfügbar.');return}
-  cloud.remote=remote;cloud.status='conflict';cloud.pending=local;confirmLocal=false;
-  applySave(local);saveOpen=true;
+  if(!stillSignedIn()||!saveOpen)return;
+  if(remote!==null&&!validSave(remote)){toast('Kein gültiger Cloud-Stand zum Vergleich verfügbar.');return}
+  if(remote===null&&cloud.base){toast('Cloud-Stand fehlt. Wiederherstellung wurde nicht angewendet.');return}
+  // Keep the existing recovery source intact and archive the active factory first.
+  if(!(await storeBackup(KEY+'.manager-before',JSON.parse(JSON.stringify(snapshot()))))){
+   toast('Aktueller Stand konnte nicht gesichert werden.');return;
+  }
+  if(!stillSignedIn()||!saveOpen)return;
+  await finishMigrationBackup(local);
+  if(!stillSignedIn()||!saveOpen)return;
+  cloud.remote=remote;cloud.status=remote?'conflict':'pending';cloud.pending=local;confirmLocal=false;
+  applySave(local);
+  if(remote)saveOpen=true;
+  else{cloud.base='';saveOpen=false;sv(false)}
  }catch{toast('Cloud nicht erreichbar. Die lokale Sicherung bleibt gespeichert.')}
  finally{cloud.busy=false}
 }
@@ -1444,7 +1459,7 @@ function savePanel(){
  const backup=readLocal(KEY+'.recovery');
  if(validSave(backup)){
   tx('Wiederherstellungspunkt · '+fmtSaveDate(backup.ts)+' · '+fm(backup.m)+' €',X+20,Y+211,11,'#cbd5e1');
-  btn(X+399,Y+190,234,30,restoreLocalBackup,'#334155');
+  btn(X+399,Y+190,234,30,()=>restoreLocalBackup(),'#334155');
   tx('Lokale Sicherung öffnen',X+516,Y+210,11,'#fff','center',700);
  }
  if(!preview){
@@ -1452,6 +1467,10 @@ function savePanel(){
   tx('Spielstand herunterladen',X+109,Y+249,11,'#fff','center',700);
   btn(X+209,Y+229,159,30,importFactorySave,'#334155',null,'save_import');
   tx('Spielstand aus Datei laden',X+288.5,Y+249,11,'#fff','center',700);
+  if(stillSignedIn()&&validSave(managedRestore?.value)){
+   btn(X+20,Y+266,W-40,31,()=>restoreLocalBackup(managedRestore.value),'#29504f');
+   tx('Wiederherstellung aus Spielstandverwaltung öffnen · '+fmtSaveDate(managedRestore.value.ts),X+W/2,Y+286,11,'#fff','center',700);
+  }
  }
 }
 function offlineStart(seconds){
@@ -3034,7 +3053,7 @@ const MENUS={
  planning:{box:[55,60,690,322],show:()=>planningOpen,draw:planningPanel},
  line:{box:[57,62,686,321],show:()=>lineOpen&&sel&&L.includes(sel),draw:()=>linePanel(sel)},
  growth:{box:[55,60,690,323],show:()=>growthOpen,draw:growthPanel},
- save:{box:[71,69,658,273],show:()=>saveOpen,draw:savePanel},
+ save:{box:[71,69,658,313],show:()=>saveOpen,draw:savePanel},
  stats:{box:[54,60,692,327],show:()=>statsOpen,draw:statsPanel}
 };
 const openMenu=()=>Object.entries(MENUS).find(([,menu])=>menu.show());
