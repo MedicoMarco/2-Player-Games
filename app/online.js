@@ -445,7 +445,7 @@ async function olInProfile(u,epoch,diag){
   // Finish an open local game before restoring account-owned state.
   if(cur&&!ON)toMenu();
   olDiagSet(diag,'saves','wird geladen');
-  try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>olProfileActive(u,epoch),notify:toast,canApply:()=>!cur});olDiagSet(diag,'saves','Initialisierung beendet')}catch(e){olDiagSet(diag,'saves','Fehler ('+olDiagCode(e)+')');toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
+  try{await window.GameSaves?.attach({s:S,uid:u.uid,db:OL.db,active:()=>olProfileActive(u,epoch),notify:toast,canApply:()=>!cur,coopFriends:()=>Object.keys(OL.F).filter(uid=>OL.F[uid]&&olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)}))});olDiagSet(diag,'saves','Initialisierung beendet')}catch(e){olDiagSet(diag,'saves','Fehler ('+olDiagCode(e)+')');toast('Spielstände konnten nicht sicher dem Konto zugeordnet werden.')}
   if(!olProfileActive(u,epoch))return;
   OL.name=p.name;OL.stats=p.stats||{};
   /* Adaptive Bot-Stärke pro Spiel: Wert aus dem Account hat Vorrang, lokale Werte ohne Gegenstück werden hochgeladen */
