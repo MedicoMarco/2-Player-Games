@@ -231,3 +231,47 @@ test('real-time resume rejects incomplete snapshots and a mismatched race roster
   assert.equal(h.calls.some(c=>c[0]==='update'),false);
  }
 });
+
+
+const pongTransportSource=fs.readFileSync('app/online.js','utf8').split('const OL_PONG_INTERVAL=')[1].split('/* ---- Host (Spieler 1, blau, links) ---- */')[0];
+function pongTransportHarness(){
+ const sent=[],track={},changes=[],ss={role:0,gid:'pong',t:5,live:1,round:1,ctl:{readyState:'open',bufferedAmount:0},mv:{readyState:'open',bufferedAmount:0},snd:{track,replaceTrack:async function(v){changes.push(v);this.track=v}}};
+ const guest={role:1,gid:'pong',t:5},OL={sess:ss},values=[400,240,340,-50,240,240,0,0,.8];
+ const api=new Function('OL','cur','olSessionActive','olSend','const OL_PONG_INTERVAL='+pongTransportSource+'\nreturn {olPongValid,olPongSample,olPongBufferedSample,olPongHostControl,olPongTick,olPongReceive};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
+ return {api,ss,guest,sent,track,changes,values};
+}
+test('Pong state packets are bounded and monotonic; score changes never interpolate across serves',()=>{
+ const h=pongTransportHarness(),p={version:1,round:1,seq:1,v:h.values.slice()};
+ assert.equal(h.api.olPongReceive(h.guest,p,100),true);
+ assert.equal(h.api.olPongReceive(h.guest,p,101),false);
+ const next={...p,seq:2,v:[420,240,340,-50,240,260,0,0,.7]};
+ assert.equal(h.api.olPongReceive(h.guest,next,140),true);
+ assert.equal(h.api.olPongBufferedSample(h.guest.pongFrames,120)[0],410);
+ assert.equal(h.api.olPongBufferedSample(h.guest.pongFrames,120)[5],250);
+ assert.equal(h.api.olPongBufferedSample(h.guest.pongFrames,200)[0],420);
+ const goal={...p,seq:3,v:[400,240,340,-50,240,240,1,0,.8]};
+ assert.equal(h.api.olPongReceive(h.guest,goal,180),true);
+ assert.equal(h.api.olPongBufferedSample(h.guest.pongFrames,160)[6],1);
+ for(const v of [[NaN,...p.v.slice(1)],[...p.v.slice(0,6),999,0,.8],p.v.slice(0,8)])assert.equal(h.api.olPongReceive(h.guest,{...p,seq:4,v},200),false);
+ assert.equal(h.api.olPongReceive(h.guest,{...p,seq:4,round:2},220),true);
+ assert.equal(h.guest.pongFrames.length,1);
+ assert.equal(h.api.olPongReceive(h.guest,{...p,seq:5},230),false);
+});
+test('Pong negotiates before suspending video and uses bounded unreliable updates with reliable keyframes',async()=>{
+ const h=pongTransportHarness(),s=h.ss;
+ h.api.olPongTick(0);assert.equal(h.sent.length,0);
+ h.api.olPongHostControl(s,{pongMode:'ready'});assert.equal(h.changes.length,0);
+ h.api.olPongHostControl(s,{pongMode:'v1'});h.api.olPongTick(0);
+ assert.equal(h.sent[0].ch,s.ctl);
+ h.api.olPongTick(10);assert.equal(h.sent.length,1);
+ h.api.olPongTick(34);assert.equal(h.sent[1].ch,s.mv);
+ s.mv.bufferedAmount=17000;h.api.olPongTick(70);assert.equal(h.sent.length,2);
+ h.api.olPongTick(1050);assert.equal(h.sent[2].ch,s.ctl);
+ h.api.olPongHostControl(s,{pongMode:'ready'});
+ for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(s.pongVideoPaused,true);assert.equal(h.changes[0],null);
+ h.api.olPongHostControl(s,{pongMode:'video'});
+ for(let i=0;i<8;i++)await Promise.resolve();
+ assert.equal(s.pongVideoPaused,false);assert.equal(h.changes[1],h.track);
+ h.api.olPongTick(2000);assert.equal(h.sent.length,3);
+});
