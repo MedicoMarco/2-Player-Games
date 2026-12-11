@@ -185,6 +185,7 @@ const DriftRace = (() => {
         const value = snap.val();
         if (!value) { leaveOnline('Die Rennlobby wurde geschlossen.'); return; }
         room = value; env.session.room = value;
+        if(typeof olLobbyShareButton==='function')olLobbyShareButton();
         const own = members(value).some(driver => driver.uid === uid);
         if (!own || members(value).some(driver => driver.uid !== uid && env.blocked(driver.uid))) { leaveOnline('Der Raum ist nicht mehr verfügbar.'); return; }
         if (value.status === 'lobby') {
