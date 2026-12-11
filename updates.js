@@ -95,7 +95,8 @@ const entries=[
  {id:'platform-all-game-loaders-20261211',title:'Spiele bei Bedarf laden',body:'Auch die übrigen klassischen Spiele und Raumspiele laden ihre Spielmodule erst beim Start. Gemeinsame Konto-, Chat- und Speicherfunktionen bleiben direkt verfügbar.'},
  {id:'platform-dashboard-20261211',title:'Play2Gether – neue Oberfläche',body:'Startseite mit Highlights und Weiterspielen, dauerhafte Navigation, größere Spielkarten, Modus- und Genrefilter, Spieldetails, lokale Startwerte, Freundesstatus, Ranglisten und eine jederzeit sichtbare Update-Historie. Tastatur- und Controller-Navigation ergänzen die Touch-Bedienung.'},
  {id:'platform-dashboard-first-paint-20261211',title:'Play2Gether – sauberer Seitenstart',body:'Die neue Startseite erscheint direkt nach dem Laden. Die alte Spielübersicht wird nicht mehr zwischenzeitlich aufgebaut oder angezeigt.'},
- {id:'platform-cloud-save-manager-20261211',title:'Cloud-Spielstände verwalten',body:'Für die zentral verwalteten Spielstände gibt es lokale Tagesbackups, eine Sicherung vor Änderungen, JSON-Export und -Import einzelner Spielstände sowie einen verbesserten Abgleich konkurrierender Geräte.'}
+ {id:'platform-cloud-save-manager-20261211',title:'Cloud-Spielstände verwalten',body:'Für die zentral verwalteten Spielstände gibt es lokale Tagesbackups, eine Sicherung vor Änderungen, JSON-Export und -Import einzelner Spielstände sowie einen verbesserten Abgleich konkurrierender Geräte.'},
+ {id:'platform-cloud-backup-history-20261211',title:'Geräteübergreifende Cloud-Sicherungen',body:'Nach Veröffentlichung der neuen Datenbankregeln können bis zu drei bestätigte Tagesstände pro unterstütztem Spiel aus der Cloud wiederhergestellt werden. Größere Spielstände behalten ihre lokalen Sicherungen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
