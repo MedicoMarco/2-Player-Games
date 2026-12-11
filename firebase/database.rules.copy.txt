@@ -192,6 +192,35 @@
         }
       }
     },
+    "lobbyDirectory": {
+      ".indexOn": [
+        "ts"
+      ],
+      ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && query.orderByChild === 'ts' && query.startAt != null && query.startAt >= now - 180000 && query.limitToLast != null && query.limitToLast <= 50",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid && (!newData.exists() || (auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists())) || auth.uid === root.child('operations/cleanupUid').val() && !newData.exists() && (!data.exists() || data.child('ts').val() <= now - 180000))",
+        ".validate": "newData.hasChildren(['code','game','players','open','ts']) && root.child('rooms').child(newData.child('code').val()).child('host').val() === $uid && root.child('rooms').child(newData.child('code').val()).child('status').val() === 'lobby' && root.child('rooms').child(newData.child('code').val()).child('game').val() === newData.child('game').val() && (root.child('rooms').child(newData.child('code').val()).child('seats/1/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/2/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/3/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/4/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/5/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/6/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/7/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/8/k').val() === 'open' || root.child('rooms').child(newData.child('code').val()).child('seats/9/k').val() === 'open') && newData.child('players').val() + newData.child('open').val() <= (newData.child('game').val() === 'ludo' ? 4 : 10) && newData.child('players').val() === ((root.child('rooms').child(newData.child('code').val()).child('seats/0/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/1/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/2/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/3/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/4/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/5/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/6/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/7/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/8/k').val() === 'p' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/9/k').val() === 'p' ? 1 : 0)) && newData.child('open').val() === ((root.child('rooms').child(newData.child('code').val()).child('seats/0/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/1/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/2/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/3/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/4/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/5/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/6/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/7/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/8/k').val() === 'open' ? 1 : 0) + (root.child('rooms').child(newData.child('code').val()).child('seats/9/k').val() === 'open' ? 1 : 0))",
+        "code": {
+          ".validate": "newData.isString() && newData.val().matches(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/)"
+        },
+        "game": {
+          ".validate": "newData.isString() && newData.val().matches(/^(ludo|maumau|poker|blackjack|nereid|driftrace)$/)"
+        },
+        "players": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9"
+        },
+        "open": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "onlineDirectory": {
       ".indexOn": "ts",
       ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && query.orderByChild === 'ts' && query.startAt != null",
