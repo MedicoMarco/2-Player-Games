@@ -1267,21 +1267,22 @@ function olConnectionRestored(ss){
  olConnectionPaint(ss);olConnectionMonitor(ss);
 }
 function olRestartLater(ss){
- if(!olSessionActive(ss)||ss.role||!ss.reconnecting||ss.restartTimer||ss.restartAttempts>=OL_RESTART_MAX||ss.generation>=OL_GENERATION_MAX)return;
+ if(!olSessionActive(ss)||ss.role||!ss.reconnecting||ss.restartTimer||ss.restartBusy||ss.restartAttempts>=OL_RESTART_MAX||ss.generation>=OL_GENERATION_MAX)return;
  ss.restartTimer=setTimeout(async()=>{
   ss.restartTimer=null;
   if(!olSessionActive(ss)||!ss.reconnecting)return;
   if(olConnectionHealthy(ss)){olConnectionRestored(ss);return}
   if(ss.pc.signalingState!=='stable'||ss.signalBusy){olRestartLater(ss);return}
+  ss.restartBusy=true;
   try{
    if(ss.flushing)await ss.flushing;
-   if(!olSessionActive(ss)||!ss.reconnecting||ss.signalBusy||ss.pc.signalingState!=='stable'){olRestartLater(ss);return}
+   if(!olSessionActive(ss)||!ss.reconnecting||ss.signalBusy||ss.pc.signalingState!=='stable')return;
    if(olConnectionHealthy(ss)){olConnectionRestored(ss);return}
    ss.restartAttempts++;ss.generation++;ss.ready=0;ss.pend=[];
    await ss.pc.setLocalDescription(await ss.pc.createOffer({iceRestart:true}));
    if(olSessionActive(ss))await ss.ref.child('offer').set(olSignalJSON(ss));
   }catch(e){olSignalError(ss,'Wiederverbindung',e)}
-  if(olSessionActive(ss)&&ss.reconnecting)olRestartLater(ss);
+  finally{ss.restartBusy=false;if(olSessionActive(ss)&&ss.reconnecting)olRestartLater(ss)}
  },OL_RESTART_DELAY);
 }
 function olConnectionChanged(ss){
