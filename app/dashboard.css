@@ -1,3 +1,20 @@
+/* First paint: match the dashboard palette instead of exposing the legacy menu. */
+html[data-pd-boot="pending"],html[data-pd-boot="failed"]{background:#101923}
+#pd-startup{position:fixed;inset:0;z-index:2147483640;place-items:center;overflow:auto;background:#101923;color:#f3f6fb;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:24px}
+.pd-startup-content{width:min(100%,290px)}
+.pd-startup-brand{font-size:clamp(23px,5vw,30px);font-weight:750;letter-spacing:.06em}
+.pd-startup-content p{color:#a6b6c8;margin:14px 0}
+.pd-startup-meter{height:4px;margin:20px auto 0;background:#34465a;border-radius:4px;overflow:hidden}
+.pd-startup-meter::after{content:"";display:block;width:36%;height:100%;border-radius:4px;background:#92c2ff;animation:pd-startup-slide 1.15s ease-in-out infinite alternate}
+@keyframes pd-startup-slide{from{transform:translateX(0)}to{transform:translateX(178%)}}
+#pd-startup-retry{color:#92c2ff}
+html[data-pd-boot="failed"] .pd-startup-meter{display:none}
+html[data-theme="light"][data-pd-boot="pending"],html[data-theme="light"][data-pd-boot="failed"],:root[data-theme="light"] #pd-startup{background:#eef3f8;color:#172635}
+:root[data-theme="light"] .pd-startup-content p{color:#4f6276}
+:root[data-theme="light"] .pd-startup-meter{background:#c7d4e2}
+:root[data-theme="light"] .pd-startup-meter::after{background:#2463a5}
+:root[data-theme="light"] #pd-startup-retry{color:#2463a5}
+@media(prefers-reduced-motion:reduce){.pd-startup-meter::after{animation:none;width:100%;opacity:.65}}
 /* Dashboard shell is scoped to the menu, not to the existing game canvases or overlays. */
 body.pd-enabled:not(.playing){--pd-bg:#101923;--pd-side:#151f2c;--pd-surface:#1d2b3b;--pd-hover:#25384d;--pd-muted:#a6b6c8;--pd-text:#f3f6fb;--pd-accent:#92c2ff;--pd-line:#34465a;background:var(--pd-bg);color:var(--pd-text)}
 :root[data-theme=light] body.pd-enabled:not(.playing){--pd-bg:#eef3f8;--pd-side:#fff;--pd-surface:#fff;--pd-hover:#e3edf8;--pd-muted:#4f6276;--pd-text:#172635;--pd-accent:#2463a5;--pd-line:#c7d4e2}
