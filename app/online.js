@@ -460,6 +460,7 @@ async function olInProfile(u,epoch,diag){
   olDiagStop();olRender();olBadge();window.chatModeration?.sync();window.gameNotifications?.signedIn();
 }
 function olGone(){
+  if(OL.me)luForgetResume(OL.me);
   void olPublicStop();
   olSessionRepairStatus='';olStopProfileRetry();
   window.GameSaves?.detach();
@@ -1117,7 +1118,7 @@ async function olAcceptOnce(u){
 }
 
 /* Einladung in einen Online-Raum annehmen */
-async function olJoinRoom(code,gid){
+async function olJoinRoom(code,gid,resume=null){
   if(!olRoomGame(gid))return false;
   if(ON||OL.sess){toast('Beende zuerst dein aktuelles Online-Spiel.');return}
   const race=gid==='driftrace', game=race?'driftduell':gid;
@@ -1127,7 +1128,8 @@ async function olJoinRoom(code,gid){
     if(cur&&cur.leave)cur.leave();
     cup=null;const opened=await start(game,0,race?{mode:'race'}:undefined);if(opened===false)return false;
   }
-  if(cur&&cur.joinCode)return cur.joinCode(code)
+  if(resume&&(!olLobbyAccount()||OL.me!==resume.uid||!luResumeGame(gid)||resume.code!==code))return false;
+  if(cur&&cur.joinCode)return resume?cur.joinCode(code,resume):cur.joinCode(code)
 }
 
 /* Central lobby entry: keep existing game-specific room ownership and rules. */
@@ -1154,6 +1156,16 @@ function olLobbyOpen(id){
  return olOpenGame(id)
 }
 let olLobbyJoining=false;
+async function olLobbyResume(){
+ if(olLobbyJoining||olLobbyBlocked()||cur||!olLobbyAccount())throw Error('Beende zuerst das laufende Spiel und melde dich an.');
+ const ticket=luResumeCandidate();if(!ticket)throw Error('Kein Wiederbeitritt verfügbar.');
+ olLobbyJoining=true;
+ try{
+  const joined=await olJoinRoom(ticket.code,ticket.game,ticket);
+  if(joined!==true)throw Error('Wiederbeitritt nicht möglich. Prüfe, ob die Partie noch läuft.');
+  return true;
+ }finally{olLobbyJoining=false}
+}
 async function olLobbyEnter(value){
  const code=olLobbyCode(value);
  if(!code)throw Error('Bitte einen gültigen 20-stelligen Raumcode eingeben.');
