@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'game-saves.js'),'utf8');
 const factoryRuntimeSource=fs.readFileSync(require('node:path').join(__dirname,'factory-empire/runtime.js'),'utf8');
-function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false}={}){
+function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false,coopFriends=()=>[]}={}){
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
  const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>{if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});return {val:()=>shared.get(path)??null}},transaction:async update=>{
   if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});
@@ -15,7 +15,7 @@ function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Da
  vm.runInNewContext(factoryRuntimeSource,context,{filename:'factory-empire/runtime.js'});
  vm.runInNewContext(source,context,{filename:'game-saves.js'});
  const api=context.GameSaves,db={ref},warnings=[];
- const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t),chooseConflict:choose});
+ const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t),chooseConflict:choose,coopFriends});
  return {api,attach,storage,warnings,shared};
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -226,4 +226,30 @@ test('Factory adapter lists native snapshots, reads the sharded cloud and stages
   await assert.rejects(a.api.stageFactoryRestore(remote,'b'),/Konto/);
   await assert.rejects(a.api.stageFactoryRestore({...remote,o:[null]},'a'),/Bauteile/);
  }finally{a.api.detach()}
+});
+
+test('shared expedition manager exposes only allowed pairs and exports only the current player path',async()=>{
+ const shared=new Map(),id='-0123456789012345678';
+ let friends=[{uid:'b',name:'Partner'}];
+ const a=client(shared,new Map(),()=>null,{coopFriends:()=>friends});
+ const run={v:1,seed:'123456789012',created:1700000000000,players:{p0:{solved:{r0:true,r1:true,r192:true,r5:false},drafts:{r2:'0'.repeat(25)}},p1:{solved:{r0:true},items:{r1:true},drafts:{r2:'1'.repeat(25)}}}};
+ shared.set('atlasPairs/a/b',{[id]:run,invalid:{...run}});
+ shared.set('atlasPairs/a/b/'+id,run);
+ try{
+  await a.attach({});await a.api.flush();
+  assert.equal(a.api.coopFriends()[0].uid,'b');
+  const list=await a.api.coopSources('b');assert.equal(list.length,1);assert.equal(list[0].own,2);assert.equal(list[0].partner,1);
+  const own=await a.api.coopExport('b',id);assert.equal(own.role,0);assert.equal(own.progress.drafts.r2,'0'.repeat(25));assert.equal(own.progress.solved.r192,undefined);
+  assert.equal(own.players,undefined);assert.equal(own.progress.items,undefined);
+  assert.throws(()=>a.api.parseExport(JSON.stringify(own)));
+  await assert.rejects(a.api.coopSources('c'),/Freundschaft/);
+  await assert.rejects(a.api.coopExport('b','../bad'),/Ungültige/);
+  friends=[];await assert.rejects(a.api.coopExport('b',id),/Freundschaft/);
+  assert.equal(shared.get('atlasPairs/a/b/'+id).players.p1.drafts.r2,'1'.repeat(25));
+ }finally{a.api.detach()}
+ const b=client(shared,new Map(),()=>null,{coopFriends:()=>[{uid:'a',name:'A'}]});
+ try{
+  await b.attach({},'b');
+  const own=await b.api.coopExport('a',id);assert.equal(own.role,1);assert.equal(own.progress.drafts.r2,'1'.repeat(25));assert.equal(own.progress.solved.r1,undefined);
+ }finally{b.api.detach()}
 });
