@@ -4,12 +4,13 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const source=fs.readFileSync(require('node:path').join(__dirname,'game-saves.js'),'utf8');
-function client(shared=new Map(),storage=new Map(),choose=()=>null){
+function client(shared=new Map(),storage=new Map(),choose=()=>null,{clock=()=>Date.now(),denyBackups=false}={}){
  const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
- const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>({val:()=>shared.get(path)??null}),transaction:async update=>{
+ const ref=path=>({child:id=>ref(path+'/'+id),once:async()=>{if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});return {val:()=>shared.get(path)??null}},transaction:async update=>{
+  if(denyBackups&&path.includes('/gameSaveBackups/'))throw Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});
   const next=update(shared.get(path)??null);if(next===undefined)return {committed:false};shared.set(path,next);return {committed:true};
  }});
- const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,AbortController};
+ const context={localStorage,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,Uint8Array,btoa,atob,crypto:webcrypto,setTimeout,clearTimeout,console,AbortController,Date:class extends Date{static now(){return clock()}}};
  vm.runInNewContext(source,context,{filename:'game-saves.js'});
  const api=context.GameSaves,db={ref},warnings=[];
  const attach=(s,uid='a')=>api.attach({s,uid,db,active:()=>true,notify:t=>warnings.push(t),chooseConflict:choose});
@@ -122,7 +123,7 @@ test('daily backup survives later edits, restore creates a safety copy and syncs
  const cloud=new Map(),a=client(cloud);
  try{
   const s={garageRepublic:{cash:100}};await a.attach(s);await a.api.flush();
-  const backups=await a.api.listBackups('garage');assert.equal(backups.length,1);assert.match(backups[0].slot,/^daily:/);
+  const backups=(await a.api.listBackups('garage')).filter(b=>b.source==='local');assert.equal(backups.length,1);assert.match(backups[0].slot,/^daily:/);
   s.garageRepublic.cash=75;await a.api.flush();
   assert.equal((await a.api.listBackups('garage')).filter(b=>b.slot.startsWith('daily:')).length,1);
   await a.api.restoreBackup('garage',backups[0].slot);assert.equal(s.garageRepublic.cash,100);
@@ -157,4 +158,44 @@ test('import refuses to change state after a remote revision changes',async()=>{
   assert.equal(y.garageRepublic.cash,10);
   assert.equal(JSON.parse(await a.api.unpack(shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,20);
  }finally{a.api.detach();b.api.detach()}
+});
+
+test('cloud backups keep one acknowledged revision per day, rotate three slots and work on another device',async()=>{
+ const shared=new Map();let now=Date.now();
+ const a=client(shared,new Map(),()=>null,{clock:()=>now}),b=client(shared,new Map(),()=>null,{clock:()=>now});
+ try{
+  const x={garageRepublic:{cash:10}};await a.attach(x);await a.api.flush();
+  const first=(await a.api.listBackups('garage')).find(v=>v.source==='cloud');assert.ok(first);
+  x.garageRepublic.cash=20;await a.api.flush();
+  assert.equal((await a.api.listBackups('garage')).find(v=>v.source==='cloud').r,first.r);
+  const y={};await b.attach(y);await b.api.flush();
+  assert.equal(y.garageRepublic.cash,20);
+  assert.equal((await b.api.listBackups('garage')).find(v=>v.source==='cloud').r,first.r);
+  await b.api.restoreBackup('garage',first.slot,first.ts,first.r);await b.api.flush();assert.equal(y.garageRepublic.cash,10);
+  b.api.detach();a.api.detach();
+  await a.attach(x); // retain conflict safely; use a separate game for slot rotation
+  const p={parkingCleared:1};await a.attach(p,'b');p.parkingCleared=1;await a.api.flush();
+  for(let i=1;i<=3;i++){now+=86400000;p.parkingCleared=i+1;await a.api.flush()}
+  const history=(await a.api.listBackups('parking')).filter(v=>v.source==='cloud');
+  assert.equal(history.length,3);assert.equal(new Set(history.map(v=>v.slot)).size,3);
+  assert.ok(history.every(v=>v.ts>=now-2*86400000));
+ }finally{a.api.detach();b.api.detach()}
+});
+test('unpublished backup rules never prevent live saves or local recovery',async()=>{
+ const a=client(new Map(),new Map(),()=>null,{denyBackups:true});
+ try{
+  const s={garageRepublic:{cash:44}};await a.attach(s);await a.api.flush();
+  assert.equal(JSON.parse(await a.api.unpack(a.shared.get('users/a/gameSaves/garage').d)).garageRepublic.cash,44);
+  assert.equal(a.api.getStatus().cloudBackupsAvailable,false);
+  assert.equal((await a.api.listBackups('garage')).filter(v=>v.source==='local').length,1);
+ }finally{a.api.detach()}
+});
+test('cloud backup identity is checked before restoring',async()=>{
+ const a=client();
+ try{
+  const s={garageRepublic:{cash:10}};await a.attach(s);await a.api.flush();
+  const b=(await a.api.listBackups('garage')).find(v=>v.source==='cloud');assert.ok(b);
+  await assert.rejects(a.api.restoreBackup('garage',b.slot,b.ts,'different'),/inzwischen geändert/);
+  assert.equal(s.garageRepublic.cash,10);
+ }finally{a.api.detach()}
 });
