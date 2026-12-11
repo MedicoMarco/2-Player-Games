@@ -117,11 +117,13 @@ cv.onlostpointercapture=e=>{if(PT[e.pointerId])pUp(PT[e.pointerId].p,e.pointerId
 cv.oncontextmenu=e=>e.preventDefault();
 const okp=p=>!ON||!cur?.who||cur.free||cur.who()===p;
 function pDown(p,id,x,y,pointerType){
+  if(typeof OL!=='undefined'&&OL.sess?.reconnecting)return;
   PT[id]={x,y,x0:x,y0:y,p};T[p]={x,y,x0:x,y0:y,d:1,id,m:now()};
   if(okp(p))Object.assign(L,{x,y,x0:x,y0:y,d:1,id,m:now(),dn:now()});
   if(cur&&!over&&!idle&&okp(p)){cur.click?.(x,y,p,id,pointerType);cur.dragStart?.(x,y,p,id)}
 }
 function pMove(p,id,x,y,mo,ending=false){
+  if(typeof OL!=='undefined'&&OL.sess?.reconnecting)return;
   if(PT[id]){PT[id].x=x;PT[id].y=y}const t=T[p].id===id||mo?T[p]:null;
   if(t){t.x=x;t.y=y;t.m=now()}if(okp(p)&&(mo||L.id===id)){L.x=x;L.y=y;L.m=now()}
   if(PT[id]&&cur&&!over&&!idle&&okp(p))cur.dragMove?.(x,y,p,id,ending);
@@ -180,7 +182,7 @@ function olSportsHostInput(ss,m){
 }
 function rKey(k,d){if(d){K[k]=1;if(idle||over||!cur||!cur.key)return;if(/^Digit/.test(k)&&!okp(1))return;gdef.id==='elf'?cur.key(k,1):cur.key(k)}else delete K[k]}
 const HM={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS',Enter:'Space'};
-addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1)return;if(gdef?.id==='garagerepublic'&&e.target.closest?.('button,select')&&/^(Enter|Space|Arrow)/.test(e.code))return;if(ON?.role===0&&olSport(gdef?.id)){
+addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1||(typeof OL!=='undefined'&&OL.sess?.reconnecting))return;if(gdef?.id==='garagerepublic'&&e.target.closest?.('button,select')&&/^(Enter|Space|Arrow)/.test(e.code))return;if(ON?.role===0&&olSport(gdef?.id)){
  if(olSportInputBlocked(e.target)||OL.open||idle||over||e.ctrlKey||e.metaKey||e.altKey)return;
  const ss=OL.sess;if(ss&&olSportKeyEdge(ss.sportHostKeys||(ss.sportHostKeys={}),gdef.id,e.code,0,true,(k,d)=>{K[k]=1;if(!e.repeat)cur.key?.(k)})){e.preventDefault()}return;
  }if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&(gdef.id==='elf'?cur.key(k,ON?0:undefined):cur.key(k))});
@@ -1036,7 +1038,7 @@ RULES.snakes='Sammle Äpfel und werde länger. Wische direkt nach oben, unten, l
 
 /* ===== Ablauf ===== */
 let n1='Spieler 1';const n2=()=>S.cpu?'Computer':(ON&&ON.names?ON.names[1]:'Spieler 2');
-function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden&&!window.FriendRanks?.isOpen()){cur.update(dt);adTick(dt)}
+function loop(t){requestAnimationFrame(loop);if(!cur)return;const dt=Math.min(Math.max((t-last)/1000||.016,.001),.033);last=t;if(!over&&!idle&&!document.hidden&&!window.FriendRanks?.isOpen()&&!(typeof OL!=='undefined'&&OL.sess?.reconnecting)){cur.update(dt);adTick(dt)}
 PA.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt});PA=PA.filter(p=>p.l>0);const tw=turnW();if(tw!==TBw){TBw=tw;pageTurn(tw);ON&&ON.role==0&&ON.send&&ON.send({tw})}cur.draw();for(const p of PA){c.globalAlpha=Math.min(1,p.l*2);circ(p.x,p.y,4,p.c)}c.globalAlpha=1;if(gdef.id!=='fabrik'&&gdef.id!=='pulsecircuit')paintGameWorld(gdef.id,cv,cur.worldVariant)}
 const cs=()=>{if(!cup){$('#cs').textContent='';return}const v=cup.i+(over?0:1);$('#cs').textContent=`Cup · Spiel ${v}${v<=cup.n?'/'+cup.n:''} · ${cup.w[0]} : ${cup.w[1]}`};
 const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnly&&!g.boardDuel&&!g.endless).map(g=>g.id),newCup=(pool,n)=>({n,i:0,w:[0,0],pool:pool.length?pool:cupAll(),bag:[],last:null});
