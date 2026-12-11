@@ -108,7 +108,7 @@ async function refreshPublicLobbies(force=false){
  publicRefresh.disabled=!account||publicBusy;
  if(!account){publicMessage.textContent='Melde dich an, um öffentliche Lobbys zu sehen.';return}
  if(route!=='multi'||cur||publicBusy)return;
- if(!force&&publicLoaded&&Date.now()-publicLoaded<30000){paintPublicLobbies();return}
+ if(!force&&publicLoaded&&Date.now()-publicLoaded<30000){const fresh=publicEntries.filter(v=>v.ts>=olNow()-120000);if(fresh.length!==publicEntries.length){publicEntries=fresh;paintPublicLobbies()}return}
  const epoch=++publicEpoch;publicBusy=true;publicRefresh.disabled=true;publicMessage.textContent='Öffentliche Lobbys werden geladen …';
  try{
   const result=await olPublicList();if(epoch!==publicEpoch||publicAccount!==OL.me||route!=='multi')return;
