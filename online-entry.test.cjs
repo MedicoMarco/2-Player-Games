@@ -237,7 +237,7 @@ const pongTransportSource=fs.readFileSync('app/online.js','utf8').split('const O
 function pongTransportHarness(game='pong'){
  const sent=[],track={},changes=[],ss={role:0,gid:game,t:5,live:1,round:1,ctl:{readyState:'open',bufferedAmount:0},mv:{readyState:'open',bufferedAmount:0},snd:{track,replaceTrack:async function(v){changes.push(v);this.track=v}}};
  const guest={role:1,gid:game,t:5},OL={sess:ss},values=game==='hockey'?[400,240,340,-50,90,240,710,240,0,0,.9,0,0,0]:[400,240,340,-50,240,240,0,0,.8];
- const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers,olStatePlayout};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
+ const api=new Function('OL','cur','olSessionActive','olSend','const OL_STATE_INTERVAL='+pongTransportSource+'\nreturn {olStateValid,olStateSample,olStateBufferedSample,olStateHostControl,olStateTick,olStateReceive,olStateReleasePointers,olStatePlayout,olPongPredict,olPongKeyEdge,olPongClearKeys};')(OL,{netSnapshot:()=>values.slice()},s=>OL.sess===s, (ch,p)=>sent.push({ch,p}));
  return {api,ss,guest,sent,track,changes,values};
 }
 test('Pong state packets are bounded and monotonic; score changes never interpolate across serves',()=>{
@@ -443,4 +443,44 @@ test('adaptive buffer grows with arrival jitter, shrinks on steady traffic and n
  for(let seq=101;seq<=350;seq++){t+=1000/30;h.api.olStateReceive(s,{version:1,round:1,seq,v},t);const next=h.api.olStatePlayout(s,t);assert.ok(next>=last);last=next}
  assert.ok(s.stateDelay<jitterDelay&&s.stateDelay>=35);
  h.api.olStateReceive(s,{version:1,round:2,seq:351,v},t+800);assert.equal(s.stateDelay,50);assert.equal(s.stateFrames.length,1);
+});
+
+test('Pong prediction changes only the guest paddle, responds immediately, and stays near host authority',()=>{
+ const h=pongTransportHarness(),s=h.guest,v=[400,240,340,-50,240,240,0,0,0];
+ h.api.olStateReceive(s,{version:1,round:1,seq:1,v},100);
+ s.keys={ArrowDown:1};s.rtt=100;
+ const first=h.api.olPongPredict(s,v,100,true);
+ assert.ok(first[5]>240);
+ assert.deepEqual(first.filter((_,i)=>i!==5),v.filter((_,i)=>i!==5));
+ assert.equal(v[5],240);
+ for(let t=116;t<=244;t+=16){
+  const prediction=h.api.olPongPredict(s,v,t,true);
+  assert.ok(prediction[5]>=240&&prediction[5]<=305);
+ }
+ s.keys={};let result;
+ for(let t=260;t<=340;t+=16)result=h.api.olPongPredict(s,v,t,true);
+ assert.ok(result[5]<252);
+ assert.deepEqual(h.api.olPongPredict(s,v,360,true),v);
+ assert.equal(s.pongPrediction,null);
+});
+test('Pong prediction handles pointer targets, boundaries, countdowns and round resets',()=>{
+ const h=pongTransportHarness(),s=h.guest,v=[400,240,340,0,240,420,0,0,0];
+ h.api.olStateReceive(s,{version:1,round:1,seq:1,v},100);
+ s.statePointers=new Map([[1,[760,480]]]);
+ assert.ok(h.api.olPongPredict(s,v,100,true)[5]>420);
+ assert.ok(h.api.olPongPredict(s,v,150,true)[5]<=435);
+ assert.deepEqual(h.api.olPongPredict(s,v,166,false),v);
+ const serve=[...v];serve[8]=.8;
+ h.api.olStateReceive(s,{version:1,round:2,seq:2,v:serve},180);
+ assert.deepEqual(h.api.olPongPredict(s,serve,180,true),serve);
+ assert.equal(s.pongPrediction,null);
+ const other=pongTransportHarness('hockey');assert.equal(other.api.olPongPredict(other.guest,other.values,100,true),other.values);
+});
+test('Pong keyboard aliases preserve held movement until the last physical key is released',()=>{
+ const h=pongTransportHarness(),s=h.guest;s.ctl=h.ss.ctl;const edges=[];
+ const emit=(k,d)=>edges.push([k,d]);
+ for(const [code,down] of [['KeyW',true],['ArrowUp',true],['KeyW',false],['ArrowUp',false]])assert.equal(h.api.olPongKeyEdge(s,code,down,emit),true);
+ assert.deepEqual(edges,[['ArrowUp',1],['ArrowUp',0]]);
+ h.api.olPongKeyEdge(s,'KeyS',true,emit);h.api.olPongClearKeys(s);
+ assert.deepEqual(s.keys,{});assert.deepEqual(s.pongKeys,{});assert.deepEqual(h.sent.at(-1).p,{k:'ArrowDown',d:0});
 });
