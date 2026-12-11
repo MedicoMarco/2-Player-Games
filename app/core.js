@@ -780,7 +780,7 @@ const LU_CODES='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const luCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>LU_CODES[b&31]).join('');
 // A reload can resume an existing guest seat; this is not a new reservation.
 const LU_RESUME_KEY='2pg-room-resume-v1';
-const luResumeGame=id=>id==='ludo'||id==='maumau';
+const luResumeGame=id=>['ludo','maumau','nereid','driftrace'].includes(id);
 const luResumeNumber=v=>Number.isSafeInteger(v)&&v>=0&&v<Number.MAX_SAFE_INTEGER-1?v:0;
 function luResumeStored(){
  try{return JSON.parse(sessionStorage.getItem(LU_RESUME_KEY)||'null')}catch(_){return null}
@@ -818,10 +818,13 @@ async function luResumeGuest(ticket,game,active){
  }
  if(Object.values(room.seats||{}).some(s=>s?.k==='p'&&s.uid!==uid&&OL.BL?.[s.uid]))throw Error('Der Raum enthält einen blockierten Spieler.');
  if(room.status==='play'){
-  let snap;try{snap=JSON.parse(room.snap).snap}catch(_){}
-  if(!snap||!Number.isSafeInteger(snap.seq)||snap.seq<1)throw Error('Der aktuelle Spielzustand ist noch nicht verfügbar.');
+  let snap;try{const payload=JSON.parse(room.snap);snap=game==='driftrace'?payload.packet:payload.snap;
+   if(game==='driftrace'&&(!Array.isArray(payload.ids)||!payload.ids.includes(uid)||payload.ids[0]!==room.host))snap=null;
+   if(game==='nereid'&&!Array.isArray(snap?.players))snap=null;
+  }catch(_){}
+  if(!snap||!Number.isSafeInteger(snap.seq)||snap.seq<(game==='driftrace'?0:1))throw Error('Der aktuelle Spielzustand ist noch nicht verfügbar.');
  }
- let previous=0;try{previous=luResumeNumber(JSON.parse(room.act?.[uid]||'null')?.n)}catch(_){}
+ let previous=0;try{const input=JSON.parse(room.act?.[uid]||'null');previous=luResumeNumber(game==='driftrace'?input?.seq:input?.n)}catch(_){}
  // Existing member heartbeat: no seat writes, new admission, or game-state writes.
  await luResumeBounded(db.ref().update({['rooms/'+saved.code+'/pings/'+uid]:olTS(),['expiry/rooms/'+saved.code]:olTS()}));
  if(!same())throw Error('Konto oder Spiel wurde gewechselt.');
@@ -1237,7 +1240,7 @@ function makeDriftRace(){
   return DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
     modeNav:()=>driftModeNav('race'),
     notify:toast,escape:value=>olEsc(value),error:luErr,now:()=>performance.now(),login:luLogin,user:()=>({uid:OL.me,name:OL.name}),
-    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,createRoom:luCreate,copy:luCopyCode,
+    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,createRoom:luCreate,copy:luCopyCode,
     blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite});
 }
 
