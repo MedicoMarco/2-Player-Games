@@ -82,3 +82,16 @@ test('favorite removal, unrelated preference edits and conservative count mergin
   assert.deepEqual(clone(a.api.progDelta({ts:1,rs:0,sk:[0,1]},{ts:2,rs:0,sk:{0:0,1:1}})),{});
  }finally{a.api.progStop();b.api.progStop()}
 });
+
+test('switching account does not carry the previous account reset generation or records',()=>{
+ const cloud=sharedCloud({rs:1,ts:10,high:{pong:4}}),a=client(cloud,{prs:999,puid:'previous',high:{pong:100},ach:{old:1}},'test');
+ try{
+  a.api.progMerge(cloud.value);
+  assert.equal(a.S.prs,1);assert.equal(a.S.high.pong,4);assert.equal(a.S.ach.old,undefined);assert.equal(a.S.puid,'test');
+ }finally{a.api.progStop()}
+});
+test('local reset generation is retained on login until it is synchronized',()=>{
+ const cloud=sharedCloud(initial),a=client(cloud,{prs:123,puid:'test',high:{},ach:{}});
+ try{a.api.progMerge(initial);assert.equal(a.S.prs,123);assert.equal(a.S.high.pong,undefined)}
+ finally{a.api.progStop()}
+});
