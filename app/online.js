@@ -1644,7 +1644,7 @@ const olPredictGame=id=>['pong','hockey','volley'].includes(id);
 function olPongPredictReset(ss){ss.pongPrediction=null;ss.positionPrediction=null}
 function olPongPredict(ss,sample,time,enabled){
  const latest=ss.stateCurrent;
- if(ss.gid!=='pong'||!enabled||!latest||latest.v[8]>0||sample[8]>0||time-latest.at>250||time<latest.at){olPongPredictReset(ss);return sample}
+ if(ss.gid!=='pong'||!enabled||!latest||latest.v[8]>0||sample[8]>0||latest.v[6]!==sample[6]||latest.v[7]!==sample[7]||time-latest.at>250||time<latest.at){olPongPredictReset(ss);return sample}
  const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
  const anchor=latest.v[5],dir=Number(!!ss.keys?.ArrowDown)-Number(!!ss.keys?.ArrowUp);
  const point=ss.statePointers?.size?[...ss.statePointers.values()].at(-1):null;
@@ -1676,6 +1676,7 @@ function olPositionPredict(ss,sample,time,enabled){
  const game=ss.gid,latest=ss.stateCurrent,hockey=game==='hockey';
  if((!hockey&&game!=='volley')||!enabled||!latest||time-latest.at>250||time<latest.at){ss.positionPrediction=null;return sample}
  const x=hockey?6:7,y=hockey?7:8,score=hockey?8:9;
+ if(sample[score]!==latest.v[score]||sample[score+1]!==latest.v[score+1]){ss.positionPrediction=null;return sample}
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),ax=latest.v[x],ay=latest.v[y];
  const minX=hockey?430:452,maxX=hockey?770:754;
  const keys=ss.keys||{},dx=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),dy=hockey?Number(!!keys.ArrowDown)-Number(!!keys.ArrowUp):0;
