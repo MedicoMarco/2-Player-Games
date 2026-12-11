@@ -715,10 +715,14 @@ function olInvites(){
   }
   olCards();
 }
+async function olPrepareGameAssets(gid){
+ const ids=gid==='cup'?cupAll().filter(olDuelGame):[gid];
+ await Promise.all(ids.filter(id=>window.LazyGames.has(id)&&!window.LazyGames.ready(id)).map(id=>window.LazyGames.load(id)));
+}
 async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
-  const account=OL.me;if(window.LazyGames.has(gid)&&!window.LazyGames.ready(gid)){try{await window.LazyGames.load(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;}
+  const account=OL.me;try{await olPrepareGameAssets(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;
   if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
@@ -782,7 +786,7 @@ async function olAcceptOnce(u){
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
     if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
-    const account=OL.me;if(window.LazyGames.has(m.game)&&!window.LazyGames.ready(m.game)){await window.LazyGames.load(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;}
+    const account=OL.me;await olPrepareGameAssets(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
     await olGuest(v.mid,Object.assign(m,{gc}));
@@ -943,7 +947,7 @@ function olRound(){
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
   if(ss.boardDuel){
     ss.round++;
-    cur=makeNewDuel(gdef.engine,c,ss);
+    cur=makeNewDuel(gdef.engine(),c,ss);
     ON.send({duelStart:ss.round});
   }else cur=gdef.mk();
   if(ss.drift)ON.send({driftStart:cur.seed});
@@ -993,11 +997,12 @@ function olFin(w){
 }
 function olRecord(k){
   const ss=OL.sess,uid=OL.me;if(!ss||ss.accountUid!==uid||!['w','l','d'].includes(k))return;
-  const round=ss.resultRound;
+  const round=ss.gid==='viergewinnt'?ss.round:ss.resultRound;
+  const moves=ss.gid==='viergewinnt'?(ss.role?ss.duelGame:cur)?.resultMoves?.():undefined;
   ach('online','Erstes Online-Match');
   window.ConfirmedMatchUI?.choose({outcome:k,active:()=>OL.me===uid&&OL.sess===ss&&!ss.dead,submit:async()=>{
     const call=firebase.app().functions('europe-west1').httpsCallable('confirmMatchResult');
-    const result=await call({mid:ss.mid,round,outcome:k});return result.data?.status;
+    const result=await call({mid:ss.mid,round,outcome:k,...(moves?{moves}:{})});return result.data?.status;
   }});
 }
 
@@ -1095,7 +1100,7 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
     if(ss.dead||m.duelStart!==ss.round+1)return;
     ss.round=m.duelStart;olGuestRoundStarted(ss);
     const game=GAMES.find(g=>g.id===ss.gid);
-    ss.duelGame=makeNewDuel(game.engine,$('#gc').getContext('2d'),ss,()=>{});
+    ss.duelGame=makeNewDuel(game.engine(),$('#gc').getContext('2d'),ss,()=>{});
     $('#ov').style.display='none';$('#hint').textContent=game.h;
     return;
   }
@@ -1181,8 +1186,8 @@ function olLeave(msg){
         if(!document.hidden&&!s.dead)display?.update(dt);
         display?.draw();return;
       }
-      if(tn&&TNS)tennisGuest(g);
-      if(on&&CHS)chessGuest(g);
+      if(tn&&TNS&&typeof tennisGuest==='function')tennisGuest(g);
+      if(on&&CHS&&typeof chess==='function')chessGuest(g);
       paintGameWorld(id,gv,s.worldVariant);
     };
     fr();

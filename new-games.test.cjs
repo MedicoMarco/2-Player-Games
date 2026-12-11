@@ -264,3 +264,16 @@ test('Slow brush and shallow scrape cause less damage and holding against a wall
   for (let i = 0; i < 135 && !hard.result; i++) parking.tick(hard, 1/60, 1, 0, false);
   assert.ok(hard.damage > damage);
 });
+
+test('Connect Four peers keep independent immutable move histories',()=>{
+ const q=[[],[]],ends=[[],[]];
+ const games=q.map((queue,role)=>connect.create({ctx:{},names:['A','B'],sound:noAction,score:noAction,end:w=>ends[role].push(w),peer:{role,send:p=>queue.push(p)}}));
+ const moves=[0,1,0,1,0,1,0];
+ for(const [i,col] of moves.entries()){
+  const role=i%2;games[role].key('Digit'+(col+1));
+  assert.equal(q[role].length,1);games[1-role].receive(q[role].shift());
+  for(const game of games)game.update(.3);
+ }
+ assert.deepEqual(ends,[[1],[1]]);
+ for(const game of games){assert.deepEqual([...game.resultMoves()],moves);game.resultMoves().push(6);assert.deepEqual([...game.resultMoves()],moves)}
+});

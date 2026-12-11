@@ -11,6 +11,8 @@ on:
       - 'service-worker.js'
   pull_request:
     paths:
+      - 'index.html'
+      - 'service-worker.js'
       - 'new-games/garage-republic*'
       - 'garage-republic.test.mjs'
       - 'scripts/garage-republic-browser.test.mjs'

@@ -24,3 +24,5 @@ Direct-peer result packets now require a live session tied to the active account
 ## Confirmed-result migration
 
 The new direct 1-v-1 statistics use server-written receipts in `confirmedResults/<uid>`; the old `users/<uid>/stats` fields are immutable under the updated rules. The player explicitly confirms the outcome in a locally created dialog. Both reports must agree. This is not a replay or authoritative gameplay proof. Staging and deployment of `confirmMatchResult` and `expireConfirmedMatches` is required. Check result confirmation and rejection, match teardown, rematches, retry idempotency, expired matches and atomic deletion with two accounts. Do not deploy new rules alone with old cached clients. Existing local and cloud high scores are still client reported.
+
+Vier gewinnt additionally requires two matching complete move transcripts that independently replay to the declared outcome. This validates game rules, not whether two colluding clients actually played the match.
