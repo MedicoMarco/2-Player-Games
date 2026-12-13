@@ -1,6 +1,6 @@
 # Robot Forge – Entwicklungsgrundlage
 
-**Status: Konzept abgeschlossen; Implementierung nicht begonnen (0 %).**
+**Status: erster Entwicklungsprototyp im Branch `robot-forge-development`; Abnahme ausstehend.**
 Dieses Verzeichnis dokumentiert die Ergebnisse der sechs Fragerunden mit 113 Fragen. Es ist die zentrale Planungsgrundlage für das eigenständige 3D-Spiel innerhalb Play2Gether. Alle Mechaniken betreffen ausschließlich das fiktive Videospiel.
 
 ## Einstieg
@@ -29,4 +29,4 @@ Serverhosting und Betriebskosten; genaue Hardware-Referenzgeräte; Benchmarks de
 
 Erster interner Meilenstein: 3D-Editor, 8–12 Platzhaltertypen, Testgelände, eine Arena, KI-Duell, PC-/Tablet-Eingaben und lokale Entwurfsspeicherung. Details siehe TASKS und TEST_PLAN.
 
-**Dieses Verzeichnis enthält nur Dokumentation.** Kein Menüeintrag, kein Spielcode und kein Server-Deployment.
+**Implementierung:** `robot-forge/` enthält das isolierte Modell, die Canvas-3D-Projektion, die Werkstatt und eine einfache Kontrollpunkt-Arena. Der Entwicklungszweig registriert das Spiel im Play2Gether-Menü. Der Renderer verwendet vorläufig eine eigene orthografische Projektion statt Three.js/Rapier; keine freie Rotation einzelner Teile, echte Physik, Karriere, Cloud-Saves oder Online-Modi. Keine Produktionsfreigabe. Lokale Entwürfe sind nach angemeldetem Konto bzw. Gast getrennt.

@@ -182,7 +182,7 @@ function olSportsHostInput(ss,m){
 }
 function rKey(k,d){if(d){K[k]=1;if(idle||over||!cur||!cur.key)return;if(/^Digit/.test(k)&&!okp(1))return;gdef.id==='elf'?cur.key(k,1):cur.key(k)}else delete K[k]}
 const HM={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS',Enter:'Space'};
-addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1||(typeof OL!=='undefined'&&OL.sess?.reconnecting))return;if(gdef?.id==='garagerepublic'&&e.target.closest?.('button,select')&&/^(Enter|Space|Arrow)/.test(e.code))return;if(ON?.role===0&&olSport(gdef?.id)){
+addEventListener('keydown',e=>{if(window.FriendRanks?.isOpen()||!cur||ON?.role===1||(typeof OL!=='undefined'&&OL.sess?.reconnecting))return;if(['garagerepublic','robotforge'].includes(gdef?.id)&&e.target.closest?.('button,select')&&/^(Enter|Space|Arrow)/.test(e.code))return;if(ON?.role===0&&olSport(gdef?.id)){
  if(olSportInputBlocked(e.target)||OL.open||idle||over||e.ctrlKey||e.metaKey||e.altKey)return;
  const ss=OL.sess;if(ss&&olSportKeyEdge(ss.sportHostKeys||(ss.sportHostKeys={}),gdef.id,e.code,0,true,(k,d)=>{K[k]=1;if(!e.repeat)cur.key?.(k)})){e.preventDefault()}return;
  }if(/Arrow|Space|Enter/.test(e.code))e.preventDefault();const k=ON?(HM[e.code]||e.code):e.code;K[k]=1;if(idle){if(!ON&&(e.code=='Enter'||e.code=='Space'))go();return}if(ON&&/^Digit/.test(k)&&!okp(0))return;cur.key&&!over&&!e.repeat&&(gdef.id==='elf'?cur.key(k,ON?0:undefined):cur.key(k))});

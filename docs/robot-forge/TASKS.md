@@ -1,4 +1,6 @@
-# Entwicklungsplan – noch nicht begonnen
+# Entwicklungsplan – erster Prototyp
+
+Teilfortschritt: Menü/Lazy Loading im Entwicklungszweig; elf vorläufige Modultypen, Rastervalidierung, Undo/Redo, lokale Speicherung, Kamera und Kontrollpunkt-Arena mit KI und Touch. Abnahmekriterien der Phasen 0–4 sind noch nicht vollständig erfüllt. Tests in CI hinzugefügt; manuelle Geräteprüfung offen.
 Abhängigkeiten und Abnahmekriterien, keine Zeitversprechen. Erst Grundsysteme, dann Grafik/Inhalte. Kein Merge in die öffentliche Spieleliste vor Abnahme.
 
 - [ ] 0. Architektur/Repo-Audit: Spielintegration, Auth und Speicher prüfen, technische Entscheidungen dokumentieren, Testgeräte/Serverbudget festlegen. Gate: isolierter Entwicklungszweig, reproduzierbarer Build, keine Regression.

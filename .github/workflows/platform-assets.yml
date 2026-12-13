@@ -4,6 +4,8 @@ on:
     paths:
       - index.html
       - app/**
+      - robot-forge/**
+      - robot-forge.test.cjs
       - previews/**
       - service-worker.js
       - game-saves.js
@@ -28,6 +30,7 @@ jobs:
       - run: node --test game-saves.test.cjs scripts/group-invitations.test.cjs friend-ranks.test.cjs scripts/profile-stats.test.cjs
       - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
       - run: node updates.test.cjs
+      - run: node --check robot-forge/game.js && node --check robot-forge/renderer.js && node --test robot-forge.test.cjs
       - run: node --test scripts/platform-assets.test.mjs
       - run: npm run sync:assets && cp service-worker.js /tmp/sw-first.js && npm run sync:assets && cmp /tmp/sw-first.js service-worker.js
   browser:

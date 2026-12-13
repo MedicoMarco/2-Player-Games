@@ -4,7 +4,7 @@ const M=root.RobotForgeModel,R=root.RobotForgeRenderer;
 function create({stage,owner}){
  const uid=owner(),storage='robot-forge:v1:'+uid;let blueprint=M.starter(),warning='',history=[],future=[],scene='garage',match=null,yaw=.65,selected={x:0,y:0,z:1},type='frame',dead=false,dirty=true;
  try{blueprint=M.load(localStorage.getItem(storage))}catch(_){warning='Lokaler Speicher nicht verfügbar.'}
- const panel=document.createElement('section');panel.className='rf-panel';panel.setAttribute('aria-label','Robot Forge');stage.append(panel);stage.classList.add('rf-active');
+ const panel=document.createElement('section');panel.className='rf-panel';panel.setAttribute('aria-label','Robot Forge');stage.append(panel);stage.classList.add('rf-active');document.body.classList.add('rf-playing');
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const btn=(text,fn)=>{const b=el('button','rf-button',text);b.type='button';b.onclick=fn;return b};
  const head=el('header','rf-head'),title=el('div','');title.append(el('small','','ROBOT FORGE / DEVELOPMENT BUILD'),el('h2','','Deine Werkstatt'));const nav=el('nav','rf-nav');head.append(title,nav);
@@ -33,7 +33,7 @@ function create({stage,owner}){
  }
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>{dirty=true}):null;ro?.observe(canvas);refresh();
  return {update(dt){if(dead)return;if(owner()!==uid){release();notice.textContent='Konto gewechselt. Bitte Spiel neu öffnen.';return}if(scene==='arena'){const any=(...k)=>k.some(x=>held.has(x));M.tick(match,{x:Number(any('KeyD','ArrowRight'))-Number(any('KeyA','ArrowLeft')),z:Number(any('KeyS','ArrowDown'))-Number(any('KeyW','ArrowUp'))},dt);const remain=Math.max(0,Math.ceil(match.limit-match.seconds));hud.textContent=match.finished?'Ende · '+(match.training?'Training abgeschlossen':match.player.score===match.bot.score?'Unentschieden':match.player.score>match.bot.score?'Gewonnen':'KI gewinnt')+' · '+match.player.score+' : '+match.bot.score:match.player.score+' : '+match.bot.score+' · '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0');dirty=true}},
- draw(){if(dirty&&!dead){R.render(canvas,blueprint,match,yaw,scene==='garage'?selected:null);dirty=false}},leave(){dead=true;release();ro?.disconnect();root.removeEventListener('keydown',down);root.removeEventListener('keyup',up);root.removeEventListener('blur',release);document.removeEventListener('visibilitychange',release);panel.remove();stage.classList.remove('rf-active')}};
+ draw(){if(dirty&&!dead){R.render(canvas,blueprint,match,yaw,scene==='garage'?selected:null);dirty=false}},leave(){dead=true;release();ro?.disconnect();root.removeEventListener('keydown',down);root.removeEventListener('keyup',up);root.removeEventListener('blur',release);document.removeEventListener('visibilitychange',release);panel.remove();stage.classList.remove('rf-active');document.body.classList.remove('rf-playing')}};
 }
 root.RobotForge={create};
 })(globalThis);
