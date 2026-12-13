@@ -24,6 +24,46 @@
         "created": {
           ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now && (!data.exists() || newData.val() === data.val())"
         },
+        "profileCard": {
+          ".read": "auth != null && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['v','icon','color','banner','title','favorite'])",
+          "v": {
+            ".validate": "newData.val() === 1"
+          },
+          "icon": {
+            ".validate": "newData.isString() && newData.val().matches(/^(initial|knight|rook|dice|crown|star|sun|moon|leaf|bolt|diamond|heart|target)$/)"
+          },
+          "color": {
+            ".validate": "newData.isString() && newData.val().matches(/^(sage|ocean|sand|brick|teal|rose|slate|cream)$/)"
+          },
+          "banner": {
+            ".validate": "newData.isString() && newData.val().matches(/^(linen|grid|stripes|plain)$/)"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().matches(/^(none|strategist|puzzle|racer|team|arcade|classic|explorer)$/)"
+          },
+          "favorite": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,24}$/)"
+          },
+          "stats": {
+            ".validate": "newData.hasChildren(['matches','wins','achievements'])",
+            "matches": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+            },
+            "wins": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+            },
+            "achievements": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "stats": {
           "w": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"

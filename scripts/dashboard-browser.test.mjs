@@ -232,6 +232,27 @@ try{
  await page.evaluate(()=>spOpen('ach'));
  assert.equal(await page.locator('#sp').isVisible(),false);
  assert.equal(await nav('profile').getAttribute('aria-current'),'page');
+ // Local database double; never write a real account during the test.
+ await page.evaluate(()=>{
+  const keys=['me','name','auth','db','F','BL','blocksReady','U','P','deleting'];window.__profileAccount=Object.fromEntries(keys.map(k=>[k,OL[k]]));
+  const values={'users/profile-test/profileCard':null,'users/friend-test/profileCard':{v:1,icon:'knight',color:'brick',banner:'grid',title:'strategist',favorite:'chess',stats:{matches:12,wins:5,achievements:3}}};window.__profileValues=values;
+  const watchers=new Map(),fake={ref:path=>({on:(type,fn)=>{watchers.set(path,fn);queueMicrotask(()=>fn({val:()=>values[path]??null}))},off:()=>watchers.delete(path),set:async value=>{values[path]=value;watchers.get(path)?.({val:()=>value})}})};
+  Object.assign(OL,{me:'profile-test',name:'Testprofil',auth:{currentUser:{uid:'profile-test'}},db:fake,F:{'friend-test':true},BL:{},blocksReady:true,U:{'friend-test':{name:'Testfreund'}},P:{},deleting:false});
+  PlatformDashboard.navigate('profile');
+ });
+ await page.getByRole('button',{name:'Profil bearbeiten',exact:true}).click();
+ await page.getByLabel('Profilbild',{exact:true}).selectOption('star');
+ await page.getByLabel('Farbe',{exact:true}).selectOption('teal');
+ await page.getByRole('button',{name:'Profil speichern',exact:true}).click();
+ await page.waitForFunction(()=>window.__profileValues['users/profile-test/profileCard']?.icon==='star');
+ assert.equal(await page.evaluate(()=>window.__profileValues['users/profile-test/profileCard'].stats),undefined);
+ await page.getByRole('button',{name:/Testfreund/}).click();
+ await page.waitForFunction(()=>document.querySelector('.pd-profile-identity-text h2')?.textContent==='Testfreund');
+ assert.match(await page.locator('.pd-profile').innerText(),/Strategie-Fan/);assert.equal(await page.locator('.pd-achievements').count(),0);
+ await page.evaluate(()=>{OL.F={};PlatformDashboard.refreshProfileAccess()});
+ assert.match(await page.locator('.pd-profile').innerText(),/nicht mehr verfügbar/);
+ await page.evaluate(()=>{Object.assign(OL,window.__profileAccount);PlatformDashboard.navigate('profile')});
+
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
  const lobby=page.getByRole('region',{name:'Online-Lobbys'});

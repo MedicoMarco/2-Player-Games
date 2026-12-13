@@ -852,7 +852,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 function olUpd(syncChat=true){
   window.FriendRanks?.sync();
   if(syncChat){
-    window.directChat?.sync();
+    window.directChat?.sync();window.PlatformDashboard?.refreshProfileAccess();
     document.querySelectorAll('.chat-presence').forEach(olPaintChatDot);
   }
   if(!OL.open||!OL.me||OL.view!='main')return;
@@ -870,7 +870,7 @@ function olUpd(syncChat=true){
     if(!OL.directoryReady)h+='<div class=olempty>Die vollständige Online-Liste ist momentan nicht verfügbar.</div>';
   }else if(OL.tab=='fr'){
     const l=fr.sort((a,b)=>(!!OL.P[b]-!!OL.P[a])||olNameOf(a).localeCompare(olNameOf(b)));
-    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
+    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=friend-profile data-u="${olEsc(u)}">Profil</button><button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
       ||'<div class=olempty>Noch keine Freunde. Füge unten jemanden per Benutzername hinzu oder klicke bei „Online“ auf „＋ Freund“.</div>';
   }else if(OL.tab=='bl'){
     h=Object.keys(OL.BL).map(u=>row(u,`<button class=btn data-o=unblock data-u="${olEsc(u)}">Entblockieren</button>`,'Blockiert')).join('')||'<div class=olempty>Keine blockierten Spieler.</div>';
@@ -1297,6 +1297,7 @@ document.addEventListener('click',e=>{
   const o=b.dataset.o,u=b.dataset.u;
   if(OL.deleting)return;
   if(o=='dm'){olClose();directChat.open(u);return}
+  if(o=='friend-profile'){if(window.PlatformDashboard?.openFriendProfile(u))olClose();return}
   if(o=='block')return olBlock(u);
   if(o=='unblock')return olUnblock(u);
   if(o=='delete-open'){OL.view='delete';OL.deleteError='';olRender();return}

@@ -383,7 +383,7 @@ function renderSocial(force=false){
  if(!force&&signature===lastSocial)return;lastSocial=signature;
  const onlineIds=ids.filter(u=>!!OL.P[u]);
  const summary=el('div','pd-home-presence-summary');summary.append(el('span','pd-presence-dot'+(onlineIds.length?' is-online':'')),el('span','',OL.me?onlineIds.length+' Freunde online':'Melde dich an, um Freunde online zu sehen.'),button('Freunde',openFriends,'pd-link'));onlineHome.replaceChildren(summary);
- if(onlineIds.length){const people=el('div','pd-home-friends');for(const u of onlineIds.slice(0,3)){const current=OL.P[u]?.g,person=el('div','pd-home-friend');person.append(el('strong','',olNameOf(u)),el('small','',current?'Spielt '+(game(current)?.n||olGameName(current)):'Frei zum Spielen'));people.append(person)}onlineHome.append(people)}
+ if(onlineIds.length){const people=el('div','pd-home-friends');for(const u of onlineIds.slice(0,3)){const current=OL.P[u]?.g,person=el('div','pd-home-friend');person.append(button(olNameOf(u),()=>openFriendProfile(u),'pd-link'),el('small','',current?'Spielt '+(game(current)?.n||olGameName(current)):'Frei zum Spielen'));people.append(person)}onlineHome.append(people)}
 }
 // Keep achievement browsing in the profile; render only the current six cards.
 const achievementPageSize=6;
@@ -443,13 +443,127 @@ function profileRecords(){
  for(const [name,difficulty,value] of entries){const row=el('div','pd-profile-record');row.append(el('span','',name+(difficulty?' · '+difficulty:'')),el('strong','',fmt.format(value)));rows.append(row)}
  return details;
 }
+// Friend-only cards: never read or expose a friend's private progress.
+const profileIcons={"initial":"Buchstabe","knight":"♞","rook":"♜","dice":"⚄","crown":"♛","star":"★","sun":"☀","moon":"☾","leaf":"❧","bolt":"ϟ","diamond":"◆","heart":"♥","target":"◎"},profileColors={"sage":["Salbei","#76ad80"],"ocean":["Ozean","#759fcb"],"sand":["Sand","#d3af54"],"brick":["Terrakotta","#d66d57"],"teal":["Petrol","#68aeb0"],"rose":["Altrosa","#d47b90"],"slate":["Schiefer","#9ca8a3"],"cream":["Creme","#e6d9bb"]},profileBanners={"linen":"Leinen","grid":"Spielfeld","stripes":"Streifen","plain":"Einfarbig"},profileTitles={"none":"Kein Titel","strategist":"Strategie-Fan","puzzle":"Rätsel-Fan","racer":"Rennsport-Fan","team":"Teamspieler","arcade":"Arcade-Fan","classic":"Brettspiel-Fan","explorer":"Entdecker"};
+const profileDefault=()=>({v:1,icon:'initial',color:'sage',banner:'linen',title:'none',favorite:'none'});
+const profileNumber=v=>Math.min(2147483647,count(v));
+function cleanProfileCard(raw){
+ const value=profileDefault();if(!raw||raw.v!==1)return value;
+ for(const [key,allowed] of [['icon',profileIcons],['color',profileColors],['banner',profileBanners],['title',profileTitles]])if(typeof raw[key]==='string'&&Object.hasOwn(allowed,raw[key]))value[key]=raw[key];
+ if(raw.favorite==='none'||game(raw.favorite))value.favorite=raw.favorite;
+ if(raw.stats&&['matches','wins','achievements'].every(k=>Number.isSafeInteger(raw.stats[k])&&raw.stats[k]>=0&&raw.stats[k]<=2147483647))value.stats={matches:raw.stats.matches,wins:raw.stats.wins,achievements:raw.stats.achievements};
+ return value;
+}
+const ownProfileStats=()=>({matches:profileNumber(S.pl),wins:profileNumber(Object.values(S.st||{}).reduce((sum,v)=>sum+(Array.isArray(v)?count(v[0]):0),0)),achievements:profileNumber(spDone())});
+let friendProfileUid=null,profileWatch=null,profileEdit=null;
+const profileAccount=()=>OL.me&&OL.auth?.currentUser?.uid===OL.me&&!OL.deleting?OL.me:null;
+const canViewFriend=uid=>!!(profileAccount()&&uid&&uid!==OL.me&&OL.F[uid]===true&&olAllowed(uid));
+function stopProfileWatch(){const w=profileWatch;profileWatch=null;profileEdit=null;if(w?.ref&&w.callback)w.ref.off('value',w.callback)}
+function watchProfile(uid){
+ const owner=profileAccount();
+ if(!owner||!uid||(uid!==owner&&!canViewFriend(uid))){stopProfileWatch();return null}
+ if(profileWatch?.owner===owner&&profileWatch.uid===uid)return profileWatch;
+ stopProfileWatch();
+ const w=profileWatch={owner,uid,status:'loading',card:profileDefault()};
+ const current=()=>profileWatch===w&&profileAccount()===owner&&(uid===owner||canViewFriend(uid))&&route==='profile';
+ const redraw=()=>queueMicrotask(()=>{if(current())renderProfileIdentity()});
+ try{
+  w.ref=OL.db.ref('users/'+uid+'/profileCard');
+  w.callback=snap=>{if(!current())return;w.status='ready';w.card=cleanProfileCard(snap.val());if(!profileEdit)redraw()};
+  w.ref.on('value',w.callback,()=>{if(!current())return;w.status='error';w.card=profileDefault();profileEdit=null;redraw()});
+ }catch(_){w.status='error'}
+ return w;
+}
+function profileAvatar(name,card,large=true){
+ const avatar=el('span','pd-avatar pd-custom-avatar'+(large?' pd-avatar-large':''),card.icon==='initial'?(name||'?').slice(0,1).toUpperCase():profileIcons[card.icon]);
+ avatar.style.setProperty('--profile-color',profileColors[card.color][1]);avatar.setAttribute('aria-hidden','true');return avatar;
+}
+function profileIdentity(name,card,subtitle){
+ const identity=el('section','pd-profile-identity');identity.style.setProperty('--profile-color',profileColors[card.color][1]);
+ const banner=el('div','pd-profile-banner');banner.dataset.banner=card.banner;banner.setAttribute('aria-hidden','true');
+ const content=el('div','pd-profile-identity-content'),text=el('div','pd-profile-identity-text');
+ text.append(el('h2','',name));if(card.title!=='none')text.append(el('span','pd-profile-title',profileTitles[card.title]));text.append(el('p','pd-muted',subtitle));
+ content.append(profileAvatar(name,card),text);identity.append(banner,content);
+ const favorite=game(card.favorite);
+ if(favorite){const f=el('div','pd-profile-favorite'),image=el('img');image.src='./previews/'+favorite.id+'.webp';image.alt='';image.loading='lazy';f.append(image,el('span','','Lieblingsspiel'),el('strong','',favorite.n));identity.append(f)}
+ return identity;
+}
+function profileEditor(w){
+ if(!profileEdit)profileEdit={draft:cleanProfileCard(w.card),busy:false,message:''};
+ const e=profileEdit,box=el('section','pd-profile-editor'),preview=el('div','pd-profile-preview'),form=el('div','pd-profile-fields'),status=el('p','pd-muted',e.message);
+ box.append(el('h3','','Profil gestalten'),el('p','pd-muted','Nur bestätigte Freunde können diese Angaben sehen. Wähle dein Symbol, Farben und ein Lieblingsspiel.'));
+ const update=()=>preview.replaceChildren(profileIdentity(OL.name||'Dein Konto',e.draft,'Vorschau'));
+ const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners)],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
+ for(const [label,key,values] of fields){const [row,select]=selectField(label,values,e.draft[key]);select.disabled=e.busy;select.onchange=()=>{e.draft[key]=select.value;update()};form.append(row)}
+ const shareLabel=el('label','pd-profile-share'),share=el('input');share.type='checkbox';share.checked=!!e.draft.stats;share.disabled=e.busy;
+ shareLabel.append(share,el('span','','Matches, Siege und Anzahl der Erfolge mit Freunden teilen (Stand beim Speichern)'));
+ share.onchange=()=>{if(share.checked)e.draft.stats=ownProfileStats();else delete e.draft.stats};
+ const actions=el('div','pd-action-row');
+ const saveButton=button(e.busy?'Wird gespeichert …':'Profil speichern',async()=>{
+  if(e.busy||profileWatch!==w||profileAccount()!==w.owner)return;
+  e.busy=true;e.message='';renderProfileIdentity();
+  try{
+   const card=cleanProfileCard(e.draft);if(card.stats)card.stats=ownProfileStats();await w.ref.set(card);
+   if(profileWatch!==w||profileAccount()!==w.owner||profileEdit!==e)return;
+   w.card=card;w.status='ready';profileEdit=null;renderProfileIdentity();toast('Profil gespeichert.');
+  }catch(_){if(profileWatch!==w||profileEdit!==e)return;e.busy=false;e.message='Profil konnte nicht gespeichert werden. Prüfe deine Verbindung oder ob die neuen Firebase-Regeln aktiv sind.';renderProfileIdentity()}
+ },'pd-primary');saveButton.disabled=e.busy;
+ const cancel=button('Abbrechen',()=>{profileEdit=null;renderProfileIdentity()});cancel.disabled=e.busy;
+ actions.append(saveButton,cancel);status.setAttribute('role','status');
+ box.append(preview,form,shareLabel,el('p','pd-muted','Die Statistik ist freiwillig und kann jederzeit wieder ausgeblendet werden. Sie ist nicht als verifizierte Rangliste gedacht.'),status,actions);update();return box;
+}
+function renderProfileIdentity(){
+ if(route!=='profile')return;const slot=profile.querySelector('.pd-profile-top');if(!slot)return;
+ const owner=profileAccount(),friend=friendProfileUid;
+ if(friend&&!canViewFriend(friend)){stopProfileWatch();slot.replaceChildren(button('← Mein Profil',()=>navigate('profile'),'pd-link'),el('p','pd-empty','Dieses Profil ist nicht mehr verfügbar.'));return}
+ const w=watchProfile(friend||owner),card=w?.status==='ready'?w.card:profileDefault(),name=friend?olNameOf(friend):OL.me?OL.name||'Dein Konto':'Gastprofil';
+ const subtitle=friend?(OL.P[friend]?.g?'Spielt '+olGameName(OL.P[friend].g):OL.P[friend]?'Online':'Offline'):OL.me?'Dein Konto · Profil nur für Freunde':'Lokaler Fortschritt auf diesem Gerät';
+ if(friend){
+  const back=button('← Mein Profil',()=>navigate('profile'),'pd-link');
+  if(w?.status==='error'){slot.replaceChildren(back,el('p','pd-empty','Dieses Profil ist nicht verfügbar.'));return}
+  if(w?.status!=='ready'){slot.replaceChildren(back,el('p','pd-muted','Profil wird geladen …'));return}
+  const actions=el('div','pd-action-row');actions.append(button('Chat öffnen',()=>{if(canViewFriend(friend))root.directChat?.open(friend)},'pd-primary'));
+  slot.replaceChildren(back,profileIdentity(name,card,subtitle),actions);
+  if(card.stats){const stats=el('div','pd-stats');for(const [label,value] of [['Matches',card.stats.matches],['Siege',card.stats.wins],['Erfolge',card.stats.achievements]]){const b=el('div','pd-stat');b.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(b)}slot.append(el('p','pd-muted','Geteilte Statistik · Stand beim Speichern'),stats)}
+  return;
+ }
+ if(profileEdit&&w?.status==='ready'){slot.replaceChildren(profileEditor(w));return}
+ const a=profileIdentity(name,card,subtitle),actions=el('div','pd-action-row');
+ if(owner){const edit=button('Profil bearbeiten',()=>{if(w?.status==='ready'){profileEdit={draft:cleanProfileCard(w.card),busy:false,message:''};renderProfileIdentity()}},'pd-primary');edit.disabled=w?.status!=='ready';actions.append(edit)}
+ actions.append(button(OL.me?'Konto verwalten':'Anmelden oder registrieren',()=>olOpen(),owner?'pd-button':'pd-primary'));slot.replaceChildren(a,actions);
+ if(w?.status==='loading')slot.append(el('p','pd-muted','Profil wird geladen …'));
+ if(w?.status==='error')slot.append(el('p','pd-muted','Profilgestaltung ist momentan nicht verfügbar.'));
+}
+function profileFriends(){
+ const section=el('section','pd-profile-friends'),ids=profileAccount()&&OL.blocksReady?Object.keys(OL.F).filter(canViewFriend).sort((a,b)=>olNameOf(a).localeCompare(olNameOf(b),'de')):[];
+ section.append(el('h2','','Freunde ('+ids.length+')'));
+ if(!ids.length){section.append(el('p','pd-muted',OL.me?'Hier kannst du später die Profile deiner Freunde öffnen.':'Melde dich an, um Freunde hinzuzufügen.'));return section}
+ const list=el('div','pd-profile-friend-list');
+ for(const uid of ids){const name=olNameOf(uid),b=button('',()=>openFriendProfile(uid),'pd-profile-friend-link');b.append(profileAvatar(name,profileDefault(),false),el('strong','',name),el('small','',OL.P[uid]?'Online':'Offline'),el('span','','›'));list.append(b)}
+ section.append(list);return section;
+}
 function renderProfile(){
- profile.replaceChildren();const a=el('div','pd-profile-card');a.append(el('span','pd-avatar pd-avatar-large',(OL.name||'G').slice(0,1).toUpperCase()),el('h2','',OL.me?OL.name||'Dein Konto':'Gastprofil'),el('p','pd-muted',OL.me?'Angemeldetes Konto':'Lokaler Fortschritt auf diesem Gerät'),button(OL.me?'Konto verwalten':'Anmelden oder registrieren',()=>olOpen(),'pd-primary'));profile.append(a);
- const stats=el('div','pd-stats'),wins=Object.values(S.st||{}).reduce((sum,v)=>sum+(Array.isArray(v)?count(v[0]):0),0);
- for(const [label,value] of [['Gespielte Matches',count(S.pl)],['Siege Spieler 1',wins],['Favoriten',S.fav.length],['Erfolge',spDone()]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
- profile.append(stats,profileAchievements());
- if(S.rc)profile.append(el('p','pd-muted','Beste Reaktion: '+fmt.format(S.rc)+' ms'));
- const records=profileRecords();if(records)profile.append(records);
+ profile.dataset.account=OL.me||'';profile.replaceChildren(el('div','pd-profile-top'));renderProfileIdentity();if(friendProfileUid)return;
+ const stats=el('div','pd-stats'),values=ownProfileStats();
+ for(const [label,value] of [['Gespielte Matches',values.matches],['Siege Spieler 1',values.wins],['Favoriten',S.fav.length],['Erfolge',values.achievements]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
+ profile.append(stats,profileFriends(),profileAchievements());
+ if(S.rc)profile.append(el('p','pd-muted','Beste Reaktion: '+fmt.format(S.rc)+' ms'));const records=profileRecords();if(records)profile.append(records);
+}
+function openFriendProfile(uid){
+ if(document.body.classList.contains('playing')){toast('Öffne das Profil nach dem Spiel.');return false}
+ if(!canViewFriend(uid)){toast('Das Profil ist nur für bestätigte Freunde sichtbar.');return false}
+ navigate('profile',{friend:uid});return true;
+}
+let lastProfileFriends='';
+function refreshProfileAccess(){
+ if(route!=='profile')return;
+ if(profile.dataset.account!==(OL.me||'')||profileWatch&&profileWatch.owner!==profileAccount()){friendProfileUid=null;stopProfileWatch();renderProfile();return}
+ if(friendProfileUid&&!canViewFriend(friendProfileUid)){stopProfileWatch();renderProfileIdentity();return}
+ if(!friendProfileUid){
+  if(profileAccount()&&!profileWatch)renderProfileIdentity();
+  const signature=JSON.stringify([OL.blocksReady,Object.keys(OL.F||{}).filter(canViewFriend).map(u=>[u,olNameOf(u),!!OL.P[u]])]);
+  if(signature!==lastProfileFriends){lastProfileFriends=signature;profile.querySelector('.pd-profile-friends')?.replaceWith(profileFriends())}
+ }
 }
 let globalSettingsSignature='',gameSettingsSignature='',cloudManagerKey='';
 function refreshCloud(force=false){
@@ -563,11 +677,11 @@ function render(){
  if(route==='profile')renderProfile();if(route==='settings')renderSettings();if(route==='updates')renderUpdates();
 }
 const titles={home:['Entdecke deine Spiele','Deine Bibliothek, Spielstände und Freunde an einem Ort.'],all:['Alle Spiele','Finde dein nächstes Spiel.'],multi:['Multiplayer','Gemeinsam spielen – lokal oder online.'],ranks:['Ranglisten','Deine Bestleistungen und die deiner Freunde.'],profile:['Dein Profil','Deine Erfolge und dein Fortschritt.'],settings:['Einstellungen','Passe Play2Gether an deine Bedürfnisse an.'],updates:['Update-Historie','Alle veröffentlichten Änderungen, neueste zuerst.']};
-function navigate(id,{keepSearch=false,focus=false}={}){
+function navigate(id,{keepSearch=false,focus=false,friend=null}={}){
  if(!Object.hasOwn(sections,id))return;
- const changed=route!==id;route=id;if(id!=='all'&&!keepSearch)search.value='';
+ const changed=route!==id;const nextFriend=id==='profile'?friend:null;if(id!=='profile'||nextFriend!==friendProfileUid||route!=='profile')stopProfileWatch();friendProfileUid=nextFriend;route=id;if(id!=='all'&&!keepSearch)search.value='';
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
- title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
+ title.textContent=friendProfileUid?'Freundesprofil':titles[id][0];subtitle.textContent=friendProfileUid?'Geteilte Profilinformationen':titles[id][1];render();
  if(changed&&S.menuAnim!==0&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&head.animate){head.getAnimations?.().forEach(a=>a.cancel());head.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'ease-out'})}
  if(id==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}
  if(id!=='settings'){SP.rst=0;clearTimeout(SP.t);if(cloudDetails.open)cloudDetails.open=false;root.GameSaveConflictUI?.closeInline?.(cloudHost)}
@@ -659,12 +773,12 @@ function startPad(){if(!pollTimer)pollTimer=setInterval(pollPad,70)}
 root.addEventListener('gamepadconnected',startPad);root.addEventListener('gamepaddisconnected',()=>{releasePad();if(!Array.from(navigator.getGamepads?.()||[]).some(Boolean)){clearInterval(pollTimer);pollTimer=0}});
 root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePad()});
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
-root.PlatformDashboard={render,renderSocial,navigate,openDetail,modes,personal,globalPrefs,recordLaunch,supportedGamepads:[...supported]};
+root.PlatformDashboard={render,renderSocial,navigate,openDetail,openFriendProfile,refreshProfileAccess,modes,personal,globalPrefs,recordLaunch,supportedGamepads:[...supported]};
 navigate('home');receiveLobbyLink();
 // Publish only after the new layout and initial route have been built.
 menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings')renderSettings()}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile')refreshProfileAccess();if(route==='settings')renderSettings()}},2000);
 })(globalThis);
