@@ -458,13 +458,13 @@ const ownProfileStats=()=>({matches:profileNumber(S.pl),wins:profileNumber(Objec
 let friendProfileUid=null,profileWatch=null,profileEdit=null;
 const profileAccount=()=>OL.me&&OL.auth?.currentUser?.uid===OL.me&&!OL.deleting?OL.me:null;
 const canViewFriend=uid=>!!(profileAccount()&&uid&&uid!==OL.me&&OL.F[uid]===true&&olAllowed(uid));
-function stopProfileWatch(){const w=profileWatch;profileWatch=null;profileEdit=null;if(w?.ref&&w.callback)w.ref.off('value',w.callback)}
+function stopProfileWatch(){const w=profileWatch;profileWatch=null;profileEdit=null;if(w?.ref&&w.callback)w.ref.off('value',w.callback);if(w?.statsRef&&w.statsCallback)w.statsRef.off('value',w.statsCallback)}
 function watchProfile(uid){
  const owner=profileAccount();
  if(!owner||!uid||(uid!==owner&&!canViewFriend(uid))){stopProfileWatch();return null}
  if(profileWatch?.owner===owner&&profileWatch.uid===uid)return profileWatch;
  stopProfileWatch();
- const w=profileWatch={owner,uid,status:'loading',card:profileDefault()};
+ const w=profileWatch={owner,uid,status:'loading',card:profileDefault(),stats:null,statsStatus:'loading'};
  const current=()=>profileWatch===w&&profileAccount()===owner&&(uid===owner||canViewFriend(uid))&&route==='profile';
  const redraw=()=>queueMicrotask(()=>{if(current())renderProfileIdentity()});
  try{
@@ -472,6 +472,13 @@ function watchProfile(uid){
   w.callback=snap=>{if(!current())return;w.status='ready';w.card=cleanProfileCard(snap.val());if(!profileEdit)redraw()};
   w.ref.on('value',w.callback,()=>{if(!current())return;w.status='error';w.card=profileDefault();profileEdit=null;redraw()});
  }catch(_){w.status='error'}
+ if(uid!==owner){
+  try{
+   w.statsRef=OL.db.ref('users/'+uid+'/profileStats');
+   w.statsCallback=snap=>{if(!current())return;w.stats=cleanPublicStats(snap.val());w.statsStatus='ready';redraw()};
+   w.statsRef.on('value',w.statsCallback,()=>{if(!current())return;w.stats=null;w.statsStatus='error';redraw()});
+  }catch(_){w.statsStatus='error'}
+ }
  return w;
 }
 function profileAvatar(name,card,large=true){
@@ -495,22 +502,19 @@ function profileEditor(w){
  const update=()=>preview.replaceChildren(profileIdentity(OL.name||'Dein Konto',e.draft,'Vorschau'));
  const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners)],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
  for(const [label,key,values] of fields){const [row,select]=selectField(label,values,e.draft[key]);select.disabled=e.busy;select.onchange=()=>{e.draft[key]=select.value;update()};form.append(row)}
- const shareLabel=el('label','pd-profile-share'),share=el('input');share.type='checkbox';share.checked=!!e.draft.stats;share.disabled=e.busy;
- shareLabel.append(share,el('span','','Matches, Siege und Anzahl der Erfolge mit Freunden teilen (Stand beim Speichern)'));
- share.onchange=()=>{if(share.checked)e.draft.stats=ownProfileStats();else delete e.draft.stats};
  const actions=el('div','pd-action-row');
  const saveButton=button(e.busy?'Wird gespeichert …':'Profil speichern',async()=>{
   if(e.busy||profileWatch!==w||profileAccount()!==w.owner)return;
   e.busy=true;e.message='';renderProfileIdentity();
   try{
-   const card=cleanProfileCard(e.draft);if(card.stats)card.stats=ownProfileStats();await w.ref.set(card);
+   const card=cleanProfileCard(e.draft);delete card.stats;await w.ref.update(card);
    if(profileWatch!==w||profileAccount()!==w.owner||profileEdit!==e)return;
    w.card=card;w.status='ready';profileEdit=null;renderProfileIdentity();toast('Profil gespeichert.');
   }catch(_){if(profileWatch!==w||profileEdit!==e)return;e.busy=false;e.message='Profil konnte nicht gespeichert werden. Prüfe deine Verbindung oder ob die neuen Firebase-Regeln aktiv sind.';renderProfileIdentity()}
  },'pd-primary');saveButton.disabled=e.busy;
  const cancel=button('Abbrechen',()=>{profileEdit=null;renderProfileIdentity()});cancel.disabled=e.busy;
  actions.append(saveButton,cancel);status.setAttribute('role','status');
- box.append(preview,form,shareLabel,el('p','pd-muted','Die Statistik ist freiwillig und kann jederzeit wieder ausgeblendet werden. Sie ist nicht als verifizierte Rangliste gedacht.'),status,actions);update();return box;
+ box.append(preview,form,el('p','pd-muted','Deine Spielstatistik wird automatisch aktualisiert und ist für bestätigte Freunde sichtbar. Spielstände, Einstellungen und Kontodaten bleiben privat.'),status,actions);update();return box;
 }
 function renderProfileIdentity(){
  if(route!=='profile')return;const slot=profile.querySelector('.pd-profile-top');if(!slot)return;
@@ -524,7 +528,7 @@ function renderProfileIdentity(){
   if(w?.status!=='ready'){slot.replaceChildren(back,el('p','pd-muted','Profil wird geladen …'));return}
   const actions=el('div','pd-action-row');actions.append(button('Chat öffnen',()=>{if(canViewFriend(friend))root.directChat?.open(friend)},'pd-primary'));
   slot.replaceChildren(back,profileIdentity(name,card,subtitle),actions);
-  if(card.stats){const stats=el('div','pd-stats');for(const [label,value] of [['Matches',card.stats.matches],['Siege',card.stats.wins],['Erfolge',card.stats.achievements]]){const b=el('div','pd-stat');b.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(b)}slot.append(el('p','pd-muted','Geteilte Statistik · Stand beim Speichern'),stats)}
+  slot.append(friendStatsPanel(w));
   return;
  }
  if(profileEdit&&w?.status==='ready'){slot.replaceChildren(profileEditor(w));return}
@@ -542,33 +546,106 @@ function profileFriends(){
  for(const uid of ids){const name=olNameOf(uid),b=button('',()=>openFriendProfile(uid),'pd-profile-friend-link');b.append(profileAvatar(name,profileDefault(),false),el('strong','',name),el('small','',OL.P[uid]?'Online':'Offline'),el('span','','›'));list.append(b)}
  section.append(list);return section;
 }
-// The first-place total is personal, calculated using exactly the existing
-// friend-score permissions. Only run while the own profile is visible.
-let profileRankScan=null;
+// Profile statistics are a narrow projection of acknowledged cloud progress.
+// The summary is not a trusted competitive score and never contains private saves.
+const publicStatKeys=['matches','wins','achievements','favorites','reaction'];
+const validProfileInt=(v,max=2147483647)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+function profileSummaryFromProgress(p){
+ if(!p||!validProfileInt(p.rs,Number.MAX_SAFE_INTEGER)||!validProfileInt(p.ts,Number.MAX_SAFE_INTEGER)||p.ts===0)return null;
+ return {rs:p.rs,ts:p.ts,matches:profileNumber(p.pl),
+  wins:profileNumber(Object.values(p.st||{}).reduce((sum,v)=>sum+profileNumber(v?.[0]),0)),
+  achievements:profileNumber(Object.keys(ACI).filter(k=>p.ach?.[k]).length),
+  favorites:profileNumber(new Set(Object.values(p.fav||{}).filter(id=>typeof id==='string'&&game(id))).size),
+  reaction:profileNumber(p.rc)};
+}
+function cleanPublicStats(raw){
+ if(!raw||!publicStatKeys.every(k=>validProfileInt(raw[k]))||!validProfileInt(raw.rs,Number.MAX_SAFE_INTEGER)||!validProfileInt(raw.ts,Number.MAX_SAFE_INTEGER)||!raw.ts)return null;
+ const result={rs:raw.rs,ts:raw.ts};for(const k of publicStatKeys)result[k]=raw[k];
+ if(validProfileInt(raw.first)&&validProfileInt(raw.firstAt,Number.MAX_SAFE_INTEGER)&&raw.firstAt>0&&typeof raw.partial==='boolean')Object.assign(result,{first:raw.first,firstAt:raw.firstAt,partial:raw.partial});
+ return result;
+}
+function mergePublicStats(previous,summary,rank){
+ const old=cleanPublicStats(previous);
+ // Another device may already have published a newer confirmed progress generation.
+ if(old&&(old.rs>summary.rs||old.rs===summary.rs&&old.ts>summary.ts))return;
+ const next={...summary};
+ if(old?.rs===summary.rs&&old.firstAt)Object.assign(next,{first:old.first,firstAt:old.firstAt,partial:old.partial});
+ if(rank&&(!next.firstAt||rank.firstAt>=next.firstAt))Object.assign(next,rank);
+ if(old&&Object.keys(next).every(k=>next[k]===old[k])&&Object.keys(old).length===Object.keys(next).length)return;
+ return next;
+}
+function friendStatsPanel(w){
+ const live=w.stats,legacy=w.card.stats,v=live||legacy||{};
+ const stats=el('div','pd-stats'),section=el('section','pd-friend-stats');
+ const rank=live?.firstAt?live.partial?(live.first?fmt.format(live.first)+'+':'–'):fmt.format(live.first):'–';
+ for(const [label,value,key] of [
+  ['Gespielte Matches',v.matches,'matches'],['Siege Spieler 1',v.wins,'wins'],['Favoriten',v.favorites,'favorites'],['Erfolge',v.achievements,'achievements'],
+  ['Beste Reaktion',v.reaction>0?fmt.format(v.reaction)+' ms':'–','reaction'],['1. Plätze in Ranglisten',rank,'first']
+ ]){
+  const b=el('div','pd-stat');b.dataset.friendStat=key;b.append(el('strong','',typeof value==='number'?fmt.format(value):value??'–'),el('span','',label));
+  if(key==='first'&&live?.firstAt)b.append(el('small','pd-muted',(live.partial?'Teilweise abrufbar · ':'')+'Stand '+new Date(live.firstAt).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})));
+  stats.append(b);
+ }
+ section.append(el('h3','','Spielstatistik'),stats);
+ if(!live)section.append(el('p','pd-muted',w.statsStatus==='loading'?'Spielstatistik wird geladen …':legacy?'Älterer Statistikstand · automatische Aktualisierung steht noch aus.':'Noch keine synchronisierte Statistik verfügbar.'));
+ return section;
+}
+function confirmedProfileState(){
+ const uid=profileAccount();
+ if(!uid||!OL.pready||!OL.db||!progState||progState.uid!==uid)return null;
+ const summary=profileSummaryFromProgress(progState.ack);
+ return summary?{uid,db:OL.db,summary,progress:progState.ack}:null;
+}
+let profileRankScan=null,profileStatsSync=null,rankMenuOwner='',rankMenuSince=0;
 function profileRankState(){
- const uid=profileAccount(),r=root.FriendRanks;
- if(!uid||!OL.pready||!OL.blocksReady||!OL.db||!r?.earnedBoards)return null;
+ const confirmed=confirmedProfileState(),r=root.FriendRanks;
+ if(!confirmed||!OL.blocksReady||!r?.earnedBoards)return null;
+ const {uid,db,progress,summary}=confirmed;
  const friends=Object.fromEntries(Object.keys(OL.F).filter(canViewFriend).sort().map(uid=>[uid,true]));
- const high=Object.fromEntries(r.earnedBoards(S.high).map(({m,value})=>[m.key,value]));
- return {uid,db:OL.db,friends,allowed:olAllowed,high,key:JSON.stringify([uid,Object.keys(friends),high])};
+ const high=Object.fromEntries(r.earnedBoards(progress.high).map(({m,value})=>[m.key,value]));
+ return {uid,db,friends,allowed:olAllowed,high,key:JSON.stringify([uid,summary.rs,Object.keys(friends),high])};
+}
+function syncProfileStats(){
+ const state=confirmedProfileState();
+ if(!state||OL.firebaseConnected===false){if(!state)profileStatsSync=null;return}
+ const {uid,db,summary}=state,rankState=profileRankState(),scan=profileRankScan;
+ const rank=scan&&scan.key===rankState?.key&&scan.db===db&&!scan.pending&&scan.result
+  ?{first:profileNumber(scan.result.first),firstAt:scan.finished,partial:scan.result.uncertain>0}:null;
+ let sync=profileStatsSync;
+ if(!sync||sync.uid!==uid||sync.db!==db)sync=profileStatsSync={uid,db,pending:false,sent:'',retryAt:0};
+ const signature=JSON.stringify([summary,rank]);
+ if(sync.pending||sync.sent===signature||Date.now()<sync.retryAt)return;
+ sync.pending=true;
+ const active=()=>profileStatsSync===sync&&profileAccount()===uid&&OL.db===db&&OL.pready&&progState?.uid===uid;
+ Promise.resolve().then(()=>{
+  if(!active())return;
+  return db.ref('users/'+uid+'/profileStats').transaction(previous=>active()?mergePublicStats(previous,summary,rank):undefined,undefined,false);
+ }).then(()=>{if(active()){sync.sent=signature;sync.retryAt=0}},()=>{if(active())sync.retryAt=Date.now()+60000}).finally(()=>{sync.pending=false});
 }
 function refreshProfileRanks(){
- if(route!=='profile'||friendProfileUid)return;
- const box=profile.querySelector('[data-profile-first]');if(!box)return;
- const value=box.querySelector('strong'),note=box.querySelector('small'),state=profileRankState();
+ const own=route==='profile'&&!friendProfileUid;
+ const box=own?profile.querySelector('[data-profile-first]'):null;
+ const value=box?.querySelector('strong'),note=box?.querySelector('small'),state=profileRankState();
  if(!state||OL.firebaseConnected===false){
-  profileRankScan=null;value.textContent='–';note.textContent=!profileAccount()?'Anmelden, um Freunde zu vergleichen':OL.firebaseConnected===false?'Keine Verbindung':'Ranglisten werden vorbereitet';return;
+  profileRankScan=null;if(value){value.textContent='–';note.textContent=!profileAccount()?'Anmelden, um Freunde zu vergleichen':OL.firebaseConnected===false?'Keine Verbindung':'Ranglisten werden vorbereitet'}return;
  }
- const current=()=>route==='profile'&&!friendProfileUid&&profileRankScan===scan&&profileAccount()===state.uid&&OL.blocksReady&&OL.pready&&OL.firebaseConnected!==false&&Object.keys(state.friends).every(canViewFriend);
+ if(rankMenuOwner!==state.uid){rankMenuOwner=state.uid;rankMenuSince=Date.now()}
+ // Basic stats are synced independently. Delay background score reads to avoid
+ // blocking the initial menu; opening one's profile requests them immediately.
+ if(!own&&Date.now()-rankMenuSince<15000)return;
+ if(document.hidden||document.body.classList.contains('playing'))return;
  let scan=profileRankScan;
+ const current=()=>profileRankScan===scan&&profileAccount()===state.uid&&OL.db===state.db&&OL.blocksReady&&OL.pready&&OL.firebaseConnected!==false&&!document.hidden&&!document.body.classList.contains('playing')&&profileRankState()?.key===state.key;
  if(!scan||scan.key!==state.key||scan.db!==state.db||(!scan.pending&&Date.now()-scan.finished>120000)){
   scan=profileRankScan={key:state.key,db:state.db,pending:true,finished:0,result:null};
   root.FriendRanks.countFirstPlaces(state,current).then(result=>{
    if(profileRankScan!==scan)return;
    if(!result||!current()){profileRankScan=null;return}
-   scan.pending=false;scan.finished=Date.now();scan.result=result;refreshProfileRanks();
+   scan.pending=false;scan.finished=Math.max(1,Math.floor(olNow()));scan.result=result;
+   syncProfileStats();refreshProfileRanks();
   }).catch(()=>{if(profileRankScan===scan){scan.pending=false;scan.finished=Date.now();scan.result=null;refreshProfileRanks()}});
  }
+ if(!value)return;
  if(scan.pending){value.textContent='…';note.textContent='Ranglisten werden verglichen';return}
  if(!scan.result){value.textContent='–';note.textContent='Ranglisten nicht abrufbar';return}
  const {first,uncertain}=scan.result;
@@ -578,7 +655,7 @@ function refreshProfileRanks(){
 function renderProfile(){
  profile.dataset.account=OL.me||'';profile.replaceChildren(el('div','pd-profile-top'));renderProfileIdentity();if(friendProfileUid)return;
  const stats=el('div','pd-stats'),values=ownProfileStats();
- for(const [label,value] of [['Gespielte Matches',values.matches],['Siege Spieler 1',values.wins],['Favoriten',S.fav.length],['Erfolge',values.achievements]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
+ for(const [label,value,key] of [['Gespielte Matches',values.matches,'matches'],['Siege Spieler 1',values.wins,'wins'],['Favoriten',S.fav.length,'favorites'],['Erfolge',values.achievements,'achievements']]){const box=el('div','pd-stat');box.dataset.ownStat=key;box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
  const reaction=el('div','pd-stat');reaction.dataset.profileReaction='';reaction.append(el('strong','',Number.isFinite(S.rc)&&S.rc>0?fmt.format(S.rc)+' ms':'–'),el('span','','Beste Reaktion'));
  const first=el('div','pd-stat');first.dataset.profileFirst='';first.append(el('strong','','–'),el('span','','1. Plätze in Ranglisten'),el('small','pd-muted','Aktuelle Freundesranglisten'));
  stats.append(reaction,first);profile.append(stats,profileFriends(),profileAchievements());refreshProfileRanks();
@@ -596,6 +673,8 @@ function refreshProfileAccess(){
  if(friendProfileUid&&!canViewFriend(friendProfileUid)){stopProfileWatch();renderProfileIdentity();return}
  if(!friendProfileUid){
   if(profileAccount()&&!profileWatch)renderProfileIdentity();
+  const stats=ownProfileStats();for(const [key,value] of Object.entries({...stats,favorites:S.fav.length})){const node=profile.querySelector('[data-own-stat="'+key+'"] strong');if(node)node.textContent=fmt.format(value)}
+  const reaction=profile.querySelector('[data-profile-reaction] strong');if(reaction)reaction.textContent=Number.isFinite(S.rc)&&S.rc>0?fmt.format(S.rc)+' ms':'–';
   refreshProfileRanks();
   const signature=JSON.stringify([OL.blocksReady,Object.keys(OL.F||{}).filter(canViewFriend).map(u=>[u,olNameOf(u),!!OL.P[u]])]);
   if(signature!==lastProfileFriends){lastProfileFriends=signature;profile.querySelector('.pd-profile-friends')?.replaceWith(profileFriends())}
@@ -809,12 +888,12 @@ function startPad(){if(!pollTimer)pollTimer=setInterval(pollPad,70)}
 root.addEventListener('gamepadconnected',startPad);root.addEventListener('gamepaddisconnected',()=>{releasePad();if(!Array.from(navigator.getGamepads?.()||[]).some(Boolean)){clearInterval(pollTimer);pollTimer=0}});
 root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePad()});
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
-root.PlatformDashboard={render,renderSocial,navigate,openDetail,openFriendProfile,refreshProfileAccess,modes,personal,globalPrefs,recordLaunch,supportedGamepads:[...supported]};
+root.PlatformDashboard={render,renderSocial,navigate,openDetail,openFriendProfile,refreshProfileAccess,syncProfileStats,modes,personal,globalPrefs,recordLaunch,supportedGamepads:[...supported]};
 navigate('home');receiveLobbyLink();
 // Publish only after the new layout and initial route have been built.
 menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
-// Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile')refreshProfileAccess();if(route==='settings')renderSettings()}},2000);
+// Refresh small confirmed summaries and bounded friend-score comparisons while visible.
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){syncProfileStats();if(route!=='profile'||friendProfileUid)refreshProfileRanks();renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile')refreshProfileAccess();if(route==='settings')renderSettings()}},2000);
 })(globalThis);

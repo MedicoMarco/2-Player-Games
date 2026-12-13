@@ -24,6 +24,43 @@
         "created": {
           ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now && (!data.exists() || newData.val() === data.val())"
         },
+        "profileStats": {
+          ".read": "auth != null && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['rs','ts','matches','wins','achievements','favorites','reaction']) && (newData.hasChildren(['first','firstAt','partial']) || (!newData.child('first').exists() && !newData.child('firstAt').exists() && !newData.child('partial').exists()))",
+          "rs": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0"
+          },
+          "ts": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0 && newData.val() > 0"
+          },
+          "matches": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "achievements": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "favorites": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "reaction": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "first": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "firstAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0 && newData.val() > 0"
+          },
+          "partial": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "profileCard": {
           ".read": "auth != null && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists()",
           ".validate": "newData.hasChildren(['v','icon','color','banner','title','favorite'])",

@@ -241,8 +241,9 @@ try{
  // Local database double; never write a real account during the test.
  await page.evaluate(()=>{
   const keys=['me','name','auth','db','F','BL','blocksReady','U','P','deleting'];window.__profileAccount=Object.fromEntries(keys.map(k=>[k,OL[k]]));
-  const values={'users/profile-test/profileCard':null,'users/friend-test/profileCard':{v:1,icon:'knight',color:'brick',banner:'grid',title:'strategist',favorite:'chess',stats:{matches:12,wins:5,achievements:3}}};window.__profileValues=values;
-  const watchers=new Map(),fake={ref:path=>({on:(type,fn)=>{watchers.set(path,fn);queueMicrotask(()=>fn({val:()=>values[path]??null}))},off:()=>watchers.delete(path),set:async value=>{values[path]=value;watchers.get(path)?.({val:()=>value})}})};
+  const values={'users/profile-test/profileCard':null,'users/friend-test/profileCard':{v:1,icon:'knight',color:'brick',banner:'grid',title:'strategist',favorite:'chess',stats:{matches:12,wins:5,achievements:3}},'users/friend-test/profileStats':{rs:0,ts:1000,matches:21,wins:9,achievements:4,favorites:2,reaction:212,first:3,firstAt:1000,partial:false}};window.__profileValues=values;
+  const watchers=new Map();window.__profileWatchers=watchers;
+  const fake={ref:path=>({on:(type,fn)=>{watchers.set(path,fn);queueMicrotask(()=>fn({val:()=>values[path]??null}))},off:()=>watchers.delete(path),update:async value=>{values[path]={...values[path],...value};watchers.get(path)?.({val:()=>values[path]})}})};
   Object.assign(OL,{me:'profile-test',name:'Testprofil',auth:{currentUser:{uid:'profile-test'}},db:fake,F:{'friend-test':true},BL:{},blocksReady:true,U:{'friend-test':{name:'Testfreund'}},P:{},deleting:false});
   PlatformDashboard.navigate('profile');
  });
@@ -255,6 +256,11 @@ try{
  await page.getByRole('button',{name:/Testfreund/}).click();
  await page.waitForFunction(()=>document.querySelector('.pd-profile-identity-text h2')?.textContent==='Testfreund');
  assert.match(await page.locator('.pd-profile').innerText(),/Strategie-Fan/);assert.equal(await page.locator('.pd-achievements').count(),0);
+ await page.waitForFunction(()=>document.querySelector('[data-friend-stat="matches"] strong')?.textContent==='21');
+ assert.equal(await page.locator('[data-friend-stat]').count(),6);
+ assert.equal(await page.locator('[data-friend-stat="reaction"] strong').textContent(),'212 ms');
+ await page.evaluate(()=>{const path='users/friend-test/profileStats',v=window.__profileValues[path];v.matches=22;window.__profileWatchers.get(path)?.({val:()=>v})});
+ await page.waitForFunction(()=>document.querySelector('[data-friend-stat="matches"] strong')?.textContent==='22');
  // Friend row: actual online renderer with a local account fixture.
  await page.evaluate(()=>{
   OL.open=1;OL.view='main';OL.tab='fr';

@@ -128,7 +128,7 @@ function progPush(now){
   }
   const data=progOut(),base=state.base??state.ack;
   if(!progCanApply()&&state.incoming&&progNum(state.incoming.rs)>data.rs)return;
-  if(state.ack?.ts&&progEqual(data,progCanApply()?state.ack:base))return;
+  if(state.ack?.ts&&progEqual(data,progCanApply()?state.ack:base)){globalThis.PlatformDashboard?.syncProfileStats?.();return}
   state.busy=true;state.again=false;
   const ref=state.ref||OL.db.ref('users/'+state.uid+'/progress');
   const before=state.incoming;
@@ -143,6 +143,8 @@ function progPush(now){
    const confirmed=result?.snapshot?.val();
    if(!confirmed)return;
    state.ack=confirmed;state.base=data;progW=0;
+   // A summary write must never block or roll back the existing progress transaction.
+   try{globalThis.PlatformDashboard?.syncProfileStats?.()}catch(_){}
    // If a newer live event arrived during the transaction, retain it for the next pass.
    const queued=state.incoming;
    state.incoming=queued&&queued!==before&&(progNum(queued.rs)>progNum(confirmed.rs)||progNum(queued.rs)===progNum(confirmed.rs)&&progNum(queued.ts)>progNum(confirmed.ts))?queued:confirmed;

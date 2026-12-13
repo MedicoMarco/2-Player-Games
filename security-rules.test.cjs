@@ -145,3 +145,19 @@ test('friend profile cards are owner-written, mutually friend-readable, and sche
  await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'blocked/alice/bob':null,'blocked/bob/alice':{name:'alice',ts:Date.now()}}));await assertFails(get(ref(b,p)));
  await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'blocked/bob/alice':null,'deletionLocks/alice':Date.now()+10000}));await assertFails(get(ref(b,p)));
 });
+
+test('automatic profile statistics expose only the summary to mutual friends',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),path='users/alice/profileStats';
+ const summary={rs:0,ts:1000,matches:14,wins:6,achievements:3,favorites:2,reaction:215,first:2,firstAt:1001,partial:false};
+ await assertSucceeds(set(ref(a,path),summary));
+ await assertFails(get(ref(b,path)));await assertFails(get(ref(m,path)));
+ await assertFails(get(ref(env.unauthenticatedContext().database(),path)));
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'friends/alice/bob':true,'friends/bob/alice':true}));
+ await assertSucceeds(get(ref(b,path)));
+ await assertFails(get(ref(b,'users/alice/progress')));await assertFails(get(ref(b,'users/alice')));
+ await assertFails(set(ref(b,path),{...summary,matches:999}));
+ for(const bad of [{...summary,reaction:-1},{...summary,firstAt:null},{...summary,privateSave:'secret'},{...summary,matches:1.2}])await assertFails(set(ref(a,path),bad));
+ await assertSucceeds(set(ref(a,path),{rs:1,ts:1002,matches:0,wins:0,achievements:0,favorites:0,reaction:0}));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/bob/alice'),{name:'alice',ts:Date.now()}));
+ await assertFails(get(ref(b,path)));
+});
