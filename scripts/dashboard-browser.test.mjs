@@ -71,7 +71,7 @@ try{
  await page.screenshot({path:'dashboard-browser-report/home-desktop.png',fullPage:true});
  const nav=id=>page.locator('[data-pd-route="'+id+'"]');
  await nav('all').click();
- assert.equal(await page.locator('#grid .pd-card').count(),44);
+ assert.equal(await page.locator('#grid .pd-card').count(),45);assert.equal(await page.locator('#grid [data-id="robotforge"]').count(),1);
  const accents=await page.locator('#grid .pd-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).getPropertyValue('--game-accent').trim()));
  assert.ok(accents.every(Boolean)&&new Set(accents).size>=6,'game cards retain distinct genre accents');
  const tabletop=await page.locator('#menu').evaluate(menu=>getComputedStyle(menu).backgroundImage);

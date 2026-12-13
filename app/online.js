@@ -1894,7 +1894,7 @@ function olHostMsg(m){
   if(ss.reconnecting&&!m.bye&&!Object.hasOwn(m,'chat'))return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
   if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!over&&m.round===ss.round)cur?.receive(m.duel);return}
-  if(ss.robotForge&&Object.hasOwn(m,'rf')){receiveOnlineRobotForge(ss,m.rf);return}
+  if(ss.robotForge){if(m.bye===1)olOppLeft(olEsc(ss.names[1])+' hat das Spiel verlassen.');else if(Object.hasOwn(m,'rf'))receiveOnlineRobotForge(ss,m.rf);return}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(ss.drift&&Object.hasOwn(m,'driftPaint')){cur?.paint?.(1,m.driftPaint);return}
   if(olStateHostControl(ss,m))return;
@@ -2118,7 +2118,7 @@ function olGuestRoundStarted(ss){
 function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   const ss=OL.sess;if(!ss||!ss.role||ss.dead||ss.accountUid!==OL.me)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
-  if(ss.robotForge&&Object.hasOwn(m,'rf')){receiveOnlineRobotForge(ss,m.rf);return}
+  if(ss.robotForge){if(m.bye===1)olOppLeft(olEsc(ss.names[0])+' hat das Spiel verlassen.');else if(Object.hasOwn(m,'rf'))receiveOnlineRobotForge(ss,m.rf);return}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(olStateGame(ss.gid)&&Object.hasOwn(m,olStateFrameKey(ss.gid))){olStateReceive(ss,m[olStateFrameKey(ss.gid)]);return}
   if(ss.drift&&Object.hasOwn(m,'driftStart')){

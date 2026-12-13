@@ -28,9 +28,9 @@ jobs:
       - run: npm run check:core && npm run check:assets
       - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js && node --check app/dashboard.js
       - run: node --test game-saves.test.cjs scripts/group-invitations.test.cjs friend-ranks.test.cjs scripts/profile-stats.test.cjs
+      - run: node --check robot-forge/game.js && node --check robot-forge/renderer.js && node --check robot-forge/network.js && node --test robot-forge.test.cjs
       - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
       - run: node updates.test.cjs
-      - run: node --check robot-forge/game.js && node --check robot-forge/renderer.js && node --check robot-forge/network.js && node --test robot-forge.test.cjs
       - run: node --test scripts/platform-assets.test.mjs
       - run: npm run sync:assets && cp service-worker.js /tmp/sw-first.js && npm run sync:assets && cmp /tmp/sw-first.js service-worker.js
   browser:
