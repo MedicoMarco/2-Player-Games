@@ -308,3 +308,9 @@ body.pd-enabled:not(.playing) :is(#olp,#sp,#dm-panel,#dm-alert) .btn.r{box-shado
 @media(max-width:850px){.pd-sidebar{border-right:0}.pd-menu .pd-nav-item .pd-nav-icon{width:26px;height:26px;padding:4px}}
 @media(max-width:680px){.pd-focus-grid .pd-hero{min-height:205px;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}}
 @media(max-width:360px){.pd-focus-grid .pd-hero{grid-template-columns:1fr}.pd-focus-grid .pd-hero-art{min-height:116px;border-left:0;border-top:1px solid var(--pd-line)}}
+
+/* Recent games are a chronological, compact history, not a single hero card. */
+.pd-menu .pd-recent-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1199px){.pd-menu .pd-recent-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.pd-menu .pd-recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.pd-menu .pd-recent-grid{grid-template-columns:1fr}}

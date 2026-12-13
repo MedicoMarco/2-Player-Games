@@ -54,8 +54,8 @@ for(const [id,label] of navItems){
 }
 const sidebar=el('div','pd-sidebar');sidebar.append(nav,el('div','pd-nav-foot','Deine Spiele. Dein Fortschritt.'));
 const home=sections.home,all=sections.all;
-const focusPanel=el('section','pd-focus-panel'),focusHeading=el('h2','pd-focus-heading','Im Fokus'),focusGrid=el('div','pd-focus-grid'),homeHero=el('div','pd-hero'),trendHero=el('div','pd-hero pd-hero-trend'),recentSection=el('section','pd-section'),recentHead=el('div','pd-section-head'),recentGrid=el('div','pd-home-grid');
-recentHead.append(el('h2','','Weiterspielen'),button('Alle Spiele',()=>navigate('all'),'pd-link'));recentSection.append(recentHead,recentGrid);
+const focusPanel=el('section','pd-focus-panel'),focusHeading=el('h2','pd-focus-heading','Im Fokus'),focusGrid=el('div','pd-focus-grid'),homeHero=el('div','pd-hero'),trendHero=el('div','pd-hero pd-hero-trend'),recentSection=el('section','pd-section'),recentHead=el('div','pd-section-head'),recentGrid=el('div','pd-home-grid pd-recent-grid');
+let recentExpanded=false;const recentToggle=button('Gesamter Spielverlauf',()=>{recentExpanded=!recentExpanded;renderRecent()},'pd-link');recentToggle.hidden=true;recentToggle.setAttribute('aria-expanded','false');recentGrid.id='pd-recent-grid';recentToggle.setAttribute('aria-controls',recentGrid.id);recentHead.append(el('h2','','Weiterspielen'),recentToggle);recentSection.append(recentHead,recentGrid);
 const friendsSection=el('section','pd-section'),friendHead=el('div','pd-section-head'),friendGameGrid=el('div','pd-home-grid');
 friendHead.append(el('h2','','Mit Freunden spielen'),button('Multiplayer',()=>navigate('multi'),'pd-link'));friendsSection.append(friendHead,friendGameGrid);
 focusGrid.append(homeHero,trendHero);focusPanel.append(focusHeading,focusGrid);const onlineHome=el('div','pd-home-presence');home.append(focusPanel,recentSection,friendsSection,onlineHome);
@@ -353,14 +353,22 @@ function renderTrend(force=false){
  if(!force&&trendHero.dataset.signature===signature)return;trendHero.dataset.signature=signature;
  paintFocus(trendHero,trend.game,'GERADE BELIEBT',trend.game?trend.count+' andere sichtbare '+(trend.count===1?'Person spielt':'Personen spielen')+' gerade.':!OL.me?'Melde dich an, um aktuelle Online-Trends zu sehen.':!trend.ready?'Online-Aktivität wird geladen oder ist nicht verfügbar.':'Aktuell keine sichtbare Spielaktivität.'); 
 }
+function renderRecent(){
+ const history=[...new Set(S.rec)].map(game).filter(Boolean).slice(0,12);
+ const visible=recentExpanded?history:history.slice(0,4);
+ recentToggle.hidden=history.length<=4;
+ recentToggle.textContent=recentExpanded?'Weniger anzeigen':'Gesamter Spielverlauf ('+history.length+')';
+ recentToggle.setAttribute('aria-expanded',String(recentExpanded));
+ recentGrid.replaceChildren(...visible.map(g=>card(g,{compact:true})));
+ if(!history.length)recentGrid.append(el('p','pd-empty','Deine zuletzt gespielten Spiele erscheinen hier.'));
+}
 function renderHome(){
  const focused=focusGame(),last=S.rec.map(game).find(Boolean),g=focused||last;
  paintFocus(homeHero,g,'DEIN FOKUS',focused?'Dein meistgespieltes Spiel der letzten 7 Tage.':last?'Zuletzt gespielt · noch keine aktuelle Spielstatistik.':'Spiele ein Spiel, um deinen persönlichen Fokus zu sehen.');
  if(!g)homeHero.querySelector('h2').textContent='Dein nächstes Spiel';
  if(!g)homeHero.querySelector('.pd-hero-copy').append(button('Spiele entdecken',()=>navigate('all'),'pd-primary'));
  renderTrend(true);
- const recent=last?[last]:[];recentGrid.replaceChildren(...recent.map(g=>card(g,{compact:true})));
- if(!recent.length)recentGrid.append(el('p','pd-empty','Deine zuletzt gespielten Spiele erscheinen hier.'));
+ renderRecent();
  friendGameGrid.replaceChildren(...['tennis','puzzleatlas','hockey'].map(game).filter(Boolean).map(g=>card(g)));
 }
 function renderSocial(force=false){

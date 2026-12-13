@@ -179,7 +179,7 @@ function progMerge(c){
   S.gw=S.gw||{};for(const k in (c.gw||{}))if(c.gw[k])S.gw[k]=1;
   S.ucol=[...new Set([...arr(S.ucol),...arr(c.ucol)].map(nu))];
   S.fav=catalogIds([...arr(S.fav),...arr(c.fav)]);
-  S.rec=catalogIds([...arr(S.rec),...arr(c.rec)]).slice(0,4);
+  S.rec=catalogIds([...arr(S.rec),...arr(c.rec)]).slice(0,12);
   /* gewählte Farben und Einstellungen: Konto-Wert hat Vorrang, sonst bleibt der lokale */
   const ck=arr(c.sk);if(ck.length==2)S.sk=[nu(ck[0]),nu(ck[1])];
   if(c.oc!=null)S.oc=nu(c.oc);
