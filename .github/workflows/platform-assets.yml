@@ -50,8 +50,11 @@ jobs:
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/platform-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node scripts/dashboard-browser.test.mjs
-          node scripts/platform-browser.test.mjs
+          status=0
+          node scripts/robot-forge-browser.test.mjs || status=1
+          node scripts/dashboard-browser.test.mjs || status=1
+          node scripts/platform-browser.test.mjs || status=1
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
