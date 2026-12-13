@@ -234,10 +234,14 @@
   const unread=peer=>watched.get(peer)?.unread() || {count:0,more:false};
   const hasUnread=u=>u.count>0 || u.more;
   function badge(){
-    const n=[...watched.keys()].filter(peer=>hasUnread(unread(peer))).length, g=window.groupChat?.unread()||0;
-    const count=n+g;
-    for(const [control,value] of [[launcher,count],[el('[data-private]'),n],[el('[data-groups]'),g]])control.dataset.count=value>99?'99+':value||'';
-    launcher.setAttribute('aria-label',count?'Chats, '+count+' ungelesene Unterhaltungen':'Chats');
+    const n=[...watched.keys()].filter(peer=>hasUnread(unread(peer))).length, g=window.groupChat?.unread()||0, invites=window.groupChat?.invitationCount()||0;
+    const count=n+g+invites, groupTab=el('[data-groups]');
+    for(const [control,value] of [[launcher,count],[el('[data-private]'),n],[groupTab,g+invites]])control.dataset.count=value>99?'99+':value||'';
+    for(const control of [launcher,groupTab])control.dataset.invites=invites>99?'99+':invites||'';
+    const inviteLabel=invites?invites+(invites===1?' offene Gruppeneinladung':' offene Gruppeneinladungen'):'';
+    const label=(title,unreadCount)=>[title,inviteLabel,unreadCount?unreadCount+(unreadCount===1?' ungelesene Unterhaltung':' ungelesene Unterhaltungen'):''].filter(Boolean).join(', ');
+    launcher.setAttribute('aria-label',label('Chats',n+g));
+    groupTab.setAttribute('aria-label',label('Gruppen',g));
   }
   function row(name,preview,m,key,unread,open,peer){
     const b=button('',open), avatar=document.createElement('span'), body=document.createElement('span'), title=document.createElement('strong'), sub=document.createElement('small'), side=document.createElement('span');
@@ -556,7 +560,7 @@
   alert.addEventListener('keydown',e=>e.stopPropagation());
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState!=='visible'){hideAlert();return;}
-    markCurrentSeen();
+    markCurrentSeen();badge();window.groupChat?.render();
     if(session)pollReceipts(session);
   });
   el('[data-private]').onclick=()=>open();el('[data-groups]').onclick=()=>show(null,'groups');

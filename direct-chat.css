@@ -78,3 +78,11 @@
   #dm-panel [data-thread]>.btn{padding:.3rem .43rem}
 }
 @media(prefers-reduced-motion:reduce){#dm-panel{transition:none}#dm-panel article.dm-new,#dm-alert{animation:none}}
+
+/* Invitations need an explicit red notice, not just an unread chat count. */
+#dm-panel nav button[data-groups][data-invites]:not([data-invites=""]){background:#fee2e2;color:#991b1b;border-color:#dc2626;box-shadow:none}
+#dm-panel nav button[data-groups][data-invites]:not([data-invites=""])::after{background:#b91c1c;color:white}
+#dm-panel .dm-invite-heading{font:700 .88rem/1.35 system-ui;color:var(--tx);margin:.35rem 0 .1rem}
+#dm-panel .dm-invite{border:1px solid #ca6555;border-left:4px solid #ca6555;border-radius:8px;padding:.7rem;gap:.5rem}
+#dm-panel .dm-invite strong{flex-basis:100%}
+#dm-panel .dm-invite small{margin-right:auto;overflow-wrap:anywhere}

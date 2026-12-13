@@ -1,6 +1,6 @@
 (() => {
   const icons={team:'👥',star:'⭐',bolt:'⚡',moon:'🌙'};
-  let identity=null,groups=new Map(),invitations={};
+  let identity=null,groups=new Map(),invitations={},inviteTimer=null;
   const chat=()=>window.directChat;
   const root=()=>OL.db.ref();
   const locationOf=id=>'groups/'+id;
@@ -12,6 +12,7 @@
     const cb=s=>fn(s.val()||{});ref.on('value',cb,errors);return ()=>ref.off('value',cb);
   }
   function stop(){
+    clearTimeout(inviteTimer);inviteTimer=null;
     identity?.offs.forEach(fn=>fn());
     groups.forEach(g=>{g.offGroup?.();g.summary?.stop();});groups.clear();invitations={};identity=null;
   }
@@ -52,7 +53,13 @@
       }
       render();chat().badge();
     }));
-    account.offs.push(listen(root().child('groupInvitations/'+account.uid),data=>{if(identity===account){invitations=data;render();}}));
+    const updateInvites=data=>{
+      if(identity!==account||OL.me!==account.uid)return;
+      invitations=data;
+      scheduleInvitationExpiry();
+      chat().badge();render();
+    };
+    account.offs.push(listen(root().child('groupInvitations/'+account.uid),updateInvites,()=>updateInvites({})));
   }
   function revoked(id){
     if(chat().current()?.group===id){chat().show(null,'groups');chat().status('Der Zugriff auf die Gruppe ist beendet.');}
@@ -60,6 +67,21 @@
   }
   const unreadGroup=g=>g.summary?.unread() || {count:0,more:false};
   const unread=()=>[...groups.values()].filter(g=>view(g)&&chat().hasUnread(unreadGroup(g))).length;
+  // Count only invitations which can still be accepted by this account.
+  const activeInvitations=()=>identity?.uid&&identity.uid===OL.me&&!OL.deleting
+    ?Object.entries(invitations).filter(([id,v])=>v&&typeof v.from==='string'&&Number.isFinite(v.until)&&v.until>olNow()&&OL.F[v.from]&&olAllowed(v.from)&&!view(groups.get(id)||{}))
+    :[];
+  const invitationCount=()=>activeInvitations().length;
+  function scheduleInvitationExpiry(){
+    clearTimeout(inviteTimer);inviteTimer=null;
+    const now=olNow(),expires=Object.values(invitations).filter(v=>v&&Number.isFinite(v.until)&&v.until>now).map(v=>v.until);
+    if(!identity||!expires.length)return;
+    const account=identity;
+    inviteTimer=setTimeout(()=>{
+      if(identity!==account||OL.me!==account.uid)return;
+      chat().badge();render();scheduleInvitationExpiry();
+    },Math.min(2147483647,Math.max(1,Math.min(...expires)-now+1)));
+  }
   const refreshCounts=()=>groups.forEach(g=>g.summary?.refresh());
   function button(label,fn){
     const b=document.createElement('button');b.type='button';b.className='btn g';b.textContent=label;b.onclick=fn;return b;
@@ -89,8 +111,12 @@
       const rows=document.createElement('div');rows.dataset.groupRows='';section.append(form,search,rows);
     }
     const rows=section.querySelector('[data-group-rows]');rows.replaceChildren();
-    for(const [id,v] of Object.entries(invitations)){
-      if(v.until<=olNow())continue;
+    const pending=activeInvitations();
+    if(pending.length){
+      const label=item('h3',pending.length===1?'1 offene Gruppeneinladung':pending.length+' offene Gruppeneinladungen');
+      label.className='dm-invite-heading';rows.append(label);
+    }
+    for(const [id,v] of pending){
       const card=item('section','');card.className='dm-invite';
       card.append(item('strong',v.name),item('small','Einladung von '+v.by));
       const accept=button('Annehmen',()=>run(()=>join(id,v),null,accept));
@@ -171,5 +197,5 @@
     const data=(await ref(id).once('value')).val();
     if(uid===OL.me)chat().show(view({id,slot,data}),'groups',reply);
   }
-  window.groupChat={attach,open,stop:()=>{managing=null;stop();},render,manage,unread,refreshCounts};
+  window.groupChat={attach,open,stop:()=>{managing=null;stop();},render,manage,unread,invitationCount,refreshCounts};
 })();
