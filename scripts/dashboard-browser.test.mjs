@@ -60,6 +60,8 @@ try{
  const nav=id=>page.locator('[data-pd-route="'+id+'"]');
  await nav('all').click();
  assert.equal(await page.locator('#grid .pd-card').count(),44);
+ const accents=await page.locator('#grid .pd-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).getPropertyValue('--game-accent').trim()));
+ assert.ok(accents.every(Boolean)&&new Set(accents).size>=6,'game cards retain distinct genre accents');
  for(const width of [1920,1280,1024,768,390,320]){
   await page.setViewportSize({width,height:900});
   const data=await page.evaluate(()=>({cols:getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));

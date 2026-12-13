@@ -22,6 +22,8 @@ const iconPaths={
 };
 const icon=(name)=>{const n=el('span','pd-nav-icon');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(iconPaths[name]||'')+'</svg>';return n};
 const game=id=>GAMES.find(g=>g.id===id);
+const categoryAccents={Strategie:'#ef6269',Idle:'#18c6d9',Sport:'#ff9d42',Geschick:'#35d4ad',Puzzle:'#b59aff',Arcade:'#ff719c',Reaktion:'#efc64b',Karten:'#63a8fa'};
+const gameAccent=g=>categoryAccents[g?.cat]||'#7da7fa';
 const fmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 const count=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
 const modes=g=>{
@@ -305,7 +307,7 @@ function progress(g){
  if(Number.isFinite(v.pct)){const bar=el('progress','pd-progress-bar');bar.max=100;bar.value=v.pct;bar.setAttribute('aria-label',v.label);p.append(bar)}return p;
 }
 function cover(g,cls='pd-cover'){
- const box=el('div',cls);box.style.setProperty('--game-accent',KC[g.cat]||'#385d88');
+ const box=el('div',cls);box.style.setProperty('--game-accent',gameAccent(g));
  const fallback=el('span','pd-cover-symbol');
  if(typeof g.ic==='string'&&g.ic.startsWith('<svg'))fallback.innerHTML=g.ic;else fallback.textContent=g.ic||'◇';
  box.append(fallback);
@@ -321,7 +323,7 @@ function cover(g,cls='pd-cover'){
 }
 function favorite(g){const selected=S.fav.includes(g.id),b=button(selected?'★':'☆',()=>{S.fav=selected?S.fav.filter(x=>x!==g.id):[...S.fav,g.id];save();if(!selected)ach('fav','Erster Favorit');render()},'pd-fav');b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',(selected?'Favorit entfernen: ':'Favorit hinzufügen: ')+g.n);return b}
 function card(g,{compact=false,ranking=false}={}){
- const row=el('article','card pd-card');row.dataset.id=g.id;
+ const row=el('article','card pd-card');row.dataset.id=g.id;row.style.setProperty('--game-accent',gameAccent(g));
  const b=button('',()=>ranking?friendRankOpen(g.id):openDetail(g.id),'pd-card-main');b.setAttribute('aria-label',g.n+(ranking?' – Rangliste':' – Details'));
  const pic=cover(g,'pd-cover pic');pic.append(el('span','pd-category',g.cat));b.append(pic,el('h3','',g.n));
  const caps=modes(g),tags=Object.keys(modeLabels).filter(k=>caps[k]&&k!=='local').map(k=>modeLabels[k]);b.append(el('small','pd-card-modes',tags.join(' · ')||g.sub||'Lokal'));
@@ -341,7 +343,7 @@ function renderCatalog(){
  for(const [id,b] of Object.entries(modeButtons))b.setAttribute('aria-pressed',String(mode===id));favFilter.setAttribute('aria-pressed',String(favoriteOnly));cupToggle.setAttribute('aria-pressed',String(cupEdit));cupControls.hidden=!cupEdit;
 }
 function paintFocus(target,g,label,description){
- target.style.setProperty('--focus-accent',g?KC[g.cat]||'#385d88':'#385d88');
+ target.style.setProperty('--focus-accent',g?gameAccent(g):target===trendHero?'#ff9d42':'#b59aff');
  const copy=el('div','pd-hero-copy');copy.append(el('span','pd-eyebrow',label),el('h2','',g?g.n:'Noch kein Trend'),el('p','',description));
  if(g){const play=button('Jetzt spielen',()=>openDetail(g.id),'pd-primary');play.prepend(icon('play'));copy.append(play);target.replaceChildren(copy,cover(g,'pd-hero-art'))}
  else {const art=el('div','pd-hero-art pd-trend-empty');art.append(icon('trend'));target.replaceChildren(copy,art)}
@@ -408,7 +410,7 @@ function selectField(label,values,current){
 }
 function openDetail(id){
  const g=game(id);if(!g)return;
- previousFocus=document.activeElement;detailGame=id;detailShell.replaceChildren(detailClose);
+ previousFocus=document.activeElement;detailGame=id;detail.style.setProperty('--game-accent',gameAccent(g));detailShell.replaceChildren(detailClose);
  const top=el('div','pd-detail-top'),pic=cover(g),copy=el('div','pd-detail-copy'),caps=modes(g);
  const h=el('h2','',g.n);h.id='pd-detail-title';detail.setAttribute('aria-labelledby',h.id);
  copy.append(el('span','pd-eyebrow',g.cat),h,el('p','',g.d),progress(g));top.append(pic,copy);detailShell.append(top);
