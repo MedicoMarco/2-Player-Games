@@ -1363,20 +1363,20 @@ function spAch(){
 }
 function spRender(){
   const n=Object.keys(ACI).length;
-  $('#spn').innerHTML=[['set','⚙ Einstellungen'],['ach','🏆 Erfolge '+spDone()+'/'+n]].map(([k,t])=>`<button role=tab aria-selected=${SP.tab==k} class="${SP.tab==k?'on':''}" data-t=${k}>${t}</button>`).join('');
+  $('#spn').innerHTML=(window.PlatformDashboard?[['set','⚙ Einstellungen']]:[['set','⚙ Einstellungen'],['ach','🏆 Erfolge '+spDone()+'/'+n]]).map(([k,t])=>`<button role=tab aria-selected=${SP.tab==k} class="${SP.tab==k?'on':''}" data-t=${k}>${t}</button>`).join('');
   $('#spt').textContent=SP.tab=='set'?'Einstellungen':'Erfolge';
   const v=$('#spv');v.innerHTML=SP.tab=='set'?spSet():spAch();
   if(SP.tab=='set'){v.offsetWidth;v.querySelectorAll('.spsl[data-to]').forEach(e=>{e.style.setProperty('--i',e.dataset.to);e.style.setProperty('--c',e.dataset.cto)})}
   spBadge();
 }
 function spRe(ix){spRender();const b=$('#spv').querySelectorAll('button')[ix];if(b)b.focus()}
-function spOpen(tab){if(tab==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){window.PlatformDashboard.navigate('settings');return}SP.tab=tab;SP.rst=0;SP.from=document.activeElement;const e=$('#sp');e.classList.add('on');e.setAttribute('aria-hidden','false');spRender();$('#spv').scrollTop=0;$('#spx').focus()}
+function spOpen(tab){if(window.PlatformDashboard&&tab==='ach'){if(document.body.classList.contains('playing')){toast('Deine Erfolge findest du nach dem Spiel im Profil.');return}spClose();window.PlatformDashboard.navigate('profile');return}if(tab==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){window.PlatformDashboard.navigate('settings');return}SP.tab=tab;SP.rst=0;SP.from=document.activeElement;const e=$('#sp');e.classList.add('on');e.setAttribute('aria-hidden','false');spRender();$('#spv').scrollTop=0;$('#spx').focus()}
 function spClose(){const e=$('#sp');e.classList.remove('on');e.setAttribute('aria-hidden','true');SP.rst=0;clearTimeout(SP.t);try{SP.from&&SP.from.focus()}catch(x){}}
 $('#setb').onclick=()=>spOpen('set');$('#acb').onclick=()=>spOpen('ach');
 $('#spx').onclick=spClose;
 $('#sp').onclick=e=>{if(e.target===$('#sp'))spClose()};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#sp').classList.contains('on')){e.preventDefault();spClose()}});
-$('#spn').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){spClose();window.PlatformDashboard.navigate('settings');return}SP.tab=b.dataset.t;spRender();$('#spv').scrollTop=0};
+$('#spn').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='ach'&&window.PlatformDashboard){spOpen('ach');return}if(b.dataset.t==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){spClose();window.PlatformDashboard.navigate('settings');return}SP.tab=b.dataset.t;spRender();$('#spv').scrollTop=0};
 function spHandle(e,container,redraw,visible){
   const b=e.target.closest('button');if(!b||!container.contains(b))return;
   const ix=[...container.querySelectorAll('button')].indexOf(b);

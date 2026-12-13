@@ -385,10 +385,71 @@ function renderSocial(force=false){
  const summary=el('div','pd-home-presence-summary');summary.append(el('span','pd-presence-dot'+(onlineIds.length?' is-online':'')),el('span','',OL.me?onlineIds.length+' Freunde online':'Melde dich an, um Freunde online zu sehen.'),button('Freunde',openFriends,'pd-link'));onlineHome.replaceChildren(summary);
  if(onlineIds.length){const people=el('div','pd-home-friends');for(const u of onlineIds.slice(0,3)){const current=OL.P[u]?.g,person=el('div','pd-home-friend');person.append(el('strong','',olNameOf(u)),el('small','',current?'Spielt '+(game(current)?.n||olGameName(current)):'Frei zum Spielen'));people.append(person)}onlineHome.append(people)}
 }
+// Keep achievement browsing in the profile; render only the current six cards.
+const achievementPageSize=6;
+let achievementFilter='all',achievementPage=0,achievementOwner=null;
+function profileAchievements(){
+ const owner=OL.me||'guest';
+ if(owner!==achievementOwner){achievementOwner=owner;achievementFilter='all';achievementPage=0}
+ const ids=Object.keys(ACI),done=spDone();
+ const section=el('section','pd-achievements');section.setAttribute('aria-labelledby','pd-achievements-title');
+ const heading=el('h2','','Erfolge');heading.id='pd-achievements-title';
+ const intro=el('div','pd-achievement-intro'),total=el('strong','',done+' / '+ids.length+' freigeschaltet');
+ const percent=el('progress','pd-achievement-progress');percent.max=Math.max(1,ids.length);percent.value=done;percent.setAttribute('aria-label','Gesamter Erfolgsfortschritt');
+ const colors=el('small','',PAL.filter((q,i)=>colOK(i)).length+' / '+PAL.length+' Spielerfarben freigeschaltet');
+ intro.append(total,percent,colors);
+ const toolbar=el('div','pd-achievement-toolbar'),filters=el('div','pd-modes'),filterButtons={};
+ for(const [key,label] of [['all','Alle ('+ids.length+')'],['open','Offen ('+(ids.length-done)+')'],['earned','Freigeschaltet ('+done+')']]){
+  const btn=button(label,()=>{achievementFilter=key;achievementPage=0;paint()},'pd-filter');btn.dataset.achievementFilter=key;filters.append(btn);filterButtons[key]=btn;
+ }
+ toolbar.append(filters);
+ const list=el('div','pd-achievement-grid');list.id='pd-achievement-grid';
+ const pager=el('div','pd-achievement-pager'),position=el('span','pd-muted');position.setAttribute('aria-live','polite');
+ const prev=button('← Zurück',()=>{achievementPage--;paint()},'pd-button'),next=button('Weiter →',()=>{achievementPage++;paint()},'pd-button');
+ prev.setAttribute('aria-controls',list.id);next.setAttribute('aria-controls',list.id);pager.append(prev,position,next);
+ function paint(){
+  const matching=ids.filter(id=>achievementFilter==='all'||(achievementFilter==='earned'?!!S.ach[id]:!S.ach[id]));
+  const pages=Math.max(1,Math.ceil(matching.length/achievementPageSize));
+  achievementPage=Math.max(0,Math.min(pages-1,achievementPage));
+  for(const [key,btn] of Object.entries(filterButtons))btn.setAttribute('aria-pressed',String(key===achievementFilter));
+  const start=achievementPage*achievementPageSize;
+  list.replaceChildren(...matching.slice(start,start+achievementPageSize).map(id=>{
+   const a=ACI[id],earned=!!S.ach[id],name=(AC.find(x=>x[0]===id)||[id,id])[1],p=a[2]?.(),note=a[3]?.();
+   const card=el('article','pd-achievement-card'+(earned?' is-earned':''));card.dataset.achievement=id;card.dataset.earned=String(earned);
+   const iconBox=el('span','pd-achievement-icon');iconBox.setAttribute('aria-hidden','true');
+   // Achievement artwork comes from the same built-in catalog as game cards.
+   if(typeof a[0]==='string'&&a[0].startsWith('<svg'))iconBox.innerHTML=a[0];else iconBox.textContent=a[0]||'★';
+   const copy=el('div','pd-achievement-copy'),status=el('span','pd-achievement-status',earned?'Freigeschaltet':'Offen');
+   copy.append(el('h3','',name),el('p','',a[1]),status);
+   if(Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0&&!earned){
+    const value=Math.max(0,Math.min(p[1],p[0])),bar=el('progress','pd-achievement-progress');bar.max=p[1];bar.value=value;bar.setAttribute('aria-label',name+' – Fortschritt');copy.append(bar,el('small','',fmt.format(value)+' / '+fmt.format(p[1])));
+   }
+   if(note)copy.append(el('small','',note));
+   const rewards=PAL.filter(q=>q.u===id);
+   if(rewards.length){const reward=el('div','pd-achievement-reward');const sw=el('span','pd-achievement-swatch');sw.style.backgroundColor=rewards[0].c;sw.setAttribute('aria-hidden','true');reward.append(sw,el('small','','Farbe: '+rewards.map(q=>q.n).join(', ')));copy.append(reward)}
+   card.append(iconBox,copy);return card;
+  }));
+  if(!matching.length)list.append(el('p','pd-empty',achievementFilter==='earned'?'Noch keine Erfolge freigeschaltet.':'Keine offenen Erfolge.'));
+  position.textContent=matching.length?(start+1)+'–'+Math.min(start+achievementPageSize,matching.length)+' von '+matching.length:'0 Erfolge';
+  prev.disabled=achievementPage===0;next.disabled=achievementPage>=pages-1;pager.hidden=pages<=1;
+ }
+ section.append(heading,intro,toolbar,list,pager);paint();return section;
+}
+function profileRecords(){
+ const entries=Object.entries(S.high||{}).map(([k,v])=>{const j=k.lastIndexOf('-'),g=game(k.slice(0,j));return g&&Number.isFinite(v)?[g.n,['Einfach','Normal','Schwer','Adaptiv'][+k.slice(j+1)]||'',v]:null}).filter(Boolean);
+ if(!entries.length)return null;
+ const details=el('details','pd-settings-accordion'),summary=el('summary','pd-settings-summary'),rows=el('div','pd-profile-records');
+ summary.append(el('strong','','Solo-Highscores'),el('small','',entries.length+' gespeicherte Bestleistungen'));details.append(summary,rows);
+ for(const [name,difficulty,value] of entries){const row=el('div','pd-profile-record');row.append(el('span','',name+(difficulty?' · '+difficulty:'')),el('strong','',fmt.format(value)));rows.append(row)}
+ return details;
+}
 function renderProfile(){
  profile.replaceChildren();const a=el('div','pd-profile-card');a.append(el('span','pd-avatar pd-avatar-large',(OL.name||'G').slice(0,1).toUpperCase()),el('h2','',OL.me?OL.name||'Dein Konto':'Gastprofil'),el('p','pd-muted',OL.me?'Angemeldetes Konto':'Lokaler Fortschritt auf diesem Gerät'),button(OL.me?'Konto verwalten':'Anmelden oder registrieren',()=>olOpen(),'pd-primary'));profile.append(a);
  const stats=el('div','pd-stats'),wins=Object.values(S.st||{}).reduce((sum,v)=>sum+(Array.isArray(v)?count(v[0]):0),0);
- for(const [label,value] of [['Gespielte Matches',count(S.pl)],['Siege Spieler 1',wins],['Favoriten',S.fav.length],['Erfolge',Object.keys(S.ach||{}).length]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}profile.append(stats,button('Erfolge ansehen',()=>spOpen('ach'),'pd-primary'));
+ for(const [label,value] of [['Gespielte Matches',count(S.pl)],['Siege Spieler 1',wins],['Favoriten',S.fav.length],['Erfolge',spDone()]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
+ profile.append(stats,profileAchievements());
+ if(S.rc)profile.append(el('p','pd-muted','Beste Reaktion: '+fmt.format(S.rc)+' ms'));
+ const records=profileRecords();if(records)profile.append(records);
 }
 let globalSettingsSignature='',gameSettingsSignature='',cloudManagerKey='';
 function refreshCloud(force=false){
