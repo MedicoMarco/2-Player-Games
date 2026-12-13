@@ -262,27 +262,29 @@ function spRender(){
   spBadge();
 }
 function spRe(ix){spRender();const b=$('#spv').querySelectorAll('button')[ix];if(b)b.focus()}
-function spOpen(tab){SP.tab=tab;SP.rst=0;SP.from=document.activeElement;const e=$('#sp');e.classList.add('on');e.setAttribute('aria-hidden','false');spRender();$('#spv').scrollTop=0;$('#spx').focus()}
+function spOpen(tab){if(tab==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){window.PlatformDashboard.navigate('settings');return}SP.tab=tab;SP.rst=0;SP.from=document.activeElement;const e=$('#sp');e.classList.add('on');e.setAttribute('aria-hidden','false');spRender();$('#spv').scrollTop=0;$('#spx').focus()}
 function spClose(){const e=$('#sp');e.classList.remove('on');e.setAttribute('aria-hidden','true');SP.rst=0;clearTimeout(SP.t);try{SP.from&&SP.from.focus()}catch(x){}}
 $('#setb').onclick=()=>spOpen('set');$('#acb').onclick=()=>spOpen('ach');
 $('#spx').onclick=spClose;
 $('#sp').onclick=e=>{if(e.target===$('#sp'))spClose()};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#sp').classList.contains('on')){e.preventDefault();spClose()}});
 $('#spn').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;SP.tab=b.dataset.t;spRender();$('#spv').scrollTop=0};
-$('#spv').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const ix=[...$('#spv').querySelectorAll('button')].indexOf(b);
-  if(b.dataset.k){const k=b.dataset.k,v=JSON.parse(b.dataset.v);S[k]=v;save();if(k=='theme')applyTheme();if(k=='snd'&&v)snd(600,.08);menu();spRe(ix);return}
+function spHandle(e,container,redraw,visible){
+  const b=e.target.closest('button');if(!b||!container.contains(b))return;
+  const ix=[...container.querySelectorAll('button')].indexOf(b);
+  const re=()=>redraw(ix);
+  if(b.dataset.k){const k=b.dataset.k,v=JSON.parse(b.dataset.v);S[k]=v;save();if(k=='theme')applyTheme();if(k=='snd'&&v)snd(600,.08);menu();re();return}
   if(b.dataset.c!==undefined){const k=b.dataset.c,i=+b.dataset.i;
     if(!colOK(i)){toast('Gesperrt – Erfolg: '+accName(PAL[i].u));return}
     if(k!='o'&&S.sk[1-k]==i){toast(PAL[i].n+' nutzt der andere Spieler schon.');return}
-    if(k=='o')S.oc=i;else S.sk[+k]=i;skin();save();if(i>1)ach('color','Eigene Farbe gewählt');menu();spRe(ix);return}
-  if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if($('#sp').classList.contains('on'))spRe(ix)},350);return}
+    if(k=='o')S.oc=i;else S.sk[+k]=i;skin();save();if(i>1)ach('color','Eigene Farbe gewählt');menu();re();return}
+  if(b.dataset.fs!==undefined){const fs=!!(document.fullscreenElement||document.webkitFullscreenElement);if((b.dataset.fs=='1')!=fs)$('#bf').click();setTimeout(()=>{if(visible())re()},350);return}
   if(b.id=='sprs'){
-    if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if($('#sp').classList.contains('on'))spRender()},4000);spRe(ix);return}
-    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.puzzleAtlas;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.garageRepublic;delete S.garageCamera;delete S.garageOpen;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();spRe(ix);toast('Fortschritt zurückgesetzt');
+    if(!SP.rst){SP.rst=1;clearTimeout(SP.t);SP.t=setTimeout(()=>{SP.rst=0;if(visible())redraw()},4000);re();return}
+    clearTimeout(SP.t);SP.rst=0;S.ach={};S.st={};S.pl=0;S.high={};delete S.trafficCleared;delete S.trafficStars;delete S.parkingCleared;delete S.puzzleAtlas;delete S.driftJourney;delete S.driftGhost;delete S.driftRace;delete S.garageRepublic;delete S.garageCamera;delete S.garageOpen;delete S.rc;S.stk=0;S.gw={};S.hw=0;S.sp=0;S.rec=[];S.fav=[];S.sk=[0,0];S.ar={};S.am={};delete S.ag;S.ucol=[];S.oc=0;S.prs=Date.now();try{if(typeof OL!='undefined'&&OL.me&&OL.db)OL.db.ref('users/'+OL.me+'/ad').remove().catch(()=>{})}catch(e){}save();try{progPush(1)}catch(e){}skin();menu();re();toast('Fortschritt zurückgesetzt');
   }
-};
+}
+$('#spv').onclick=e=>spHandle(e,$('#spv'),ix=>ix===undefined?spRender():spRe(ix),()=>$('#sp').classList.contains('on'));
 
 {let dg=null;
 $('#spv').addEventListener('pointerdown',e=>{const t=e.target.closest('.spsl');dg=t?{t,x:e.clientX,m:0,i:null}:null});

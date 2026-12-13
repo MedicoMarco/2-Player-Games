@@ -314,3 +314,46 @@ body.pd-enabled:not(.playing) :is(#olp,#sp,#dm-panel,#dm-alert) .btn.r{box-shado
 @media(max-width:1199px){.pd-menu .pd-recent-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.pd-menu .pd-recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.pd-menu .pd-recent-grid{grid-template-columns:1fr}}
+
+/* Settings are part of the page, with clearly separated sections. */
+.pd-inline-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pd-settings-group,.pd-settings-accordion{min-width:0;background:var(--pd-surface);border:1px solid var(--pd-line);border-radius:12px;padding:18px;box-shadow:var(--pd-paper-shadow)}
+.pd-settings-group h2{margin:0 0 12px}
+.pd-inline-settings .spr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--pd-line)}
+.pd-inline-settings .spr:last-child{border-bottom:0}
+.pd-inline-settings .spl{min-width:0}
+.pd-inline-settings .spl small,.pd-inline-settings .spnote{color:var(--pd-muted);font-size:13px;line-height:1.5}
+.pd-inline-settings .spsl{width:100%;max-width:100%;min-width:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--pd-line);border-radius:8px;background:var(--pd-bg);overflow:hidden}
+.pd-inline-settings .spsl::before,.pd-inline-settings .spsl::after{display:none}
+.pd-inline-settings .spsl button{position:relative;min-width:0;min-height:44px;padding:6px 5px;border:1px solid transparent;border-radius:6px;font-size:13px;white-space:normal;color:var(--pd-text);font-weight:600;box-shadow:none;background:transparent}
+.pd-inline-settings .spsl button.on{background:var(--pd-action);color:var(--pd-action-ink);border-color:var(--pd-action-edge)}
+.pd-inline-settings .spsw{justify-content:flex-start;max-width:none}
+.pd-inline-settings .spsw button{min-width:44px;min-height:44px}
+.pd-inline-settings .pd-settings-danger{grid-column:1/-1;border-left:4px solid #bd6151}
+.pd-settings-danger .btn{background:#a53e33;color:#fff}
+.pd-cloud-panel,.pd-page[data-pd-page=settings]>.pd-settings-accordion{margin-top:20px}
+.pd-cloud-panel>.pd-button,.pd-cloud-panel>.pd-primary{margin:0 8px 8px 0}
+.pd-cloud-status{display:table;background:var(--pd-bg);border:1px solid var(--pd-line);padding:8px 12px;border-radius:7px;font-weight:700;margin:12px 0 8px}
+.pd-cloud-status[data-state=ok]{border-color:#76ad80;color:var(--pd-accent)}
+.pd-cloud-status[data-state=warn]{border-color:#db924e;color:var(--pd-text)}
+.pd-settings-accordion{margin-top:12px}
+.pd-settings-summary{display:grid;grid-template-columns:minmax(0,1fr) 24px;gap:4px 12px;align-items:center;cursor:pointer;list-style:none;padding:4px 0;min-height:44px;color:var(--pd-text)}
+.pd-settings-summary::-webkit-details-marker{display:none}
+.pd-settings-summary strong,.pd-settings-summary small{grid-column:1;overflow-wrap:anywhere}
+.pd-settings-summary small{color:var(--pd-muted);font-size:13px}
+.pd-settings-summary::after{content:"＋";grid-column:2;grid-row:1/3;justify-self:center;color:var(--pd-accent);font-size:20px}
+details[open]>.pd-settings-summary::after{content:"−"}
+.pd-settings-summary:focus-visible{outline:2px solid var(--pd-accent);outline-offset:3px}
+.pd-settings-accordion[open]>.pd-settings-summary{border-bottom:1px solid var(--pd-line);margin-bottom:14px;padding-bottom:12px}
+.pd-settings-list .pd-game-setting{display:block;padding:12px 16px;border-left:4px solid var(--game-accent)}
+.pd-game-setting .pd-detail-options{padding:10px 0}
+.pd-game-setting .pd-link{margin-top:6px}
+.pd-game-setting p{margin:10px 0 0}
+.pd-cloud-manager .save-manager-inline{display:grid;gap:12px}
+.save-manager-inline h2{font-size:20px}
+.save-manager-inline p{margin:0;color:var(--pd-muted);font-size:14px;line-height:1.5}
+.save-manager-inline .save-conflict-actions{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.save-manager-inline .save-conflict-actions>p{grid-column:1/-1}
+.save-manager-inline .save-conflict-choice,.save-manager-inline select{border:1px solid var(--pd-line);background:var(--pd-bg);color:var(--pd-text);border-radius:8px;padding:10px;font:inherit;min-height:44px;text-align:left;overflow-wrap:anywhere;min-width:0}
+.save-manager-inline button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:850px){.pd-inline-settings{grid-template-columns:1fr}}

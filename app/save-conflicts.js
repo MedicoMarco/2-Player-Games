@@ -40,16 +40,19 @@
     const job=tail.then(show,show);tail=job.catch(()=>null);return job;
   }
   // Separate, explicit recovery UI. Never import an entire file silently.
-  function openManager(){
+  const inlineManagers=new WeakMap();
+  function closeInline(host){inlineManagers.get(host)?.();inlineManagers.delete(host)}
+  function openManager(host=null){
     const api=root.GameSaves;
-    if(!doc||!api||doc.querySelector('.save-manager-dialog'))return;
+    if(!doc||!api||(!host&&doc.querySelector('dialog.save-manager-dialog')))return;
+    if(host)closeInline(host);
     const initial=api.getStatus(),account=initial.account;
-    const box=doc.createElement('dialog');box.className='save-conflict-dialog save-manager-dialog';
+    const box=doc.createElement(host?'section':'dialog');box.className=host?'save-manager-inline':'save-conflict-dialog save-manager-dialog';
     box.setAttribute('aria-labelledby','save-manager-title');
     const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
-    const h=el('h2','Cloud-Spielstände');h.id='save-manager-title';
+    const h=el('h2','Spielstände sichern und wiederherstellen');h.id='save-manager-title';
     const status=el('p','');status.setAttribute('role','status');
-    const note=el('p','Sieben lokale Tages-Slots und bis zu drei Cloud-Tages-Slots pro zentral verwaltetem Spielstand. Cloud-Sicherungen sind auf 256 KiB pro komprimiertem Stand begrenzt. Factory Empire ist separat in dieser Verwaltung integriert. Gemeinsame Puzzle-Atlas-Expeditionen lassen sich ebenfalls ansehen; ihre Cloud-Spielstände bleiben gemeinsam geschützt.');
+    const note=el('p','Wähle ein Spiel, um ältere Sicherungen zu sehen. Beim Wiederherstellen wird dein bisheriger Stand zusätzlich gesichert. Eine heruntergeladene Datei kannst du selbst aufbewahren.');
     const controls=el('div','','save-conflict-actions');
     const select=el('select');select.setAttribute('aria-label','Spielstand auswählen');
     const list=el('div','','save-conflict-actions');
@@ -112,7 +115,7 @@
         return;
       }
       if(id==='factory'){
-        list.replaceChildren(el('p','Factory Empire nutzt sein bestehendes segmentiertes Cloud-Speicherformat. Cloud-Stände werden nur auf Wunsch geladen.'),button('Aktuellen Cloud-Stand öffnen',()=>handle(()=>factoryEntry('cloud'))));
+        list.replaceChildren(el('p','Factory Empire verwendet eine eigene Spielstand-Verwaltung. Wähle einen Stand aus, um ihn anzusehen oder wiederherzustellen.'),button('Aktuellen Cloud-Stand öffnen',()=>handle(()=>factoryEntry('cloud'))));
         const sources=await api.factorySources();if(!same()||epoch!==viewEpoch)return;
         for(const entry of sources)list.append(button(entry.label+' · '+fmt(entry.ts),()=>handle(()=>factoryEntry(entry.id,entry.r))));
         if(!sources.length)list.append(el('p','Noch keine lokalen Factory-Spielstände gefunden.'));
@@ -132,7 +135,7 @@
     const coopOption=el('option','Puzzle Atlas – gemeinsame Expeditionen');coopOption.value='coop';select.append(coopOption);
     select.onchange=()=>{incoming.replaceChildren();importButton.disabled=select.value==='coop';void refresh().catch(e=>report(e.message))};
     const sync=button('Jetzt synchronisieren',()=>handle(async()=>{checkAccount();await api.flush();await refresh();report('Abgleich ausgeführt. Ausstehende oder Konflikt-Stände sind weiterhin markiert.')}));
-    const exportButton=button('Zentrale Spielstände exportieren (JSON)',()=>handle(async()=>{
+    const exportButton=button('Spielstände herunterladen',()=>handle(async()=>{
       const data=await api.exportSaves();checkAccount();
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='play2gether-spielstaende-'+new Date().toISOString().slice(0,10)+'.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -157,10 +160,11 @@
       if(!Object.keys(parsed).length)incoming.append(el('p','Die Datei enthält keine Spielstände.'));
     });
     controls.append(sync,exportButton,importButton,file);
-    box.append(h,note,status,controls,el('h3','Lokale und Cloud-Sicherungen'),select,list,incoming,button('Schließen',()=>box.close()));
+    box.append(h,note,status,controls,el('h3','Älteren Spielstand wiederherstellen'),select,list,incoming);
+    if(!host)box.append(button('Schließen',()=>box.close()));
     if(!initial.signedIn||initial.loading){for(const b of [sync,exportButton,importButton,select])b.disabled=true;report('Bitte zuerst anmelden und die Spielstände laden.')}
-    box.addEventListener('close',()=>{closed=true;box.remove()},{once:true});doc.body.append(box);box.showModal();
+    if(host){host.replaceChildren(box);inlineManagers.set(host,()=>{closed=true;box.remove()})}else{box.addEventListener('close',()=>{closed=true;box.remove()},{once:true});doc.body.append(box);box.showModal()}
     if(initial.signedIn&&!initial.loading)void refresh().catch(e=>report(e.message));
   }
-  root.GameSaveConflictUI={choose,openManager};
+  root.GameSaveConflictUI={choose,openManager,closeInline};
 })(globalThis);

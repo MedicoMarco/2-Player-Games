@@ -241,12 +241,16 @@ function receiveLobbyLink(){
 root.addEventListener('hashchange',receiveLobbyLink);
 const rankGrid=el('div','pd-grid');sections.ranks.append(el('p','pd-muted','Vergleiche deine persönlichen Bestleistungen mit Freunden.'),rankGrid);
 const profile=el('div','pd-profile');sections.profile.append(profile);
-const settingsPanel=el('div','pd-settings-panel'),settingsList=el('div','pd-settings-list');
-settingsPanel.append(el('h2','','Globale Einstellungen'),el('p','pd-muted','Spielmodus, Schwierigkeit, Ton, Effekte, Darstellung, Vollbild und Spielerfarben.'),button('Globale Einstellungen öffnen',()=>spOpen('set'),'pd-primary'),el('h2','','Spielspezifische Startwerte'),el('p','pd-muted','Speichere pro Spiel deine bevorzugten Startoptionen auf diesem Gerät. Sie werden beim Start aus der Detailansicht übernommen.'));
-settingsPanel.insertBefore(el('h2','','Cloud-Spielstände'),settingsPanel.children[3]);
-settingsPanel.insertBefore(el('p','pd-muted','Sicherungen wiederherstellen, Spielstände exportieren und importieren sowie den Synchronisierungsstatus prüfen.'),settingsPanel.children[4]);
-settingsPanel.insertBefore(button('Spielstände verwalten',()=>root.GameSaveConflictUI?.openManager(),'pd-primary'),settingsPanel.children[5]);
-sections.settings.append(settingsPanel,settingsList);
+const settingsPanel=el('div','pd-inline-settings'),settingsList=el('div','pd-settings-list'),settingsDetails=el('details','pd-settings-accordion'),settingsSummary=el('summary','pd-settings-summary');
+settingsSummary.append(el('strong','','Spielspezifische Startwerte'),el('small','','Startoptionen für einzelne Spiele · aufklappen'));
+settingsDetails.append(settingsSummary,el('p','pd-muted','Änderungen werden sofort auf diesem Gerät gespeichert. Spiele mit festen Regeln haben keine zusätzlichen Startoptionen.'),settingsList);
+const cloudPanel=el('section','pd-settings-group pd-cloud-panel'),cloudStatus=el('p','pd-cloud-status'),cloudExplain=el('p','pd-muted'),cloudAction=button('Jetzt synchronisieren',async()=>{cloudAction.disabled=true;try{await root.GameSaves?.flush()}catch(_){toast('Abgleich nicht möglich. Dein lokaler Stand bleibt erhalten.')}finally{refreshCloud(true)}},'pd-primary'),cloudLogin=button('Anmelden',()=>olOpen(),'pd-button');
+cloudStatus.setAttribute('role','status');
+const cloudDetails=el('details','pd-settings-accordion'),cloudHost=el('div','pd-cloud-manager'),cloudSummary=el('summary','pd-settings-summary');
+cloudSummary.append(el('strong','','Spielstände verwalten'),el('small','','Ältere Stände wiederherstellen, herunterladen oder aus einer Datei laden'));
+cloudDetails.append(cloudSummary,cloudHost);cloudPanel.append(el('h2','','Cloud-Spielstände'),el('p','pd-muted','Mit deinem Konto kannst du auf anderen Geräten weiterspielen. Deine Spielstände werden automatisch abgeglichen.'),cloudStatus,cloudExplain,cloudAction,cloudLogin,cloudDetails);
+cloudDetails.addEventListener('toggle',()=>{if(cloudDetails.open)refreshCloud(true);else root.GameSaveConflictUI?.closeInline?.(cloudHost)});
+sections.settings.append(settingsPanel,cloudPanel,settingsDetails);
 const updateList=el('div','pd-update-list');sections.updates.append(updateList);
 main.append(head,conflicts,...Object.values(sections),footer);layout.append(sidebar,main);
 for(const node of oldChildren){if(node===footer||node===grid||node===conflicts)continue;legacy.append(node)}
@@ -385,9 +389,51 @@ function renderProfile(){
  const stats=el('div','pd-stats'),wins=Object.values(S.st||{}).reduce((sum,v)=>sum+(Array.isArray(v)?count(v[0]):0),0);
  for(const [label,value] of [['Gespielte Matches',count(S.pl)],['Siege Spieler 1',wins],['Favoriten',S.fav.length],['Erfolge',Object.keys(S.ach||{}).length]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}profile.append(stats,button('Erfolge ansehen',()=>spOpen('ach'),'pd-primary'));
 }
+let globalSettingsSignature='',gameSettingsSignature='',cloudOwner='',cloudManagerKey='';
+function refreshCloud(force=false){
+ const s=root.GameSaves?.getStatus(),signed=!!s?.signedIn,loading=!!s?.loading||signed&&!s?.ready,conflicts=s?.items?.filter(i=>i.state==='conflict').length||0,pending=s?.items?.some(i=>i.state==='pending'),offline=navigator.onLine===false;
+ const status=!signed?'Nicht angemeldet':loading?'Spielstände werden geladen':conflicts?'Auswahl erforderlich':offline?'Offline – auf diesem Gerät gespeichert':pending?'Abgleich läuft oder steht noch aus':'Automatischer Abgleich aktiv';
+ const explanation=!signed?'Dein Fortschritt bleibt auf diesem Gerät. Melde dich an, um ihn mit deinem Konto abzugleichen.':loading?'Warte, bis dein Konto und deine Spielstände geladen sind.':conflicts?'Für unterschiedliche Spielstände ist eine Auswahl nötig. Öffne die Verwaltung oder die Konfliktmeldung.':offline?'Sobald du wieder online bist, kann der Abgleich fortgesetzt werden.':pending?'Du kannst den Abgleich erneut anstoßen.':'Die zentral verwalteten Spielstände sind bereit. Einzelne Spiele können eigene Speicherregeln haben.';
+ if(cloudStatus.textContent!==status)cloudStatus.textContent=status;
+ if(cloudExplain.textContent!==explanation)cloudExplain.textContent=explanation;
+ cloudStatus.dataset.state=conflicts?'warn':signed&&!loading&&!pending&&!offline?'ok':'neutral';
+ cloudAction.hidden=!signed;cloudAction.disabled=!signed||loading||offline;cloudLogin.hidden=signed;
+ const key=JSON.stringify([s?.account,signed,loading]);
+ if(cloudDetails.open&&(key!==cloudManagerKey||!cloudHost.firstChild)){root.GameSaveConflictUI?.closeInline?.(cloudHost);cloudManagerKey=key;root.GameSaveConflictUI?.openManager(cloudHost)}
+}
+function drawGlobalSettings(force=false,focusIndex){
+ const sig=JSON.stringify([OL.me,S.cpu,S.d,S.t,S.theme,S.anim,S.snd,S.vm,S.rot,S.ori,S.side,S.sk,S.oc,S.ach,SP.rst,!!(document.fullscreenElement||document.webkitFullscreenElement)]);
+ if(!force&&sig===globalSettingsSignature)return;
+ globalSettingsSignature=sig;
+ const source=el('div');source.innerHTML=spSet();
+ const groups=[];let current=null;
+ for(const node of [...source.children]){
+  if(node.classList.contains('spg')){current=el('section','pd-settings-group');const title=({Spiel:'Allgemeine Spieloptionen','Anzeige & Ton':'Darstellung und Ton','Ping Pong & Air Hockey':'Spielfeld und Steuerung',Farben:'Spielerfarben',Daten:'Fortschritt zurücksetzen'})[node.textContent]||node.textContent;current.append(el('h2','',title));if(title==='Fortschritt zurücksetzen')current.classList.add('pd-settings-danger');groups.push(current)}
+  else current?.append(node);
+ }
+ settingsPanel.replaceChildren(...groups);
+ settingsPanel.querySelectorAll('.spsl[data-to]').forEach(e=>{e.style.setProperty('--i',e.dataset.to);e.style.setProperty('--c',e.dataset.cto)});
+ if(focusIndex!==undefined)settingsPanel.querySelectorAll('button')[focusIndex]?.focus();
+}
+settingsPanel.onclick=e=>spHandle(e,settingsPanel,ix=>{drawGlobalSettings(true,ix);renderSettings()},()=>route==='settings'&&!document.body.classList.contains('playing'));
 function renderSettings(){
+ drawGlobalSettings();refreshCloud();
+ const saved=readPrefs(),sig=JSON.stringify([OL.me,S.cpu,S.d,S.t,saved]);
+ if(sig===gameSettingsSignature)return;gameSettingsSignature=sig;
+ const opened=new Set([...settingsList.querySelectorAll('details[open]')].map(e=>e.dataset.id));
  settingsList.replaceChildren();
- for(const g of GAMES){const row=el('div','pd-setting-row'),name=el('div');name.append(el('strong','',g.n));row.append(name,button('Spieloptionen',()=>openDetail(g.id)));settingsList.append(row)}
+ for(const g of GAMES){
+  const row=el('details','pd-setting-row pd-game-setting'),summary=el('summary','pd-settings-summary'),name=el('strong','',g.n),values=el('small','pd-game-setting-values'),{options,prefs,driftSelect}=buildStartOptions(g,saved[g.id]||{});
+  row.dataset.id=g.id;row.open=opened.has(g.id);row.style.setProperty('--game-accent',gameAccent(g));
+  const describe=()=>{const fields=[...options.querySelectorAll('label:not([hidden]) select')];values.textContent=fields.length?fields.map(s=>s.selectedOptions[0]?.textContent).filter(Boolean).join(' · '):'Startoptionen im Spiel festgelegt'};
+  describe();summary.append(name,values);row.append(summary);
+  if(options.children.length){
+   options.addEventListener('change',()=>{const choice=prefs();writePref(g.id,g.id==='driftduell'?{...choice,variant:driftSelect.value}:choice);describe();gameSettingsSignature=JSON.stringify([OL.me,S.cpu,S.d,S.t,readPrefs()])});
+   row.append(options);
+   row.append(button('Allgemeine Werte verwenden',()=>{writePref(g.id,null);gameSettingsSignature='';renderSettings();settingsList.querySelector('[data-id="'+g.id+'"] summary')?.focus()},'pd-link'));
+  }else row.append(el('p','pd-muted','Dieses Spiel hat feste Regeln oder eine eigene Auswahl beim Start.'));
+  settingsList.append(row);
+ }
 }
 function renderUpdates(){
  updateList.replaceChildren();const entries=root.Play2GetherUpdates?.entries||[];
@@ -416,6 +462,17 @@ function selectField(label,values,current){
  const wrap=el('label','pd-field',label),s=el('select','pd-select');
  for(const [value,name] of values){const o=el('option','',name);o.value=String(value);s.append(o)}if([...s.options].some(o=>o.value===String(current)))s.value=String(current);wrap.append(s);return [wrap,s]
 }
+function buildStartOptions(g,saved=readPrefs()[g.id]||{}){
+ const id=g.id,caps=modes(g),options=el('div','pd-detail-options'),internalSetup=ROOMG.includes(id)&&id!=='fabrik',fixedDifficulty=!!g.campaign||internalSetup||['fabrik','pulsecircuit'].includes(id),choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
+ const [mRow,mSelect]=selectField('Spielmodus',choices,saved.cpu??S.cpu);
+ const [dRow,dSelect]=selectField('Schwierigkeit',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],saved.d??S.d);
+ const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,goalOf(id,v)||n]),saved.t??S.t);
+ const [driftRow,driftSelect]=selectField('Variante',[['endless','Endlos'],['race','Race']],saved.variant||'endless');
+ const updateOptions=()=>{const race=id==='driftduell'&&driftSelect.value==='race';mRow.hidden=race;dRow.hidden=race;tRow.hidden=race||(['snakes','sudoku'].includes(id)&&Number(mSelect.value)===2)};
+ if(!caps.coop&&!internalSetup){if(id==='driftduell')options.append(driftRow);if(choices.length>1)options.append(mRow);if(!fixedDifficulty)options.append(dRow);if(!fixedDifficulty&&goalOf(id,3))options.append(tRow);mSelect.onchange=updateOptions;driftSelect.onchange=updateOptions;updateOptions()}
+ const prefs=()=>({cpu:internalSetup?S.cpu:Number(mSelect.value),d:fixedDifficulty||dRow.hidden?S.d:Number(dSelect.value),t:fixedDifficulty||!goalOf(id,3)||tRow.hidden?S.t:Number(tSelect.value)});
+ return {options,prefs,driftSelect,updateOptions};
+}
 function openDetail(id){
  const g=game(id);if(!g)return;
  previousFocus=document.activeElement;detailGame=id;detail.style.setProperty('--game-accent',gameAccent(g));detailShell.replaceChildren(detailClose);
@@ -424,14 +481,7 @@ function openDetail(id){
  copy.append(el('span','pd-eyebrow',g.cat),h,el('p','',g.d),progress(g));top.append(pic,copy);detailShell.append(top);
  const tags=el('div','pd-detail-tags');for(const [k,label] of Object.entries(modeLabels))if(caps[k])tags.append(el('span','pd-tag',label));detailShell.append(tags);
  const info=el('div','pd-detail-info');info.append(el('h3','','So funktioniert’s'),el('p','',RULES[id]||g.soloRules||g.d),el('h3','','Steuerung'),el('p','',g.h||'Im Spiel werden die verfügbaren Eingaben erklärt.'));detailShell.append(info);
- const options=el('div','pd-detail-options'),saved=readPrefs()[id]||{},internalSetup=ROOMG.includes(id)&&id!=='fabrik',fixedDifficulty=!!g.campaign||internalSetup||['fabrik','pulsecircuit'].includes(id),choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
- const [mRow,mSelect]=selectField('Spielmodus',choices,saved.cpu??S.cpu);
- const [dRow,dSelect]=selectField('Schwierigkeit',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],saved.d??S.d);
- const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,goalOf(id,v)||n]),saved.t??S.t);
- const [driftRow,driftSelect]=selectField('Variante',[['endless','Endlos'],['race','Race']],saved.variant||'endless');
- const updateOptions=()=>{const race=id==='driftduell'&&driftSelect.value==='race';mRow.hidden=race;dRow.hidden=race;tRow.hidden=race||(['snakes','sudoku'].includes(id)&&Number(mSelect.value)===2)};
- if(!caps.coop&&!internalSetup){if(id==='driftduell')options.append(driftRow);if(choices.length>1)options.append(mRow);if(!fixedDifficulty)options.append(dRow);if(!fixedDifficulty&&goalOf(id,3))options.append(tRow);if(options.children.length)detailShell.append(el('h3','','Startoptionen'),options);mSelect.onchange=updateOptions;driftSelect.onchange=updateOptions;updateOptions()}
- const prefs=()=>({cpu:internalSetup?S.cpu:Number(mSelect.value),d:fixedDifficulty||dRow.hidden?S.d:Number(dSelect.value),t:fixedDifficulty||!goalOf(id,3)||tRow.hidden?S.t:Number(tSelect.value)});
+ const {options,prefs,driftSelect}=buildStartOptions(g);if(options.children.length)detailShell.append(el('h3','','Startoptionen'),options);
  const launch=async()=>{if(launchPending||OL.sess||OL.out){toast('Beende zuerst die laufende Aktion.');return}
   if(root.GameSaves?.loading||root.GameSaves?.ownerReady===false){toast('Spielstand wird noch geladen.');return}
   detail.close();cup=null;if(caps.coop){olOpenGame(id);return}
@@ -447,7 +497,7 @@ function openDetail(id){
 }
 // Keyboard and standard gamepad navigation. Gamepad gameplay is limited to tested keyboard-style local controls.
 const supported=new Set(['pong','hockey','tennis','snakes','blocks','sumo','micro','racing','ice','volley','bball','kicker','tug','react']);
-const focusables=scope=>[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&!n.closest('[hidden]'));
+const focusables=scope=>[...scope.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"],summary')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&!n.closest('[hidden]'));
 function activeScope(){return [...document.querySelectorAll('dialog[open]')].at(-1)||($('#sp').classList.contains('on')?$('#sp'):$('#olp').classList.contains('on')?$('#olp'):document.body.classList.contains('playing')?$('#ov'):menuEl)}
 function moveFocus(direction,scope=activeScope()){
  const nodes=focusables(scope),a=document.activeElement;if(!nodes.length)return;
@@ -497,5 +547,5 @@ menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Only read existing authorised presence state, no new Firebase listeners or database writes.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings'&&settingsList.dataset.account!==(OL.me||'')){settingsList.dataset.account=OL.me||'';renderSettings()}}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile'&&profile.dataset.account!==(OL.me||'')){profile.dataset.account=OL.me||'';renderProfile()}if(route==='settings')renderSettings()}},2000);
 })(globalThis);

@@ -119,7 +119,8 @@ const entries=[
  {id:'platform-colorful-design-20261213',title:'Mehr Farbe auf Play2Gether',body:'Spiele, Navigation und Fokus-Banner erhalten individuelle, kräftigere Akzentfarben. Spielcover bleiben deutlicher sichtbar. Helles und dunkles Design sowie die rote Markierung wichtiger Benachrichtigungen bleiben erhalten.'},
  {id:'platform-tabletop-design-20261213',title:'Brettspiel-Look für Play2Gether',body:'Warme Papier- und Naturfarben, ein dezentes Spielfeldraster, klare Karten und farbige Spielmarkierungen ersetzen den violetten Gaming-Stil. Beide Fokus-Banner und die vorhandenen Funktionen bleiben erhalten.'},
  {id:'platform-linen-background-20261213',title:'Dezenter Leinenhintergrund',body:'Eine feine Stoffstruktur in warmen, neutralen Farben ersetzt das Spielfeldraster auf der Plattform. Das übrige Brettspiel-Design bleibt unverändert.'},
- {id:'platform-recent-history-20261213',title:'Weiterspielen mit Spielverlauf',body:'Die Startseite zeigt wieder mehrere zuletzt gespielte Spiele in ihrer Reihenfolge. Bis zu zwölf unterschiedliche Spiele bleiben im Verlauf erhalten; zunächst erscheinen vier, weitere lassen sich aufklappen.'}
+ {id:'platform-recent-history-20261213',title:'Weiterspielen mit Spielverlauf',body:'Die Startseite zeigt wieder mehrere zuletzt gespielte Spiele in ihrer Reihenfolge. Bis zu zwölf unterschiedliche Spiele bleiben im Verlauf erhalten; zunächst erscheinen vier, weitere lassen sich aufklappen.'},
+ {id:'platform-inline-settings-20261213',title:'Übersichtliche Einstellungen',body:'Globale Einstellungen und Cloud-Verwaltung sind direkt im Einstellungsbereich verfügbar. Spielbezogene Startwerte sind aufklappbar, ihre aktuellen Werte bleiben sichtbar. Cloud-Status und Sicherungsaktionen sind einfacher erklärt.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

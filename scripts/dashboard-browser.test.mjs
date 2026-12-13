@@ -123,12 +123,25 @@ try{
  await page.evaluate(()=>{window.__testPad=null;window.dispatchEvent(new Event('gamepaddisconnected'))});
  await nav('updates').click();assert.ok(await page.locator('.pd-update').count()>10);
  await nav('settings').click();assert.ok(await page.locator('.pd-setting-row').count()===44);
+ assert.equal(await page.locator('#sp').isVisible(),false);
+ assert.equal(await page.locator('.pd-inline-settings').getByText('Darstellung und Ton',{exact:true}).isVisible(),true);
+ await page.locator('.pd-inline-settings [data-k="theme"][data-v=\'"light"\']').click();
+ assert.equal(await page.evaluate(()=>S.theme),'light');
+ await page.locator('.pd-inline-settings [data-k="theme"][data-v=\'"dark"\']').click();
+ await page.getByText('Spielspezifische Startwerte',{exact:true}).click();
+ const pongSettings=page.locator('.pd-game-setting[data-id="pong"]');
+ assert.match(await pongSettings.locator('summary').innerText(),/Normal/);
+ await pongSettings.locator('summary').click();
+ await pongSettings.getByLabel('Schwierigkeit').selectOption('2');
+ assert.match(await pongSettings.locator('summary').innerText(),/Schwer/);
+ assert.equal(await page.evaluate(()=>S.d),1);
+ await pongSettings.getByRole('button',{name:'Allgemeine Werte verwenden'}).click();
  // Exercise the real save manager with an isolated account and database double.
- await page.getByRole('button',{name:'Spielstände verwalten'}).click();
- const manager=page.locator('dialog.save-manager-dialog');
+ await page.getByText('Spielstände verwalten',{exact:true}).click();
+ const manager=page.locator('.save-manager-inline');
  await manager.waitFor({state:'visible'});
  assert.match(await manager.innerText(),/Bitte zuerst anmelden/);
- await manager.getByRole('button',{name:'Schließen',exact:true}).click();
+ await page.getByText('Spielstände verwalten',{exact:true}).click();
  await page.evaluate(async()=>{
   const uid='browser-test-account',partner='browser-test-partner',id='-0123456789012345678';
   const shared=new Map(),fixture={v:1,seed:'123456789012',created:Date.now(),players:{p0:{solved:{r0:true}},p1:{solved:{r0:true,r1:true}}}};
@@ -145,7 +158,7 @@ try{
   await GameSaves.flush();
  });
  try{
-  await page.getByRole('button',{name:'Spielstände verwalten'}).click();await manager.waitFor({state:'visible'});
+  await page.getByText('Spielstände verwalten',{exact:true}).click();await manager.waitFor({state:'visible'});
   const selector=manager.getByLabel('Spielstand auswählen');
   await selector.selectOption('parking');
   await manager.getByRole('button',{name:/Lokales Tagesbackup/}).waitFor();
@@ -164,7 +177,7 @@ try{
   await manager.getByRole('button',{name:'Eigenen Fortschritt exportieren'}).waitFor();
   assert.ok((await manager.innerText()).includes('Du: 1/192 · Partner: 2/192'));
   assert.equal(await manager.locator('progress').getAttribute('value'),'3');
-  await manager.getByRole('button',{name:'Schließen',exact:true}).click();
+  await page.getByText('Spielstände verwalten',{exact:true}).click();
  }finally{await page.evaluate(()=>GameSaves.detach())}
 
  await nav('home').click();assert.match(await page.locator('.pd-home-presence-summary').innerText(),/Melde dich an/);
