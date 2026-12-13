@@ -649,10 +649,7 @@ function basketballCover(){
  d.textAlign='center';d.textBaseline='middle';d.font='800 24px system-ui,sans-serif';d.fillStyle='#f1d0a6';d.fillText('STREET BASKETBALL',400,24);
  return out.toDataURL('image/jpeg',.92);
 }
-function thumbs(){window.NOFIN=1;const sv=[S.snd,S.cpu,S.t],oc=cur,og=gdef,oo=over,oi=idle,op=PA;S.snd=0;S.cpu=0;S.t=5;
-GAMES.forEach(g=>{if(PV.has(g.id)){g.th='./previews/'+g.id+'.webp';return}if(window.LazyGames.has(g.id)&&!window.LazyGames.ready(g.id)&&!g.cover)return;if(g.cover){try{g.th=g.cover()}catch(error){console.warn('Game cover fallback',g.id,error)}return}if(g.id==='bball'){try{g.th=basketballCover();return}catch(error){console.warn('Basketball cover fallback',error)}}if(['nereid','fabrik'].includes(g.id)){try{g.th=actualGameCover(g)}catch(error){console.warn('Game cover fallback',g.id,error)}return;}try{gdef=g;over=0;idle=0;PA=[];const o=g.mk();cur=o;for(let f=0;f<240;f++)o.update(.016);o.draw();const t=document.createElement('canvas');t.width=480;t.height=288;t.getContext('2d').drawImage(cv,0,0,480,288);g.th=t.toDataURL('image/jpeg',.82)}catch(e){g.th=''}
-c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.shadowBlur=0;c.shadowOffsetY=0;c.setLineDash([]);c.lineWidth=1;c.textAlign='center'});
-S.snd=sv[0];S.cpu=sv[1];S.t=sv[2];cur=oc;gdef=og;over=oo;idle=oi;PA=op;window.NOFIN=0}
+function thumbs(){for(const g of GAMES)g.th='./previews/'+g.id+'.webp';}
 const applyTheme=()=>{document.documentElement.dataset.theme=S.theme=='auto'?'':S.theme};
 const KC={Strategie:'#b3261e',Idle:'#2a9db5',Sport:'#d9772b',Geschick:'#2c8c7e',Puzzle:'#7658c4',Arcade:'#cf4338',Reaktion:'#c99a12',Karten:'#2e6f95'};
 $('#bt').onclick=()=>{S.theme={auto:'light',light:'dark',dark:'auto'}[S.theme]||'auto';save();applyTheme();menu()};
@@ -1167,7 +1164,7 @@ for(const game of newDuels){
 
 GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
   d:'Erkundet gemeinsam 384 unterschiedliche Rätselräume pro Expedition. Findet Hinweise und versteckte Gegenstände für euren Partner.',
-  cover:PuzzleAtlas.cover,sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
+  cover:()=>window.PuzzleAtlas?.cover(),sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
   solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
   mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
@@ -1181,7 +1178,7 @@ for(const game of [
 
 GAMES.push({id:'garagerepublic',n:'Garage Republic',ic:'🔧',cat:'Geschick',
   d:'Baue deine Werkstatt auf, montiere deine Upgrades von Hand und fahre aus dem Cockpit gegen Bots oder online.',
-  cover:GarageRepublicArt.cover,sub:'Solo-Karriere · Online-Showgaragen',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
+  cover:()=>window.GarageRepublicArt?.cover(),sub:'Solo-Karriere · Online-Showgaragen',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
   solo:true,campaign:true,endless:true,h:'Rennen: WASD, Pfeiltasten oder Touch · Werkstatt: Werkzeuge ansetzen und Teile ziehen',
   mk:()=>makeGarageRepublic()});
 let garageOnlineTrack;
@@ -1400,6 +1397,5 @@ addEventListener('pointermove',e=>{if(!dg)return;if(Math.abs(e.clientX-dg.x)>6)d
 addEventListener('pointerup',()=>{const d=dg;dg=null;if(d&&d.m&&d.i!=null){const b=d.t.querySelectorAll('button')[d.i];setTimeout(()=>b&&b.click(),0)}});
 }
 {const _m=menu;menu=function(){_m();spBadge()}}
-/* Vorschaubilder (WebP, eingebettet) */
-const PV=new Set(["blocks","chess","clash","curling","elf","hockey","ice","ludo","memory","micro","mini","pong","pool","racing","react","snakes","spinner","sumo","target","tennis","ttt","tug","volley"]);
+/* All game previews are pre-rendered WebP files. */
 applyTheme();skin();thumbs();menu();requestAnimationFrame(loop);

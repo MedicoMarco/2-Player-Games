@@ -2,15 +2,17 @@
 (function(root){
  'use strict';
  const games=new Map(),assets=new Map(),complete=new Set();
- const manifest=()=>JSON.parse(document.getElementById('lazy-game-assets').textContent);
+ let config;
+ const manifest=()=>config||(config=JSON.parse(document.getElementById('lazy-game-assets').textContent));
  const has=id=>Object.hasOwn(manifest(),id),ready=id=>complete.has(id);
  function asset(path){
   const url=new URL(path,document.baseURI);
   if(url.origin!==location.origin)return Promise.reject(Error('Foreign game script'));
   if(assets.has(url.href))return assets.get(url.href);
   const task=new Promise((resolve,reject)=>{
-   const script=document.createElement('script');script.src=url.href;
-   script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('Game download failed'));};document.head.append(script);
+   const css=url.pathname.endsWith('.css'),node=document.createElement(css?'link':'script');
+   if(css){node.rel='stylesheet';node.href=url.href}else node.src=url.href;
+   node.onload=resolve;node.onerror=()=>{node.remove();reject(Error('Game download failed: '+url.pathname));};document.head.append(node);
   }).catch(error=>{assets.delete(url.href);throw error});
   assets.set(url.href,task);return task;
  }

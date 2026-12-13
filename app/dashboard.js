@@ -556,7 +556,8 @@ function renderUpdates(){
 }
 function render(){
  if(!cur&&!launchPending)restoreLaunchPrefs();
- renderCatalog();renderHome();renderSocial(true);
+ if(route==='all')renderCatalog();
+ if(route==='home')renderHome();renderSocial(true);
  if(route==='multi')multiGrid.replaceChildren(...GAMES.filter(g=>modes(g).online||modes(g).versus).map(g=>card(g)));
  if(route==='ranks')rankGrid.replaceChildren(...GAMES.filter(g=>root.FriendRanks?.eligible(g.id)).map(g=>card(g,{ranking:true,compact:true})));
  if(route==='profile')renderProfile();if(route==='settings')renderSettings();if(route==='updates')renderUpdates();

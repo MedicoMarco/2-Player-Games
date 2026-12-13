@@ -23,10 +23,14 @@ for(const path of unique([...appAssets,...lazyAssets,...readdirSync(resolve(root
  hash.update(path);hash.update(read(local));
 }
 const version='play2gether-pwa-auto-'+hash.digest('hex').slice(0,20);
-const block=['// BEGIN GENERATED APP ASSETS (scripts/sync-app-assets.mjs)','const CACHE_NAME = '+JSON.stringify(version)+';','const APP_ROOT = new URL("./", self.registration.scope).href;','const APP_ASSETS = new Set('+JSON.stringify(appAssets)+'.map(name => new URL(name, APP_ROOT).href));','const LAZY_ASSETS = new Set('+JSON.stringify(lazyAssets)+'.map(name => new URL(name, APP_ROOT).href));','// END GENERATED APP ASSETS'].join('\n');
+const gitBlobHash=local=>{const bytes=read(local);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
+const assetRevisions=Object.fromEntries(['index.html',...unique([...appAssets,...lazyAssets,...readdirSync(resolve(root,'previews')).map(x=>'previews/'+x)])].map(path=>[path,gitBlobHash(path.split('?')[0])]));
+const block=['// BEGIN GENERATED APP ASSETS (scripts/sync-app-assets.mjs)','const CACHE_NAME = '+JSON.stringify(version)+';','const APP_ROOT = new URL("./", self.registration.scope).href;','const APP_ASSETS = new Set('+JSON.stringify(appAssets)+'.map(name => new URL(name, APP_ROOT).href));','const LAZY_ASSETS = new Set('+JSON.stringify(lazyAssets)+'.map(name => new URL(name, APP_ROOT).href));','const ASSET_REVISIONS = '+JSON.stringify(assetRevisions)+';','// END GENERATED APP ASSETS'].join('\n');
 const next=old.replace(marker,block);
 if(process.argv.includes('--check')){
  const urls=s=>[...s.matchAll(/const (?:APP|LAZY)_ASSETS = new Set\((\[[^\n]*?\])\.map/g)].map(m=>JSON.parse(m[1]));
  if(JSON.stringify(urls(old))!==JSON.stringify(urls(next)))throw Error('Service worker asset list is out of sync. Run npm run sync:assets.');
- console.log('Asset lists match index.html; all referenced files exist.');
+ const revisions=s=>JSON.parse(s.match(/const ASSET_REVISIONS = (\{[^\n]*\});/)?.[1]||'{}');
+ if(JSON.stringify(revisions(old))!==JSON.stringify(revisions(next)))throw Error('Asset revision map is out of sync. Run npm run sync:assets.');
+ console.log('Asset lists and content revisions match index.html; all referenced files exist.');
 }else{writeFileSync(resolve(root,'service-worker.js'),next);console.log('Generated '+version+' with '+appAssets.length+' startup assets and '+lazyAssets.length+' lazy assets.');}

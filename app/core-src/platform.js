@@ -60,7 +60,7 @@ for(const game of newDuels){
 
 GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
   d:'Erkundet gemeinsam 384 unterschiedliche Rätselräume pro Expedition. Findet Hinweise und versteckte Gegenstände für euren Partner.',
-  cover:PuzzleAtlas.cover,sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
+  cover:()=>window.PuzzleAtlas?.cover(),sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
   solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
   mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
@@ -74,7 +74,7 @@ for(const game of [
 
 GAMES.push({id:'garagerepublic',n:'Garage Republic',ic:'🔧',cat:'Geschick',
   d:'Baue deine Werkstatt auf, montiere deine Upgrades von Hand und fahre aus dem Cockpit gegen Bots oder online.',
-  cover:GarageRepublicArt.cover,sub:'Solo-Karriere · Online-Showgaragen',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
+  cover:()=>window.GarageRepublicArt?.cover(),sub:'Solo-Karriere · Online-Showgaragen',search:'autos tuning garage motorsport rennen rallye schlagschrauber',
   solo:true,campaign:true,endless:true,h:'Rennen: WASD, Pfeiltasten oder Touch · Werkstatt: Werkzeuge ansetzen und Teile ziehen',
   mk:()=>makeGarageRepublic()});
 let garageOnlineTrack;
@@ -293,6 +293,5 @@ addEventListener('pointermove',e=>{if(!dg)return;if(Math.abs(e.clientX-dg.x)>6)d
 addEventListener('pointerup',()=>{const d=dg;dg=null;if(d&&d.m&&d.i!=null){const b=d.t.querySelectorAll('button')[d.i];setTimeout(()=>b&&b.click(),0)}});
 }
 {const _m=menu;menu=function(){_m();spBadge()}}
-/* Vorschaubilder (WebP, eingebettet) */
-const PV=new Set(["blocks","chess","clash","curling","elf","hockey","ice","ludo","memory","micro","mini","pong","pool","racing","react","snakes","spinner","sumo","target","tennis","ttt","tug","volley"]);
+/* All game previews are pre-rendered WebP files. */
 applyTheme();skin();thumbs();menu();requestAnimationFrame(loop);

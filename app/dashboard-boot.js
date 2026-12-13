@@ -1,4 +1,4 @@
-/* Runs after the classic scripts; a broken download must not leave the loader spinning forever. */
+/* Runs last in the ordered deferred script queue; failed downloads must not leave the loader spinning. */
 (function(){
  'use strict';
  const root=document.documentElement;

@@ -40,6 +40,10 @@ try{
  await page.waitForFunction(()=>!!window.PlatformDashboard);
  const updates=page.getByRole('button',{name:'Alles gelesen'});if(await updates.isVisible())await updates.click();
  assert.equal(await page.locator('.pd-title').textContent(),'Entdecke deine Spiele');
+ assert.equal(await page.locator('#grid .pd-card').count(),0,'hidden catalog is not rendered on startup');
+ assert.equal(await page.evaluate(()=>typeof window.GarageRepublicArt),'undefined');
+ assert.equal(await page.evaluate(()=>typeof window.PuzzleAtlas),'undefined');
+ assert.ok(await page.evaluate(()=>GAMES.every(g=>g.th==='./previews/'+g.id+'.webp')),'covers must use static files');
  assert.equal(await page.locator('.pd-recent-grid .pd-card').count(),3);
  assert.deepEqual(await page.locator('.pd-recent-grid .pd-card').evaluateAll(cards=>cards.map(c=>c.dataset.id)),['fabrik','tdefense','pulsecircuit']);
  assert.equal(await page.locator('.pd-recent-grid .pd-card').first().getAttribute('data-id'),'fabrik');

@@ -459,10 +459,7 @@ function basketballCover(){
  d.textAlign='center';d.textBaseline='middle';d.font='800 24px system-ui,sans-serif';d.fillStyle='#f1d0a6';d.fillText('STREET BASKETBALL',400,24);
  return out.toDataURL('image/jpeg',.92);
 }
-function thumbs(){window.NOFIN=1;const sv=[S.snd,S.cpu,S.t],oc=cur,og=gdef,oo=over,oi=idle,op=PA;S.snd=0;S.cpu=0;S.t=5;
-GAMES.forEach(g=>{if(PV.has(g.id)){g.th='./previews/'+g.id+'.webp';return}if(window.LazyGames.has(g.id)&&!window.LazyGames.ready(g.id)&&!g.cover)return;if(g.cover){try{g.th=g.cover()}catch(error){console.warn('Game cover fallback',g.id,error)}return}if(g.id==='bball'){try{g.th=basketballCover();return}catch(error){console.warn('Basketball cover fallback',error)}}if(['nereid','fabrik'].includes(g.id)){try{g.th=actualGameCover(g)}catch(error){console.warn('Game cover fallback',g.id,error)}return;}try{gdef=g;over=0;idle=0;PA=[];const o=g.mk();cur=o;for(let f=0;f<240;f++)o.update(.016);o.draw();const t=document.createElement('canvas');t.width=480;t.height=288;t.getContext('2d').drawImage(cv,0,0,480,288);g.th=t.toDataURL('image/jpeg',.82)}catch(e){g.th=''}
-c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.shadowBlur=0;c.shadowOffsetY=0;c.setLineDash([]);c.lineWidth=1;c.textAlign='center'});
-S.snd=sv[0];S.cpu=sv[1];S.t=sv[2];cur=oc;gdef=og;over=oo;idle=oi;PA=op;window.NOFIN=0}
+function thumbs(){for(const g of GAMES)g.th='./previews/'+g.id+'.webp';}
 const applyTheme=()=>{document.documentElement.dataset.theme=S.theme=='auto'?'':S.theme};
 const KC={Strategie:'#b3261e',Idle:'#2a9db5',Sport:'#d9772b',Geschick:'#2c8c7e',Puzzle:'#7658c4',Arcade:'#cf4338',Reaktion:'#c99a12',Karten:'#2e6f95'};
 $('#bt').onclick=()=>{S.theme={auto:'light',light:'dark',dark:'auto'}[S.theme]||'auto';save();applyTheme();menu()};

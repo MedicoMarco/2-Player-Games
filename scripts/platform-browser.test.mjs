@@ -10,7 +10,7 @@ async function setup(){
  await page.addInitScript(()=>{Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.resolve()})});
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:90000});
- await page.waitForFunction(()=>document.querySelectorAll('#grid .card').length>5,undefined,{timeout:90000});
+ await page.waitForFunction(()=>document.documentElement.dataset.pdBoot==='ready',undefined,{timeout:90000});
  const update=page.getByRole('button',{name:'Alles gelesen'});if(await update.isVisible())await update.click();
  page.on('framenavigated',frame=>{if(frame===page.mainFrame())errors.push('Unexpected navigation: '+frame.url())});
  return {page,requests};
