@@ -706,7 +706,7 @@ function olNames(ids){
 }
 function olBadge(){
   const n=Object.keys(OL.RQ).filter(olAllowed).length+Object.keys(OL.INV).filter(u=>olAllowed(u)&&olInviteValid(OL.INV[u])).length,b=$('#olbd');
-  b.textContent=n;b.classList.toggle('on',n>0);
+  b.textContent=n>99?'99+':n;b.classList.toggle('on',n>0);const trigger=$('#olb');trigger.classList.toggle('pd-has-notice',n>0);trigger.setAttribute('aria-label',n?'Online, '+n+' offene Anfragen und Einladungen':'Online spielen');
 }
 
 /* ---- Konto ---- */
@@ -859,7 +859,7 @@ function olUpd(syncChat=true){
   const box=$('#oll'),tb=$('#olt');if(!box||!tb)return;
   const me=OL.me,online=[...new Set([...Object.keys(OL.P),...Object.keys(OL.directory||{})])].filter(u=>u!=me&&olAllowed(u)),fr=Object.keys(OL.F).filter(olAllowed),rq=Object.keys(OL.RQ).filter(olAllowed);
   const nOn=online.length,nFr=fr.length;
-  tb.innerHTML=[['on','Online ('+nOn+')'],['fr','Freunde ('+nFr+')'],['rq','Anfragen ('+rq.length+')'],['bl','Blockiert ('+Object.keys(OL.BL).length+')']].map(([k,l])=>`<button data-o=tab data-v=${k} class="${OL.tab==k?'on':''}">${l}</button>`).join('');
+  tb.innerHTML=[['on','Online ('+nOn+')'],['fr','Freunde ('+nFr+')'],['rq','Anfragen ('+rq.length+')'],['bl','Blockiert ('+Object.keys(OL.BL).length+')']].map(([k,l])=>`<button data-o=tab data-v=${k} class="${OL.tab==k?'on':''}${k==='rq'&&rq.length?' pd-has-notice':''}">${l}</button>`).join('');
   const row=(u,btns,sub)=>`<div class=olrow><span class="dot ${olDot(u)}"></span><div class=nm>${olEsc(olNameOf(u))}<small>${sub}</small></div><div class=acts>${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${olEsc(u)}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
   const ch=u=>OL.F[u]&&!OL.P[u]?.g&&!OL.sess&&!OL.out?`<button class=btn data-o=ch data-u=${u}>Herausfordern</button>`:`<button class="btn g" disabled>${OL.P[u]?'Beschäftigt':'Offline'}</button>`;
   let h='';
