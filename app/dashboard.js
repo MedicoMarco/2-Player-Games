@@ -403,7 +403,7 @@ function refreshCloud(force=false){
  if(cloudDetails.open&&(key!==cloudManagerKey||!cloudHost.firstChild)){root.GameSaveConflictUI?.closeInline?.(cloudHost);cloudManagerKey=key;root.GameSaveConflictUI?.openManager(cloudHost)}
 }
 function drawGlobalSettings(force=false,focusIndex){
- const sig=JSON.stringify([OL.me,S.cpu,S.d,S.t,S.theme,S.anim,S.snd,S.vm,S.rot,S.ori,S.side,S.sk,S.oc,S.ach,SP.rst,!!(document.fullscreenElement||document.webkitFullscreenElement)]);
+ const sig=JSON.stringify([OL.me,S.cpu,S.d,S.t,S.theme,S.anim,S.menuAnim,S.snd,S.vm,S.rot,S.ori,S.side,S.sk,S.oc,S.ach,SP.rst,!!(document.fullscreenElement||document.webkitFullscreenElement)]);
  if(!force&&sig===globalSettingsSignature)return;
  globalSettingsSignature=sig;
  const source=el('div');source.innerHTML=spSet();
@@ -450,9 +450,10 @@ function render(){
 const titles={home:['Entdecke deine Spiele','Deine Bibliothek, Spielstände und Freunde an einem Ort.'],all:['Alle Spiele','Finde dein nächstes Spiel.'],multi:['Multiplayer','Gemeinsam spielen – lokal oder online.'],ranks:['Ranglisten','Deine Bestleistungen und die deiner Freunde.'],profile:['Dein Profil','Deine Erfolge und dein Fortschritt.'],settings:['Einstellungen','Passe Play2Gether an deine Bedürfnisse an.'],updates:['Update-Historie','Alle veröffentlichten Änderungen, neueste zuerst.']};
 function navigate(id,{keepSearch=false,focus=false}={}){
  if(!Object.hasOwn(sections,id))return;
- route=id;if(id!=='all'&&!keepSearch)search.value='';
+ const changed=route!==id;route=id;if(id!=='all'&&!keepSearch)search.value='';
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
+ if(changed&&S.menuAnim!==0&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&head.animate){head.getAnimations?.().forEach(a=>a.cancel());head.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'ease-out'})}
  if(id==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}
  if(id!=='settings'){SP.rst=0;clearTimeout(SP.t);if(cloudDetails.open)cloudDetails.open=false;root.GameSaveConflictUI?.closeInline?.(cloudHost)}
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true})}

@@ -153,7 +153,7 @@ function makeDriftRace(){
 const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
 function seg(id,key,o,cb){const el=$('#'+id);el.innerHTML='';o.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S[key]==v?'on':'';b.onclick=()=>{S[key]=v;save();(cb||menu)()};el.append(b)})}
 function menu(){tabs();seg('sm','cpu',[[0,'2 Spieler'],[1,'Gegen Computer'],[2,'Solo']]);seg('sd','d',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']]);seg('st','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']]);
-$('#bo').textContent='Ausrichtung: '+({a:'Auto',l:'Quer',p:'Hochkant'}[S.ori]||'Auto');$('#bi').textContent='Meine Seite: '+(wantPor()?(S.side?'Oben':'Unten'):(S.side?'Rechts':'Links')+' (Schach: '+(S.side?'Oben':'Unten')+')');$('#bs').textContent='Ton '+(S.snd?'an':'aus');$('#ba').textContent='Effekte '+(S.anim?'an':'aus');document.body.classList.toggle('noanim',!S.anim);
+$('#bo').textContent='Ausrichtung: '+({a:'Auto',l:'Quer',p:'Hochkant'}[S.ori]||'Auto');$('#bi').textContent='Meine Seite: '+(wantPor()?(S.side?'Oben':'Unten'):(S.side?'Rechts':'Links')+' (Schach: '+(S.side?'Oben':'Unten')+')');$('#bs').textContent='Ton '+(S.snd?'an':'aus');$('#ba').textContent='Effekte '+(S.anim?'an':'aus');document.body.classList.toggle('noanim',!S.anim);document.body.classList.toggle('pd-no-motion',S.menuAnim===0);
 $('#cup').disabled=S.cpu===2;$('#cinfo').textContent=S.cpu===2?'Solo: Snake, Block Battle, Basketball, Sudoku und Kristallfeld mit persönlichen Highscores.':cupInfo();
 if(window.PlatformDashboard){window.PlatformDashboard.render();return}
 // Do not build a throwaway legacy game grid while the dashboard is booting.
@@ -225,7 +225,8 @@ function spSet(){
   +spRow('Spielziel','Je nach Spiel Punkte, Siege, Bahnen oder Sekunden – die genaue Zahl steht vor jedem Spiel.','t',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']],['#3a9bd5','#3a7bd5','#5a52d5'])
   +`<div class=spg>Anzeige &amp; Ton</div>`
   +spRow('Darstellung','Hell, dunkel oder wie das Gerät.','theme',[['auto','Auto'],['light','Hell'],['dark','Dunkel']],['#8a5cd0','#e6a522','#4a5cc0'])
-  +spRow('Effekte','Partikel, Wackeln, Leuchten und Animationen.','anim',[[0,'Aus'],[1,'An']],['#9a9384','#2fa84f'])
+  +spRow('Menüanimationen','Sanfte Übergänge in der Spielebibliothek und in Menüs. Gilt nur auf diesem Gerät.','menuAnim',[[0,'Aus'],[1,'An']],['#9a9384','#2fa84f'])
+  +spRow('Spieleffekte','Partikel, Wackeln, Leuchten und Animationen im Spiel.','anim',[[0,'Aus'],[1,'An']],['#9a9384','#2fa84f'])
   +spRow('Ton','Soundeffekte im Spiel.','snd',[[0,'Aus'],[1,'An']],['#9a9384','#2fa84f'])
   +`<div class=spr><div class=spl><b>Vollbild</b><small>Nicht auf allen Geräten verfügbar (z. B. iPhone).</small></div>${spTrack('fs',full?1:0,['#9a9384','#2fa84f'],[['Aus','data-fs=0'],['An','data-fs=1']],'Vollbild')}</div>`
   +spRow('Spielansicht','Auto: Handy/Tablet füllen den Bildschirm und sperren Scrollen/Zoomen, am PC Vollbild. „Anpassen“ erzwingt Bildschirmfüllung mit Sperre, „Vollbild“ den Browser-Vollbildmodus.','vm',[['auto','Auto'],['fit','Anpassen'],['full','Vollbild']],['#8a5cd0','#2c8c7e','#3a7bd5'])

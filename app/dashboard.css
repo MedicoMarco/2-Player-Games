@@ -361,3 +361,37 @@ details[open]>.pd-settings-summary::after{content:"−"}
 .pd-page[data-pd-page=settings]>.pd-cloud-panel{margin:0 0 20px}
 .pd-inline-settings .spsl button.on{transform:none;text-shadow:none}
 .pd-inline-settings .spsl{box-shadow:none}
+
+/* Short, inexpensive menu motion. Never delay navigation or game startup. */
+@keyframes pd-page-enter{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pd-panel-enter{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes pd-expand-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes pd-overlay-enter{from{opacity:0}to{opacity:1}}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-page:not([hidden]){animation:pd-page-enter 210ms cubic-bezier(.2,.7,.25,1) both}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-settings-accordion[open]>:not(summary),
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-game-setting[open]>:not(summary){animation:pd-expand-enter 160ms ease-out both}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-detail[open],
+body.pd-enabled:not(.playing):not(.pd-no-motion) .save-conflict-dialog[open],
+body.pd-enabled:not(.playing):not(.pd-no-motion) #olp.on>.olc,
+body.pd-enabled:not(.playing):not(.pd-no-motion) #sp.on>.spc{animation:pd-panel-enter 190ms cubic-bezier(.2,.7,.25,1) both}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-detail[open]::backdrop,
+body.pd-enabled:not(.playing):not(.pd-no-motion) .save-conflict-dialog[open]::backdrop{animation:pd-overlay-enter 160ms ease-out both}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-nav-item,
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-header-actions button,
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-menu :is(.pd-button,.pd-primary,.pd-filter,.pd-link,.pd-fav),
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-detail :is(.pd-button,.pd-primary,.pd-close){transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 120ms ease,filter 120ms ease}
+body.pd-enabled:not(.playing):not(.pd-no-motion) #menu.pd-menu .pd-card{transition:background-color 160ms ease,border-color 160ms ease,transform 160ms ease,box-shadow 160ms ease}
+@media(hover:hover) and (pointer:fine){
+ body.pd-enabled:not(.playing):not(.pd-no-motion) #menu.pd-menu .pd-card:hover{transform:translateY(-2px)}
+ body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-menu .pd-nav-item:hover{background:var(--pd-hover)}
+}
+body.pd-enabled:not(.playing):not(.pd-no-motion) .pd-menu :is(.pd-button,.pd-primary,.pd-filter,.pd-nav-item,.pd-fav):active{transform:translateY(1px)}
+body.pd-enabled.pd-no-motion:not(.playing) :is(#menu,#olp,#sp,#dm-panel,#dm-alert,#oli,.pd-detail,.save-conflict-dialog),
+body.pd-enabled.pd-no-motion:not(.playing) :is(#menu,#olp,#sp,#dm-panel,#dm-alert,#oli,.pd-detail,.save-conflict-dialog) *,
+body.pd-enabled.pd-no-motion:not(.playing) :is(.pd-detail,.save-conflict-dialog,#dm-panel)::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+ body.pd-enabled:not(.playing) :is(#menu,#olp,#sp,#dm-panel,#dm-alert,#oli,.pd-detail,.save-conflict-dialog),
+ body.pd-enabled:not(.playing) :is(#menu,#olp,#sp,#dm-panel,#dm-alert,#oli,.pd-detail,.save-conflict-dialog) *,
+ body.pd-enabled:not(.playing) :is(.pd-detail,.save-conflict-dialog,#dm-panel)::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ body.pd-enabled:not(.playing) #menu.pd-menu .pd-card:hover{transform:none}
+}
