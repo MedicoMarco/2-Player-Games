@@ -159,7 +159,7 @@
       }
       if(!Object.keys(parsed).length)incoming.append(el('p','Die Datei enthält keine Spielstände.'));
     });
-    controls.append(sync,exportButton,importButton,file);
+    if(!host)controls.append(sync);controls.append(exportButton,importButton,file);
     box.append(h,note,status,controls,el('h3','Älteren Spielstand wiederherstellen'),select,list,incoming);
     if(!host)box.append(button('Schließen',()=>box.close()));
     if(!initial.signedIn||initial.loading){for(const b of [sync,exportButton,importButton,select])b.disabled=true;report('Bitte zuerst anmelden und die Spielstände laden.')}

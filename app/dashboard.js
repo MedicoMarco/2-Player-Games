@@ -244,13 +244,14 @@ const profile=el('div','pd-profile');sections.profile.append(profile);
 const settingsPanel=el('div','pd-inline-settings'),settingsList=el('div','pd-settings-list'),settingsDetails=el('details','pd-settings-accordion'),settingsSummary=el('summary','pd-settings-summary');
 settingsSummary.append(el('strong','','Spielspezifische Startwerte'),el('small','','Startoptionen für einzelne Spiele · aufklappen'));
 settingsDetails.append(settingsSummary,el('p','pd-muted','Änderungen werden sofort auf diesem Gerät gespeichert. Spiele mit festen Regeln haben keine zusätzlichen Startoptionen.'),settingsList);
-const cloudPanel=el('section','pd-settings-group pd-cloud-panel'),cloudStatus=el('p','pd-cloud-status'),cloudExplain=el('p','pd-muted'),cloudAction=button('Jetzt synchronisieren',async()=>{cloudAction.disabled=true;try{await root.GameSaves?.flush()}catch(_){toast('Abgleich nicht möglich. Dein lokaler Stand bleibt erhalten.')}finally{refreshCloud(true)}},'pd-primary'),cloudLogin=button('Anmelden',()=>olOpen(),'pd-button');
+let cloudBusy=false;
+const cloudPanel=el('section','pd-settings-group pd-cloud-panel'),cloudStatus=el('p','pd-cloud-status'),cloudExplain=el('p','pd-muted'),cloudAction=button('Jetzt synchronisieren',async()=>{if(cloudBusy)return;cloudBusy=true;refreshCloud();try{await root.GameSaves?.flush()}catch(_){toast('Abgleich nicht möglich. Dein lokaler Stand bleibt erhalten.')}finally{cloudBusy=false;refreshCloud()}},'pd-primary'),cloudLogin=button('Anmelden',()=>olOpen(),'pd-button');
 cloudStatus.setAttribute('role','status');
 const cloudDetails=el('details','pd-settings-accordion'),cloudHost=el('div','pd-cloud-manager'),cloudSummary=el('summary','pd-settings-summary');
 cloudSummary.append(el('strong','','Spielstände verwalten'),el('small','','Ältere Stände wiederherstellen, herunterladen oder aus einer Datei laden'));
 cloudDetails.append(cloudSummary,cloudHost);cloudPanel.append(el('h2','','Cloud-Spielstände'),el('p','pd-muted','Mit deinem Konto kannst du auf anderen Geräten weiterspielen. Deine Spielstände werden automatisch abgeglichen.'),cloudStatus,cloudExplain,cloudAction,cloudLogin,cloudDetails);
 cloudDetails.addEventListener('toggle',()=>{if(cloudDetails.open)refreshCloud(true);else root.GameSaveConflictUI?.closeInline?.(cloudHost)});
-sections.settings.append(settingsPanel,cloudPanel,settingsDetails);
+sections.settings.append(cloudPanel,settingsPanel,settingsDetails);
 const updateList=el('div','pd-update-list');sections.updates.append(updateList);
 main.append(head,conflicts,...Object.values(sections),footer);layout.append(sidebar,main);
 for(const node of oldChildren){if(node===footer||node===grid||node===conflicts)continue;legacy.append(node)}
@@ -389,15 +390,15 @@ function renderProfile(){
  const stats=el('div','pd-stats'),wins=Object.values(S.st||{}).reduce((sum,v)=>sum+(Array.isArray(v)?count(v[0]):0),0);
  for(const [label,value] of [['Gespielte Matches',count(S.pl)],['Siege Spieler 1',wins],['Favoriten',S.fav.length],['Erfolge',Object.keys(S.ach||{}).length]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}profile.append(stats,button('Erfolge ansehen',()=>spOpen('ach'),'pd-primary'));
 }
-let globalSettingsSignature='',gameSettingsSignature='',cloudOwner='',cloudManagerKey='';
+let globalSettingsSignature='',gameSettingsSignature='',cloudManagerKey='';
 function refreshCloud(force=false){
  const s=root.GameSaves?.getStatus(),signed=!!s?.signedIn,loading=!!s?.loading||signed&&!s?.ready,conflicts=s?.items?.filter(i=>i.state==='conflict').length||0,pending=s?.items?.some(i=>i.state==='pending'),offline=navigator.onLine===false;
- const status=!signed?'Nicht angemeldet':loading?'Spielstände werden geladen':conflicts?'Auswahl erforderlich':offline?'Offline – auf diesem Gerät gespeichert':pending?'Abgleich läuft oder steht noch aus':'Automatischer Abgleich aktiv';
+ const status=cloudBusy?'Spielstände werden abgeglichen':!signed?'Nicht angemeldet':loading?'Spielstände werden geladen':conflicts?'Auswahl erforderlich':offline?'Offline – auf diesem Gerät gespeichert':pending?'Abgleich läuft oder steht noch aus':'Automatischer Abgleich aktiv';
  const explanation=!signed?'Dein Fortschritt bleibt auf diesem Gerät. Melde dich an, um ihn mit deinem Konto abzugleichen.':loading?'Warte, bis dein Konto und deine Spielstände geladen sind.':conflicts?'Für unterschiedliche Spielstände ist eine Auswahl nötig. Öffne die Verwaltung oder die Konfliktmeldung.':offline?'Sobald du wieder online bist, kann der Abgleich fortgesetzt werden.':pending?'Du kannst den Abgleich erneut anstoßen.':'Die zentral verwalteten Spielstände sind bereit. Einzelne Spiele können eigene Speicherregeln haben.';
  if(cloudStatus.textContent!==status)cloudStatus.textContent=status;
  if(cloudExplain.textContent!==explanation)cloudExplain.textContent=explanation;
  cloudStatus.dataset.state=conflicts?'warn':signed&&!loading&&!pending&&!offline?'ok':'neutral';
- cloudAction.hidden=!signed;cloudAction.disabled=!signed||loading||offline;cloudLogin.hidden=signed;
+ cloudAction.hidden=!signed;cloudAction.disabled=cloudBusy||!signed||loading||offline;cloudLogin.hidden=signed;
  const key=JSON.stringify([s?.account,signed,loading]);
  if(cloudDetails.open&&(key!==cloudManagerKey||!cloudHost.firstChild)){root.GameSaveConflictUI?.closeInline?.(cloudHost);cloudManagerKey=key;root.GameSaveConflictUI?.openManager(cloudHost)}
 }
@@ -453,6 +454,7 @@ function navigate(id,{keepSearch=false,focus=false}={}){
  for(const [k,s] of Object.entries(sections)){s.hidden=k!==route;const b=navButtons[k];if(k===route)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  title.textContent=titles[id][0];subtitle.textContent=titles[id][1];render();
  if(id==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}
+ if(id!=='settings'){SP.rst=0;clearTimeout(SP.t);if(cloudDetails.open)cloudDetails.open=false;root.GameSaveConflictUI?.closeInline?.(cloudHost)}
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true})}
  window.scrollTo({top:0,behavior:'instant'});
 }

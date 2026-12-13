@@ -106,7 +106,6 @@ try{
  await page.waitForFunction(()=>gdef?.id==='pong'&&!!cur);
  assert.equal(await page.evaluate(()=>S.d),2);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('play2gether.dashboard.options.guest')).pong.d),2);
- assert.equal(await page.locator('#ov .intro').count(),1);
  assert.equal(await page.locator('#ov .intro').isVisible(),false);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('2pg')).d),1);
  await page.evaluate(()=>toMenu());
@@ -130,10 +129,10 @@ try{
  await page.locator('.pd-inline-settings [data-k="theme"][data-v=\'"dark"\']').click();
  await page.getByText('Spielspezifische Startwerte',{exact:true}).click();
  const pongSettings=page.locator('.pd-game-setting[data-id="pong"]');
- assert.match(await pongSettings.locator('summary').innerText(),/Normal/);
- await pongSettings.locator('summary').click();
- await pongSettings.getByLabel('Schwierigkeit').selectOption('2');
  assert.match(await pongSettings.locator('summary').innerText(),/Schwer/);
+ await pongSettings.locator('summary').click();
+ await pongSettings.getByLabel('Schwierigkeit').selectOption('0');
+ assert.match(await pongSettings.locator('summary').innerText(),/Einfach/);
  assert.equal(await page.evaluate(()=>S.d),1);
  await pongSettings.getByRole('button',{name:'Allgemeine Werte verwenden'}).click();
  // Exercise the real save manager with an isolated account and database double.

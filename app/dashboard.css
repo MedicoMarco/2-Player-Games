@@ -357,3 +357,7 @@ details[open]>.pd-settings-summary::after{content:"−"}
 .save-manager-inline .save-conflict-choice,.save-manager-inline select{border:1px solid var(--pd-line);background:var(--pd-bg);color:var(--pd-text);border-radius:8px;padding:10px;font:inherit;min-height:44px;text-align:left;overflow-wrap:anywhere;min-width:0}
 .save-manager-inline button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:850px){.pd-inline-settings{grid-template-columns:1fr}}
+
+.pd-page[data-pd-page=settings]>.pd-cloud-panel{margin:0 0 20px}
+.pd-inline-settings .spsl button.on{transform:none;text-shadow:none}
+.pd-inline-settings .spsl{box-shadow:none}

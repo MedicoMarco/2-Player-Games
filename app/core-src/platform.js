@@ -268,7 +268,7 @@ $('#setb').onclick=()=>spOpen('set');$('#acb').onclick=()=>spOpen('ach');
 $('#spx').onclick=spClose;
 $('#sp').onclick=e=>{if(e.target===$('#sp'))spClose()};
 addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#sp').classList.contains('on')){e.preventDefault();spClose()}});
-$('#spn').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;SP.tab=b.dataset.t;spRender();$('#spv').scrollTop=0};
+$('#spn').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='set'&&window.PlatformDashboard&&!document.body.classList.contains('playing')){spClose();window.PlatformDashboard.navigate('settings');return}SP.tab=b.dataset.t;spRender();$('#spv').scrollTop=0};
 function spHandle(e,container,redraw,visible){
   const b=e.target.closest('button');if(!b||!container.contains(b))return;
   const ix=[...container.querySelectorAll('button')].indexOf(b);
