@@ -43,7 +43,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^(none|strategist|puzzle|racer|team|arcade|classic|explorer)$/)"
           },
           "favorite": {
-            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,24}$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(none|bball|blackjack|blocks|chess|clash|curling|driftduell|elf|fabrik|garagerepublic|hockey|ice|kicker|kristall|ludo|maumau|memory|micro|mini|nereid|poker|pong|pool|precisionparking|pulsecircuit|puzzleatlas|racing|react|schiffeversenken|snakes|solitaire|spinner|spot|sudoku|sumo|superbowling|target|tdefense|tennis|trafficcontrol|ttt|tug|viergewinnt|volley)$/)"
           },
           "stats": {
             ".validate": "newData.hasChildren(['matches','wins','achievements'])",

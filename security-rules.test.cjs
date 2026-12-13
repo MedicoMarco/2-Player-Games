@@ -139,7 +139,7 @@ test('friend profile cards are owner-written, mutually friend-readable, and sche
  await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'friends/alice/bob'),true));await assertFails(get(ref(b,p)));
  await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'friends/bob/alice'),true));await assertSucceeds(get(ref(b,p)));await assertFails(get(ref(b,'users/alice')));await assertFails(get(ref(b,'users/alice/gameSaves/garage')));
  await assertFails(set(ref(b,p),{...card,color:'brick'}));await assertFails(remove(ref(b,p)));
- for(const invalid of [{...card,icon:'https://example.test/x'}, {...card,color:'#ffffff'}, {...card,unknown:'private'}, {...card,stats:{matches:-1,wins:0,achievements:0}}, {...card,stats:{matches:1,wins:0,achievements:0,secret:1}}])await assertFails(set(ref(a,p),invalid));
+ for(const invalid of [{...card,icon:'https://example.test/x'}, {...card,color:'#ffffff'}, {...card,favorite:'arbitraryname'}, {...card,unknown:'private'}, {...card,stats:{matches:-1,wins:0,achievements:0}}, {...card,stats:{matches:1,wins:0,achievements:0,secret:1}}])await assertFails(set(ref(a,p),invalid));
  await assertSucceeds(set(ref(a,p),{...card,stats:{matches:10,wins:3,achievements:2}}));await assertSucceeds(set(ref(a,p),card));assert.equal((await get(ref(b,p))).val().stats,undefined);
  await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/alice/bob'),{name:'bob',ts:Date.now()}));await assertFails(get(ref(b,p)));
  await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'blocked/alice/bob':null,'blocked/bob/alice':{name:'alice',ts:Date.now()}}));await assertFails(get(ref(b,p)));
