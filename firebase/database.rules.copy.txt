@@ -80,7 +80,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^(none|strategist|puzzle|racer|team|arcade|classic|explorer)$/)"
           },
           "favorite": {
-            ".validate": "newData.isString() && newData.val().matches(/^(none|bball|blackjack|blocks|chess|clash|curling|driftduell|elf|fabrik|garagerepublic|hockey|ice|kicker|kristall|ludo|maumau|memory|micro|mini|nereid|poker|pong|pool|precisionparking|pulsecircuit|puzzleatlas|racing|react|schiffeversenken|snakes|solitaire|spinner|spot|sudoku|sumo|superbowling|target|tdefense|tennis|trafficcontrol|ttt|tug|viergewinnt|volley)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(none|bball|blackjack|blocks|chess|clash|curling|driftduell|elf|fabrik|garagerepublic|robotforge|hockey|ice|kicker|kristall|ludo|maumau|memory|micro|mini|nereid|poker|pong|pool|precisionparking|pulsecircuit|puzzleatlas|racing|react|schiffeversenken|snakes|solitaire|spinner|spot|sudoku|sumo|superbowling|target|tdefense|tennis|trafficcontrol|ttt|tug|viergewinnt|volley)$/)"
           },
           "stats": {
             ".validate": "newData.hasChildren(['matches','wins','achievements'])",
@@ -215,7 +215,7 @@
         },
         "gameSaves": {
           "$game": {
-            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons)$/) && newData.hasChildren(['r','d'])",
+            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons|robotforge)$/) && newData.hasChildren(['r','d'])",
             "r": {
               ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9-]{1,80}$/)"
             },
@@ -229,7 +229,7 @@
         },
         "gameSaveBackups": {
           "$game": {
-            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons)$/)",
+            ".validate": "$game.matches(/^(traffic|parking|atlas|drift|race|garage|spot|pulseDrafts|pulseStructures|pulseIcons|robotforge)$/)",
             "$slot": {
               ".validate": "$slot.matches(/^s[0-2]$/) && newData.hasChildren(['day','ts','r','d']) && ((newData.child('day').val() % 3 === 0 && $slot === 's0') || (newData.child('day').val() % 3 === 1 && $slot === 's1') || (newData.child('day').val() % 3 === 2 && $slot === 's2')) && (!data.exists() || newData.child('day').val() >= data.child('day').val())",
               "day": {
@@ -337,7 +337,7 @@
               ".validate": "newData.isNumber() && newData.val() === now"
             },
             "g": {
-              ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup|ludo|maumau|poker|blackjack|fabrik|kristall|tdefense|solitaire|nereid|viergewinnt|schiffeversenken|trafficcontrol|precisionparking|driftduell|driftrace|garagerepublic|puzzleatlas)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup|ludo|maumau|poker|blackjack|fabrik|kristall|tdefense|solitaire|nereid|viergewinnt|schiffeversenken|trafficcontrol|precisionparking|driftduell|driftrace|garagerepublic|robotforge|puzzleatlas)$/)"
             },
             "gr": {
               ".validate": "newData.parent().child('g').val() === 'garagerepublic' && newData.hasChildren(['m','c','s','h','o','a','open'])",
@@ -468,7 +468,7 @@
           ".validate": "newData.val() === root.child('users').child(newData.parent().child('guest').val()).child('name').val()"
         },
         "game": {
-          ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup|viergewinnt|schiffeversenken|driftduell|garagerepublic)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(tennis|pong|hockey|snakes|sumo|ttt|react|tug|curling|blocks|target|spot|spinner|clash|memory|chess|pool|mini|micro|ice|racing|bball|elf|kicker|volley|cup|viergewinnt|schiffeversenken|driftduell|garagerepublic|robotforge)$/)"
         },
         "t": {
           ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 7"

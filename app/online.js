@@ -1057,8 +1057,9 @@ async function olPrepareGameAssets(gid){
 async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
+  if(gid==='robotforge'&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird noch geladen.');return}
   const account=OL.me;try{await olPrepareGameAssets(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;
-  if(typeof RTCPeerConnection!=='function'||gid!=='garagerepublic'&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
+  if(typeof RTCPeerConnection!=='function'||!['garagerepublic','robotforge'].includes(gid)&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
   const showroom=gid==='garagerepublic'&&garageVisibleCard(u)?.gr?.open===true;
@@ -1121,6 +1122,7 @@ async function olAcceptOnce(u){
     const m=(await OL.db.ref(path).once('value')).val();
     if(!m||m.state!=='invited'){await OL.db.ref(invite).remove();toast('Die Herausforderung ist nicht mehr gültig.');return}
     if(m.guest!==OL.me||m.host!==u||m.game!==v.game){toast('Die Einladung passt nicht mehr zum Match.');return}
+    if(m.game==='robotforge'&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird noch geladen.');return}
     const account=OL.me;await olPrepareGameAssets(m.game);if(OL.me!==account||OL.sess||OL.out||OL.INV[u]?.mid!==v.mid||!olCanContact(u))return;
     const gc=ocI();
     await OL.db.ref().update({[invite]:null,[path+'/gc']:gc,[path+'/state']:'accepted'});
@@ -1469,7 +1471,7 @@ function olConnectionRestored(ss){
  if(!olSessionActive(ss)||!olConnectionHealthy(ss))return;
  clearTimeout(ss.dc);clearTimeout(ss.restartTimer);ss.dc=ss.restartTimer=null;
  const was=ss.reconnecting;ss.reconnecting=false;ss.restartAttempts=0;
- if(was){ss.rtt=null;ss.rttVariation=null;try{clearInput()}catch(_){};if(ss.role&&typeof olStateGame==='function'&&olStateGame(ss.gid))olStateMode(ss,ss.stateFallback?'video':ss.stateRendering?'ready':'v1');toast('Online-Verbindung wiederhergestellt.')}
+ if(was){ss.rtt=null;ss.rttVariation=null;try{clearInput();if(ss.robotForge)cur?.release?.()}catch(_){};if(ss.role&&typeof olStateGame==='function'&&olStateGame(ss.gid))olStateMode(ss,ss.stateFallback?'video':ss.stateRendering?'ready':'v1');toast('Online-Verbindung wiederhergestellt.')}
  olConnectionPaint(ss);olConnectionMonitor(ss);
 }
 function olRestartLater(ss){
@@ -1542,7 +1544,7 @@ function olWatchSignal(ss,from,description,apply){
 }
 
 function olNew(role,mid,gid,names,t){
-  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',round:0,generation:0,remoteApplied:-1,signalBusy:false,seen:{},pend:[],ready:0,live:0,reconnecting:false,restartAttempts:0,again:[0,0],keys:{}};
+  const ss=OL.sess={role,mid,gid,names,t,accountUid:OL.me,guestResultArmed:true,guestResultRecorded:false,guestRematchRequested:false,hostResultRecorded:false,boardDuel:!!GAMES.find(g=>g.id===gid)?.boardDuel,drift:gid==='driftduell',garage:gid==='garagerepublic',robotForge:gid==='robotforge',round:0,generation:0,remoteApplied:-1,signalBusy:false,seen:{},pend:[],ready:0,live:0,reconnecting:false,restartAttempts:0,again:[0,0],keys:{}};
   ss.ref=OL.db.ref('matches/'+mid);
   ss.pc=new RTCPeerConnection({iceServers:OL_ICE});
   ss.pc.onicecandidate=e=>{
@@ -1827,14 +1829,14 @@ function olStateDraw(ss,g,time){
 async function olHost(o,m){
   const names=[m.hn||OL.name,m.gn||olNameOf(o.uid)];
   let ss;try{ss=olNew(0,o.mid,o.gid,names,o.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=o.uid;
-  ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},localAudio:ss.boardDuel||ss.drift||ss.garage,send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
+  ON={role:0,names,cols:olCols(ocI(),m.gc).map(i=>PAL[i].c),s0:{cpu:S.cpu,t:S.t},localAudio:ss.boardDuel||ss.drift||ss.garage||ss.robotForge,send:x=>olSend(ss.ctl,x),fin:w=>olFin(w),leave:()=>olLeave()};
   S.cpu=0;S.t=o.t;n1=names[0];skin();document.body.classList.add('onl');
   try{
     ss.ctl=ss.pc.createDataChannel('ctl');
     const receive=e=>{if(OL.sess===ss)try{olHostMsg(JSON.parse(e.data))}catch(x){}};
     ss.ctl.onmessage=receive;
     if(!ss.boardDuel){
-      if(!ss.drift&&!ss.garage){
+      if(!ss.drift&&!ss.garage&&!ss.robotForge){
         const st=cv.captureStream(60),tr=st.getVideoTracks()[0];try{tr.contentHint='motion'}catch(e){}
         ss.snd=ss.pc.addTrack(tr,st);
       }
@@ -1861,6 +1863,7 @@ function olLive(){
 }
 function olRound(){
   const ss=OL.sess;if(!ss||ss.dead)return;clearTimeout(ss.cd);ss.again=[0,0];ss.hostResultRecorded=false;ss.replayLog=null;clearInput();ss.sportHostKeys={};ss.sportPointers=new Set();
+  if(ss.robotForge){startOnlineRobotForge(ss);return}
   if(ss.garage){startOnlineGarage(ss);return}
   if(ss.gid!='cup')cup=null;if(ss.gid=='cup'){if(!cup)cup=newCup(cupAll().filter(olDuelGame),ss.t);const nx=ss.nxt&&cup.pool.includes(ss.nxt)?ss.nxt:null;ss.nxt=null;if(nx)cup.last=nx;ss.cur=nx||cupNext();ON.send({g:ss.cur})}else {ss.cur=ss.gid;if(olSport(ss.cur))ON.send({g:ss.cur})}
   gdef=GAMES.find(g=>g.id==ss.cur);window.RX='';over=0;PA=[];TBw=-1;setView();
@@ -1891,6 +1894,7 @@ function olHostMsg(m){
   if(ss.reconnecting&&!m.bye&&!Object.hasOwn(m,'chat'))return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
   if(ss.boardDuel&&Object.hasOwn(m,'duel')){if(!over&&m.round===ss.round)cur?.receive(m.duel);return}
+  if(ss.robotForge&&Object.hasOwn(m,'rf')){receiveOnlineRobotForge(ss,m.rf);return}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(ss.drift&&Object.hasOwn(m,'driftPaint')){cur?.paint?.(1,m.driftPaint);return}
   if(olStateHostControl(ss,m))return;
@@ -2036,7 +2040,7 @@ async function olGuest(mid,m){
   const names=[m.hn,m.gn];let ss;try{ss=olNew(1,mid,m.game,names,m.t)}catch(e){if(OL.sess)olLeave('Online-Verbindung konnte nicht gestartet werden.');else toast(olMsg(e));return}ss.peer=m.host;
   ON={role:1,names,cols:olCols(m.hc,m.gc).map(i=>PAL[i].c),leave:()=>olLeave()};skin();
   document.body.classList.add('onl-guest');
-  if(ss.boardDuel||ss.drift)document.body.classList.add('duelg');
+  if(ss.boardDuel||ss.drift||ss.robotForge)document.body.classList.add('duelg');
   const pc=ss.pc;
   pc.ontrack=e=>{const v=$('#gv');v.srcObject=e.streams[0]||new MediaStream([e.track]);const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})};
   pc.ondatachannel=e=>{
@@ -2057,6 +2061,7 @@ async function olGuest(mid,m){
 function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
   ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;olConnectionPaint(ss);olConnectionMonitor(ss);
+  if(ss.robotForge){startOnlineRobotForge(ss);olCards();window.gameChat?.peer(ss);return}
   if(ss.garage){startOnlineGarage(ss);olCards();window.gameChat?.peer(ss);return}
   if(ss.boardDuel||ss.drift||olStateGame(ss.gid)){clearInput();cur?.leave?.();cur=null}
   setView(1);$('#menu').style.display='none';$('#game').style.display='block';fsOn();$('#gt').textContent=olGameName(ss.gid);$('#hint').textContent='';olUpdateGame();
@@ -2113,6 +2118,7 @@ function olGuestRoundStarted(ss){
 function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.tn){TNS=m.tn;return}if(m.ch){CHS=m.ch;return}
   const ss=OL.sess;if(!ss||!ss.role||ss.dead||ss.accountUid!==OL.me)return;
   if(Object.hasOwn(m,'chat')){window.gameChat?.receivePeer(ss,m.chat);return;}
+  if(ss.robotForge&&Object.hasOwn(m,'rf')){receiveOnlineRobotForge(ss,m.rf);return}
   if(ss.garage&&Object.hasOwn(m,'gr')){receiveOnlineGarage(ss,m.gr);return}
   if(olStateGame(ss.gid)&&Object.hasOwn(m,olStateFrameKey(ss.gid))){olStateReceive(ss,m[olStateFrameKey(ss.gid)]);return}
   if(ss.drift&&Object.hasOwn(m,'driftStart')){
@@ -2245,7 +2251,7 @@ function olLeave(msg){
   const GM={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown',Space:'Enter'};
   addEventListener('keydown',e=>{
     const s=gs();
-    if(s?.garage||s?.reconnecting)return;
+    if(s?.garage||s?.robotForge||s?.reconnecting)return;
     if(s?.boardDuel){
       const game=duelInput();if(!game||e.repeat||e.ctrlKey||e.metaKey||e.altKey||olSportInputBlocked(e.target))return;
       if(/^(Arrow|Space|Enter|Backspace)/.test(e.code))e.preventDefault();

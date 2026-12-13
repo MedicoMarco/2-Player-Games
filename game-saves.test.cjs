@@ -301,3 +301,5 @@ test('a missing remote revision cannot be acknowledged as a successful null tran
   assert.equal(JSON.parse(await a.api.unpack(JSON.parse(a.storage.get('gs:v1:a:garage:local')))).garageRepublic.cash,20);
  }finally{a.api.detach()}
 });
+
+test('Robot Forge blueprint syncs between devices without leaking to another account',async()=>{const cloud=new Map(),a=client(cloud),b=client(cloud);const draft=JSON.stringify({version:1,blueprint:[{type:'core',x:0,y:0,z:0},{type:'wheel',x:1,y:0,z:0}]});try{a.storage.set('robot-forge:v1:guest','guest-only');a.storage.set('robot-forge:v1:a',draft);await a.attach({},'a');await a.api.flush();assert.ok(cloud.has('users/a/gameSaves/robotforge'));await b.attach({},'a');await b.api.flush();assert.equal(b.storage.get('robot-forge:v1:a'),draft);await b.attach({},'b');await b.api.flush();assert.equal(b.storage.get('robot-forge:v1:b'),undefined);assert.equal(cloud.has('users/b/gameSaves/robotforge'),false);assert.equal(a.storage.get('robot-forge:v1:guest'),'guest-only')}finally{a.api.detach();b.api.detach()}});

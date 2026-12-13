@@ -19,7 +19,7 @@ function render(canvas,blueprint,match,yaw,selected){
  const v=vertices.map(([i,j,k])=>{const xx=i*sx/2,zz=k*sz/2;return project([x+xx*Math.cos(a)-zz*Math.sin(a),y+j*sy/2,z+xx*Math.sin(a)+zz*Math.cos(a)])});
  faces.forEach((f,i)=>{const p=f.map(j=>v[j]);items.push({p,depth:p.reduce((s,q)=>s+q[2],0)/4,color:shade(color,[.72,.92,.62,1,.76,.85][i]),outline})})}
  function robot(parts,r,enemy=false){for(const p of parts){const t=root.RobotForgeModel.types[p.type],a=r.a||0,x=r.x+(p.x*Math.cos(a)-p.z*Math.sin(a)),z=r.z+(p.x*Math.sin(a)+p.z*Math.cos(a));const wheel=['wheel','track','leg','omni'].includes(p.type);box(x,p.y+.5,z,wheel?.88:.93,wheel?.64:.93,.93,enemy?'#b66c58':t.color,a);if(p.type==='core')box(x,p.y+1,z,.45,.12,.45,enemy?'#f0ab77':'#f1cb75',a)}}
- if(match){const t=root.RobotForgeModel.targets[match.target%root.RobotForgeModel.targets.length];box(t[0],.07,t[1],1.3,.14,1.3,'#e4b85e');robot(blueprint,match.player);if(!match.training)robot(root.RobotForgeModel.starter(),match.bot,true)}
+ if(match){const t=root.RobotForgeModel.targets[match.target%root.RobotForgeModel.targets.length];box(t[0],.07,t[1],1.3,.14,1.3,'#e4b85e');robot(blueprint,match.player);if(!match.training)robot(match.opponentBlueprint||root.RobotForgeModel.starter(),match.bot,true)}
  else{robot(blueprint,{x:0,z:0,a:0});if(selected)box(selected.x,selected.y+.5,selected.z,.97,.97,.97,'#5d919a',0,'#c6f7ff')}
  items.sort((a,b)=>a.depth-b.depth);for(const f of items)poly(f.p,f.color,f.outline);
 }
