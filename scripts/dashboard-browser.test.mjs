@@ -121,7 +121,16 @@ try{
  await page.evaluate(()=>{window.__testPad.buttons[1].pressed=true});await page.waitForSelector('dialog.pd-detail[open]',{state:'detached'});
  await page.evaluate(()=>{window.__testPad=null;window.dispatchEvent(new Event('gamepaddisconnected'))});
  await nav('updates').click();assert.ok(await page.locator('.pd-update').count()>10);
- await nav('settings').click();assert.ok(await page.locator('.pd-setting-row').count()===44);
+ await nav('settings').click();await page.waitForFunction(()=>document.querySelectorAll('.pd-game-setting').length===GAMES.length);
+ assert.equal(await page.locator('.pd-inline-settings').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),1);
+ const difficultyTrack=page.locator('.pd-inline-settings [aria-label="Schwierigkeit"]');
+ await difficultyTrack.evaluate(n=>window.__difficultyTrack=n);
+ await difficultyTrack.getByRole('radio',{name:'Schwer',exact:true}).click();
+ assert.equal(await page.evaluate(()=>S.d),2);
+ assert.equal(await difficultyTrack.evaluate(n=>window.__difficultyTrack===n),true);
+ await difficultyTrack.getByRole('radio',{name:'Schwer',exact:true}).press('ArrowLeft');
+ assert.equal(await page.evaluate(()=>S.d),1);
+ assert.equal(await difficultyTrack.evaluate(n=>n.style.getPropertyValue('--i')),'1');
  assert.equal(await page.locator('#sp').isVisible(),false);
  const menuMotion=page.locator('.pd-inline-settings [data-k="menuAnim"]');
  assert.equal(await menuMotion.locator('..').first().getAttribute('aria-label'),'Menüanimationen');

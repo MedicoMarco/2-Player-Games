@@ -428,3 +428,29 @@ body.pd-enabled.pd-no-motion:not(.playing) :is(.pd-detail,.save-conflict-dialog,
 .pd-profile-record{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid var(--pd-line)}
 @media(max-width:1250px){.pd-achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.pd-achievement-grid{grid-template-columns:1fr}.pd-achievement-intro{grid-template-columns:1fr}.pd-achievement-intro small{grid-column:1;grid-row:auto;text-align:left}.pd-achievement-pager .pd-button{padding:8px 10px}.pd-achievement-card{padding:12px}}
+
+/* Full-width setting rows eliminate the empty space below mismatched cards.
+   Moving selection markers resemble physical board-game tokens. */
+.pd-inline-settings{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pd-inline-settings>.pd-settings-group{padding:clamp(16px,2vw,24px)}
+.pd-inline-settings>.pd-settings-group h2{padding-bottom:12px;border-bottom:1px solid var(--pd-line);margin:0}
+.pd-inline-settings .spr{grid-template-columns:minmax(0,1fr) minmax(210px,42%);align-items:center;gap:14px 28px;padding:17px 0}
+.pd-inline-settings .spl b{font-size:15px;margin-bottom:4px}
+.pd-inline-settings .spl small{max-width:65ch;line-height:1.55}
+.pd-inline-settings .spsl{--track-pad:4px;position:relative;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0;min-height:50px;padding:var(--track-pad);border:1px solid var(--pd-line);border-radius:11px;background:var(--pd-bg);box-shadow:inset 0 2px 3px #00000012;isolation:isolate;touch-action:pan-y}
+.pd-inline-settings .spsl::before{display:none}
+.pd-inline-settings .spsl::after{display:block;position:absolute;content:"";left:var(--track-pad);top:var(--track-pad);bottom:var(--track-pad);width:calc((100% - 2 * var(--track-pad)) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:7px;background:var(--c);box-shadow:inset 0 0 0 1px #00000022,0 2px 3px #00000024;transition:transform 210ms cubic-bezier(.2,.8,.25,1),background-color 170ms ease;pointer-events:none;z-index:0}
+.pd-inline-settings .spsl button{z-index:1;min-height:40px;padding:7px 4px;border:0;border-radius:7px;line-height:1.2;font-size:13px;font-weight:650;color:var(--pd-text);background:transparent;transition:color 150ms ease}
+.pd-inline-settings .spsl button.on{background:transparent;color:#202820;box-shadow:none;text-shadow:none;transform:none}
+.pd-inline-settings .spsl.is-dragging::after{transition:none}
+.pd-inline-settings .spsl.is-dragging button.on{color:var(--pd-text)}
+.pd-inline-settings .pd-switch-track{max-width:220px;justify-self:end}
+.pd-inline-settings .pd-switch-track::after{border-radius:7px}
+.pd-inline-settings .spsw{justify-content:flex-end;gap:4px}
+.pd-inline-settings .spsw .sw{margin:0;border-radius:8px;box-shadow:none;border:2px solid var(--pd-line)}
+.pd-inline-settings .spsw .sw.on{outline:2px solid var(--pd-accent);outline-offset:2px;border-color:var(--pd-surface)}
+.pd-inline-settings .spdanger{justify-self:end}
+.pd-inline-settings .pd-settings-danger{grid-column:auto}
+body.pd-no-motion .pd-inline-settings .spsl::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){.pd-inline-settings .spsl::after{transition:none!important}}
+@media(max-width:650px){.pd-inline-settings .spr{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0}.pd-inline-settings .pd-switch-track{justify-self:start;max-width:220px}.pd-inline-settings .spsw{justify-content:flex-start}.pd-inline-settings .spdanger{justify-self:start}}

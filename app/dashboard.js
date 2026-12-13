@@ -473,15 +473,67 @@ function drawGlobalSettings(force=false,focusIndex){
   if(node.classList.contains('spg')){current=el('section','pd-settings-group');const title=({Spiel:'Allgemeine Spieloptionen','Anzeige & Ton':'Darstellung und Ton','Ping Pong & Air Hockey':'Spielfeld und Steuerung',Farben:'Spielerfarben',Daten:'Fortschritt zurücksetzen'})[node.textContent]||node.textContent;current.append(el('h2','',title));if(title==='Fortschritt zurücksetzen')current.classList.add('pd-settings-danger');groups.push(current)}
   else current?.append(node);
  }
- settingsPanel.replaceChildren(...groups);
- settingsPanel.querySelectorAll('.spsl[data-to]').forEach(e=>{e.style.setProperty('--i',e.dataset.to);e.style.setProperty('--c',e.dataset.cto)});
+ const oldGroups=[...settingsPanel.children];
+ const sameStructure=oldGroups.length===groups.length&&oldGroups.every((group,i)=>group.children.length===groups[i].children.length&&group.firstElementChild.textContent===groups[i].firstElementChild.textContent);
+ const tone=track=>{
+  const selected=Number(track.dataset.to),buttons=[...track.querySelectorAll('button')],label=track.getAttribute('aria-label');
+  const palette=label==='Schwierigkeit'?['#76ad80','#d3af54','#d66d57','#68aeb0']:label==='Darstellung'?['#68aeb0','#d3af54','#759fcb']:['#a8a99d','#76ad80','#759fcb'];
+  const binary=buttons.length===2&&buttons.some(b=>b.textContent.trim()==='Aus');
+  const color=binary?(buttons[selected]?.textContent.trim()==='Aus'?'#a8a99d':'#76ad80'):palette[selected]||'#68aeb0';
+  track.style.setProperty('--i',String(selected));track.style.setProperty('--c',color);
+  track.classList.toggle('pd-switch-track',binary);
+  for(const [i,b] of buttons.entries())b.tabIndex=i===selected?0:-1;
+ };
+ if(!sameStructure){settingsPanel.replaceChildren(...groups);settingsPanel.querySelectorAll('.spsl').forEach(tone)}
+ else for(const [i,group] of oldGroups.entries()){
+  const fresh=[...groups[i].children],existing=[...group.children];
+  for(const [j,node] of existing.entries()){
+   const next=fresh[j],track=node.querySelector('.spsl'),newTrack=next.querySelector('.spsl');
+   if(track&&newTrack&&track.children.length===newTrack.children.length&&track.getAttribute('aria-label')===newTrack.getAttribute('aria-label')){
+    const label=node.querySelector('.spl'),newLabel=next.querySelector('.spl');if(label&&newLabel&&label.innerHTML!==newLabel.innerHTML)label.replaceChildren(...newLabel.childNodes);
+    track.dataset.to=newTrack.dataset.to;track.dataset.cto=newTrack.dataset.cto;
+    for(const [k,btn] of [...track.children].entries()){const freshBtn=newTrack.children[k];btn.className=freshBtn.className;btn.setAttribute('aria-checked',freshBtn.getAttribute('aria-checked'));if(btn.textContent!==freshBtn.textContent)btn.textContent=freshBtn.textContent}
+    tone(track);
+   }else if(node.outerHTML!==next.outerHTML)node.replaceWith(next);
+  }
+ }
  if(focusIndex!==undefined)settingsPanel.querySelectorAll('button')[focusIndex]?.focus();
 }
 settingsPanel.onclick=e=>spHandle(e,settingsPanel,ix=>{drawGlobalSettings(true,ix);renderSettings()},()=>route==='settings'&&!document.body.classList.contains('playing'));
+// All choices support clicking, arrow keys and optional drag-to-select.
+// Touch scrolling is left intact until a deliberate horizontal gesture.
+let trackDrag=null,ignoreTrackClickUntil=0;
+const trackIndex=(track,x)=>{const rect=track.getBoundingClientRect();return Math.max(0,Math.min(track.children.length-1,Math.floor((x-rect.left)/Math.max(1,rect.width)*track.children.length)))};
+settingsPanel.addEventListener('keydown',e=>{
+ const track=e.target.closest('.spsl');if(!track||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ const current=Number(track.dataset.to),last=track.children.length-1,index=e.key==='Home'?0:e.key==='End'?last:(current+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+last+1)%(last+1);
+ track.children[index]?.click();
+},true);
+settingsPanel.addEventListener('pointerdown',e=>{
+ const track=e.target.closest('.spsl');if(!track||e.button!==0||!e.isPrimary)return;
+ trackDrag={track,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+});
+settingsPanel.addEventListener('pointermove',e=>{
+ const drag=trackDrag;if(!drag||drag.id!==e.pointerId)return;
+ const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+ if(!drag.moved){if(dy>8&&dy>dx){trackDrag=null;return}if(dx<7)return;drag.moved=true;try{drag.track.setPointerCapture(e.pointerId)}catch(_){}drag.track.classList.add('is-dragging')}
+ drag.track.style.setProperty('--i',String(trackIndex(drag.track,e.clientX)));
+});
+function finishTrackDrag(e,commit){
+ const drag=trackDrag;if(!drag||drag.id!==e.pointerId)return;trackDrag=null;
+ if(!drag.moved)return;
+ drag.track.classList.remove('is-dragging');drag.track.style.setProperty('--i',drag.track.dataset.to);
+ if(commit){ignoreTrackClickUntil=performance.now()+400;drag.track.children[trackIndex(drag.track,e.clientX)]?.click()}
+}
+settingsPanel.addEventListener('pointerup',e=>finishTrackDrag(e,true));
+settingsPanel.addEventListener('pointercancel',e=>finishTrackDrag(e,false));
+settingsPanel.addEventListener('lostpointercapture',e=>finishTrackDrag(e,false));
+settingsPanel.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('.spsl')&&performance.now()<ignoreTrackClickUntil){e.stopImmediatePropagation();e.preventDefault();ignoreTrackClickUntil=0}},true);
 function renderSettings(){
  drawGlobalSettings();refreshCloud();
  const saved=readPrefs(),sig=JSON.stringify([OL.me,S.cpu,S.d,S.t,saved]);
- if(sig===gameSettingsSignature)return;gameSettingsSignature=sig;
+ if(sig===gameSettingsSignature)return;
  const opened=new Set([...settingsList.querySelectorAll('details[open]')].map(e=>e.dataset.id));
  settingsList.replaceChildren();
  for(const g of GAMES){
@@ -496,6 +548,7 @@ function renderSettings(){
   }else row.append(el('p','pd-muted','Dieses Spiel hat feste Regeln oder eine eigene Auswahl beim Start.'));
   settingsList.append(row);
  }
+ gameSettingsSignature=sig;
 }
 function renderUpdates(){
  updateList.replaceChildren();const entries=root.Play2GetherUpdates?.entries||[];
@@ -526,15 +579,16 @@ function selectField(label,values,current){
  const wrap=el('label','pd-field',label),s=el('select','pd-select');
  for(const [value,name] of values){const o=el('option','',name);o.value=String(value);s.append(o)}if([...s.options].some(o=>o.value===String(current)))s.value=String(current);wrap.append(s);return [wrap,s]
 }
+function startGoal(id,value){if(id==='mini'&&root.LazyGames?.has(id)&&!root.LazyGames.ready(id))return value+' Bahnen';return goalOf(id,value)}
 function buildStartOptions(g,saved=readPrefs()[g.id]||{}){
  const id=g.id,caps=modes(g),options=el('div','pd-detail-options'),internalSetup=ROOMG.includes(id)&&id!=='fabrik',fixedDifficulty=!!g.campaign||internalSetup||['fabrik','pulsecircuit'].includes(id),choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
  const [mRow,mSelect]=selectField('Spielmodus',choices,saved.cpu??S.cpu);
  const [dRow,dSelect]=selectField('Schwierigkeit',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],saved.d??S.d);
- const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,goalOf(id,v)||n]),saved.t??S.t);
+ const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,startGoal(id,v)||n]),saved.t??S.t);
  const [driftRow,driftSelect]=selectField('Variante',[['endless','Endlos'],['race','Race']],saved.variant||'endless');
  const updateOptions=()=>{const race=id==='driftduell'&&driftSelect.value==='race';mRow.hidden=race;dRow.hidden=race;tRow.hidden=race||(['snakes','sudoku'].includes(id)&&Number(mSelect.value)===2)};
- if(!caps.coop&&!internalSetup){if(id==='driftduell')options.append(driftRow);if(choices.length>1)options.append(mRow);if(!fixedDifficulty)options.append(dRow);if(!fixedDifficulty&&goalOf(id,3))options.append(tRow);mSelect.onchange=updateOptions;driftSelect.onchange=updateOptions;updateOptions()}
- const prefs=()=>({cpu:internalSetup?S.cpu:Number(mSelect.value),d:fixedDifficulty||dRow.hidden?S.d:Number(dSelect.value),t:fixedDifficulty||!goalOf(id,3)||tRow.hidden?S.t:Number(tSelect.value)});
+ if(!caps.coop&&!internalSetup){if(id==='driftduell')options.append(driftRow);if(choices.length>1)options.append(mRow);if(!fixedDifficulty)options.append(dRow);if(!fixedDifficulty&&startGoal(id,3))options.append(tRow);mSelect.onchange=updateOptions;driftSelect.onchange=updateOptions;updateOptions()}
+ const prefs=()=>({cpu:internalSetup?S.cpu:Number(mSelect.value),d:fixedDifficulty||dRow.hidden?S.d:Number(dSelect.value),t:fixedDifficulty||!startGoal(id,3)||tRow.hidden?S.t:Number(tSelect.value)});
  return {options,prefs,driftSelect,updateOptions};
 }
 function openDetail(id){
