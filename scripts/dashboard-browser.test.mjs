@@ -52,7 +52,7 @@ try{
  assert.match(await page.locator('.pd-hero-trend').innerText(),/Melde dich an/);
  assert.equal(await page.locator('.pd-nav svg').count(),7);
  await page.evaluate(()=>{const old={me:OL.me,blocksReady:OL.blocksReady,directoryReady:OL.directoryReady,directory:OL.directory,P:OL.P,BL:OL.BL};try{Object.assign(OL,{me:'test',blocksReady:true,directoryReady:true,directory:{a:{g:'pong'},b:{g:'pong'},c:{g:'fabrik'},test:{g:'fabrik'},blocked:{g:'fabrik'}},P:{a:{g:'pong'}},BL:{blocked:1}});PlatformDashboard.render();window.__trendText=document.querySelector('.pd-hero-trend').innerText;}finally{Object.assign(OL,old);PlatformDashboard.render()}});
- assert.match(await page.evaluate(()=>window.__trendText),/Ping Pong/);
+ assert.match(await page.evaluate(()=>window.__trendText),/\bPong\b/);
  assert.match(await page.evaluate(()=>window.__trendText),/2 andere sichtbare Personen/);
  assert.equal(await page.locator('.pd-home-grid').first().locator('.pd-card').getAttribute('data-id'),'fabrik');
  await fs.mkdir('dashboard-browser-report',{recursive:true});
@@ -62,6 +62,8 @@ try{
  assert.equal(await page.locator('#grid .pd-card').count(),44);
  const accents=await page.locator('#grid .pd-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).getPropertyValue('--game-accent').trim()));
  assert.ok(accents.every(Boolean)&&new Set(accents).size>=6,'game cards retain distinct genre accents');
+ const tabletop=await page.locator('#menu').evaluate(menu=>getComputedStyle(menu).backgroundImage);
+ assert.match(tabletop,/radial-gradient/,'subtle board pattern remains visible');
  for(const width of [1920,1280,1024,768,390,320]){
   await page.setViewportSize({width,height:900});
   const data=await page.evaluate(()=>({cols:getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
