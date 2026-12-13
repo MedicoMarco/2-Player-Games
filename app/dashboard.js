@@ -542,12 +542,47 @@ function profileFriends(){
  for(const uid of ids){const name=olNameOf(uid),b=button('',()=>openFriendProfile(uid),'pd-profile-friend-link');b.append(profileAvatar(name,profileDefault(),false),el('strong','',name),el('small','',OL.P[uid]?'Online':'Offline'),el('span','','›'));list.append(b)}
  section.append(list);return section;
 }
+// The first-place total is personal, calculated using exactly the existing
+// friend-score permissions. Only run while the own profile is visible.
+let profileRankScan=null;
+function profileRankState(){
+ const uid=profileAccount(),r=root.FriendRanks;
+ if(!uid||!OL.pready||!OL.blocksReady||!OL.db||!r?.earnedBoards)return null;
+ const friends=Object.fromEntries(Object.keys(OL.F).filter(canViewFriend).sort().map(uid=>[uid,true]));
+ const high=Object.fromEntries(r.earnedBoards(S.high).map(({m,value})=>[m.key,value]));
+ return {uid,db:OL.db,friends,allowed:olAllowed,high,key:JSON.stringify([uid,Object.keys(friends),high])};
+}
+function refreshProfileRanks(){
+ if(route!=='profile'||friendProfileUid)return;
+ const box=profile.querySelector('[data-profile-first]');if(!box)return;
+ const value=box.querySelector('strong'),note=box.querySelector('small'),state=profileRankState();
+ if(!state||OL.firebaseConnected===false){
+  profileRankScan=null;value.textContent='–';note.textContent=!profileAccount()?'Anmelden, um Freunde zu vergleichen':OL.firebaseConnected===false?'Keine Verbindung':'Ranglisten werden vorbereitet';return;
+ }
+ const current=()=>route==='profile'&&!friendProfileUid&&profileRankScan===scan&&profileAccount()===state.uid&&OL.blocksReady&&OL.pready&&OL.firebaseConnected!==false&&Object.keys(state.friends).every(canViewFriend);
+ let scan=profileRankScan;
+ if(!scan||scan.key!==state.key||scan.db!==state.db||(!scan.pending&&Date.now()-scan.finished>120000)){
+  scan=profileRankScan={key:state.key,db:state.db,pending:true,finished:0,result:null};
+  root.FriendRanks.countFirstPlaces(state,current).then(result=>{
+   if(profileRankScan!==scan)return;
+   if(!result||!current()){profileRankScan=null;return}
+   scan.pending=false;scan.finished=Date.now();scan.result=result;refreshProfileRanks();
+  }).catch(()=>{if(profileRankScan===scan){scan.pending=false;scan.finished=Date.now();scan.result=null;refreshProfileRanks()}});
+ }
+ if(scan.pending){value.textContent='…';note.textContent='Ranglisten werden verglichen';return}
+ if(!scan.result){value.textContent='–';note.textContent='Ranglisten nicht abrufbar';return}
+ const {first,uncertain}=scan.result;
+ value.textContent=uncertain?(first?fmt.format(first)+'+':'–'):fmt.format(first);
+ note.textContent=uncertain?'Teilweise nicht abrufbar':!Object.keys(state.friends).length?'Noch keine bestätigten Freunde':'Aktuelle Freundesranglisten';
+}
 function renderProfile(){
  profile.dataset.account=OL.me||'';profile.replaceChildren(el('div','pd-profile-top'));renderProfileIdentity();if(friendProfileUid)return;
  const stats=el('div','pd-stats'),values=ownProfileStats();
  for(const [label,value] of [['Gespielte Matches',values.matches],['Siege Spieler 1',values.wins],['Favoriten',S.fav.length],['Erfolge',values.achievements]]){const box=el('div','pd-stat');box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
- profile.append(stats,profileFriends(),profileAchievements());
- if(S.rc)profile.append(el('p','pd-muted','Beste Reaktion: '+fmt.format(S.rc)+' ms'));const records=profileRecords();if(records)profile.append(records);
+ const reaction=el('div','pd-stat');reaction.dataset.profileReaction='';reaction.append(el('strong','',Number.isFinite(S.rc)&&S.rc>0?fmt.format(S.rc)+' ms':'–'),el('span','','Beste Reaktion'));
+ const first=el('div','pd-stat');first.dataset.profileFirst='';first.append(el('strong','','–'),el('span','','1. Plätze in Ranglisten'),el('small','pd-muted','Aktuelle Freundesranglisten'));
+ stats.append(reaction,first);profile.append(stats,profileFriends(),profileAchievements());refreshProfileRanks();
+ const records=profileRecords();if(records)profile.append(records);
 }
 function openFriendProfile(uid){
  if(document.body.classList.contains('playing')){toast('Öffne das Profil nach dem Spiel.');return false}
@@ -561,6 +596,7 @@ function refreshProfileAccess(){
  if(friendProfileUid&&!canViewFriend(friendProfileUid)){stopProfileWatch();renderProfileIdentity();return}
  if(!friendProfileUid){
   if(profileAccount()&&!profileWatch)renderProfileIdentity();
+  refreshProfileRanks();
   const signature=JSON.stringify([OL.blocksReady,Object.keys(OL.F||{}).filter(canViewFriend).map(u=>[u,olNameOf(u),!!OL.P[u]])]);
   if(signature!==lastProfileFriends){lastProfileFriends=signature;profile.querySelector('.pd-profile-friends')?.replaceWith(profileFriends())}
  }

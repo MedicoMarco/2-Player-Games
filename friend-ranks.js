@@ -27,6 +27,50 @@ const valid=(key,v)=>keyRE.test(key)&&Number.isSafeInteger(v)&&v>=0;
 function score(m,v){return m&&valid(m.key,v)&&v<=(m.max??Number.MAX_SAFE_INTEGER)&&(!m.reaction||v>0)?v:null}
 function recordBest(s,key,v,save){if(!s||!valid(key,v))return false;s.high=s.high||{};if(valid(key,s.high[key])&&s.high[key]>=v)return false;s.high[key]=v;save?.();return true}
 function rank(rows,m){let last=null,place=0;return rows.filter(r=>score(m,r.value)!==null).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'de')||String(a.uid).localeCompare(String(b.uid))).map((r,i)=>{if(last!==r.value)place=i+1;last=r.value;return {...r,place,display:m.reaction?100000-r.value:r.value}})}
+// Compare only score keys already earned by the local account. Do not fetch
+// whole friend profiles or progress trees. Legacy basketball scores are no
+// longer displayed by the current leaderboard; versioned Pulse records stay separate.
+function earnedBoards(high={}){
+ const boards=[];
+ for(const [key,value] of Object.entries(high||{})){
+  if(!keyRE.test(key)||/^fr-bball-[0-3]-/.test(key))continue;
+  const m={key,max:key.startsWith('superbowling-')?300:key.startsWith('td-s-')?3:key.startsWith('fr-pulse-')?100:key==='fr-react'?99999:Number.MAX_SAFE_INTEGER,reaction:key==='fr-react'};
+  if(score(m,value)!==null)boards.push({m,value});
+ }
+ return boards.sort((a,b)=>a.m.key.localeCompare(b.m.key));
+}
+async function countFirstPlaces(s,active=()=>true){
+ const boards=earnedBoards(s.high),ids=members(s);
+ let first=0,uncertain=0,cursor=0;
+ if(!ids.length||!boards.length)return {first,uncertain};
+ const deadline=Date.now()+15000;
+ async function read(uid,key){
+  const remaining=deadline-Date.now();if(remaining<=0)throw Error('timeout');
+  let timer;
+  try{return await Promise.race([s.db.ref('users/'+uid+'/progress/high/'+key).once('value'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),remaining)})])}
+  finally{clearTimeout(timer)}
+ }
+ async function worker(){
+  while(active()&&cursor<boards.length){
+   const {m,value}=boards[cursor++];
+   let opponent=false,failed=false,lost=false;
+   for(const uid of ids){
+    if(!active())return;
+    if(Date.now()>=deadline){failed=true;break}
+    try{
+     const v=score(m,(await read(uid,m.key)).val());
+     if(!active())return;
+     if(v===null)continue;opponent=true;
+     if(v>value){lost=true;break}
+    }catch(_){failed=true}
+   }
+   if(!active())return;
+   if(!lost){if(failed)uncertain++;else if(opponent)first++}
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(4,boards.length)},worker));
+ return active()?{first,uncertain}:null;
+}
 const fmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 let dialog=null,config=null,game='',values=[],generation=0,rows=[],pending=0,denied=0,off=[],memberKey='',prevFocus=null;
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -79,5 +123,5 @@ function open(id,opts){
  fields.forEach((f,i)=>{const label=el('label','fr-filter',f.label),select=el('select');for(const q of f.items){const o=el('option','',q.label);o.value=q.id;select.append(o)}select.value=values[i];select.onchange=()=>{values[i]=select.value;load(true)};label.append(select);filters.append(label)});
  dialog.showModal();load(true);return true;
 }
-root.FriendRanks={eligible,names,options,metric,score,rank,recordBest,keyRE,open,close,isOpen,sync};
+root.FriendRanks={eligible,names,options,metric,score,rank,recordBest,keyRE,earnedBoards,countFirstPlaces,open,close,isOpen,sync};
 })(typeof window==='object'?window:globalThis);

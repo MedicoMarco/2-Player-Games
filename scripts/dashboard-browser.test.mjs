@@ -211,6 +211,12 @@ try{
  await nav('home').click();assert.match(await page.locator('.pd-home-presence-summary').innerText(),/Melde dich an/);
  assert.equal(await page.locator('#dm-launch').isVisible(),true);assert.equal(await page.locator('#olb').isVisible(),true);
  await nav('profile').click();assert.match(await page.locator('.pd-profile').innerText(),/Gastprofil/);
+ const reaction=page.locator('[data-profile-reaction]'),firstPlaces=page.locator('[data-profile-first]');
+ assert.equal(await reaction.count(),1);assert.equal(await firstPlaces.count(),1);
+ assert.equal(await firstPlaces.locator('strong').textContent(),'–');
+ await page.evaluate(()=>{window.__oldReaction=S.rc;S.rc=213;PlatformDashboard.render()});
+ assert.equal(await reaction.locator('strong').textContent(),'213 ms');
+ await page.evaluate(()=>{if(window.__oldReaction===undefined)delete S.rc;else S.rc=window.__oldReaction;PlatformDashboard.render()});
  const achievements=page.getByRole('region',{name:'Erfolge',exact:true});
  const achievementCards=achievements.locator('.pd-achievement-card');
  assert.equal(await achievementCards.count(),6);
