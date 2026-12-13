@@ -40,10 +40,15 @@ try{
  await page.waitForFunction(()=>!!window.PlatformDashboard);
  const updates=page.getByRole('button',{name:'Alles gelesen'});if(await updates.isVisible())await updates.click();
  assert.equal(await page.locator('.pd-title').textContent(),'Entdecke deine Spiele');
- assert.equal(await page.locator('.pd-home-grid').first().locator('.pd-card').count(),3);
- assert.equal(await page.locator('.pd-home-grid').first().locator('progress').count(),2);
+ assert.equal(await page.locator('.pd-home-grid').first().locator('.pd-card').count(),1);
+ assert.equal(await page.locator('.pd-home-grid').first().locator('.pd-card').getAttribute('data-id'),'fabrik');
+ assert.equal(await page.locator('.pd-home-grid').first().locator('progress').count(),0);
  assert.match(await page.locator('.pd-home-grid').first().innerText(),/250 verkaufte Einheiten/);
- assert.equal(await page.locator('.pd-nav button').count(),8);
+ assert.equal(await page.locator('.pd-nav button').count(),7);
+ assert.equal(await page.locator('[data-pd-route="friends"]').count(),0);
+ await page.evaluate(()=>{PlatformDashboard.recordLaunch('pulsecircuit');PlatformDashboard.recordLaunch('pulsecircuit');PlatformDashboard.recordLaunch('fabrik');PlatformDashboard.render()});
+ assert.match(await page.locator('.pd-hero').innerText(),/Pulse Circuit/);
+ assert.equal(await page.locator('.pd-home-grid').first().locator('.pd-card').getAttribute('data-id'),'fabrik');
  await fs.mkdir('dashboard-browser-report',{recursive:true});
  await page.screenshot({path:'dashboard-browser-report/home-desktop.png',fullPage:true});
  const nav=id=>page.locator('[data-pd-route="'+id+'"]');
@@ -66,16 +71,24 @@ try{
  assert.equal(await page.locator('.pd-detail progress').getAttribute('value'),'25');
  await page.screenshot({path:'dashboard-browser-report/detail-desktop.png'});
  await page.getByRole('button',{name:'Details schließen'}).click();
+ for(const [query,id] of [['Factory Empire','fabrik'],['Pulse Circuit','pulsecircuit']]){
+  await page.locator('#q').fill(query);await page.locator('#grid [data-id="'+id+'"] .pd-card-main').click();
+  assert.equal(await page.locator('.pd-detail label').filter({hasText:'Schwierigkeit'}).count(),0);
+  await page.getByRole('button',{name:'Details schließen'}).click();
+ }
  await page.locator('#q').fill('Pong');
  await page.locator('#grid [data-id="pong"] .pd-card-main').click();
  const difficulty=page.locator('.pd-detail label').filter({hasText:'Schwierigkeit'}).locator('select');
  await difficulty.selectOption('2');
- await page.getByRole('button',{name:'Startwerte speichern'}).click();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('play2gether.dashboard.options.guest')).pong.d),2);
+ assert.equal(await page.getByRole('button',{name:'Startwerte speichern'}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Standardwerte',exact:true}).count(),0);
  assert.equal(await page.evaluate(()=>S.d),1);
  await page.locator('.pd-detail .pd-primary').click();
  await page.waitForFunction(()=>gdef?.id==='pong'&&!!cur);
  assert.equal(await page.evaluate(()=>S.d),2);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('play2gether.dashboard.options.guest')).pong.d),2);
+ assert.equal(await page.locator('#ov .intro').count(),1);
+ assert.equal(await page.locator('#ov .intro').isVisible(),false);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('2pg')).d),1);
  await page.evaluate(()=>toMenu());
  assert.equal(await page.evaluate(()=>S.d),1);
@@ -135,7 +148,8 @@ try{
   await manager.getByRole('button',{name:'Schließen',exact:true}).click();
  }finally{await page.evaluate(()=>GameSaves.detach())}
 
- await nav('friends').click();assert.match(await page.locator('.pd-friend-list').innerText(),/Melde dich an/);
+ await nav('home').click();assert.match(await page.locator('.pd-home-presence-summary').innerText(),/Melde dich an/);
+ assert.equal(await page.locator('#dm-launch').isVisible(),true);assert.equal(await page.locator('#olb').isVisible(),true);
  await nav('profile').click();assert.match(await page.locator('.pd-profile').innerText(),/Gastprofil/);
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
