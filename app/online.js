@@ -860,7 +860,14 @@ function olUpd(syncChat=true){
   const me=OL.me,online=[...new Set([...Object.keys(OL.P),...Object.keys(OL.directory||{})])].filter(u=>u!=me&&olAllowed(u)),fr=Object.keys(OL.F).filter(olAllowed),rq=Object.keys(OL.RQ).filter(olAllowed);
   const nOn=online.length,nFr=fr.length;
   tb.innerHTML=[['on','Online ('+nOn+')'],['fr','Freunde ('+nFr+')'],['rq','Anfragen ('+rq.length+')'],['bl','Blockiert ('+Object.keys(OL.BL).length+')']].map(([k,l])=>`<button data-o=tab data-v=${k} class="${OL.tab==k?'on':''}${k==='rq'&&rq.length?' pd-has-notice':''}">${l}</button>`).join('');
-  const row=(u,btns,sub)=>`<div class=olrow><span class="dot ${olDot(u)}"></span><div class=nm>${olEsc(olNameOf(u))}<small>${sub}</small></div><div class=acts>${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${olEsc(u)}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
+  const row=(u,btns,sub)=>{
+    const clickable=(OL.tab==='fr'||OL.tab==='on')&&OL.F[u]===true&&olAllowed(u);
+    const name=olEsc(olNameOf(u)),uid=olEsc(u);
+    const identity=clickable
+      ?`<button type="button" class="nm ol-profile-link" data-o="friend-profile" data-u="${uid}" aria-label="Profil von ${name} öffnen"><span class="dot ${olDot(u)}" aria-hidden="true"></span><span class="ol-profile-name">${name}<small>${sub}</small></span><span class="ol-profile-chevron" aria-hidden="true">›</span></button>`
+      :`<span class="dot ${olDot(u)}"></span><div class="nm">${name}<small>${sub}</small></div>`;
+    return `<div class="olrow${clickable?' ol-profile-row':''}"${clickable?' data-profile-uid="'+uid+'"':''}>${identity}<div class="acts">${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${uid}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
+  };
   const ch=u=>OL.F[u]&&!OL.P[u]?.g&&!OL.sess&&!OL.out?`<button class=btn data-o=ch data-u=${u}>Herausfordern</button>`:`<button class="btn g" disabled>${OL.P[u]?'Beschäftigt':'Offline'}</button>`;
   let h='';
   if(OL.tab=='on'){
@@ -870,7 +877,7 @@ function olUpd(syncChat=true){
     if(!OL.directoryReady)h+='<div class=olempty>Die vollständige Online-Liste ist momentan nicht verfügbar.</div>';
   }else if(OL.tab=='fr'){
     const l=fr.sort((a,b)=>(!!OL.P[b]-!!OL.P[a])||olNameOf(a).localeCompare(olNameOf(b)));
-    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=friend-profile data-u="${olEsc(u)}">Profil</button><button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
+    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
       ||'<div class=olempty>Noch keine Freunde. Füge unten jemanden per Benutzername hinzu oder klicke bei „Online“ auf „＋ Freund“.</div>';
   }else if(OL.tab=='bl'){
     h=Object.keys(OL.BL).map(u=>row(u,`<button class=btn data-o=unblock data-u="${olEsc(u)}">Entblockieren</button>`,'Blockiert')).join('')||'<div class=olempty>Keine blockierten Spieler.</div>';
@@ -1293,7 +1300,15 @@ function olLobbyShareButton(){
 /* ---- Klick-Verteilung ---- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-o]');
-  if(!b){if(e.target.id=='olp')olClose();return}
+  if(!b){
+    // Row padding is clickable too, but never turn an action or disabled control into navigation.
+    const row=e.target.closest('#oll .ol-profile-row[data-profile-uid]');
+    if(row&&!e.target.closest('.acts,button,a,input,select,textarea')&&!OL.deleting){
+      if(window.PlatformDashboard?.openFriendProfile(row.dataset.profileUid))olClose();
+      return;
+    }
+    if(e.target.id=='olp')olClose();return;
+  }
   const o=b.dataset.o,u=b.dataset.u;
   if(OL.deleting)return;
   if(o=='dm'){olClose();directChat.open(u);return}

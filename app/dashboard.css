@@ -504,3 +504,14 @@ body.pd-enabled:not(.playing) #dm-panel nav button[data-groups][data-invites]:no
 body.pd-enabled:not(.playing) #olp .olrow{gap:5px;padding:5px 7px}
 body.pd-enabled:not(.playing) #olp .olrow .btn{min-height:34px;padding:4px 7px;font-size:12px}
 @media(pointer:coarse){body.pd-enabled:not(.playing) #olp .olrow .btn{min-height:44px}}
+
+/* A friend's identity and row open the profile; action buttons stay independent. */
+#olp .ol-profile-row{cursor:pointer;transition:background .12s,border-color .12s}
+#olp .ol-profile-row:hover{border-color:var(--pd-accent,var(--b));background:var(--pd-hover,var(--bg))}
+#olp .ol-profile-link{display:flex;align-items:center;gap:7px;min-width:0;min-height:40px;padding:2px 3px;text-align:left;background:none;border:0;border-radius:6px;color:inherit;box-shadow:none;font:inherit;cursor:pointer}
+#olp .ol-profile-link .ol-profile-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+#olp .ol-profile-link small{overflow:hidden;text-overflow:ellipsis}
+#olp .ol-profile-chevron{flex:none;color:var(--pd-accent,var(--b));font-size:20px;line-height:1}
+#olp .ol-profile-link:focus-visible{outline:2px solid var(--pd-accent,var(--b));outline-offset:1px}
+#olp .ol-profile-row .acts{cursor:default}
+@media(pointer:coarse){#olp .ol-profile-link{min-height:44px}}

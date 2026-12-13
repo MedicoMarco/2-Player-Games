@@ -249,6 +249,26 @@ try{
  await page.getByRole('button',{name:/Testfreund/}).click();
  await page.waitForFunction(()=>document.querySelector('.pd-profile-identity-text h2')?.textContent==='Testfreund');
  assert.match(await page.locator('.pd-profile').innerText(),/Strategie-Fan/);assert.equal(await page.locator('.pd-achievements').count(),0);
+ // Friend row: actual online renderer with a local account fixture.
+ await page.evaluate(()=>{
+  OL.open=1;OL.view='main';OL.tab='fr';
+  const panel=document.querySelector('#olp');panel.innerHTML='<div class="olc"><div id="olt"></div><div id="oll"></div></div>';panel.classList.add('on');
+  olUpd(false);
+ });
+ const onlineFriend=page.locator('#oll .ol-profile-row[data-profile-uid="friend-test"]');
+ assert.equal(await onlineFriend.count(),1);
+ assert.equal(await onlineFriend.getByRole('button',{name:'Profil',exact:true}).count(),0);
+ assert.equal(await onlineFriend.getByRole('button',{name:'Chat',exact:true}).count(),1);
+ // A disabled challenge action must not accidentally open the profile.
+ await onlineFriend.locator('.acts button:disabled').evaluate(n=>n.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+ assert.equal(await page.locator('#olp').evaluate(n=>n.classList.contains('on')),true);
+ await onlineFriend.getByRole('button',{name:'Profil von Testfreund öffnen'}).press('Enter');
+ assert.equal(await page.locator('#olp').evaluate(n=>n.classList.contains('on')),false);
+ await page.waitForFunction(()=>document.querySelector('.pd-profile-identity-text h2')?.textContent==='Testfreund');
+ await page.evaluate(()=>{OL.open=1;OL.tab='fr';document.querySelector('#olp').classList.add('on');olUpd(false)});
+ await onlineFriend.evaluate(n=>n.click());
+ assert.equal(await page.locator('#olp').evaluate(n=>n.classList.contains('on')),false);
+
  await page.evaluate(()=>{OL.F={};PlatformDashboard.refreshProfileAccess()});
  assert.match(await page.locator('.pd-profile').innerText(),/nicht mehr verfügbar/);
  await page.evaluate(()=>{Object.assign(OL,window.__profileAccount);PlatformDashboard.navigate('profile')});
