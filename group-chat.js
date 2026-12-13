@@ -97,7 +97,7 @@
   }
   function render(){
     if(!chat().isGroupIndex())return;
-    if(managing){const g=groups.get(managing);if(g&&view(g)){renderManage(g);return;}managing=null;}
+    if(managing&&!chat().current()){const g=groups.get(managing);if(g&&view(g)){renderManage(g);return;}managing=null;}else if(chat().current())managing=null;
     const section=chat().groupList;
     const existing=section.querySelector('[data-group-create]');
     if(!existing){

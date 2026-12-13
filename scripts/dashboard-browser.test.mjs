@@ -253,6 +253,26 @@ try{
  assert.match(await page.locator('.pd-profile').innerText(),/nicht mehr verfügbar/);
  await page.evaluate(()=>{Object.assign(OL,window.__profileAccount);PlatformDashboard.navigate('profile')});
 
+
+ // Chat layout on desktop and small screens; avoid contacting Firebase.
+ await page.evaluate(()=>{
+  const keys=['me','name','auth','db','F','BL','blocksReady','U','P','deleting'];window.__chatLayoutAccount=Object.fromEntries(keys.map(k=>[k,OL[k]]));
+  const empty={val:()=>null,forEach:()=>{}};
+  const query={on:(type,fn)=>queueMicrotask(()=>fn(empty)),off:()=>{},child:()=>query,orderByChild:()=>query,startAt:()=>query,limitToLast:()=>query,endBefore:()=>query};
+  Object.assign(OL,{me:'chat-test',name:'Test',auth:{currentUser:{uid:'chat-test'}},db:{ref:()=>query},F:{'chat-peer':true},BL:{},blocksReady:true,U:{'chat-peer':{name:'Chatfreund'}},P:{},deleting:false});
+  directChat.open('chat-peer');
+ });
+ await page.locator('#dm-panel [data-thread-name]').getByText('Chatfreund').waitFor();
+ assert.equal(await page.locator('#dm-panel .dm-sidebar').isVisible(),true);
+ assert.equal(await page.locator('#dm-panel [data-thread]').isVisible(),true);
+ assert.equal(await page.locator('#dm-panel .dm-row[aria-current=true]').count(),1);
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('#dm-panel .dm-sidebar').isVisible(),false);
+ await page.locator('#dm-panel [data-back]').click();
+ assert.equal(await page.locator('#dm-panel .dm-sidebar').isVisible(),true);
+ assert.equal(await page.locator('#dm-panel [data-thread]').isVisible(),false);
+ await page.evaluate(()=>{directChat.logout();Object.assign(OL,window.__chatLayoutAccount)});
+ await page.setViewportSize({width:1280,height:900});
  await nav('ranks').click();assert.ok(await page.locator('.pd-page[data-pd-page="ranks"] .pd-card').count()>0);
  await nav('multi').click();assert.ok(await page.locator('.pd-page[data-pd-page="multi"] .pd-card').count()>5);
  const lobby=page.getByRole('region',{name:'Online-Lobbys'});

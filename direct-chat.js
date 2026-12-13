@@ -2,7 +2,8 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'dm-panel';
   dialog.setAttribute('aria-labelledby', 'dm-title');
-  dialog.innerHTML = '<header><button class="btn g" data-back aria-label="Zur Chatübersicht">‹</button><h2 id="dm-title">Chats</h2><button class="btn g" data-close aria-label="Schließen">×</button></header><nav data-tabs aria-label="Chattyp"><button type="button" class="btn" data-private>Privat</button><button type="button" class="btn g" data-groups>Gruppen</button></nav><section data-index><label class="dm-search">Chats suchen<input type="search" data-search placeholder="Name eingeben"></label><section data-list aria-label="Private Unterhaltungen"></section></section><section data-group-list hidden></section><section data-thread hidden><button type="button" class="btn g" data-block>Spieler blockieren</button><button type="button" class="btn g" data-mute></button><button type="button" class="btn g" data-pin></button><button type="button" class="btn g" data-manage hidden>Mitglieder</button><p class="dm-reply" data-reply hidden></p><button class="btn g" data-older hidden>Ältere Nachrichten laden</button><div data-feed tabindex="0" aria-label="Nachrichten"></div><button type="button" class="btn g" data-latest hidden>Zu den neuesten Nachrichten ↓</button><form><label for="dm-text">Nachricht</label><textarea id="dm-text" rows="2" maxlength="1000" placeholder="Nachricht schreiben"></textarea><div><small data-length hidden></small><button type="button" class="btn g" data-cancel hidden>Bearbeitung abbrechen</button><button class="btn" data-send>Senden</button></div></form></section><p data-status role="status"></p>';
+  dialog.innerHTML = '<header class="dm-window-header"><div class="dm-window-brand"><span class="dm-window-icon" aria-hidden="true">▤</span><div><h2 id="dm-title">Chats</h2><small>Privat und gemeinsam spielen</small></div></div><button class="btn g" data-close aria-label="Schließen">×</button></header><div class="dm-layout"><aside class="dm-sidebar"><nav data-tabs aria-label="Chattyp"><button type="button" class="btn" data-private>Privat</button><button type="button" class="btn g" data-groups>Gruppen</button></nav><section data-index><label class="dm-search">Chats suchen<input type="search" data-search placeholder="Name eingeben"></label><section data-list aria-label="Private Unterhaltungen"></section></section><section data-group-list hidden></section></aside><main class="dm-content"><section class="dm-welcome" data-welcome><span class="dm-welcome-icon" aria-hidden="true">▤</span><h3>Deine Unterhaltungen</h3><p>Wähle einen privaten Chat oder eine Gruppe aus.</p></section><section data-thread hidden><header class="dm-thread-header"><button class="btn g" data-back aria-label="Zur Chatübersicht">‹</button><span class="dm-avatar dm-thread-avatar" aria-hidden="true"></span><div class="dm-thread-identity"><h3 data-thread-name></h3><small data-thread-info></small></div><details class="dm-thread-menu"><summary aria-label="Chatoptionen">⋯</summary><div><button type="button" class="btn g" data-profile hidden>Profil ansehen</button><button type="button" class="btn g" data-mute></button><button type="button" class="btn g" data-pin></button><button type="button" class="btn g" data-manage hidden>Mitglieder</button><button type="button" class="btn g" data-block>Spieler blockieren</button></div></details></header><div class="dm-feed-area"><button class="btn g" data-older hidden>Ältere Nachrichten laden</button><div data-feed tabindex="0" aria-label="Nachrichten"></div><button type="button" class="btn g" data-latest hidden>Zu den neuesten Nachrichten ↓</button></div><form><p class="dm-reply" data-reply hidden></p><label for="dm-text" class="dm-composer-label">Nachricht</label><div class="dm-composer-row"><textarea id="dm-text" rows="2" maxlength="1000" placeholder="Nachricht schreiben …"></textarea><button class="btn" data-send>Senden</button></div><div class="dm-composer-tools"><small data-length hidden></small><button type="button" class="btn g" data-cancel hidden>Bearbeitung abbrechen</button></div></form></section></main></div><p data-status role="status"></p>';
+
   document.body.append(dialog);
   const el = selector => dialog.querySelector(selector);
   const list = el('[data-list]'), thread = el('[data-thread]'), feed = el('[data-feed]');
@@ -245,7 +246,7 @@
   }
   function row(name,preview,m,key,unread,open,peer){
     const b=button('',open), avatar=document.createElement('span'), body=document.createElement('span'), title=document.createElement('strong'), sub=document.createElement('small'), side=document.createElement('span');
-    b.className='dm-row';b.dataset.chatKey=key;avatar.className='dm-avatar';avatar.textContent=name.slice(0,2).toUpperCase();
+    b.className='dm-row';b.dataset.chatKey=key;b.setAttribute('aria-current',String(session?.key===key));b.classList.toggle('dm-unread',hasUnread(unread));avatar.className='dm-avatar';avatar.textContent=name.slice(0,2).toUpperCase();
     title.textContent=name;if(peer)title.append(olChatDot(peer));sub.textContent=preview;body.append(title,sub);
     side.className='dm-row-side';side.textContent=(pref(key).pinned?'📌 ':'')+(pref(key).muted?'🔕 ':'')+(m?formattedTime(m.created):'');
     if(hasUnread(unread)){
@@ -260,7 +261,7 @@
     return date.toDateString()===new Date().toDateString()?date.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):date.toLocaleDateString('de-DE',{day:'numeric',month:'short'});
   }
   function drawIndex(){
-    if(!dialog.open || session || indexTab!=='private')return;
+    if(!dialog.open || indexTab!=='private')return;
     const term=el('[data-search]').value.toLocaleLowerCase().trim();
     const latest=p=>watched.get(p)?.latest;
     const peers=[...watched.keys()].filter(p=>olNameOf(p).toLocaleLowerCase().includes(term));
@@ -285,7 +286,7 @@
       summaries.get(previous.key)?.resume();
     }
     input.readOnly=false;
-    el('[data-reply]').hidden=true;el('[data-latest]').hidden=true;el('[data-length]').hidden=true; feed.replaceChildren(); input.value = ''; status.textContent = '';
+    el('.dm-thread-menu').open=false;el('[data-reply]').hidden=true;el('[data-latest]').hidden=true;el('[data-length]').hidden=true; feed.replaceChildren(); input.value = ''; status.textContent = '';
     el('[data-cancel]').hidden = true; el('[data-send]').textContent = 'Senden';
   }
   function close(){
@@ -302,14 +303,16 @@
     if (session?.peer && (!OL.F[session.peer] || !olAllowed(session.peer))) {
       open(); status.textContent = 'Diese Unterhaltung ist gesperrt.'; return;
     }
-    if(session){drawTitle(session);drawActions(session);if(session.group)queueRender(session);return;}
+    if(session){drawTitle(session);drawActions(session);if(session.group)queueRender(session);}
     if(indexTab==='groups')window.groupChat?.render();
     else drawIndex();
   }
   function drawTitle(target){
-    const title=el('h2');
-    title.textContent=target?(target.peer?olNameOf(target.peer):target.name):'Chats';
-    if(target?.peer)title.append(olChatDot(target.peer));
+    const name=target?(target.peer?olNameOf(target.peer):target.name):'';
+    el('[data-thread-name]').textContent=target?.group?name.split(' · ')[0]:name;
+    el('.dm-thread-avatar').textContent=target?.group?'👥':name.slice(0,2).toUpperCase();
+    el('[data-thread-info]').textContent=target?.peer?(OL.P[target.peer]?.g?'Spielt '+olGameName(OL.P[target.peer].g):OL.P[target.peer]?'Online':'Offline'):target?.group?name.split(' · ').slice(1).join(' · '):'';
+    if(target?.peer)el('[data-thread-info]').prepend(olChatDot(target.peer));
   }
   function drawActions(s){
     el('[data-mute]').textContent=pref(s.key).muted?'Vorschau einschalten':'Stummschalten';
@@ -329,9 +332,10 @@
     stop();hideAlert();indexTab=tab;
     if(!dialog.open){returnFocus=document.activeElement===document.body?launcher:document.activeElement;dialog.showModal();}
     const active=!!target;
-    el('[data-index]').hidden=active||tab!=='private';
-    el('[data-group-list]').hidden=active||tab!=='groups';
-    el('[data-tabs]').hidden=active;
+    dialog.classList.toggle('dm-has-thread',active);
+    el('[data-index]').hidden=tab!=='private';
+    el('[data-group-list]').hidden=tab!=='groups';
+    el('[data-welcome]').hidden=active;
     el('[data-private]').setAttribute('aria-pressed',String(tab==='private'));
     el('[data-groups]').setAttribute('aria-pressed',String(tab==='groups'));
     thread.hidden=!active;el('[data-back]').hidden=!active;
@@ -341,11 +345,11 @@
     s.receiptTimer=setInterval(()=>pollReceipts(s),8000);
     pollReceipts(s);
     summaries.get(s.key)?.pause();
-    el('[data-block]').hidden=!s.peer;el('[data-manage]').hidden=!s.group;
+    el('[data-block]').hidden=!s.peer;el('[data-profile]').hidden=!s.peer;el('[data-manage]').hidden=!s.group;
     drawActions(s);
     updateComposer();
     const loading=document.createElement('p');loading.className='dm-empty';loading.textContent='Verlauf wird geladen …';feed.append(loading);
-    feed.setAttribute('aria-busy','true');older.hidden=true;(reply?input:el('[data-back]')).focus();
+    feed.setAttribute('aria-busy','true');older.hidden=true;sync();(reply||!matchMedia('(max-width:760px)').matches?input:el('[data-back]')).focus();
     page(s, null);
   }
   function page(s, before) {
@@ -567,6 +571,7 @@
   for(const [attr,field] of [['data-mute','muted'],['data-pin','pinned']]){
     el('['+attr+']').onclick=()=>{const s=session;if(s)setPref(s.key,field,pref(s.key)[field]?null:true).catch(()=>{status.textContent='Einstellung konnte nicht gespeichert werden.';});};
   }
+  el('[data-profile]').onclick=()=>{const peer=session?.peer;if(peer&&window.PlatformDashboard?.openFriendProfile(peer))close()};
   el('[data-manage]').onclick=()=>{if(session?.group)window.groupChat.manage(session.group);};
   el('[data-block]').onclick=()=>{if(session)olBlock(session.peer);};
   dialog.addEventListener('keydown',e=>e.stopPropagation());
@@ -577,7 +582,7 @@
   window.directChat={open,close,sync,logout,show,row,groupKey,pref,markSeen,badge,notify:showAlert,hideAlert,save,dialog,watchSummary,hasUnread,
     isOnline:()=>identity?.online===true,
     current:()=>session,
-    isGroupIndex:()=>dialog.open && !session && indexTab==='groups',
+    isGroupIndex:()=>dialog.open && indexTab==='groups',
     status:text=>{status.textContent=text;},
     groupList:el('[data-group-list]')
   };
