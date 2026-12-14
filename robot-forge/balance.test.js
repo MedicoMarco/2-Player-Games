@@ -1,7 +1,7 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession, DT, loadPhysics, rotate } from './arena.js';
-import { arenaBuild, PARTS, starter, validate } from './workshop.js';
+import { arenaBuild, PARTS, partHealth, actionUpgrade, driveUpgrade, starter, validate } from './workshop.js';
 
 before(loadPhysics);
 const idle = { forward: 0, turn: 0, strafe: 0 };
@@ -19,18 +19,19 @@ for (const type of ['drum', 'spiral', 'twins']) {
       match.step({ ...idle, pulse: true }, idle);
       for (let i = 0; i < 10; i++) match.step(idle, idle);
       const first = player.points;
-      assert.ok(first > 0 && first < 3);
+      assert.ok(first > 0 && first <= profile.damage / Math.floor(profile.duration / profile.tick) * 1.9);
       const frames = Math.round(profile.tick / DT);
       for (let i = 0; i < frames; i++) match.step(idle, idle);
-      assert.equal(player.points, 2 * first);
+      assert.ok(player.points > first && player.points <= 3 * first + 1e-6);
+      const second = player.points;
       position(8);
       for (let i = 0; i < 3 * frames; i++) match.step(idle, idle);
-      assert.equal(player.points, 2 * first);
+      assert.equal(player.points, second);
       position(1.52);
       match.step(idle, idle);
-      assert.ok(Math.abs(player.points - 3 * first) < 1e-6);
+      assert.ok(player.points > second && player.points - second <= first * 1.7 + 1e-6);
       while (match.elapsed < profile.duration + .1) match.step(idle, idle);
-      assert.ok(player.points > 3 * first && player.points < profile.damage);
+      assert.ok(player.points >= second && player.points <= profile.damage * 1.7 + 1e-6);
       const final = player.points;
       for (let i = 0; i < 30; i++) match.step(idle, idle);
       assert.equal(player.points, final);
@@ -117,4 +118,12 @@ test('sideways and inverted chassis retain motor commands, including reverse and
     match.step(idle);
     assert.deepEqual(robot.motor,idle);
   } finally { match.dispose(); }
+});
+
+test('later weapons are more durable and upgrades increase speed, damage and health', () => {
+  assert.ok(PARTS.twins.hp > PARTS.punch.hp);
+  assert.ok(PARTS.pendulum.hp > PARTS.pulse.hp);
+  assert.ok(partHealth('wheel', 2) > partHealth('wheel', 0) * 1.4);
+  assert.equal(actionUpgrade(2), 1.28);
+  assert.equal(driveUpgrade(2), 1.18);
 });

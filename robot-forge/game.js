@@ -1,4 +1,4 @@
-import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
+import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
   SERIES, SHELLS, SHELL_BONUS, shellOf, withShell, arenaBuild, actionTypes, catalogEntries, turnGroup, turnOf, validate } from './workshop.js';
 import { createSession, damageStage, DURATION, DT, loadPhysics } from './arena.js';
 import { ACTION_KEYS, assignBinding, bindingsFor, bindDriveButton, driveAxes } from './controls.js';
@@ -729,12 +729,13 @@ function showPart(type) {
   };
   $('part-research').dataset.tech = tech?.id ?? '';
   $('part-details').replaceChildren(...Object.entries({
-    Haltbarkeit: `${Math.round(spec.hp * (1 + level * .13))} LP`, Masse: `${spec.mass.toLocaleString('de-DE')} kg`, Baubudget: `${spec.cost} Punkte`,
+    Haltbarkeit: `${partHealth(type, level)} LP`, Masse: `${spec.mass.toLocaleString('de-DE')} kg`, Baubudget: `${spec.cost} Punkte`,
     Stufe: ['I', 'II', 'III'][level],
     ...(spec.drive ? {
-      Tempo: spec.drive[0].toLocaleString('de-DE'), Lenkung: spec.drive[1].toLocaleString('de-DE'),
+      Tempo: (Math.round(spec.drive[0] * driveUpgrade(level) * 100) / 100).toLocaleString('de-DE'), Lenkung: spec.drive[1].toLocaleString('de-DE'),
       Seitenführung: spec.drive[2].toLocaleString('de-DE'), Seitwärtsfahrt: spec.drive[3].toLocaleString('de-DE'),
     } : {}),
+    ...(spec.pulse ? { Schaden: `${Math.round(spec.pulse.damage * actionUpgrade(level) * 10) / 10} LP (Haupttreffer)`, Mehrfachtreffer: 'Bis zu 3 Module' } : {}),
     Freischaltung: owned ? 'Verfügbar' : `${blueprint(book.career, tech.id).label} · ${tech.points} FP`,
   }).flatMap(([title, detail]) => {
     const dt = document.createElement('dt');

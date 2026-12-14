@@ -101,27 +101,34 @@ test('driving cannot lift a bot off its side without a gyro', async () => {
   } finally { practice.dispose(); }
 });
 
-test('a pulse earns points, respects cooldown and can detach a disabled module', async () => {
+test('a pulse hits multiple modules, respects cooldown and can detach a disabled module', async () => {
   await loadPhysics();
   const match = createSession(starter(), false);
   try {
-    match.player.body.setTranslation({ x: 0, y: .54, z: 0 }, true);
-    match.opponent.body.setTranslation({ x: 0, y: .54, z: 3.5 }, true);
-    match.step({ ...idle, pulse: true });
-    assert.equal(match.player.points, 18);
-    const target = match.opponent.modules.find(state => state.part.type === 'buffer');
-    assert.equal(target.hp, 56);
-    match.step({ ...idle, pulse: true });
-    assert.equal(target.hp, 56);
-    for (let shot = 0; shot < 4; shot++) {
+    const stage = () => {
+      match.player.body.setTranslation({ x: 0, y: .54, z: 0 }, true);
+      match.opponent.body.setTranslation({ x: 0, y: .54, z: 3.5 }, true);
+      match.player.body.setRotation({x:0,y:0,z:0,w:1},true);
+      match.opponent.body.setRotation({x:0,y:1,z:0,w:0},true);
+      for (const r of match.robots) { r.body.setLinvel({x:0,y:0,z:0},true); r.body.setAngvel({x:0,y:0,z:0},true); }
+    };
+    stage();
+    match.step({ ...idle, pulse: true }, idle);
+    assert.ok(match.player.points > 16 && match.player.points <= 16 * 1.7 + 1e-6);
+    const damaged = match.opponent.modules.filter(m => m.hp < m.maxHp);
+    assert.ok(damaged.length >= 2 && damaged.length <= 3);
+    const target = match.opponent.modules.find(m => m.part.type === 'buffer');
+    assert.equal(target.hp, target.maxHp - 16);
+    const after = match.player.points;
+    match.step({ ...idle, pulse: true }, idle);
+    assert.equal(match.player.points, after);
+    for (let shot = 0; shot < 8 && target.hp > 0; shot++) {
+      stage();
       match.player.pulse = 0;
-      match.step({ ...idle, pulse: true });
+      match.step({ ...idle, pulse: true }, idle);
     }
     assert.equal(target.hp, 0);
-    assert.equal(match.fragments.length, 1);
-    const fresh = createSession(starter(), false);
-    try { assert.equal(fresh.opponent.modules.find(state => state.part.type === 'buffer').hp, 74); }
-    finally { fresh.dispose(); }
+    assert.ok(match.fragments.length >= 1);
   } finally { match.dispose(); }
 });
 

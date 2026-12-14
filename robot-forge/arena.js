@@ -1,5 +1,5 @@
 import RAPIER from './vendor/rapier.mjs';
-import { CELL, DECK, PARTS, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
+import { CELL, DECK, PARTS, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
 import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition } from './venues.js';
 import { FFA_LIMIT, spawnPoint, checkFinish } from './ffa.js';
 
@@ -105,7 +105,7 @@ export function createSession(parts, practice, name, options = {}) {
     robot.modules = design.map(part => {
       const collider = world.createCollider(colliderFor(part, true).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
       const level = Math.max(0, Math.min(2, levels[part.type] || 0));
-      const maxHp = Math.round(PARTS[part.type].hp * (1 + level * .13) * armor * (part.type === 'core' ? robot.shell.core ?? 1 : 1));
+      const maxHp = Math.round(partHealth(part.type, level) * armor * (part.type === 'core' ? robot.shell.core ?? 1 : 1));
       const state = { part, hp: maxHp, maxHp, level, collider, id: cellKey(part) };
       owners.set(collider.handle, { robot, state });
       return state;
@@ -213,7 +213,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (!spec.drive) continue;
       const [speed, turn, grip, strafe] = spec.drive;
       const sideways = part.turn % 2 !== 0;
-      result.speed += (sideways ? strafe : speed) * strength * (1 + level * .045);
+      result.speed += (sideways ? strafe : speed) * strength * driveUpgrade(level);
       result.strafe += (sideways && strafe > 0 ? speed : strafe) * strength;
       result.turn += turn * strength;
       result.grip += grip * strength;
@@ -396,10 +396,30 @@ export function createSession(parts, practice, name, options = {}) {
     }
   }
 
+  // A single activation can damage up to three distinct nearby modules.
+  // Secondary contacts have reduced damage; impulse is still applied once.
+  const splashWeights = [1, .45, .25];
+  function hitModules(target, start, facing, range, cone) {
+    return target.modules.flatMap(module => {
+      if (module.hp <= 0) return [];
+      const point = moduleTransform(target, module.part);
+      const dx = point.x - start.x, dz = point.z - start.z;
+      const distance = Math.hypot(dx, point.y - start.y, dz);
+      return distance <= range && dx * facing.x + dz * facing.z >= cone * distance
+        ? [{ other: target, module, point, distance }] : [];
+    }).sort((a, b) => a.distance - b.distance);
+  }
+  function applyModuleHits(robot, hits, amount, source, spread) {
+    const first = hits[0];
+    if (!first) return;
+    hits.filter(hit => hit.distance <= first.distance + spread).slice(0, splashWeights.length)
+      .forEach((hit, i) => { robot.points += damage(hit.other, hit.module, amount * splashWeights[i], source); });
+  }
+
   function pulse(robot, state) {
     const start = moduleTransform(robot, state.part);
     const facing = rotate(rotate({ x: 0, y: 0, z: 1 }, axisRotation(state.part.turn * Math.PI / 2, 'y')), robot.body.rotation());
-    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * (1 + state.level * .055);
+    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
     const profile = PARTS[state.part.type].pulse;
     const { range, cone, damage: power, push } = profile;
     effects.push({ kind: 'pulse', ...start, facing, range, cone, color: robot.index ? '#73eaff' : '#ffc07b' });
@@ -410,17 +430,13 @@ export function createSession(parts, practice, name, options = {}) {
     const dx = pos.x - start.x;
     const dz = pos.z - start.z;
     const distance = Math.hypot(dx, dz) || .01;
-    const available = target.modules.filter(entry => entry.hp > 0);
-    const nearest = available.reduce((winner, entry) => {
-      const p = moduleTransform(target, entry.part);
-      const d = Math.hypot(start.x - p.x, start.y - p.y, start.z - p.z);
-      return d < winner.distance ? { entry, distance: d } : winner;
-    }, { entry: available[0], distance: Infinity }).entry;
-    if (nearest) robot.points += damage(target, nearest, power * strength, 'pulse');
+    const hits = hitModules(target, start, facing, range, cone);
+    if (!hits.length) return;
+    applyModuleHits(robot, hits, power * strength, 'pulse', 1.25);
     const braced = target.stabilityTime && target.brace?.hp > 0;
     const impulse = target.body.mass() * strength * push * (braced ? 1.8 / 3.7 : 1);
     target.body.applyImpulseAtPoint({ x: dx / distance * impulse, y: impulse * .27, z: dz / distance * impulse },
-      nearest ? moduleTransform(target, nearest.part) : pos, true);
+      hits[0].point, true);
   }
 
   function contactMove(robot, move) {
@@ -436,28 +452,20 @@ export function createSession(parts, practice, name, options = {}) {
     const start = moduleTransform(robot, state.part);
     const direction = state.part.turn * Math.PI / 2;
     const facing = rotate({ x: Math.sin(direction), y: 0, z: Math.cos(direction) }, robot.body.rotation());
-    let best = profile.range;
-    let hit;
+    let hits = [];
     for (const other of robots) {
       if (other.team === robot.team || !alive(other)) continue;
-      for (const module of other.modules) {
-        if (module.hp <= 0) continue;
-        const point = moduleTransform(other, module.part);
-        const dx = point.x - start.x, dz = point.z - start.z;
-        const distance = Math.hypot(dx, point.y - start.y, dz);
-        if (distance > best || dx * facing.x + dz * facing.z < profile.cone * distance) continue;
-        best = distance;
-        hit = { other, module, point };
-      }
+      const candidates = hitModules(other, start, facing, profile.range, profile.cone);
+      if (candidates.length && (!hits.length || candidates[0].distance < hits[0].distance)) hits = candidates;
     }
-    if (!hit) return;
+    if (!hits.length) return;
     // Split the full activation budget across contact ticks. Missed ticks never accumulate.
     const ticks = profile.tick ? 1 + Math.floor((end - delay) / profile.tick) : 1;
     if (profile.tick) move.nextHit = session.elapsed + profile.tick;
     else move.spent = true;
-    const { other, module, point } = hit;
-    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * (1 + state.level * .055);
-    robot.points += damage(other, module, profile.damage * strength / ticks, 'impact');
+    const { other, point } = hits[0];
+    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
+    applyModuleHits(robot, hits, profile.damage * strength / ticks, 'impact', .95);
     const power = strength / ticks * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
     const force = other.body.mass() * profile.push * power;
     if (profile.slow) {

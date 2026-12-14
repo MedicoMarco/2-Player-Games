@@ -1,4 +1,4 @@
-import { PARTS } from './workshop.js';
+import { PARTS, partHealth } from './workshop.js';
 import { LEAGUES, LESSONS, RESEARCH, bayOffer, designIssues, leagueStatus, opponentById, opponentDesign,
   blueprint, moduleName, nextBlueprints, rivalDesign, rivalEvent, leagueJobs, leagueTitle, scheduledOpponent, researchBlock, researchPlan, upgradeOffer, winReward } from './career.js';
 import { ALL_ARENAS as VENUES } from './venues.js';
@@ -337,14 +337,14 @@ function researchScreen(state, actions) {
   if (tab === 'upgrades') {
     for (const type of career.owned) {
       const card = el('article', '', 'panel research-card');
-      const { name, hp, drive } = PARTS[type];
+      const { name, drive } = PARTS[type];
       const offer = upgradeOffer(career, type);
-      const description = drive ? 'Höhere Haltbarkeit und etwas mehr Fahrleistung.'
-        : PARTS[type].pulse ? 'Höhere Haltbarkeit und ein stärkerer Impuls.'
-          : 'Höhere Haltbarkeit.';
+      const description = drive ? '+22 % Basis-LP und +9 % Basistempo je Stufe.'
+        : PARTS[type].pulse ? '+22 % Basis-LP und +14 % Basisschaden je Stufe.'
+          : type === 'core' ? '+13 % Basis-LP je Stufe.' : '+22 % Basis-LP je Stufe.';
       const icon = actions.previewPart(type);
       if (icon) card.append(icon);
-      card.append(el('h3', name), more(description), el('b', `Stufe ${['I', 'II', 'III'][offer.current]} · ${Math.round(hp * (1 + offer.current * .13))} LP`, 'tech-status'));
+      card.append(el('h3', name), more(description), el('b', `Stufe ${['I', 'II', 'III'][offer.current]} · ${partHealth(type, offer.current)} LP`, 'tech-status'));
       const improve = command(offer.why === 'Höchststufe' ? 'Höchststufe' : `Verbessern · ${offer.price} Spielgeld`,
         () => actions.upgrade(type), 'primary', !!offer.why);
       improve.dataset.upgrade = type;
