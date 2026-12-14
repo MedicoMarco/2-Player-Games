@@ -206,11 +206,13 @@ export const BRANCHES = [
     Rotation: ['drum','spiral','twins'],
     'Hub & Griff': ['vault','claw'],
     Stoß: ['punch','repulsor','pendulum'],
+    Hitze: ['flame'],
   }],
   ['Schutz', '#77f8bc', {
     Panzerung: ['armor','honeycomb','ceramic','laminate','carbon'],
     Balance: ['anchor','keel','flexjoint'],
     Aktivschutz: ['brake','dampener','gyro'],
+    Stoßplatten: ['spikepad'],
   }],
   ['Technik', '#c4a4ff', {
     Werkstatt: ['beacon','service','precision'],

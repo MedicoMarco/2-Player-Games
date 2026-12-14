@@ -84,7 +84,7 @@ test('ceramic absorbs direct pulses and the active damper protects other modules
 
 test('the new modules are usable through the career and all appear in legal AI builds', () => {
   const variants = ['lightframe', 'ceramic', 'anchor', 'skid', 'sprintwheel', 'rollers', 'crawler', 'repulsor', 'dampener', 'flywheel'];
-  assert.equal(Object.keys(PARTS).length, 56);
+  assert.equal(Object.keys(PARTS).length, 58);
   const known = new Set(OPPONENTS.flatMap(bot => opponentDesign(bot).map(part => part.type)));
   assert.deepEqual(variants.filter(type => !known.has(type)), []);
   const { career } = restoreBook(null);
@@ -261,4 +261,12 @@ test('specialized coolers pick the strongest live bonus per channel and never sh
       }
     } finally { game.dispose(); }
   }
+});
+
+test('new virtual modules have separate active and passive behavior',()=>{
+ assert.ok(PARTS.flame.pulse.heat && PARTS.flame.pulse.range < 2);
+ assert.ok(PARTS.flame.pulse.tick > 0);
+ assert.ok(PARTS.spikepad.impactPad && !PARTS.spikepad.pulse);
+ assert.ok(RESEARCH.some(item=>item.type==='flame'));
+ assert.ok(RESEARCH.some(item=>item.type==='spikepad'));
 });

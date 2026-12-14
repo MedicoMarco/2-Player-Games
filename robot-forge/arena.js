@@ -155,6 +155,7 @@ export function createSession(parts, practice, name, options = {}) {
     if (state.hp <= 0) return 0;
     if (source === 'pulse') amount *= 1 - (PARTS[state.part.type].pulseResistance ?? 0);
     if (source === 'impact') amount *= 1 - (PARTS[state.part.type].impactResistance ?? 0);
+    if (source === 'heat' && PARTS[state.part.type].heatShield && amount !== 4) amount *= .5;
     if (source !== 'test' && target.stabilityTime && target.brace?.hp > 0) {
       amount *= 1 - PARTS[target.brace.part.type].brace.absorption;
     }
@@ -465,7 +466,7 @@ export function createSession(parts, practice, name, options = {}) {
     else move.spent = true;
     const { other, point } = hits[0];
     const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
-    applyModuleHits(robot, hits, profile.damage * strength / ticks, 'impact', .95);
+    applyModuleHits(robot, hits, profile.damage * strength / ticks, profile.heat ? 'heat' : 'impact', profile.spread ?? .95);
     const power = strength / ticks * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
     const force = other.body.mass() * profile.push * power;
     if (profile.slow) {
@@ -519,7 +520,7 @@ export function createSession(parts, practice, name, options = {}) {
     const activePulse = selectedAction(robot);
     const profile = activePulse && PARTS[activePulse.part.type].pulse;
     const coilAngle = activePulse ? activePulse.part.turn * Math.PI / 2 : 0;
-    const attackRange = profile?.contact ? (profile.duration < .8 || profile.slow ? 3.55 : 4.5) : Math.min(aiSettings.attack, profile?.range ?? 0);
+    const attackRange = profile?.contact ? (profile.heat ? 3 : profile.duration < .8 || profile.slow ? 3.55 : 4.5) : Math.min(aiSettings.attack, profile?.range ?? 0);
     const aimCoil = coilAngle && robot.pulse < .23 && distance > 1.6 && distance < attackRange;
     let desired = Math.atan2(targetX, targetZ) + orbit;
     desired += avoidAhead(p, desired, Math.hypot(targetX, targetZ));
@@ -624,7 +625,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (!left || !right || left.robot.team === right.robot.team) return;
       const pair = pairsByKey.get(pairKey(left.robot, right.robot));
       if (!pair || pair.closing <= 1.55 || pair.ready > session.elapsed) return;
-      const bumper = left.state.part.type === 'buffer' || right.state.part.type === 'buffer';
+      const bumper = ['buffer','spikepad'].includes(left.state.part.type) || ['buffer','spikepad'].includes(right.state.part.type);
       if (!pair.hit || (bumper && !pair.bumper)) {
         pair.hit = [left, right];
         pair.bumper = bumper;
@@ -636,13 +637,13 @@ export function createSession(parts, practice, name, options = {}) {
       for (let i = 0; i < 2; i++) {
         const { robot, state } = pair.hit[i];
         const other = pair.hit[1 - i];
-        const bumper = other.state.part.type === 'buffer';
+        const bumper = ['buffer','spikepad'].includes(other.state.part.type);
         const bumperForward = rotate({ x: 0, y: 0, z: 1 }, axisRotation(other.state.part.turn * Math.PI / 2, 'y'));
         const nose = rotate(bumperForward, other.robot.body.rotation());
         const relative = robot.body.translation();
         const source = other.robot.body.translation();
         const direct = (relative.x - source.x) * nose.x + (relative.z - source.z) * nose.z > pair.span * .54;
-        other.robot.points += damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? 3.5 : 2.5), 1, 35), 'impact');
+        other.robot.points += damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? (other.state.part.type === 'spikepad' ? 4.7 : 3.5) : 2.5), 1, 35), 'impact');
       }
     }
   }

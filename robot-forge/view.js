@@ -619,6 +619,27 @@ export function createView(canvas) {
     }
 
     switch (part.type) {
+      case 'spikepad': {
+        chamfer(design,.88,.40,.65,0,y,-.10,paint);
+        box(design,.94,.33,.13,0,y,.27,steel);
+        for(let i=0;i<5;i++){
+          const tip=mesh(design,geometry('spike-pad-game-tip',()=>new T.ConeGeometry(.085,.18,4)),trim,(i-2)*.17,y,.39,'metal');
+          tip.rotation.x=Math.PI/2;
+        }
+        break;
+      }
+      case 'flame': {
+        chamfer(design,.82,.39,.69,0,y,-.08,paint);
+        box(design,.55,.13,.57,0,y+.24,-.08,0xff7632,'glow');
+        cylinder(design,.16,.29,0,y,.30,steel,'metal').rotation.x=Math.PI/2;
+        const glow=new T.Group();design.add(glow);glow.position.set(0,y,.48);
+        for(let i=0;i<4;i++){
+          const puff=mesh(glow,geometry('flame-game-puff',()=>new T.SphereGeometry(1,8,6)),i%2?0xffb33e:0xff5d24,0,0,.14+i*.20,'glow');
+          puff.scale.set(.12+i*.045,.10+i*.03,.25);
+        }
+        glow.visible=false;animation.push({obj:glow,kind:'flame',phase:0});
+        break;
+      }
       case 'claw':
       case 'punch':
       case 'pendulum':
@@ -1637,6 +1658,12 @@ export function createView(canvas) {
         const load = stopped ? 0 : robot ? Math.min(1, speed / 8 + (robot.boostTime > 0 ? .7 : 0)) : .18 + .16 * Math.sin(time * 2);
         if (kind === 'fan') obj.rotation.y += phase * dt * (stopped ? 0 : 3 + load * 12);
         else obj.rotation.x += (.14 + load * .92 - obj.rotation.x) * (1 - Math.exp(-9 * dt));
+        continue;
+      }
+      if(kind==='flame'){
+        const move=robot?.moves.find(item=>item.index===index);
+        obj.visible=robot?!!move&&robot.modules[index].hp>0:time%3.8<1.8;
+        obj.scale.set(1+.12*Math.sin(time*29),1+.14*Math.cos(time*33),1+.13*Math.sin(time*25));
         continue;
       }
       const profile = PARTS[kind]?.pulse;

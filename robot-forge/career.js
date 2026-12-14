@@ -48,6 +48,8 @@ export const RESEARCH = [
     ['brake', 'Bremsregelung', 3, ['twinwheel']],
     ['cooler', 'Aktivkühlung', 5, ['thermal', 'service']],
     ['punch', 'Boxfaust', 2, []],
+    ['spikepad', 'Stoßplatte', 3, ['armor']],
+    ['flame', 'Flammenwerfer', 5, ['thermal']],
     ['vault', 'Heber', 3, []],
     ['drum', 'Trommel', 4, []],
     ['claw', 'Greifer', 4, ['vault']],
@@ -73,9 +75,9 @@ const TECH = new Map(RESEARCH.map(item => [item.id, item]));
 // Zero-based win milestones. The last slot is the final.
 export const BLUEPRINTS = [
   {0:['armor','beacon'], 1:['omni','punch'], 2:['anchor'], 3:['sprintwheel'], 5:['reverse'], 6:['vault'], 11:['service','twinwheel','drum']},
-  {0:['track'], 1:['thermal'], 2:['honeycomb'], 3:['strider'], 4:['keel'], 6:['claw'], 8:['launch'], 9:['boostcooler'], 11:['rollers','ceramic']},
+  {0:['track'], 1:['thermal'], 2:['honeycomb','spikepad'], 3:['strider'], 4:['keel'], 6:['claw'], 8:['launch'], 9:['boostcooler'], 11:['rollers','ceramic']},
   {0:['brake'], 1:['flexjoint'], 2:['flywheel'], 3:['dampener'], 5:['laminate'], 6:['spiral'], 8:['pivottrack'], 11:['walker','crawler']},
-  {0:['tripod'], 1:['carbon'], 2:['racetrack'], 3:['repulsor'], 5:['vector'], 6:['pendulum'], 8:['bracecooler'], 11:['precision']},
+  {0:['tripod'], 1:['carbon'], 2:['racetrack'], 3:['repulsor'], 5:['vector','flame'], 6:['pendulum'], 8:['bracecooler'], 11:['precision']},
   {0:['cooler'], 1:['gyro'], 2:['rocktrack'], 3:['overdrive'], 6:['twins'], 11:['hexapod']},
 ];
 const gates = new Map();
@@ -278,7 +280,8 @@ export function claimJob(career, tier, id) {
   return true;
 }
 const TUNED_MODULES = {
-  '2-10': { deck: 'reverse' },
+  '2-10': { buffer: 'spikepad', deck: 'reverse' },
+  '4-11': { pulse: 'flame' },
   '2-12': { armor: 'keel' },
   '3-10': { deck: 'launch' },
   '3-12': { deck: 'boostcooler' },
