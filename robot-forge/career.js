@@ -107,152 +107,84 @@ export function nextBlueprints(career, tier) {
 // Every career opponent has an individual, deterministic game-editor loadout.
 // First two entries are drives; the third is always an active arena module.
 // The order follows the existing opponent IDs so no save migration is needed.
+// Fixed slot groups for the fictional editor, in recipe order.
+// Each of the 60 recipes is authored individually. No random modules,
+// budget-filler pass or asymmetric expansion is applied.
+const CAREER_SLOTS = [[[-1,0,0],[1,0,0]],[[-1,-1,0],[1,-1,0]],[[-1,1,0],[1,1,0]],[[0,1,0]],[[0,-1,0]],[[0,0,1]],[[0,1,1]],[[0,-1,1]],[[-2,0,0],[2,0,0]],[[-1,1,0],[1,1,0]],[[-1,-1,0],[1,-1,0]],[[-1,0,1],[1,0,1]],[[0,-2,0]],[[-2,1,0],[2,1,0]],[[-2,-1,0],[2,-1,0]]];
 const CAREER_LOADOUTS = [
   [ // Einsteiger
-    "wheel wheel pulse deck light",
-    "wheel wheel punch deck wedge fin",
-    "driftwheel driftwheel pulse skid fin",
-    "wheel twinwheel vault deck stabilizer",
-    "sprintwheel sprintwheel punch quickboost lightframe",
-    "twinwheel twinwheel pulse armor beacon",
-    "omni omni pulse wedge stabilizer",
-    "sprintwheel sprintwheel punch quickboost deck fin",
-    "twinwheel twinwheel vault armor skid wedge",
-    "omni omni pulse anchor beacon deck",
-    "wheel wheel pulse buffer stabilizer deck armor",
-    "track track drum armor stabilizer outrigger",
+    "wheel - - pulse deck stabilizer - - - armor - - fin",
+    "wheel - - punch armor stabilizer - - - honeycomb",
+    "driftwheel - - pulse skid quickboost - - - honeycomb - - fin",
+    "twinwheel - - vault anchor stabilizer - - - skid - - beacon",
+    "sprintwheel - - punch deck quickboost - - - armor - - light",
+    "twinwheel - - pulse armor stabilizer - - - outrigger - - beacon",
+    "omni - - pulse lightframe stabilizer - - - wedge - - fin",
+    "sprintwheel - - punch reverse quickboost - - - skid - - light",
+    "wheel wheel - vault deck - - - - skid - - light",
+    "omni - - pulse anchor stabilizer - - - lightframe",
+    "wheel - - pulse armor buffer - - - armor",
+    "track - - drum anchor stabilizer - - - wedge",
   ],
-  [ // Regionalliga
-    "sprintwheel sprintwheel drum quickboost carbon fin",
-    "omni omni drum honeycomb fin deck",
-    "track track punch anchor thermal",
-    "driftwheel twinwheel claw reverse skid outrigger lightframe",
-    "track track vault keel brake",
-    "strider strider pulse thermal beacon deck",
-    "twinwheel twinwheel claw spikepad honeycomb lightframe",
-    "rollers rollers pulse reverse lightframe deck",
-    "strider strider drum armor boostcooler",
-    "track track drum spikepad reverse",
-    "omni omni claw dampener pulse",
-    "track track drum keel honeycomb beacon armor",
+  [ // Regional
+    "sprintwheel sprintwheel - drum deck quickboost pulse boostcooler - lightframe",
+    "omni omni - drum carbon pulse - - carbon wedge",
+    "track track - punch keel stabilizer - - - armor",
+    "twinwheel twinwheel - claw reverse pulse - brake - honeycomb",
+    "track track - vault anchor stabilizer pulse - - wedge",
+    "strider strider - pulse thermal boostcooler - - - honeycomb",
+    "twinwheel twinwheel - claw armor pulse - - - spikepad - - deck",
+    "rollers rollers - pulse reverse stabilizer drum - - lightframe",
+    "strider strider - drum armor pulse - - - wedge",
+    "track track - drum thermal pulse - reverse - wedge",
+    "omni omni - claw ceramic pulse - stabilizer - lightframe",
+    "track track - drum keel stabilizer - reverse - wedge",
   ],
-  [ // Profiliga
-    "track track spiral skid reverse deck",
-    "omni omni claw ceramic launch deck",
-    "tripod tripod drum carbon flexjoint deck",
-    "racetrack racetrack spiral thermal fin deck",
-    "sprintwheel sprintwheel spiral flywheel pulse lightframe",
-    "crawler crawler claw anchor honeycomb deck",
-    "walker walker repulsor flexjoint gyro",
-    "track pivottrack drum laminate brake",
-    "rollers rollers spiral ceramic pulse",
-    "tripod tripod pendulum launch carbon armor",
-    "crawler track repulsor dampener drum",
-    "walker walker spiral boostcooler armor gyro",
+  [ // Profi
+    "track track - spiral keel pulse - gyro laminate armor",
+    "omni omni - claw ceramic pulse repulsor launch armor armor",
+    "tripod tripod - drum carbon spiral pulse flexjoint honeycomb honeycomb",
+    "racetrack racetrack - spiral thermal pulse - boostcooler laminate armor",
+    "sprintwheel sprintwheel - spiral carbon pulse repulsor flywheel honeycomb ceramic",
+    "crawler crawler - claw anchor repulsor pulse - armor armor",
+    "walker walker - repulsor flexjoint pulse - gyro laminate wedge",
+    "pivottrack pivottrack - drum laminate pulse - brake ceramic honeycomb",
+    "rollers rollers - spiral ceramic pulse - dampener laminate armor",
+    "tripod tripod - pendulum carbon pulse - launch laminate honeycomb",
+    "crawler crawler - repulsor armor drum - dampener laminate wedge",
+    "walker walker - spiral armor pulse - gyro ceramic wedge",
   ],
   [ // Elite
-    "tripod tripod spiral keel pulse",
-    "racetrack racetrack pendulum carbon quickboost armor",
-    "walker walker flame laminate dampener",
-    "vector vector repulsor flexjoint pulse",
-    "rollers vector spiral carbon claw armor",
-    "pivottrack pivottrack pendulum brake flame",
-    "omni vector twins honeycomb launch armor",
-    "rocktrack rocktrack drum overdrive thermal",
-    "pivottrack pivottrack flame dampener pulse",
-    "tripod tripod pendulum bracecooler gyro armor",
-    "racetrack racetrack flame armor spiral deck",
-    "rocktrack rocktrack pendulum laminate gyro wedge deck",
+    "tripod tripod - spiral keel pulse repulsor gyro laminate honeycomb - armor armor",
+    "racetrack racetrack - pendulum carbon spiral pulse quickboost laminate honeycomb - laminate carbon",
+    "walker walker - flame laminate repulsor pulse dampener armor honeycomb - laminate deck",
+    "vector vector - repulsor flexjoint pulse spiral gyro laminate wedge - laminate armor wedge",
+    "rollers vector - spiral carbon claw pulse cooler laminate honeycomb - laminate armor",
+    "pivottrack pivottrack - pendulum armor flame pulse brake laminate honeycomb - laminate armor",
+    "omni vector - twins honeycomb launch pulse gyro laminate armor - laminate armor wedge",
+    "rocktrack rocktrack - drum thermal overdrive repulsor gyro laminate wedge - laminate armor",
+    "pivottrack pivottrack - flame armor pulse repulsor dampener laminate honeycomb - laminate carbon",
+    "tripod tripod - pendulum carbon spiral pulse gyro laminate armor - laminate armor",
+    "racetrack racetrack - flame armor spiral pulse cooler laminate wedge - laminate armor wedge",
+    "rocktrack rocktrack - pendulum laminate repulsor pulse gyro armor wedge - laminate armor",
   ],
   [ // Meister
-    "vector vector twins carbon gyro armor",
-    "rocktrack rocktrack spiral laminate pulse",
-    "hexapod hexapod claw bracecooler pendulum armor",
-    "vector vector pendulum cooler flame",
-    "walker hexapod twins keel dampener armor",
-    "hexapod hexapod repulsor overdrive thermal outrigger",
-    "pivottrack pivottrack twins laminate flame armor",
-    "tripod vector spiral gyro repulsor armor",
-    "crawler rocktrack pendulum bracecooler flame armor",
-    "vector vector twins cooler spiral armor",
-    "racetrack racetrack twins overdrive pendulum armor",
-    "hexapod hexapod twins flywheel repulsor laminate",
+    "vector vector vector twins carbon spiral repulsor gyro laminate - - armor deck laminate laminate",
+    "rocktrack rocktrack rocktrack spiral laminate pulse repulsor gyro laminate - - honeycomb armor laminate lightframe",
+    "hexapod hexapod hexapod claw bracecooler pendulum repulsor gyro laminate - - honeycomb armor laminate wedge",
+    "vector vector vector pendulum cooler flame repulsor gyro laminate - - armor armor laminate carbon",
+    "walker hexapod hexapod twins keel dampener spiral gyro laminate - - armor armor laminate lightframe",
+    "hexapod hexapod hexapod repulsor thermal overdrive spiral gyro laminate - - armor armor laminate wedge",
+    "pivottrack pivottrack pivottrack twins laminate flame repulsor gyro laminate - - honeycomb deck laminate laminate",
+    "tripod vector vector spiral gyro repulsor pulse cooler laminate - - armor - laminate laminate",
+    "crawler rocktrack rocktrack pendulum bracecooler flame repulsor gyro laminate - - armor armor laminate carbon",
+    "vector vector vector twins cooler spiral pulse gyro laminate - - armor armor laminate carbon",
+    "racetrack racetrack racetrack twins overdrive pendulum repulsor gyro laminate - - armor - laminate laminate",
+    "hexapod hexapod hexapod twins laminate repulsor spiral gyro laminate - - armor armor laminate -",
   ],
 ];
-// Additional in-game editor modules for each higher-league opponent.
-// Stored explicitly so all career builds remain deterministic.
-const CAREER_EXPANSIONS = [
-  [ // Einsteigerliga
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-  ],
-  [ // Regionalliga
-    [["deck",-2,0,0],["honeycomb",-1,1,0],["pulse",0,-2,0]],
-    [["honeycomb",2,0,0],["pulse",1,1,0],["thermal",0,-2,0]],
-    [["pulse",-2,0,0],["quickboost",-1,-1,0],["thermal",-1,1,0]],
-    [["quickboost",2,0,0],["thermal",1,1,0],["outrigger",0,-2,0],["armor",0,2,0],["lightframe",-1,1,0]],
-    [["thermal",-2,0,0],["outrigger",-1,-1,0],["armor",-1,1,0],["lightframe",0,-2,0],["deck",0,2,0],["lightframe",1,-1,0]],
-    [["outrigger",2,0,0],["armor",1,1,0],["lightframe",0,-2,0],["deck",0,2,0],["honeycomb",-1,-1,0],["lightframe",-1,1,0]],
-    [["armor",-2,0,0],["lightframe",-1,1,0],["deck",0,-2,0],["honeycomb",0,2,0],["quickboost",1,-1,0],["outrigger",1,1,0]],
-    [["lightframe",2,0,0],["deck",1,1,0],["honeycomb",0,-2,0],["pulse",0,2,0],["quickboost",-1,-1,0]],
-    [["deck",-2,0,0],["honeycomb",-1,-1,0],["pulse",-1,1,0],["quickboost",0,-2,0]],
-    [["honeycomb",2,0,0],["pulse",1,-1,0],["quickboost",1,1,0],["thermal",0,-2,0]],
-    [["pulse",-2,0,0],["quickboost",-1,-1,0],["thermal",-1,1,0],["outrigger",0,-2,0],["lightframe",0,2,0]],
-    [["quickboost",2,0,0],["thermal",1,1,0],["outrigger",0,-2,0],["armor",0,2,0],["lightframe",-1,1,0]],
-  ],
-  [ // Profiliga
-    [["track",-2,0,0],["track",-1,1,0],["flexjoint",0,-2,0],["ceramic",0,2,0],["deck",1,-1,0]],
-    [["omni",2,0,0],["omni",1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["deck",-1,-1,0]],
-    [["tripod",-2,0,0],["tripod",-1,1,0],["gyro",0,-2,0],["carbon",0,2,0],["boostcooler",1,-1,0],["lightframe",1,1,0]],
-    [["racetrack",2,0,0],["racetrack",1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",-1,-1,0],["armor",-1,1,0]],
-    [["sprintwheel",-2,0,0],["sprintwheel",-1,1,0],["boostcooler",0,-2,0],["deck",0,2,0],["armor",1,-1,0],["flexjoint",1,1,0],["flexjoint",2,0,0]],
-    [["crawler",2,0,0],["crawler",1,1,0],["deck",0,-2,0],["armor",0,2,0],["pulse",-1,-1,0],["lightframe",-1,1,0]],
-    [["walker",-2,0,0],["walker",-1,-1,0],["armor",-1,1,0],["pulse",0,-2,0],["flexjoint",0,2,0]],
-    [["pivottrack",2,0,0],["track",1,-1,0],["pulse",1,1,0],["flexjoint",0,-2,0],["ceramic",0,2,0],["carbon",-1,-1,0]],
-    [["rollers",-2,0,0],["rollers",-1,-1,0],["flexjoint",-1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["carbon",1,-1,0],["deck",1,1,0]],
-    [["tripod",2,0,0],["tripod",1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["carbon",-1,-1,0],["boostcooler",-1,1,0],["deck",-2,0,0]],
-    [["crawler",-2,0,0],["track",-1,-1,0],["gyro",-1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",1,-1,0],["flexjoint",1,1,0]],
-    [["walker",2,0,0],["walker",1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",-1,-1,0],["armor",-1,1,0],["deck",-2,0,0]],
-  ],
-  [ // Eliteliga
-    [["tripod",-2,0,0],["tripod",-1,-1,0],["repulsor",-1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0]],
-    [["racetrack",2,0,0],["racetrack",1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["cooler",-1,1,0],["armor",-2,0,0],["carbon",3,0,0]],
-    [["walker",-2,0,0],["walker",-1,-1,0],["bracecooler",-1,1,0],["honeycomb",0,-2,0],["cooler",0,2,0],["armor",1,-1,0],["laminate",1,1,0]],
-    [["vector",2,0,0],["vector",1,-1,0],["honeycomb",1,1,0],["cooler",0,-2,0],["armor",0,2,0],["laminate",-1,-1,0],["carbon",-1,1,0],["repulsor",-2,0,0]],
-    [["rollers",-2,0,0],["vector",-1,1,0],["cooler",0,-2,0],["armor",0,2,0],["laminate",1,-1,0],["carbon",1,1,0],["repulsor",2,0,0],["bracecooler",-3,0,0]],
-    [["pivottrack",2,0,0],["pivottrack",1,-1,0],["armor",1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",-1,-1,0],["gyro",-1,1,0],["bracecooler",-2,0,0],["carbon",3,0,0]],
-    [["omni",-2,0,0],["vector",-1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",1,-1,0],["gyro",1,1,0],["bracecooler",2,0,0],["honeycomb",-3,0,0],["cooler",-2,-1,0],["lightframe",-2,1,0]],
-    [["rocktrack",2,0,0],["rocktrack",1,-1,0],["carbon",1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["bracecooler",-1,-1,0],["honeycomb",-1,1,0],["cooler",-2,0,0],["armor",3,0,0],["lightframe",2,-1,0]],
-    [["pivottrack",-2,0,0],["pivottrack",-1,-1,0],["repulsor",-1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["cooler",1,1,0],["armor",2,0,0],["laminate",-3,0,0]],
-    [["tripod",2,0,0],["tripod",1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["cooler",-1,1,0],["armor",-2,0,0],["laminate",3,0,0],["carbon",2,-1,0],["repulsor",2,1,0]],
-    [["racetrack",-2,0,0],["racetrack",-1,1,0],["bracecooler",0,-2,0],["honeycomb",0,2,0],["cooler",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["carbon",-3,0,0],["repulsor",-2,-1,0],["gyro",-2,1,0]],
-    [["rocktrack",2,0,0],["rocktrack",1,1,0],["honeycomb",0,-2,0],["cooler",0,2,0],["armor",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["repulsor",2,-1,0],["gyro",2,1,0],["deck",1,-2,0]],
-  ],
-  [ // Meisterliga
-    [["vector",-2,0,0],["vector",-1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["cooler",1,-1,0],["bracecooler",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0]],
-    [["rocktrack",2,0,0],["rocktrack",1,-1,0],["gyro",1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0]],
-    [["hexapod",-2,0,0],["hexapod",-1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0]],
-    [["vector",2,0,0],["vector",1,-1,0],["bracecooler",1,1,0],["honeycomb",0,-2,0],["armor",0,2,0],["laminate",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0]],
-    [["walker",-2,0,0],["hexapod",-1,1,0],["honeycomb",0,-2,0],["armor",0,2,0],["laminate",1,-1,0],["carbon",1,1,0],["walker",2,0,0],["hexapod",-3,0,0],["cooler",-2,-1,0],["bracecooler",-2,1,0],["carbon",-1,-2,0]],
-    [["hexapod",2,0,0],["hexapod",1,1,0],["armor",0,-2,0],["laminate",0,2,0],["carbon",-1,-1,0],["repulsor",-1,1,0],["laminate",-2,0,0],["laminate",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0],["bracecooler",1,2,0]],
-    [["pivottrack",-2,0,0],["pivottrack",-1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",1,-1,0],["gyro",1,1,0],["laminate",2,0,0],["carbon",-3,0,0],["carbon",-2,-1,0],["repulsor",-2,1,0],["repulsor",-1,-2,0],["bracecooler",-1,2,0]],
-    [["vector",2,0,0],["tripod",1,1,0],["carbon",0,-2,0],["repulsor",0,2,0],["gyro",-1,-1,0],["cooler",-1,1,0],["vector",-2,0,0],["tripod",3,0,0],["armor",2,-1,0],["laminate",2,1,0],["carbon",1,-2,0],["gyro",1,2,0]],
-    [["crawler",-2,0,0],["rocktrack",-1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["cooler",1,-1,0],["bracecooler",1,1,0],["crawler",2,0,0],["rocktrack",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0],["repulsor",-1,-2,0],["lightframe",-1,2,0]],
-    [["vector",2,0,0],["vector",1,1,0],["gyro",0,-2,0],["cooler",0,2,0],["bracecooler",-1,-1,0],["honeycomb",-1,1,0],["laminate",-2,0,0],["laminate",3,0,0],["laminate",2,-1,0],["carbon",2,1,0],["carbon",1,-2,0],["carbon",1,2,0],["repulsor",0,-3,0],["bracecooler",0,3,0]],
-    [["racetrack",-2,0,0],["racetrack",-1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0],["carbon",-1,-2,0],["carbon",-1,2,0],["repulsor",0,-3,0],["repulsor",0,3,0]],
-    [["hexapod",2,0,0],["hexapod",1,1,0],["bracecooler",0,-2,0],["honeycomb",0,2,0],["armor",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0],["repulsor",1,2,0],["gyro",0,-3,0],["gyro",0,3,0]],
-  ],
-];
+const PRACTICE_LOADOUTS = ["wheel - - pulse deck stabilizer","driftwheel - - punch skid quickboost","twinwheel - - vault armor stabilizer","omni - - pulse lightframe skid","sprintwheel - - punch deck reverse","wheel - - drum armor anchor","track - - claw deck skid","wheel - - pulse armor quickboost"];
+
 const STYLES = {
   pressure: { label: 'Druckfahrer', turn: 1.65, throttle: .90, attack: 4.0, boost: true, reverse: .48, orbit: 0 },
   counter: { label: 'Konterfahrer', turn: 1.60, throttle: .78, attack: 4.2, boost: false, reverse: .88, orbit: 0 },
@@ -411,32 +343,34 @@ export function claimJob(career, tier, id) {
 export const opponentById = id => opponentMap.get(id);
 export const styleFor = bot => STYLES[bot.style];
 
+function recipeDesign(recipe, paint, trim, pattern) {
+  const parts=[{...CORE,paint,accent:trim,pattern}];
+  recipe.split(' ').forEach((type,index)=>{
+    if(type==='-')return;
+    CAREER_SLOTS[index].forEach(([x,z,level])=>{
+      parts.push({type,x,z,level,turn:0,paint:index%2?trim:paint});
+    });
+  });
+  return parts;
+}
 export function opponentDesign(bot) {
-  const index = Number(bot.id.split('-')[1])-1;
-  const types = CAREER_LOADOUTS[bot.tier][index].split(' ');
-  const paint = bot.paint;
-  const trim = '#' + VENUES[bot.venue].accent.toString(16).padStart(6,'0');
-  // Distinct silhouettes: alternate upper and lower arcade-module mounts,
-  // and alternate the sides of optional cosmetic/support modules.
-  const elevated = (bot.style==='counter'||bot.style==='zone') && index%2===1;
-  const mirror = index%2 ? -1 : 1;
-  const slots = [[-1,0,0],[1,0,0],elevated?[0,0,1]:[0,1,0],[0,-1,0],
-    elevated?[0,1,0]:[0,0,1],[-mirror,-1,0],[mirror,-1,0],[-mirror,1,0],[mirror,1,0]];
-  const design = [{...CORE,paint,accent:trim,pattern:bot.boss?'check':['rally','slash','split','arrow'][index%4]},...types.map((type,i)=>{
-    const [x,z,level]=slots[i];
-    return {type,x,z,level,turn:0,paint:i%2?trim:paint};
-  })];
-  CAREER_EXPANSIONS[bot.tier][index].forEach(([type,x,z,level],i)=>design.push({type,x,z,level,turn:0,paint:i%2?trim:paint}));
-  return design;
+  const index=Number(bot.id.split('-')[1])-1;
+  const trim='#'+VENUES[bot.venue].accent.toString(16).padStart(6,'0');
+  return recipeDesign(CAREER_LOADOUTS[bot.tier][index],bot.paint,trim,
+    bot.boss?'check':['rally','slash','split','arrow'][index%4]);
 }
 
-export function trainingRivals(budget, count) {
-  const pool = OPPONENTS.map(bot => ({ name: bot.name, parts: opponentDesign(bot) }))
-    .filter(rival => !validate(rival.parts, budget).issues.length);
-  const rivals = [];
-  while (pool.length && rivals.length < count) {
-    rivals.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+export function trainingRivals(budget,count) {
+  const pool=OPPONENTS.map(bot=>({name:bot.name,parts:opponentDesign(bot)}))
+    .filter(rival=>!validate(rival.parts,budget).issues.length);
+  if(pool.length<count){
+    const practice=PRACTICE_LOADOUTS.map((row,i)=>({
+      name:'Trainingsbot '+(i+1),parts:recipeDesign(row,PAINTS[i%PAINTS.length],'#e7edf1','solid')
+    })).filter(rival=>!validate(rival.parts,budget).issues.length);
+    pool.push(...practice);
   }
+  const rivals=[];
+  while(pool.length&&rivals.length<count)rivals.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   return rivals;
 }
 
@@ -459,15 +393,15 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    opponentArmor: 1 - .30*novice + .16*elite,
+    opponentArmor: 1 - .06*novice + .16*elite,
     ai: {
       ...style, tactic: event?.style ?? bot.style,
-      skill: .79 + rank*.0105 + (bot.boss ? .008 : 0) - .18*novice + .12*elite,
-      turn: style.turn*(1.08+stage*.105)*(1-.28*novice),
+      skill: .90 + rank*.0105 + (bot.boss ? .008 : 0) - .04*novice + .12*elite,
+      turn: style.turn*(1.08+stage*.105)*(1-.10*novice),
       throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025),
-      boost: style.boost && novice<=.5,
-      startDelay: .95*novice,
-      actionDelay: .75*novice,
+      boost: style.boost && novice<=.85,
+      startDelay: .35*novice,
+      actionDelay: .25*novice,
       elite,
     },
     playerLevels: career.upgrades,

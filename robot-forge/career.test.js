@@ -269,6 +269,11 @@ test('all 60 opponents have unique valid designs within their league budget', ()
     const design = opponentDesign(bot);
     assert.deepEqual(validate(design, LEAGUES[bot.tier].budget).issues, [], bot.name);
     assert.ok(VENUES[bot.venue]);
+    const budget=LEAGUES[bot.tier].budget;
+    assert.ok(validate(design,budget).total>=budget*.92,bot.name+' underuses budget');
+    for(const part of design){
+      assert.ok(design.some(other=>other.type===part.type&&other.x===-part.x&&other.z===part.z&&other.level===part.level),bot.name+' asymmetric game layout');
+    }
     assert.ok(design.some(part=>PARTS[part.type].pulse),bot.name+' has no active module');
     assert.ok(design.filter(part=>PARTS[part.type].drive).length>=2,bot.name);
     assert.equal(new Set(design.map(p=>[p.x,p.z,p.level].join(':'))).size,design.length,bot.name);
