@@ -54,3 +54,30 @@ test('core health scales from 90 and old camera preferences are optional',async 
     assert.equal(restoreBook({version:1,settings:{invertOrbit:true}}).settings.invertOrbit,true);
   } finally { match.dispose(); }
 });
+
+test('AI breaks sustained moving rear pressure and leaves steering space on either side', async () => {
+  await loadPhysics();
+  for (const turn of [-1,1]) {
+    const design = arenaBuild('drum').parts.map(part=>part.type==='wheel'?{...part,type:'sprintwheel'}:part);
+    const match = createSession(design,false,'Test',{opponent:starter()});
+    try {
+      for (const [robot,z] of [[match.player,0],[match.opponent,-3.22]]) {
+        robot.body.setTranslation({x:0,y:.6,z},true);
+        robot.body.setRotation({x:0,y:0,z:0,w:1},true);
+        robot.body.setLinvel({x:0,y:0,z:2},true);
+      }
+      for(const module of match.player.modules)if(module.part.type==='sprintwheel')module.hp=12;
+      let movingRetreat=false,maxGap=0;
+      for(let i=0;i<180;i++){
+        match.step({...idle,forward:1,turn:i<65?0:turn});
+        const p=match.player.body.translation(),o=match.opponent.body.translation();
+        maxGap=Math.max(maxGap,Math.hypot(p.x-o.x,p.z-o.z));
+        const v=match.player.body.linvel();
+        if(match.opponent.retreat>0&&Math.hypot(v.x,v.z)>.92)movingRetreat=true;
+      }
+      assert.ok(movingRetreat,'AI must release even when both robots are moving');
+      assert.ok(maxGap>5,'AI leaves enough space to manoeuvre');
+      assert.ok(match.player.body.translation().x*turn>1,'player can steer either way');
+    } finally {match.dispose()}
+  }
+});

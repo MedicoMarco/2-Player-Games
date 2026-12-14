@@ -101,7 +101,7 @@ export function createSession(parts, practice, name, options = {}) {
       get special() { return this.moves[0] ?? null; },
       get pulse() { return this.cooldowns[this.modules[this.actionIndex].part.type] ?? 0; },
       set pulse(value) { this.cooldowns[this.modules[this.actionIndex].part.type] = value; },
-      stuck: 0, retreat: 0, blocked: 0, pivotUntil: 0, brace: null, slowedUntil: 0 };
+      stuck: 0, retreat: 0, rearPressure: 0, retreatTurn: 0, blocked: 0, pivotUntil: 0, brace: null, slowedUntil: 0 };
     robot.modules = design.map(part => {
       const collider = world.createCollider(colliderFor(part, true).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
       const level = Math.max(0, Math.min(2, levels[part.type] || 0));
@@ -303,7 +303,7 @@ export function createSession(parts, practice, name, options = {}) {
     // A held steering input can pivot a stationary chassis out of sustained rear contact.
     if (!input.turn || activeBrace?.stop || robot.slowedUntil > session.elapsed) robot.pivotUntil = 0;
     const jammed = robot.pivotUntil <= session.elapsed && !activeBrace?.stop && robot.slowedUntil <= session.elapsed && Math.abs(input.turn) > .35
-      && Math.abs(a.y) < .48 && Math.hypot(v.x, v.z) < .92 && up.y > .75
+      && a.y * Math.sign(input.turn) < .48 && up.y > .75
       && robot.modules.some(module => {
         if (!module.hp) return false;
         let rearContact = false;
@@ -499,15 +499,28 @@ export function createSession(parts, practice, name, options = {}) {
         robot.stuck = 0;
       }
     }
+    // A bot pushing a moving rival from behind was never considered stuck:
+    // both chassis kept moving even while the rival could barely steer.
+    const rivalForward = rotate({ x: 0, y: 0, z: 1 }, rival.body.rotation());
+    const behind = distance > .01 && (dx * rivalForward.x + dz * rivalForward.z) / distance > .58;
+    const pressingRear = !robot.retreat && behind && distance < 4.8 && Math.abs(heading) < .65;
+    robot.rearPressure = pressingRear ? robot.rearPressure + DT : 0;
+    if (robot.rearPressure >= .72) {
+      robot.retreat = 1.15;
+      robot.rearPressure = robot.stuck = 0;
+      // Prefer the side with more clearance from the outer arena wall.
+      const clearance = p.x * forward.z - p.z * forward.x;
+      robot.retreatTurn = Math.abs(clearance) > .4 ? -Math.sign(clearance) : robot.index % 2 ? 1 : -1;
+    }
     robot.retreat = Math.max(0, robot.retreat - DT);
     const throttle = options.ai ? aiSettings.throttle * clamp(1 - Math.abs(heading) * .68, .25, 1) : aiSettings.throttle;
     return {
       forward: robot.retreat ? -.85 : onZone && distance > 4.1 ? 0 : aimCoil ? .12 : settle ? -aiSettings.reverse
         : Math.abs(heading) > 1.3 ? .18 : throttle * aiSettings.skill,
-      turn: robot.retreat ? .45 * (robot.index ? 1 : -1) : clamp(heading * aiSettings.turn, -1, 1),
+      turn: robot.retreat ? .65 * (robot.retreatTurn || (robot.index ? 1 : -1)) : clamp(heading * aiSettings.turn, -1, 1),
       strafe: 0, stability: (options.ai || ffa) && (robot.tiltTime > .25 || distance < 2.8 && Math.abs(heading) < .6),
-      boost: aiSettings.boost && distance > (robot.boss ? 4.5 : 6) && distance < 10 && Math.abs(heading) < .22,
-      pulse: distance < attackRange && pulseAngle < (profile?.cone < .58 ? 1.1 : .63) && session.elapsed > (options.ai ? 2.9 / aiSettings.skill : 2),
+      boost: !robot.retreat && aiSettings.boost && distance > (robot.boss ? 4.5 : 6) && distance < 10 && Math.abs(heading) < .22,
+      pulse: !robot.retreat && distance < attackRange && pulseAngle < (profile?.cone < .58 ? 1.1 : .63) && session.elapsed > (options.ai ? 2.9 / aiSettings.skill : 2),
     };
   }
 

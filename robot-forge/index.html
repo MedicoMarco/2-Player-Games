@@ -8,7 +8,7 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=185">
-  <link rel="stylesheet" href="./lobby.css?v=202">
+  <link rel="stylesheet" href="./lobby.css?v=205-p2g5">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
@@ -24,7 +24,7 @@
         "./stadium.js": "./stadium.js?v=193",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
         "./storage.js": "./storage.js?v=205-p2g1",
-        "./arena.js": "./arena.js?v=204",
+        "./arena.js": "./arena.js?v=205-p2g5",
         "./view.js": "./view.js?v=201",
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=202",
@@ -46,6 +46,7 @@
     <div class="top-tools">
       <span class="credits fp" title="Forschungspunkte"><b id="fp-balance"></b> FP</span>
       <span class="credits" title="Credits"><i data-icon="coin"></i><b id="balance"></b></span>
+      <button id="fullscreen" data-fullscreen class="icon-key" type="button" aria-label="Vollbild einschalten" title="Vollbild einschalten" aria-pressed="false"><i data-icon="focus"></i></button>
       <button id="settings" class="icon-key" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-icon="settings"></i></button>
     </div>
     <span id="save-status" class="save-state" role="status">Lade Spielstand …</span>
@@ -263,7 +264,7 @@
               <meter id="ally-health" min="0" max="100" value="100" aria-label="Kernzustand deines Mitspielers"></meter>
             </div>
           </div>
-          <div class="match-clock"><strong id="clock">3:00</strong><button id="pause" type="button">Pause</button></div>
+          <div class="match-clock"><strong id="clock">3:00</strong><button id="pause" type="button">Pause</button><button type="button" id="arena-fullscreen" data-fullscreen aria-label="Vollbild einschalten" title="Vollbild einschalten" aria-pressed="false"><i data-icon="focus"></i></button></div>
           <div class="robot-hud opponent" id="rival-hud"><strong id="rival-title">Furnace</strong><meter id="rival-health" min="0" max="100" value="100" aria-label="Zustand des gegnerischen Kerns"></meter><small id="rival-points"></small></div>
           <div class="ffa-map" id="ffa-map" hidden>
             <strong id="ffa-count"></strong>
@@ -474,6 +475,7 @@
       <label class="check"><input id="invert-orbit" type="checkbox"> Kamera in Lobby und Werkstatt umkehren</label>
       <label class="check"><input id="sound" type="checkbox" checked> Spielgeräusche</label>
       <label class="check"><input id="commentator" type="checkbox" checked> Deutscher Kommentator</label>
+      <button data-fullscreen data-fullscreen-text type="button" aria-pressed="false">Vollbild einschalten</button>
       <button id="open-cloud" type="button">Kontosicherung</button>
       <button class="primary">Fertig</button>
     </form>
@@ -516,7 +518,7 @@
     }
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g4"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=205-p2g5"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.protocol !== 'file:') {

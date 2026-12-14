@@ -994,3 +994,17 @@ body:has(#layout[data-mode=workshop])>.notice {top:calc(var(--nav) + 60px);botto
   #layout[data-panel=paintshop] .stage-top [data-open=help-dialog] {display:none}
 }
 
+
+/* Native full-screen covers the whole game, including the menus and touch controls. */
+:root:fullscreen { background:#0b153a; }
+[data-fullscreen][aria-pressed=true] {border-color:#90faff;background:#46e7ff;color:#062458}
+#arena-fullscreen {display:grid;place-items:center;min-height:0;width:33px;height:33px;padding:0;border-radius:8px;flex-shrink:0}
+#arena-fullscreen i {width:20px;height:20px}
+@media(max-width:850px),(max-height:580px) {#arena-fullscreen {width:30px;height:30px}#arena-fullscreen i {width:17px;height:17px}}
+@media(max-width:670px) {#fullscreen {width:35px;font-size:14px;flex-shrink:0}}
+@media(max-width:390px) {#fullscreen {width:30px}}
+@media(max-width:550px) {
+  #match-hud .match-clock {display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:3px;padding:4px}
+  #clock {grid-column:1/-1;text-align:center;padding:0}
+  #arena-fullscreen,#pause {width:27px;height:27px}
+}

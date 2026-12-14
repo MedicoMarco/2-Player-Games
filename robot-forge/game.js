@@ -2027,6 +2027,42 @@ setupLobby(id => {
   }
   $('pilot-note').textContent = 'Dein Bot · ' + active().name;
 }, onPanelChange);
+// Use the document root so the full game, menus, dialogs and touch HUD remain visible.
+const fullscreenButtons = [...document.querySelectorAll('[data-fullscreen]')];
+const fullscreenActive = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function syncFullscreen() {
+  const active = fullscreenActive();
+  const label = active ? 'Vollbild beenden' : 'Vollbild einschalten';
+  for (const button of fullscreenButtons) {
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    if (button.hasAttribute('data-fullscreen-text')) button.textContent = label;
+  }
+}
+async function toggleFullscreen() {
+  try {
+    if (fullscreenActive()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (!exit) throw Error('Vollbild wird nicht unterstützt.');
+      await exit.call(document);
+    } else {
+      const root = document.documentElement;
+      const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!enter) throw Error('Dieser Browser unterstützt kein echtes Vollbild. Öffne das Spiel im Browser oder als installierte Web-App.');
+      await enter.call(root);
+    }
+    syncFullscreen();
+    if (session && !paused && !session.result && !document.querySelector('dialog[open]')) canvas.focus({preventScroll:true});
+  } catch (error) {
+    syncFullscreen();
+    announce(error?.name === 'TypeError' || error?.name === 'NotAllowedError' ? 'Vollbild ist in diesem Browserfenster nicht erlaubt.' : error?.message || 'Vollbild konnte nicht aktiviert werden.');
+  }
+}
+for (const button of fullscreenButtons) button.addEventListener('click', () => void toggleFullscreen());
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
+syncFullscreen();
 let menuPause;
 $('battle-menu').onclick = () => {
   clearInput();
