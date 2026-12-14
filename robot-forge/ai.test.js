@@ -17,6 +17,24 @@ function scenario(options, run) {
   try {run(match,match.opponent,match.player);} finally {match.dispose();}
 }
 
+test('career gives a head start, then gradually removes assistance before the finals',()=>{
+  const options=OPPONENTS.map(bot=>matchOptions(bot,career));
+  assert.ok(options.slice(0,6).every(o=>!o.ai.boost));
+  assert.equal(options[0].opponentArmor,.7);
+  assert.equal(options.at(-1).opponentArmor,1.16);
+  for (const [i,o] of options.entries()) {
+    if (i>0) assert.ok(o.opponentArmor>=options[i-1].opponentArmor);
+    if (i>=12 && i<48) assert.equal(o.opponentArmor,1);
+    assert.equal(matchOptions(OPPONENTS[i],career,true).opponentArmor,1);
+  }
+  scenario(options[0],(match,bot)=>{
+    for(let i=0;i<50;i++)match.step(NEUTRAL);
+    assert.equal(bot.motor.forward,0);
+    for(let i=0;i<15;i++)match.step(NEUTRAL);
+    assert.ok(bot.motor.forward>0);
+  });
+});
+
 test('defending a scoring zone faces the approaching pilot instead of turning to its centre',()=>{
   scenario({venue:'dome',opponent:starter()},(match,bot,pilot)=>{
     place(bot,.5,0);
@@ -36,6 +54,7 @@ test('a counter driver reacts to an incoming rush but ignores one moving away',(
       place(bot,0,0);
       place(pilot,0,5,sign===1?0:Math.PI);
       pilot.body.setLinvel({x:0,y:0,z:sign*6},true);
+      match.elapsed=1; // Test the response after the introductory start delay.
       pilot.boostTime=.5;
       pilot.boostFactor=1.6;
       match.step(NEUTRAL);

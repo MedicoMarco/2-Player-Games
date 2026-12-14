@@ -142,7 +142,8 @@ const entries=[
  {id:'robot-forge-v205-fullscreen-rear-recovery',title:'Robot Forge – Vollbild und fairere Bot-KI',body:'Vollbild in Lobby, Werkstatt und Arena. Bots lösen anhaltenden Druck von hinten, setzen neu an und lassen wieder Platz zum Lenken. Die Lenkhilfe erkennt auch eine bewegte Blockade.'},
  {id:'robot-forge-freunde-sterne-206',title:'Robot Forge · Freundesduelle und Karrieresterne',body:'Fordere einen Freund direkt aus der Freundesliste heraus. Sammle bis zu 180 Sterne für Siege, Bestzeiten und Bonusziele. Acht neue Lackierungen, farbige Arenen und kürzere Boost-Pausen bei Trefferfolgen warten auf dich.'},
  {id:'robot-forge-freunde-start-206',title:'Robot Forge · Online-Start',body:'Nach Annahme der Einladung öffnet sich die Arena direkt in 2 Player Games.'},
- {id:'robot-forge-gegner-207',title:'Robot Forge · Cleverere Gegner',body:'Gegner wählen passende Module, suchen offene Flanken und reagieren auf deinen Boost. In der Meisterschaftsarena haben breite Bots jetzt Platz für den Weg um den Rotor.'}
+ {id:'robot-forge-gegner-207',title:'Robot Forge · Cleverere Gegner',body:'Gegner wählen passende Module, suchen offene Flanken und reagieren auf deinen Boost. In der Meisterschaftsarena haben breite Bots jetzt Platz für den Weg um den Rotor.'},
+ {id:'robot-forge-ligakurve-208',title:'Robot Forge · Ligastart und Finale',body:'Die ersten Gegner lassen dir mehr Zeit und halten weniger aus. In der Meisterliga musst du mit schnelleren Kontern und robusteren Bots rechnen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

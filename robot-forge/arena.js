@@ -635,6 +635,9 @@ export function createSession(parts, practice, name, options = {}) {
   }
 
   function ai(robot, rival) {
+    if (session.elapsed < (aiSettings.startDelay ?? 0)) {
+      return {forward:0,turn:0,strafe:0};
+    }
     const p=robot.body.translation(), target=rival.body.translation();
     const rotation=robot.body.rotation();
     if (rotate({x:0,y:1,z:0},rotation).y<.45) {
@@ -659,9 +662,15 @@ export function createSession(parts, practice, name, options = {}) {
     const takeZone=zone && !onZone && (distance>6 || aiSettings.tactic==='zone' && distance>4);
     const route=bypass(robot,p,target);
     const goal=route || (takeZone ? zone : null);
+    const elite=aiSettings.elite ?? 0;
     const action=robot.retreat || session.elapsed<(robot.nextAction??0) ? null :
       chooseAction(robot,rival,distance,velocity,rivalVelocity,skill);
-    if (action) robot.actionIndex=robot.modules.indexOf(action);
+    // New pilots have time to dodge after entering range. Moving out resets the reaction.
+    if (!action) robot.inRangeSince=null;
+    else {
+      robot.inRangeSince ??= session.elapsed;
+      robot.actionIndex=robot.modules.indexOf(action);
+    }
     const mount=action ?? selectedAction(robot);
     const coilAngle=mount ? mount.part.turn*Math.PI/2 : 0;
     const aimCoil=!goal && coilAngle && robot.pulse<.23 && distance<4.5;
@@ -721,7 +730,7 @@ export function createSession(parts, practice, name, options = {}) {
       robot.retreatTurn = Math.abs(clearance) > .4 ? -Math.sign(clearance) : robot.index % 2 ? 1 : -1;
     }
     robot.retreat = Math.max(0, robot.retreat - DT);
-    const counter=incoming && aiSettings.tactic==='counter' && distance>2.5 &&
+    const counter=incoming && (aiSettings.tactic==='counter' || elite>.5 && !action && !robot.special) && distance>2.5 &&
       Math.max(Math.abs(p.x),Math.abs(p.z))<limit-3;
     // Do not spend a telegraphed boost on an obstacle, a corner or a detour.
     const clearRun=!goal && !defend && !counter && Math.abs(avoid)<.12 && !flank &&
@@ -733,8 +742,10 @@ export function createSession(parts, practice, name, options = {}) {
     if (commit) robot.windup=0;
     const throttle=clamp(aiSettings.throttle*aiSettings.skill,0,1)*clamp(1-Math.abs(heading)*.52,.12,1);
     const braking=route ? clamp(targetDistance/4,.36,1) : 1;
+    // Brake into tight turns instead of overshooting a close rival at full speed.
+    const cornering=!goal && distance<5 ? 1-elite*.48*clamp(Math.abs(heading),0,1) : 1;
     const drive=robot.retreat ? -.85 : counter ? -.62 : defend ? 0 : aimCoil ? .12 :
-      settle ? -aiSettings.reverse : Math.abs(heading)>1.45 ? 0 : throttle*braking;
+      settle ? -aiSettings.reverse : Math.abs(heading)>1.45 ? 0 : throttle*braking*cornering;
     const sidestep=flank && !robot.retreat ? Math.sign(rivalForward.z*forward.z+rivalForward.x*forward.x)*robot.flank.sign*.72 : 0;
     return {
       forward:drive,
@@ -742,7 +753,7 @@ export function createSession(parts, practice, name, options = {}) {
       strafe:sidestep,
       stability:incoming && distance<4.5 || distance<2.8 && Math.abs(heading)<.6,
       boost:commit,
-      pulse:!!action && !robot.retreat,
+      pulse:!!action && !robot.retreat && session.elapsed-robot.inRangeSince >= (aiSettings.actionDelay ?? 0),
     };
   }
 
@@ -908,7 +919,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (!command) {
         const target = closestEnemy(robot, robot.body.translation());
         if (target) command = ai(robot, target);
-        if (command?.pulse) robot.nextAction=session.elapsed+clamp(.65-aiSettings.skill*.35,.14,.38);
+        if (command?.pulse) robot.nextAction=session.elapsed+clamp(.65-aiSettings.skill*.35,.14-.06*(aiSettings.elite??0),.38);
       }
       if (!command) continue;
       const primary = command.pulse && selectedAction(robot)?.part.type;

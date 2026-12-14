@@ -447,6 +447,10 @@ export function matchOptions(bot, career, tournament = false) {
   const rank = OPPONENTS.indexOf(opponentMap.get(bot.id));
   const stage = rank / 12;
   const leagueStep = rank % 12;
+  // Ease beginners into league one and scale up again in the final league.
+  // Leave the middle of the campaign and tournament rules unchanged.
+  const novice = tournament ? 0 : Math.max(0, 1-rank/12);
+  const elite = tournament ? 0 : Math.max(0, (rank-47)/12);
   const level = bot.tier===4 ? 2 : bot.tier>=2 ? 1 : 0;
   // Do not inflate early-game module ranks. Later rivals improve consistently.
   const opponentLevels = Object.fromEntries([...new Set(opponent.map(p=>p.type))]
@@ -455,7 +459,17 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    ai: { ...style, tactic: event?.style ?? bot.style, skill: .79 + rank * .0105 + (bot.boss ? .008 : 0), turn: style.turn * (1.08 + stage * .105), throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025) },
+    opponentArmor: 1 - .30*novice + .16*elite,
+    ai: {
+      ...style, tactic: event?.style ?? bot.style,
+      skill: .79 + rank*.0105 + (bot.boss ? .008 : 0) - .18*novice + .12*elite,
+      turn: style.turn*(1.08+stage*.105)*(1-.28*novice),
+      throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025),
+      boost: style.boost && novice<=.5,
+      startDelay: .95*novice,
+      actionDelay: .75*novice,
+      elite,
+    },
     playerLevels: career.upgrades,
     opponentLevels,
   };
