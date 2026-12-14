@@ -572,21 +572,29 @@ seg('im','cpu',g.soloOnly?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Gegen Computer'],...
 /* Spielansicht: Auto = auf Touch-Geräten (Handy/Tablet/iPad) Bildschirm ausfüllen + Scrollen/Zoomen sperren, am PC Vollbild */
 const isTouchDev=()=>{try{return matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1}catch(e){return false}};
 const vmFit=()=>S.vm=='fit'||(S.vm!='full'&&isTouchDev());
-const LOCK={meta:null,last:0,on:0};
-(function(){const stop=e=>{if(LOCK.on)e.preventDefault()};
-  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,stop,{passive:false}));
-  document.addEventListener('touchmove',e=>{if(LOCK.on&&(e.touches.length>1||(e.scale&&e.scale!==1)))e.preventDefault()},{passive:false});
-  document.addEventListener('touchend',e=>{if(!LOCK.on)return;const n=Date.now();if(n-LOCK.last<320&&!/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))e.preventDefault();LOCK.last=n},{passive:false});
-  document.addEventListener('wheel',e=>{if(LOCK.on&&e.ctrlKey)e.preventDefault()},{passive:false});
+const LOCK={meta:null,on:0,zoom:0};
+(function(){
+  const stop=e=>{if(LOCK.zoom&&e.cancelable)e.preventDefault()};
+  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,stop,{passive:false,capture:true}));
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))stop(e)},{passive:false,capture:true});
+  // Do not swallow rapid taps: touch-action handles double-tap zoom.
+  document.addEventListener('wheel',e=>{if(LOCK.zoom&&e.ctrlKey){stop(e);e.stopPropagation()}},{passive:false,capture:true});
+  document.addEventListener('keydown',e=>{if(LOCK.zoom&&(e.ctrlKey||e.metaKey)&&(['+','-','=','0','Add','Subtract'].includes(e.key)||['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code)))stop(e)},{capture:true});
 })();
+function zoomOn(){
+  if(LOCK.zoom)return;LOCK.zoom=1;
+  const m=document.querySelector('meta[name=viewport]');if(m){LOCK.meta=m.content;m.content='width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover'}
+}
+function zoomOff(){
+  if(!LOCK.zoom)return;LOCK.zoom=0;
+  const m=document.querySelector('meta[name=viewport]');if(m&&LOCK.meta!==null)m.content=LOCK.meta;LOCK.meta=null
+}
 function lockOn(){
   if(LOCK.on)return;LOCK.on=1;document.body.classList.add('lock');document.documentElement.classList.add('lock');
-  const m=document.querySelector('meta[name=viewport]');if(m){LOCK.meta=m.content;m.content='width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover'}
   try{window.scrollTo(0,0)}catch(e){}
 }
 function lockOff(){
   if(!LOCK.on)return;LOCK.on=0;document.body.classList.remove('lock');document.documentElement.classList.remove('lock');
-  const m=document.querySelector('meta[name=viewport]');if(m&&LOCK.meta)m.content=LOCK.meta;LOCK.meta=null
 }
 /* Hochformat-Handy: Querformat-Spiele werden um 90° gedreht, damit sie den ganzen Bildschirm nutzen (Einstellung 'Hochformat') */
 function rotChk(){
@@ -615,8 +623,8 @@ addEventListener('resize',scheduleGameView);addEventListener('orientationchange'
 addEventListener('fullscreenchange',scheduleGameView);
 window.visualViewport?.addEventListener('resize',scheduleGameView);
 window.screen.orientation?.addEventListener('change',scheduleGameView);
-const fsOn=()=>{document.body.classList.add('playing');rotChk();if(vmFit()){lockOn();return}const e=document.documentElement;try{if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(e.webkitRequestFullscreen&&!document.webkitFullscreenElement)e.webkitRequestFullscreen()}catch(x){}};
-const fsOff=()=>{worldLayout='';$('#game').style.removeProperty('background');document.body.classList.remove('playing');rotChk();lockOff();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(x){}};
+const fsOn=()=>{document.body.classList.add('playing');zoomOn();rotChk();if(vmFit()){lockOn();return}const e=document.documentElement;try{if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(e.webkitRequestFullscreen&&!document.webkitFullscreenElement)e.webkitRequestFullscreen()}catch(x){}};
+const fsOff=()=>{worldLayout='';$('#game').style.removeProperty('background');document.body.classList.remove('playing');rotChk();lockOff();zoomOff();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(x){}};
 // Render actual game artwork into a dedicated canvas, without using the visible game canvas.
 function actualGameCover(g){
  const scene=document.createElement('canvas');scene.width=960;scene.height=576;

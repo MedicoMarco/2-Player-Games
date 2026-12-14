@@ -284,3 +284,6 @@ body.onl #rs,body.onl-guest #rs{display:none}
 }
 
 body.onl-guest.stateg #gv{display:none}body.onl-guest.stateg #gc{display:block;position:relative;width:100%;height:auto;aspect-ratio:5/3;pointer-events:auto;touch-action:none}
+
+/* Keep game scroll and multitouch input, but disable native pinch/double-tap zoom. */
+body.playing,body.playing #game{touch-action:pan-x pan-y}

@@ -25,6 +25,14 @@ import { BLUEPRINT_LIMIT, encodeBlueprint, parseBlueprint } from './blueprint.js
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
+// This standalone game blocks browser zoom, not its own camera controls.
+const stopBrowserZoom = e => { if (e.cancelable) e.preventDefault(); };
+for (const name of ['gesturestart','gesturechange','gestureend']) document.addEventListener(name, stopBrowserZoom, { passive: false, capture: true });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) stopBrowserZoom(e); }, { passive: false, capture: true });
+document.addEventListener('wheel', e => { if (e.ctrlKey) { stopBrowserZoom(e); e.stopPropagation(); } }, { passive: false, capture: true });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (['+','-','=','0','Add','Subtract'].includes(e.key) || ['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code))) stopBrowserZoom(e);
+}, { capture: true });
 await initializeForgeAccount();
 const storage = openStorage();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
