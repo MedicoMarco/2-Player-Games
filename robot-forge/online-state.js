@@ -34,7 +34,7 @@ export function packState(session, round) {
   return {
     kind: 'state', round, elapsed: session.elapsed, result: session.result,
     robots: session.robots.map(robot => ({
-      body: packBody(robot.body), modules: robot.modules.map(module => module.hp), points: robot.points, outAt: robot.outAt,
+      body: packBody(robot.body), modules: robot.modules.map(module => module.hp), points: robot.points, outAt: robot.outAt, immobileTime: robot.immobileTime, koReason: robot.koReason,
       special: robot.special ? { ...robot.special } : null,
       moves: robot.moves.map(move => ({ ...move })), cooldowns: { ...robot.cooldowns },
       slowedUntil: robot.slowedUntil, motor: robot.motor,
@@ -117,7 +117,7 @@ export function createReplica(round, seat, sendInput) {
         if (robot.body) robot.body.update(state.body);
         else robot.body = bodyReplica(state.body);
         robot.modules.forEach((module, i) => { module.hp = state.modules[i]; });
-        for (const key of ['points','boost','boostTime','pulse','stability','stabilityTime','outAt']) robot[key] = state[key];
+        for (const key of ['points','boost','boostTime','pulse','stability','stabilityTime','outAt','immobileTime','koReason']) robot[key] = state[key];
       });
       replica.effects.push(...snapshot.effects);
       if (replica.effects.length > 32) replica.effects.splice(0, replica.effects.length - 32);

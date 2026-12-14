@@ -53,7 +53,7 @@ export function recordRound(match) {
     }
     frames.push({ time, parts, effects: pending.splice(0),
       bots: match.robots.map(bot => ({
-        pose: pose(bot.body), hp: bot.modules.map(m => m.hp), points: bot.points,
+        pose: pose(bot.body), hp: bot.modules.map(m => m.hp), points: bot.points, outAt: bot.outAt, immobileTime: bot.immobileTime, koReason: bot.koReason,
         moves: bot.moves.map(move => ({ ...move })), boostTime: bot.boostTime, stabilityTime: bot.stabilityTime, motor: bot.motor && { ...bot.motor },
       })),
     });
@@ -79,6 +79,7 @@ export function recordRound(match) {
         bot.body.sample(sample.pose, b.bots[i].pose, t);
         bot.modules.forEach((m, j) => { m.hp = sample.hp[j]; });
         bot.points = sample.points;
+        bot.outAt = sample.outAt; bot.immobileTime = sample.immobileTime; bot.koReason = sample.koReason;
         bot.moves = sample.moves;
         bot.boostTime = sample.boostTime;
         bot.stabilityTime = sample.stabilityTime;

@@ -26,7 +26,7 @@ function radar(canvas, session, focus) {
   const zone = venue.zones?.[zoneAt(session.venue, session.elapsed)];
   if (zone) dot(zone.x, zone.z, zone.r, session.venue === 'dome' ? '#3d92ae' : hazardLive(session.elapsed) ? '#e45637' : '#9d623c');
   for (const robot of session.robots) {
-    if (robot === focus || robot.modules[0].hp <= 0) continue;
+    if (robot === focus || robot.modules[0].hp <= 0 || robot.outAt != null) continue;
     const { x, z } = robot.body.translation();
     dot(x, z, 1.65, '#131c25');
     dot(x, z, 1.2, FFA_COLORS[robot.index]);

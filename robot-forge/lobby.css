@@ -1019,3 +1019,5 @@ body:has(#layout[data-mode=practice]) .quick-tutorial{bottom:auto;top:64px;left:
 @media(max-width:670px){.quick-tutorial{font-size:12px;max-width:min(300px,calc(100vw - 24px))}body:has(#layout[data-mode=practice]) .quick-tutorial{top:48px;right:6px;max-width:230px}}
 
 .construction-analysis{border:1px solid #53688a;border-radius:10px;padding:9px;display:grid;gap:6px}.construction-analysis summary{cursor:pointer;font-weight:650}.construction-analysis strong{display:block;margin:7px 0;font-size:13px}.construction-analysis #construction-metrics>div{display:grid;grid-template-columns:1fr minmax(36px,.8fr) 43px;gap:5px;align-items:center;font-size:11px;margin:5px 0}.construction-analysis meter{width:100%;height:8px}.construction-analysis p,.construction-analysis small{font-size:11px;line-height:1.35;color:#b9c9e6;margin:6px 0}
+
+.ko-countdown{position:absolute;z-index:6;top:75px;left:50%;transform:translateX(-50%);max-width:85%;margin:0;padding:7px 12px;border:1px solid #ffbd62;background:#3d241fef;color:#ffddad;border-radius:8px;font-size:clamp(12px,2vw,17px);font-weight:700;text-align:center;pointer-events:none}.ko-countdown[hidden]{display:none}

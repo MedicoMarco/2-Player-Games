@@ -8,14 +8,14 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=205-p2g15">
+  <link rel="stylesheet" href="./lobby.css?v=205-p2g16">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
       "imports": {
         "./camera.js": "./camera.js?v=183",
         "./career.js": "./career.js?v=205-p2g13",
-        "./replay.js": "./replay.js?v=182",
+        "./replay.js": "./replay.js?v=205-p2g16",
         "./venues.js": "./venues.js?v=205-p2g14",
         "./bodywork.js": "./bodywork.js?v=199",
         "./controls.js": "./controls.js?v=190",
@@ -24,11 +24,11 @@
         "./stadium.js": "./stadium.js?v=193",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
         "./storage.js": "./storage.js?v=205-p2g1",
-        "./arena.js": "./arena.js?v=205-p2g15",
+        "./arena.js": "./arena.js?v=205-p2g16",
         "./view.js": "./view.js?v=205-p2g14",
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=205-p2g14",
-        "./online-state.js": "./online-state.js?v=205-p2g6",
+        "./online-state.js": "./online-state.js?v=205-p2g16",
         "./online.js": "./online.js?v=205-p2g4"
       }
     }
@@ -237,6 +237,7 @@
         </div>
       </section>
       <div id="match-hud" hidden>
+        <p id="ko-countdown" class="ko-countdown" role="status" hidden></p>
         <button id="battle-menu" aria-label="Kampfmenü" class="icon-key"><i data-icon="menu"></i></button>
         <div id="module-states" class="module-states"></div>
         <p id="online-match-message" class="online-message" role="status" hidden></p>
@@ -525,7 +526,7 @@
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g15"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=205-p2g16"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.protocol !== 'file:') {

@@ -31,18 +31,19 @@ export function checkFinish(session, timedOut) {
   const rows = standings(session.robots);
   session.result = {
     winner: rows[1].rank === 1 ? -1 : rows[0].index,
-    reason: left === 0 ? 'Alle Kerne deaktiviert' : left === 1 ? 'Letzter aktiver Kern' : 'Zeit abgelaufen',
+    reason: left === 0 ? 'Alle Roboter ausgeschieden' : left === 1 ? 'Letzter aktiver Roboter' : 'Zeit abgelaufen',
     rows,
   };
 }
 
+const activeRobot=robot=>!!robot&&robot.modules[0].hp>0&&robot.outAt==null;
 export function watchedRobot(session) {
-  if (session.player.modules[0].hp > 0) return session.player;
+  if (activeRobot(session.player)) return session.player;
   if (session.ffa) {
-    if (session.watching?.modules[0].hp > 0) return session.watching;
-    const active = session.robots.filter(robot => robot.modules[0].hp > 0);
+    if (activeRobot(session.watching)) return session.watching;
+    const active = session.robots.filter(activeRobot);
     session.watching = active.sort((a, b) => b.points - a.points)[0];
     return session.watching ?? session.player;
   }
-  return session.teammate?.modules[0].hp > 0 ? session.teammate : session.player;
+  return activeRobot(session.teammate) ? session.teammate : session.player;
 }

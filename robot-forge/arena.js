@@ -6,6 +6,12 @@ import { FFA_LIMIT, spawnPoint, checkFinish } from './ffa.js';
 export const LIMIT = 14;
 export const DT = 1 / 60;
 export const DURATION = 180;
+export const KO_SECONDS = 10;
+// Advance only while a game robot is demonstrably unable to move.
+export function mobilityCountdown(previous, dt, { incapacitated, attempting, controlled }) {
+  if (!incapacitated && (controlled || !attempting)) return 0;
+  return Math.min(KO_SECONDS, (previous || 0) + dt);
+}
 let readiness;
 export const loadPhysics = () => readiness ??= RAPIER.init();
 
@@ -109,7 +115,7 @@ export function createSession(parts, practice, name, options = {}) {
       .setTranslation(x, .61, z)
       .setRotation(axisRotation(heading, 'y'))
       .setLinearDamping(.27).setAngularDamping(1.65).setCcdEnabled(true));
-    const robot = { shell: SHELL_BONUS[shellOf(design)], index, team, boss, name: label, body, modules: [], tiltTime: 0,
+    const robot = { shell: SHELL_BONUS[shellOf(design)], index, team, boss, name: label, body, modules: [], tiltTime: 0, immobileTime: 0, koReason: null,
       boost: 0, boostTime: 0, stability: 0, stabilityTime: 0, recovery: 0, hazard: 0, points: 0,
       types: actionTypes(design), cooldowns: {}, moves: [],
       get special() { return this.moves[0] ?? null; },
@@ -154,7 +160,7 @@ export function createSession(parts, practice, name, options = {}) {
   }
   const pairKey = (a, b) => a.index < b.index ? `${a.index}:${b.index}` : `${b.index}:${a.index}`;
   const pairsByKey = new Map(enemyPairs.map(pair => [pairKey(pair.a, pair.b), pair]));
-  const alive = robot => robot.modules[0].hp > 0;
+  const alive = robot => robot.modules[0].hp > 0 && robot.outAt == null;
   const session = { player, teammate, opponent, robots, coop, ffa, effects, fragments, venue: venueId, arena: venue.name,
     elapsed: 0, result: null, step, dispose };
 
@@ -680,6 +686,35 @@ export function createSession(parts, practice, name, options = {}) {
     }
   }
 
+  function updateMobility(robot) {
+    if (!alive(robot)) return;
+    const motor=robot.motor ?? {};
+    const forward=motor.forward||0, strafe=motor.strafe||0, turn=motor.turn||0;
+    const q=robot.body.rotation(), up=rotate({x:0,y:1,z:0},q);
+    const velocity=robot.body.linvel(), angular=robot.body.angvel();
+    const hasDrive=robot.modules.some(m=>m.hp>0 && PARTS[m.part.type].drive);
+    const incapacitated=!hasDrive || up.y<.45;
+    const attempting=Math.max(Math.abs(forward),Math.abs(strafe),Math.abs(turn))>.35;
+    const nose=rotate({x:0,y:0,z:1},q), right=rotate({x:1,y:0,z:0},q);
+    const longitudinal=velocity.x*nose.x+velocity.z*nose.z;
+    const lateral=velocity.x*right.x+velocity.z*right.z;
+    // Rotation under a steering command is valid movement; passive sliding isn't enough
+    // for a tipped or completely disabled robot.
+    const controlled=hasDrive&&up.y>=.45&&(
+      (Math.abs(forward)>.35&&longitudinal*Math.sign(forward)>.35)||
+      (Math.abs(strafe)>.35&&lateral*Math.sign(strafe)>.35)||
+      (Math.abs(turn)>.35&&Math.abs(angular.y)>.25));
+    robot.immobileTime=mobilityCountdown(robot.immobileTime,DT,{incapacitated,attempting,controlled});
+    if(robot.immobileTime>=KO_SECONDS-1e-8){
+      robot.immobileTime=KO_SECONDS;
+      robot.koReason='Bewegungsunfähigkeit';
+      robot.outAt=session.elapsed;
+      robot.motor={forward:0,turn:0,strafe:0};
+      robot.moves.length=0;
+      robot.boostTime=robot.stabilityTime=0;
+    }
+  }
+
   function step(...inputs) {
     if (session.result) return;
     session.elapsed += DT;
@@ -717,11 +752,14 @@ export function createSession(parts, practice, name, options = {}) {
       fragments.splice(i, 1);
     }
     if (!opponent) return;
+    for (const robot of robots) updateMobility(robot);
     if (ffa) return checkFinish(session, session.elapsed >= DURATION - DT / 2);
     const playerDown = !friendly.some(alive);
     const opponentDown = !alive(opponent);
     if (playerDown || opponentDown) {
-      const reason = !coop ? 'Kern deaktiviert' : playerDown && opponentDown ? 'Alle Kerne deaktiviert'
+      const losers=robots.filter(robot=>!alive(robot));
+      const mobilityKO=losers.some(robot=>robot.koReason==='Bewegungsunfähigkeit');
+      const reason = mobilityKO ? (playerDown&&opponentDown?'Doppel-K. o.':'K. o. durch Bewegungsunfähigkeit') : !coop ? 'Kern deaktiviert' : playerDown && opponentDown ? 'Alle Kerne deaktiviert'
         : playerDown ? 'Beide Teamkerne deaktiviert' : 'Bosskern deaktiviert';
       session.result = { winner: playerDown === opponentDown ? -1 : playerDown ? 1 : 0, reason };
     }

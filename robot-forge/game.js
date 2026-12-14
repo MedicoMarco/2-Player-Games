@@ -1,6 +1,6 @@
 import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, constructionStats, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
   SERIES, SHELLS, SHELL_BONUS, shellOf, withShell, arenaBuild, actionTypes, catalogEntries, turnGroup, turnOf, validate } from './workshop.js';
-import { createSession, damageStage, DURATION, DT, loadPhysics } from './arena.js';
+import { createSession, damageStage, DURATION, DT, KO_SECONDS, loadPhysics } from './arena.js';
 import { ACTION_KEYS, assignBinding, bindingsFor, bindDriveButton, driveAxes } from './controls.js';
 import { divisionFor, describeChange } from './ranking.js';
 import { initRankView, showBoard } from './rank-view.js';
@@ -1055,6 +1055,7 @@ function changeMode(next) {
   $('paintshop').hidden = $('catalog').hidden = $('inspector').hidden = $('editor-tools').hidden = next !== 'workshop';
   $('match-panel').hidden = $('match-hud').hidden = !playModes.includes(next);
   $('match-banner').hidden = true;
+  $('ko-countdown').hidden = true;
   const previousTab = document.querySelector('.tabs [aria-current]');
   document.querySelectorAll('.tabs [data-mode]').forEach(button => {
     if (button.dataset.mode === next) button.setAttribute('aria-current', 'page');
@@ -1437,11 +1438,19 @@ function setupHud() {
   if (session.opponent) say(session.ffa ? 'Jeder gegen jeden. Los geht’s!' : session.coop ? 'Der Bosskampf beginnt.' : session.career?.bot.boss ? 'Das Ligafinale beginnt.' : 'Das Duell beginnt.');
 }
 
+function updateKoHud(match) {
+  const panel=$('ko-countdown'), own=match.player;
+  const lines=match.robots.filter(r=>r.outAt==null&&r.modules[0].hp>0&&r.immobileTime>.1)
+    .map(r=> (r===own?'Dein Bot':r.name)+' · K. o. in '+Math.max(1,Math.ceil(KO_SECONDS-r.immobileTime))+' s');
+  panel.hidden=!lines.length||!!match.result;
+  panel.textContent=lines.join(' | ');
+}
 function updateHud() {
+  updateKoHud(session);
   const time = Math.max(0, Math.ceil(session.opponent ? DURATION - session.elapsed : session.elapsed));
   $('clock').textContent = `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
   $('player-health').value = session.player.modules[0].hp;
-  const spectating = (session.coop || session.ffa) && session.player.modules[0].hp <= 0;
+  const spectating = (session.coop || session.ffa) && (session.player.modules[0].hp <= 0 || session.player.outAt != null);
   const inspecting = session.inspect != null;
   $('touch-controls').hidden = !!(spectating || session.spectator || inspecting);
   $('practice-test').hidden = !session.testHit || inspecting;
@@ -1455,13 +1464,13 @@ function updateHud() {
     if ($('test-condition').value !== condition) $('test-condition').value = condition;
     $('test-hit').disabled = !target.hp;
   }
-  $('player-points').textContent = spectating ? 'Kern deaktiviert · Zuschauer' : session.coop ?
+  $('player-points').textContent = spectating ? (session.player.koReason?'K. o. · Zuschauer':'Kern deaktiviert · Zuschauer') : session.coop ?
     `${Math.round(session.player.points + session.teammate.points)} Teampunkte`
     : session.opponent ? `${Math.round(session.player.points)} Punkte` : 'Kernzustand';
   if (session.ffa) updateFreeForAll(session);
   if (session.teammate) {
     const core = session.teammate.modules[0];
-    $('ally-title').textContent = `${session.teammate.name} · ${core.hp > 0 ? 'Team' : 'Deaktiviert'}`;
+    $('ally-title').textContent = `${session.teammate.name} · ${core.hp > 0 && session.teammate.outAt == null ? 'Team' : 'Ausgeschieden'}`;
     $('ally-health').value = core.hp;
   }
   if (session.opponent) {
@@ -1528,6 +1537,7 @@ function pause(value) {
 }
 
 function finish() {
+  $('ko-countdown').hidden=true;
   shownResult = true;
   recording?.capture();
   $('watch-replay').hidden = !recording?.duration;
@@ -1679,7 +1689,7 @@ function say(line) {
 }
 
 function readInput() {
-  if (session.player.modules[0].hp <= 0 || session.inspect != null) return NEUTRAL;
+  if (session.player.modules[0].hp <= 0 || session.player.outAt != null || session.inspect != null) return NEUTRAL;
   return {
     ...driveAxes(keys, joy, canStrafe(session.player.modules)),
     ...Object.fromEntries([...actions].map(action => [action, true])),
