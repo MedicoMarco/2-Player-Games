@@ -326,7 +326,7 @@
   }
   function show(target,tab=indexTab,reply=false){
     if(target && session?.key===target.key && session.since===target.since){
-      if(reply)input.focus();
+      if(reply){input.blur();feed.focus({preventScroll:true});}
       return;
     }
     stop();hideAlert();indexTab=tab;
@@ -340,7 +340,7 @@
     el('[data-groups]').setAttribute('aria-pressed',String(tab==='groups'));
     thread.hidden=!active;el('[data-back]').hidden=!active;
     drawTitle(target);
-    if(!target){sync();(tab==='groups'?el('[data-groups]'):el('[data-search]')).focus();return;}
+    if(!target){sync();input.blur();(tab==='groups'?el('[data-groups]'):el('[data-private]')).focus({preventScroll:true});return;}
     const s=session={...target,pages:[],bubbles:new Map(),frame:0,depth:1};
     s.receiptTimer=setInterval(()=>pollReceipts(s),8000);
     pollReceipts(s);
@@ -349,7 +349,7 @@
     drawActions(s);
     updateComposer();
     const loading=document.createElement('p');loading.className='dm-empty';loading.textContent='Verlauf wird geladen …';feed.append(loading);
-    feed.setAttribute('aria-busy','true');older.hidden=true;sync();(reply||!matchMedia('(max-width:760px)').matches?input:el('[data-back]')).focus();
+    feed.setAttribute('aria-busy','true');older.hidden=true;sync();input.blur();feed.focus({preventScroll:true});
     page(s, null);
   }
   function page(s, before) {
@@ -464,10 +464,10 @@
         resetEdit(s);s.reply=m;
         const reply=el('[data-reply]');
         reply.textContent='Antwort an '+m.name+' · '+m.text.slice(0,90);
-        reply.append(button('×',()=>{s.reply=null;reply.hidden=true;}));reply.hidden=false;input.focus();
+        reply.append(button('×',()=>{s.reply=null;reply.hidden=true;}));reply.hidden=false;feed.focus({preventScroll:true});
       }));
       if (mine) {
-        menu.append(button('Bearbeiten',()=>{s.edit={id,m}; input.value=m.text; updateLength(); s.reply=null; el('[data-reply]').hidden=true; input.focus(); el('[data-cancel]').hidden=false; el('[data-send]').textContent='Speichern';}));
+        menu.append(button('Bearbeiten',()=>{s.edit={id,m}; input.value=m.text; updateLength(); s.reply=null; el('[data-reply]').hidden=true; feed.focus({preventScroll:true}); el('[data-cancel]').hidden=false; el('[data-send]').textContent='Speichern';}));
         menu.append(button('Löschen',async()=>{if(!confirm('Diese Nachricht löschen?'))return;
           try {await s.ref.child(id).remove(); if(session===s && s.edit?.id===id)resetEdit(s);}
           catch {if(session===s)status.textContent='Löschen fehlgeschlagen.';}

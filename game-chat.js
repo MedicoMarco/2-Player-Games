@@ -257,7 +257,8 @@
     if(expanded){
       delete trigger.dataset.unread;
       drawFeed();
-      input.focus();
+      // Opening the chat must not open the mobile keyboard.
+      chat.querySelector('header button').focus({preventScroll:true});
     }else{
       input.blur();
       drawFeed();
