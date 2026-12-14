@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSession, DURATION, DT, loadPhysics, rotate } from './arena.js';
-import { BUDGET, CORE, PAINTS, cellKey, mount, normalizeParts, reflected, replaceHistory, starter,
+import { BUDGET, CORE, PAINTS, PARTS, cellKey, mount, normalizeParts, reflected, replaceHistory, starter,
   stepHistory, turnGroup, validate } from './workshop.js';
 import { restoreBook } from './storage.js';
 
@@ -114,15 +114,16 @@ test('a pulse hits multiple modules, respects cooldown and can detach a disabled
     };
     stage();
     match.step({ ...idle, pulse: true }, idle);
-    assert.ok(match.player.points > 16 && match.player.points <= 16 * 1.7 + 1e-6);
+    const damage = PARTS.pulse.pulse.damage;
+    assert.ok(match.player.points > damage && match.player.points <= damage * 1.7 + 1e-6);
     const damaged = match.opponent.modules.filter(m => m.hp < m.maxHp);
     assert.ok(damaged.length >= 2 && damaged.length <= 3);
     const target = match.opponent.modules.find(m => m.part.type === 'buffer');
-    assert.equal(target.hp, target.maxHp - 16);
+    assert.equal(target.hp, target.maxHp - damage);
     const after = match.player.points;
     match.step({ ...idle, pulse: true }, idle);
     assert.equal(match.player.points, after);
-    for (let shot = 0; shot < 8 && target.hp > 0; shot++) {
+    for (let shot = 0; shot < Math.ceil(target.maxHp / damage) && target.hp > 0; shot++) {
       stage();
       match.player.pulse = 0;
       match.step({ ...idle, pulse: true }, idle);

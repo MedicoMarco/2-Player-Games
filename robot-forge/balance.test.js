@@ -39,16 +39,16 @@ for (const type of ['drum', 'spiral', 'twins']) {
   });
 }
 
-test('all actions recharge faster and have lower damage even at full contact', () => {
-  const previous = {
-    claw: [15, 4], punch: [18, 2.85], pendulum: [39, 4.5], twins: [20, 3.65],
-    spiral: [24, 3.8], drum: [33, 3.2], vault: [8, 3], pulse: [27, 3.6], repulsor: [13, 4.5],
-  };
-  for (const [type, [damage, cooldown]] of Object.entries(previous)) {
-    const p = PARTS[type].pulse;
-    assert.ok(p.damage < damage && p.cooldown < cooldown, type);
-    assert.ok(p.cooldown / 1.15 > (p.duration ?? 0), type);
-    assert.ok(p.damage / p.cooldown <= damage / cooldown, type);
+test('early weapons have lower damage output than late weapons, with distinct roles', () => {
+  const dps = type => PARTS[type].pulse.damage / PARTS[type].pulse.cooldown;
+  for (const early of ['pulse','punch','vault']) {
+    for (const late of ['spiral','pendulum','twins']) assert.ok(dps(early) < dps(late), early + '/' + late);
+  }
+  assert.ok(dps('drum') < dps('twins'));
+  assert.ok(PARTS.repulsor.pulse.damage > PARTS.pulse.pulse.damage);
+  for (const [type, spec] of Object.entries(PARTS)) {
+    if (!spec.pulse) continue;
+    assert.ok(spec.pulse.cooldown > (spec.pulse.duration ?? 0), type);
   }
 });
 

@@ -642,7 +642,7 @@ export function createSession(parts, practice, name, options = {}) {
         const relative = robot.body.translation();
         const source = other.robot.body.translation();
         const direct = (relative.x - source.x) * nose.x + (relative.z - source.z) * nose.z > pair.span * .54;
-        other.robot.points += damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? 4.2 : 2.5), 1, 35), 'impact');
+        other.robot.points += damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? 3.5 : 2.5), 1, 35), 'impact');
       }
     }
   }
