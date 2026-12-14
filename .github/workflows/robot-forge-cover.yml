@@ -1,0 +1,52 @@
+name: Refresh Robot Forge cover
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/robot-forge-cover.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: robot-forge-cover
+  cancel-in-progress: false
+jobs:
+  crop:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Crop existing Robot Forge artwork
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          with Image.open('robot-forge/match-cards.png') as source:
+              w, h = source.size
+              assert w >= 800 and h >= 450
+              # Existing top-left duel illustration, not newly generated artwork.
+              cover = source.crop((0, 0, w // 2, h // 2)).convert('RGB')
+              cover.thumbnail((960, 540), Image.Resampling.LANCZOS)
+              cover.save('previews/robotforge.webp', 'WEBP', quality=92, method=6)
+          data = Path('previews/robotforge.webp').read_bytes()
+          Path('robot-forge/cover.webp').write_bytes(data)
+          with Image.open('previews/robotforge.webp') as result:
+              result.verify()
+          PY
+      - name: Update asset revisions and publish
+        run: |
+          npm run sync:assets
+          npm run check:assets
+          git add previews/robotforge.webp robot-forge/cover.webp service-worker.js
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Use existing duel artwork for Robot Forge cover"
+          git push origin HEAD:main
