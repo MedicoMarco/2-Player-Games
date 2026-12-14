@@ -104,26 +104,81 @@ export function nextBlueprints(career, tier) {
   if (!status.open || status.completed) return [];
   return (BLUEPRINTS[tier][status.wins] ?? []).map(id => TECH.get(id));
 }
-const DESIGN_KITS = [
-  [['buffer',0,1],['deck',0,-1],['pulse',0,0,1]],
-  [['armor',0,1],['buffer',0,-1,0,2],['pulse',0,0,1]],
-  [['deck',0,-1],['pulse',0,-1,1],['buffer',0,1],['light',0,0,1]],
-  [['buffer',0,1],['armor',0,0,1],['stabilizer',0,-1]],
-  [['deck',1,1],['buffer',1,2],['light',-1,-1],['pulse',0,0,1,1]],
-  [['pulse',0,1],['armor',-1,1],['deck',0,-1],['pulse',0,0,1,2]],
-  [['buffer',-1,1],['buffer',1,1],['deck',0,-1],['stabilizer',0,0,1]],
-  [['deck',0,1],['buffer',0,2],['armor',0,-1],['pulse',0,1,1]],
-  [['armor',-2,0],['armor',2,0],['pulse',0,0,1],['light',0,-1]],
-  [['deck',0,-1],['stabilizer',0,-2],['buffer',0,1],['pulse',0,-1,1]],
-  [['buffer',0,1],['deck',1,-1],['pulse',1,-1,1,1],['armor',-1,-1]],
-  [['deck',0,1],['pulse',0,1,1],['deck',0,-1],['armor',0,-1,1],['buffer',1,1]],
+// Every career opponent has an individual, deterministic game-editor loadout.
+// First two entries are drives; the third is always an active arena module.
+// The order follows the existing opponent IDs so no save migration is needed.
+const CAREER_LOADOUTS = [
+  [ // Einsteiger
+    "wheel wheel pulse deck light",
+    "wheel wheel punch deck wedge fin",
+    "driftwheel driftwheel pulse skid fin",
+    "wheel twinwheel vault deck stabilizer",
+    "sprintwheel sprintwheel punch quickboost lightframe",
+    "twinwheel twinwheel pulse armor beacon",
+    "omni omni pulse wedge stabilizer",
+    "sprintwheel sprintwheel punch quickboost deck fin",
+    "twinwheel twinwheel vault armor skid wedge",
+    "omni omni pulse anchor beacon deck",
+    "wheel wheel pulse buffer stabilizer deck armor",
+    "track track drum armor stabilizer outrigger",
+  ],
+  [ // Regionalliga
+    "sprintwheel sprintwheel drum quickboost carbon fin",
+    "omni omni drum honeycomb fin deck",
+    "track track punch anchor thermal",
+    "driftwheel twinwheel claw reverse skid outrigger lightframe",
+    "track track vault keel brake",
+    "strider strider pulse thermal beacon deck",
+    "twinwheel twinwheel claw spikepad honeycomb lightframe",
+    "rollers rollers pulse reverse lightframe deck",
+    "strider strider drum armor boostcooler",
+    "track track drum spikepad reverse",
+    "omni omni claw dampener pulse",
+    "track track drum keel honeycomb beacon armor",
+  ],
+  [ // Profiliga
+    "track track spiral skid reverse deck",
+    "omni omni claw ceramic launch deck",
+    "tripod tripod drum carbon flexjoint deck",
+    "racetrack racetrack spiral thermal fin deck",
+    "sprintwheel sprintwheel spiral flywheel pulse lightframe",
+    "crawler crawler claw anchor honeycomb deck",
+    "walker walker repulsor flexjoint gyro",
+    "track pivottrack drum laminate brake",
+    "rollers rollers spiral ceramic pulse",
+    "tripod tripod pendulum launch carbon armor",
+    "crawler track repulsor dampener drum",
+    "walker walker spiral boostcooler armor gyro",
+  ],
+  [ // Elite
+    "tripod tripod spiral keel pulse",
+    "racetrack racetrack pendulum carbon quickboost armor",
+    "walker walker flame laminate dampener",
+    "vector vector repulsor flexjoint pulse",
+    "rollers vector spiral carbon claw armor",
+    "pivottrack pivottrack pendulum brake flame",
+    "omni vector twins honeycomb launch armor",
+    "rocktrack rocktrack drum overdrive thermal",
+    "pivottrack pivottrack flame dampener pulse",
+    "tripod tripod pendulum bracecooler gyro armor",
+    "racetrack racetrack flame armor spiral deck",
+    "rocktrack rocktrack pendulum laminate gyro wedge deck",
+  ],
+  [ // Meister
+    "vector vector twins carbon gyro armor",
+    "rocktrack rocktrack spiral laminate pulse",
+    "hexapod hexapod claw bracecooler pendulum armor",
+    "vector vector pendulum cooler flame",
+    "walker hexapod twins keel dampener armor",
+    "hexapod hexapod repulsor overdrive thermal outrigger",
+    "pivottrack pivottrack twins laminate flame armor",
+    "tripod vector spiral gyro repulsor armor",
+    "crawler rocktrack pendulum bracecooler flame armor",
+    "vector vector twins cooler spiral armor",
+    "racetrack racetrack twins overdrive pendulum armor",
+    "hexapod hexapod twins flywheel repulsor laminate",
+  ],
 ];
-
-const DRIVES = [
-  ['wheel','wheel'], ['wheel','omni'], ['track','track'], ['omni','omni'], ['strider','strider'], ['walker','walker'],
-  ['track','wheel'], ['track','walker'], ['walker','omni'], ['omni','strider'], ['track','strider'], ['walker','wheel'],
-];
-
 const STYLES = {
   pressure: { label: 'Druckfahrer', turn: 1.65, throttle: .90, attack: 4.0, boost: true, reverse: .48, orbit: 0 },
   counter: { label: 'Konterfahrer', turn: 1.60, throttle: .78, attack: 4.2, boost: false, reverse: .88, orbit: 0 },
@@ -279,53 +334,24 @@ export function claimJob(career, tier, id) {
   career.credits = bounded(career.credits + job.credits);
   return true;
 }
-const TUNED_MODULES = {
-  '2-10': { buffer: 'spikepad', deck: 'reverse' },
-  '4-11': { pulse: 'flame' },
-  '2-12': { armor: 'keel' },
-  '3-10': { deck: 'launch' },
-  '3-12': { deck: 'boostcooler' },
-  '4-3': { armor: 'laminate' },
-  '4-9': { track: 'pivottrack', stabilizer: 'dampener' },
-  '5-3': { omni: 'vector' },
-  '5-9': { deck: 'bracecooler' },
-  '1-2': { wheel: 'driftwheel', light: 'fin' },
-  '1-5': { wheel: 'twinwheel', deck: 'outrigger' },
-  '1-6': { armor: 'honeycomb' },
-  '2-1': { deck: 'quickboost' },
-  '2-3': { stabilizer: 'brake' },
-  '2-6': { light: 'beacon' },
-  '2-9': { armor: 'thermal' },
-  '3-3': { strider: 'tripod', deck: 'carbon' },
-  '3-4': { track: 'racetrack' },
-  '3-7': { deck: 'flexjoint', stabilizer: 'gyro' },
-  '4-1': { track: 'rocktrack' },
-  '4-8': { deck: 'overdrive' },
-  '5-6': { walker: 'hexapod' },
-  '5-10': { light: 'cooler' },
-  '2-4': { wheel: 'sprintwheel', deck: 'lightframe' },
-  '2-8': { omni: 'rollers' },
-  '3-1': { pulse: 'repulsor', deck: 'skid' },
-  '3-2': { armor: 'ceramic' },
-  '3-6': { track: 'crawler', armor: 'anchor' },
-  '5-12': { deck: 'flywheel', pulse: 'repulsor' },
-};
 export const opponentById = id => opponentMap.get(id);
 export const styleFor = bot => STYLES[bot.style];
 
 export function opponentDesign(bot) {
-  const style = { '1-1': 'vault', '1-4': 'punch', '1-9': 'claw', '2-2': 'drum', '2-7': 'twins', '3-5': 'spiral', '3-9': 'pendulum', '4-6': 'tandem' }[bot.id];
-  if (style) return arenaBuild(style).parts;
-  const arena = VENUES[bot.venue];
-  const rig = DRIVES[bot.drive];
+  const index = Number(bot.id.split('-')[1])-1;
+  const types = CAREER_LOADOUTS[bot.tier][index].split(' ');
   const paint = bot.paint;
-  const trim = '#' + arena.accent.toString(16).padStart(6, '0');
-  const tuned = TUNED_MODULES[bot.id];
-  return [
-    { ...CORE, paint },
-    ...rig.map((type, i) => ({ type, x: i * 2 - 1, z: 0, level: 0, turn: 0, paint })),
-    ...DESIGN_KITS[bot.kit].map(([type, x, z, level = 0, turn = 0], i) => ({ type, x, z, level, turn, paint: i % 2 ? trim : paint })),
-  ].map(part => tuned?.[part.type] ? { ...part, type: tuned[part.type] } : part);
+  const trim = '#' + VENUES[bot.venue].accent.toString(16).padStart(6,'0');
+  // Distinct silhouettes: alternate upper and lower arcade-module mounts,
+  // and alternate the sides of optional cosmetic/support modules.
+  const elevated = (bot.style==='counter'||bot.style==='zone') && index%2===1;
+  const mirror = index%2 ? -1 : 1;
+  const slots = [[-1,0,0],[1,0,0],elevated?[0,0,1]:[0,1,0],[0,-1,0],
+    elevated?[0,1,0]:[0,0,1],[-mirror,-1,0],[mirror,-1,0],[-mirror,1,0],[mirror,1,0]];
+  return [{...CORE,paint,accent:trim},...types.map((type,i)=>{
+    const [x,z,level]=slots[i];
+    return {type,x,z,level,turn:0,paint:i%2?trim:paint};
+  })];
 }
 
 export function trainingRivals(budget, count) {
@@ -344,14 +370,18 @@ export function matchOptions(bot, career, tournament = false) {
   const style = event ? STYLES[event.style] : styleFor(bot);
   const rank = OPPONENTS.indexOf(opponentMap.get(bot.id));
   const stage = rank / 12;
-  const level = Math.floor(stage / 2);
+  const leagueStep = rank % 12;
+  const level = bot.tier===4 ? 2 : bot.tier>=2 ? 1 : 0;
+  // Do not inflate early-game module ranks. Later rivals improve consistently.
+  const opponentLevels = Object.fromEntries([...new Set(opponent.map(p=>p.type))]
+    .map(type=>[type, type==='core' ? Math.min(level,1) : level]));
   return {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    ai: { ...style, skill: .94 + rank * .008, turn: style.turn * (1.18 + stage * .09), throttle: Math.min(1, style.throttle + .12) },
+    ai: { ...style, skill: .79 + rank * .0105 + (bot.boss ? .05 : 0), turn: style.turn * (1.08 + stage * .105), throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025) },
     playerLevels: career.upgrades,
-    opponentLevels: { [opponent[1].type]: level, core: Math.min(2, Math.floor((stage + .25) / 2)) },
+    opponentLevels,
   };
 }
 

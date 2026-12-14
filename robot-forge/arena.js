@@ -758,8 +758,14 @@ export function createSession(parts, practice, name, options = {}) {
     for (const robot of robots) {
       if (!alive(robot)) continue;
       let command = inputs[robot.index];
-      const current = selectedAction(robot);
+      let current = selectedAction(robot);
       if (current) robot.actionIndex = robot.modules.indexOf(current);
+      // A career AI with multiple active module types may use a ready one
+      // rather than waiting on the selected type's cooldown.
+      if (!command && current && !robot.special && robot.cooldowns[current.part.type] > .15) {
+        const ready = robot.modules.find(m => m.hp > 0 && PARTS[m.part.type].pulse && !(robot.cooldowns[m.part.type] > .15));
+        if (ready) { current = ready; robot.actionIndex = robot.modules.indexOf(ready); robot.cycleAfterMove = false; }
+      }
       if (current && (command?.cycle || (!command && robot.cycleAfterMove && !robot.special))) {
         robot.actionIndex = robot.modules.indexOf(selectedAction(robot, true));
         robot.cycleAfterMove = false;
@@ -767,7 +773,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (!command) {
         const target = closestEnemy(robot, robot.body.translation());
         if (target) command = ai(robot, target);
-        if (command?.pulse && !robot.pulse && current && PARTS[current.part.type].pulse.contact) robot.cycleAfterMove = true;
+        if (command?.pulse && !robot.pulse && current && PARTS[current.part.type].pulse.contact) robot.cycleAfterMove = false;
       }
       if (!command) continue;
       const primary = command.pulse && selectedAction(robot)?.part.type;

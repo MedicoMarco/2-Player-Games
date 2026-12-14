@@ -269,6 +269,9 @@ test('all 60 opponents have unique valid designs within their league budget', ()
     const design = opponentDesign(bot);
     assert.deepEqual(validate(design, LEAGUES[bot.tier].budget).issues, [], bot.name);
     assert.ok(VENUES[bot.venue]);
+    assert.ok(design.some(part=>PARTS[part.type].pulse),bot.name+' has no active module');
+    assert.ok(design.filter(part=>PARTS[part.type].drive).length>=2,bot.name);
+    assert.equal(new Set(design.map(p=>[p.x,p.z,p.level].join(':'))).size,design.length,bot.name);
     return JSON.stringify(design.map(({ paint, ...part }) => part));
   }));
   assert.equal(LEAGUES.length, 5);
@@ -424,4 +427,19 @@ test('arena obstacles have deterministic timing and marked fire zones',()=>{
  assert.equal(hazardLive(2),true);
  assert.equal(hazardLive(5.8),false);
  assert.ok(VENUES.foundry.zones.length>1);
+});
+
+test('career roster increases average budget and module ranks across leagues',()=>{
+ let last=0;
+ const {career}=restoreBook(null);
+ for(const league of LEAGUES){
+  const values=league.opponents.map(bot=>validate(opponentDesign(bot),league.budget).total);
+  const avg=values.reduce((sum,n)=>sum+n,0)/values.length;
+  assert.ok(avg>last);last=avg;
+  assert.ok(values.at(-1)>=avg);
+  for(const bot of league.opponents){
+   const settings=matchOptions(bot,career);
+   for(const p of settings.opponent)assert.ok(Number.isInteger(settings.opponentLevels[p.type]));
+  }
+ }
 });
