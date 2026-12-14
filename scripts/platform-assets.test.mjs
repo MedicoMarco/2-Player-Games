@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
+test('Pages routes both Robot Forge URLs to the same-origin friend duel view',async()=>{
+ const routes=JSON.parse(readFileSync('_routes.json','utf8'));
+ const worker=(await import('../_worker.js')).default;
+ const env={ASSETS:{fetch:async()=>new Response('page',{headers:{
+  'Content-Type':'text/html; charset=utf-8','X-Frame-Options':'DENY',
+  'Content-Security-Policy':"object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+ }})}};
+ for(const path of ['/robot-forge/','/robot-forge/index.html','/']){
+  const game=path!=='/';
+  if(game)assert.ok(routes.include.includes(path)&&!routes.exclude.includes(path));
+  const result=await worker.fetch(new Request('https://example.test'+path+'?v=206'),env);
+  assert.equal(result.headers.get('x-frame-options'),game?'SAMEORIGIN':'DENY');
+  assert.equal(result.headers.get('content-security-policy'),"object-src 'none'; base-uri 'self'; frame-ancestors '"+(game?'self':'none')+"'");
+ }
+});
+
 const html=readFileSync('index.html','utf8'),core=readFileSync('app/core.js','utf8'),sw=readFileSync('service-worker.js','utf8');
 test('large embedded WebP map is replaced by original separate previews',()=>{
  assert.ok(Buffer.byteLength(html)<100000);

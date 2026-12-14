@@ -140,7 +140,8 @@ const entries=[
  {id:'robot-forge-v205-peer-multiplayer',title:'Robot Forge – kostenloser Direktmodus',body:'Private Räume für 1v1, Koop, FFA und Pokal verwenden Firebase zur Vermittlung und WebRTC für die Spielzustände. Die Physik läuft beim Gastgeber. Ranked bleibt im Direktmodus ungewertet.'},
  {id:'robot-forge-v205-community-ranked',title:'Robot Forge – Community-Rangduelle',body:'Kostenlose Gegnersuche nach Leistungsklasse und eine kontogebundene, rollierende Rangliste für beidseitig bestätigte Duelle. Die Simulation läuft beim Gastgeber; eine unabhängig geprüfte Wertung ist dies nicht.'},
  {id:'robot-forge-v205-fullscreen-rear-recovery',title:'Robot Forge – Vollbild und fairere Bot-KI',body:'Vollbild in Lobby, Werkstatt und Arena. Bots lösen anhaltenden Druck von hinten, setzen neu an und lassen wieder Platz zum Lenken. Die Lenkhilfe erkennt auch eine bewegte Blockade.'},
- {id:'robot-forge-freunde-sterne-206',title:'Robot Forge · Freundesduelle und Karrieresterne',body:'Fordere einen Freund direkt aus der Freundesliste heraus. Sammle bis zu 180 Sterne für Siege, Bestzeiten und Bonusziele. Acht neue Lackierungen, farbige Arenen und kürzere Boost-Pausen bei Trefferfolgen warten auf dich.'}
+ {id:'robot-forge-freunde-sterne-206',title:'Robot Forge · Freundesduelle und Karrieresterne',body:'Fordere einen Freund direkt aus der Freundesliste heraus. Sammle bis zu 180 Sterne für Siege, Bestzeiten und Bonusziele. Acht neue Lackierungen, farbige Arenen und kürzere Boost-Pausen bei Trefferfolgen warten auf dich.'},
+ {id:'robot-forge-freunde-start-206',title:'Robot Forge · Online-Start',body:'Nach Annahme der Einladung öffnet sich die Arena direkt in 2 Player Games.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
