@@ -1,6 +1,6 @@
 import { PARTS, partHealth } from './workshop.js';
 import { LEAGUES, LESSONS, RESEARCH, bayOffer, designIssues, leagueStatus, opponentById, opponentDesign,
-  blueprint, moduleName, nextBlueprints, rivalDesign, rivalEvent, leagueJobs, leagueTitle, scheduledOpponent, researchBlock, researchPlan, upgradeOffer, winReward } from './career.js';
+  nextPaint, totalStars, starCount, duelChallenge, blueprint, moduleName, nextBlueprints, rivalDesign, rivalEvent, leagueJobs, leagueTitle, scheduledOpponent, researchBlock, researchPlan, upgradeOffer, winReward } from './career.js';
 import { ALL_ARENAS as VENUES } from './venues.js';
 import { bracket, PLAYER, ROUND_NAMES } from './tournament.js';
 
@@ -71,10 +71,18 @@ function leagueMission(career, league, status, check, actions) {
   if (bot) {
     const reward = winReward(bot, !career.wins.includes(bot.id));
     const destination = LEAGUES[league.id + 1];
-    const objective = status.completed && !bot.boss ? 'Bonusduell · Ligaauftrag' : bot.boss ? destination ? 'Sieg für den Aufstieg in die ' + destination.name : 'Gewinne die Meisterschaft'
+    const objective = status.completed ? 'Bonusduell · Sterne sammeln' : bot.boss ? destination ? 'Sieg für den Aufstieg in die ' + destination.name : 'Gewinne die Meisterschaft'
       : `Qualifikation · ${status.wins + 1}/${status.required}`;
     info.append(el('small', objective), el('h3', 'Besiege ' + bot.name), el('p', VENUES[rivalEvent(career, bot)?.venue ?? bot.venue].name), rail,
       el('b', `+${reward.points} FP · +${reward.credits} Spielgeld`, 'mission-prize'));
+    const task=duelChallenge(bot), mask=career.medals[bot.id];
+    const stars=el('div','','duel-stars');
+    const best=career.bestTimes[bot.id];
+    stars.append(el('b','★ '+starCount(career,bot)+'/3'),
+      el('span',(mask&1?'✓ ':'')+task.count+' '+task.label,mask&1?'done':''),
+      el('span',(mask&2?'✓ ':'')+'Sieg ≤ '+task.speed+' s',mask&2?'done':''));
+    if(best)stars.append(el('span','Bestzeit '+(best/10).toFixed(1)+' s'));
+    info.append(stars);
     const plans = nextBlueprints(career, league.id);
     if (plans.length) info.append(el('p', (plans.length > 1 ? 'Baupläne · ' : 'Bauplan · ') + plans.map(moduleName).join(' + ')));
     if (bot.boss) info.append(el('p', '★ Titel · ' + leagueTitle(league.id).title));
@@ -145,7 +153,15 @@ function careerScreen(career, active, selected, actions) {
   const list = el('section', '', 'panel opponent-list');
   const check = designIssues(career, active.parts, league.budget);
   const mission = leagueMission(career, league, status, check, actions);
-  list.append(el('h3', 'Spielplan'));
+  const paint=nextPaint(career);
+  const trophy=el('div','','trophy-road');
+  if(paint){
+    const count=totalStars(career), bar=el('progress');
+    bar.max=paint[4];bar.value=count;
+    trophy.style.setProperty('--swatch',paint[2]);
+    trophy.append(el('span','★ '+count+' / '+paint[4]+' · Lack '+paint[0]),bar);
+  }
+  list.append(el('h3', 'Spielplan · ★ '+league.opponents.reduce((n,b)=>n+starCount(career,b),0)+'/36'));
   const scheduled = scheduledOpponent(career, selected);
   const cards = el('div', '', 'fixture-list');
   league.opponents.forEach((bot, index) => {
@@ -154,7 +170,7 @@ function careerScreen(career, active, selected, actions) {
     const won = career.wins.includes(bot.id);
     row.classList.toggle('current', current);
     row.append(el('b', bot.boss ? '★' : String(index + 1)), el('span', bot.name),
-      el('small', current ? 'Jetzt' : won ? '✓' : bot.boss ? 'Finale' : ''));
+      el('small', current ? 'Jetzt' : won ? '★'.repeat(starCount(career,bot)) : bot.boss ? 'Finale' : ''));
     cards.append(row);
   });
   const records = el('aside', '', 'panel career-records');
@@ -167,6 +183,7 @@ function careerScreen(career, active, selected, actions) {
     records.append(game);
   }
   list.append(cards);
+  if(paint)list.append(trophy);
   const body = el('div', '', 'career-body');
   body.append(list, records);
   const sections = [head, picks, mission];
@@ -423,6 +440,9 @@ export function showCareerReward(banner, bot, result, earned) {
   const back = banner.querySelector('#return-career');
   const chip = text => rewards.append(el('span', text));
   rewards.replaceChildren();
+  if(result.stars!=null)rewards.append(el('span','★ '+result.stars+'/3'+(result.bonus?' · '+result.bonus+' Bonus':'') ,'medal'));
+  if(result.paint)chip('Neuer Lack · '+result.paint);
+  if(result.record)chip('Bestzeit '+result.record.toFixed(1)+' s');
   chip('+' + result.credits + ' Spielgeld');
   if (result.points) chip('+' + result.points + ' FP');
   if (result.first && bot.boss) chip('★ ' + leagueTitle(bot.tier).title);

@@ -8,7 +8,7 @@ import { cleanName, newId, openStorage, storageOwner } from './storage.js';
 import { createView } from './view.js';
 import { setupLobby, setPanel, imageTile, actionTile, previewVenue } from './ui.js';
 import { automaticQuality, GRAPHICS } from './graphics.js';
-import { LESSONS, RESEARCH, blueprint, moduleName, nextBlueprints, rivalDesign, canPlay, designIssues, expandGarage, matchOptions, recordResult,
+import { TROPHY_PAINTS, totalStars, duelChallenge, duelStats, LESSONS, RESEARCH, blueprint, moduleName, nextBlueprints, rivalDesign, canPlay, designIssues, expandGarage, matchOptions, recordResult,
   researchTech, upgradePart, LEAGUES, careerBuildBudget, leagueStatus, leagueJobs, claimJob, leagueTitle, opponentById, scheduledOpponent, trainingRivals } from './career.js';
 import { FFA_CAPACITY } from './ffa.js';
 import { showStandings, updateFreeForAll } from './ffa-view.js';
@@ -35,6 +35,8 @@ document.addEventListener('keydown', e => {
 }, { capture: true });
 await initializeForgeAccount();
 const storage = openStorage();
+let friendMatch;
+$('friend-duel').onclick=()=>location.assign('../index.html#robotforge-friends');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const labels = ['Orange', 'Silber', 'Blau', 'Rot', 'Oliv', 'Anthrazit', 'Cyan', 'Kobaltblau', 'Violett', 'Pink', 'Gelb', 'Mint', 'Weiß', 'Nachtblau'];
 const playModes = ['practice', 'arena'];
@@ -247,6 +249,7 @@ function renderOnline({ room, opening, queued, reconnecting, state, kind, seat, 
   renderBracket($('online-bracket'), room?.cup, seat, room?.phase);
   renderBracket($('match-bracket'), room?.cup, seat, room?.phase);
   const busy = opening || queued || reconnecting;
+  $('friend-duel').disabled=busy;
   $('online-setup').hidden = !!room || rankSelected;
   $('online-tabs').hidden = !!room;
   $('online-server-label').hidden = !!room;
@@ -461,7 +464,8 @@ function renderGarage(direction = 1) {
   }
   const champion = LEAGUES.findLast(item => leagueStatus(book.career, item.id).completed);
   const badge = champion && leagueTitle(champion.id);
-  $('robot-context').textContent = badge ? '★ ' + badge.title : 'Mein Bot';
+  const stars=totalStars(book.career);
+  $('robot-context').textContent = stars ? '★ '+stars+' / 180 · '+(badge?.title || 'Karriere') : 'Mein Bot';
   $('robot-context').style.setProperty('--badge-color', badge?.color ?? '#9bffff');
   $('hero-name').textContent = build.name;
   $('hero-stats').textContent = `${build.parts.length} Module · ${status.weight.toFixed(1).replace('.', ',')} kg`;
@@ -550,6 +554,7 @@ const liveries = [
   ['Nitro', '#141b35', '#cdff35', 'arrow'],
   ['Orca', '#eaf7ff', '#112039', 'split'],
   ['Lagune', '#008783', '#ffe17c', 'rally'],
+  ...TROPHY_PAINTS,
 ];
 
 function applyLivery(changes) {
@@ -614,8 +619,11 @@ function refreshPaintshop() {
   for (const button of $('paint-patterns').children) {
     button.setAttribute('aria-pressed', String(pattern === button.dataset.pattern));
   }
+  const stars=totalStars(book.career);
   [...$('paint-styles').children].forEach((button, i) => {
-    const [, primary, secondary, print] = liveries[i];
+    const [label, primary, secondary, print, cost] = liveries[i];
+    button.disabled=stars<cost;
+    if(cost)button.textContent=button.disabled?'★ '+cost+' · '+label:'★ '+label;
     button.setAttribute('aria-pressed', String(pattern === print && accent === secondary &&
       history.parts.every(part => part.paint === primary)));
   });
@@ -1013,7 +1021,7 @@ function tutorialCard(next){
  panel.hidden=true;
  if(tutorialSeen&&!tutorialActive)return;
  if(next==='garage'&&!tutorialActive&&!readTutorial()){
-  copy.textContent='Baue deinen Bot in der Werkstatt, teste ihn auf dem Übungsplatz und verdiene in der Karriere neue Teile.';
+  copy.textContent='Leuchtet der Boost türkis, bist du gut für einen Treffer ausgerichtet. In der Karriere sammelst du Sterne für neue Lackierungen.';
   button.textContent='Probefahrt';panel.hidden=false;return;
  }
  if(!tutorialActive)return;
@@ -1115,6 +1123,10 @@ function stopSession() {
 }
 
 async function navigate(next, force = false, bot = null, ticket = null, training = null, inspect = null) {
+  if (friendMatch) {
+    if (session?.result || confirm('Freundesduell verlassen?')) friendMatch.leave();
+    return;
+  }
   if (!book || !infoModes.has(next)) return;
   if (session?.ranked) {
     if (!session.result && !window.confirm('Rangduell aufgeben? Das zählt als Niederlage.')) return;
@@ -1177,7 +1189,7 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     session = createSession(pilot.parts, next === 'practice', pilot.name, options);
     session.inspect = next === 'practice' ? inspect : null;
     session.training = training;
-    session.career = bot && !ticket ? { bot, id: newId(), budget: status.total } : null;
+    session.career = bot && !ticket ? { bot, task:duelChallenge(bot), id: newId(), budget: status.total } : null;
     session.tournament = ticket;
     session.trainingStart = session.player.body.translation();
     changeMode(next);
@@ -1360,7 +1372,7 @@ function setupHud() {
   $('match-hud').classList.toggle('blue-side', !session.ffa && !session.coop && session.player.index === 1);
   shownResult = false;
   calledTime = calledCore = false;
-  $('match-kind').textContent = session.remote ? 'Privates Online-Duell' : session.career ? LEAGUES[session.career.bot.tier].name : session.opponent ? 'Arena-Duell · 1 gegen 1' : 'Freie Probefahrt';
+  $('match-kind').textContent = session.friend ? 'Freundesduell' : session.remote ? 'Privates Online-Duell' : session.career ? LEAGUES[session.career.bot.tier].name : session.opponent ? 'Arena-Duell · 1 gegen 1' : 'Freie Probefahrt';
   if (session.coop) $('match-kind').textContent = 'Koop gegen Titan';
   if (session.ranked) $('match-kind').textContent = 'Rangduell · ' + CLASSES[session.division].name;
   if (session.ffa) $('match-kind').textContent = session.remote ? 'Jeder gegen jeden' : 'Jeder gegen jeden · Training';
@@ -1390,7 +1402,7 @@ function setupHud() {
   $('return-tournament').hidden = !session.tournament;
   $('return-online').hidden = $('room-from-match').hidden = !session.remote;
   $('return-online').textContent = session.ranked ? 'Zur Rangliste' : 'Zum privaten Raum';
-  $('room-from-match').textContent = session.ranked ? 'Rangduell aufgeben' : 'Zum privaten Raum';
+  $('room-from-match').textContent = session.friend ? 'Duell verlassen' : session.ranked ? 'Rangduell aufgeben' : 'Zum privaten Raum';
   $('pause').hidden = !!session.remote;
   $('restart').hidden = !!(session.remote || session.tournament);
   $('online-match-message').hidden = true;
@@ -1442,13 +1454,40 @@ function setupHud() {
 
 function updateKoHud(match) {
   const panel=$('ko-countdown'), own=match.player;
-  const lines=match.robots.filter(r=>r.outAt==null&&r.modules[0].hp>0&&r.immobileTime>.1)
+  const lines=match.robots.filter(r=>r.outAt==null&&r.modules[0].hp>0&&r.immobileTime>=2)
     .map(r=> (r===own?'Dein Bot':r.name)+' · K. o. in '+Math.max(1,Math.ceil(KO_SECONDS-r.immobileTime))+' s');
   panel.hidden=!lines.length||!!match.result;
   panel.textContent=lines.join(' | ');
 }
+function updateDuelHud(){
+  const target=$('duel-target'),flash=$('duel-flash');
+  const bot=session.career?.bot;
+  const pilot=session.player;
+  target.hidden=!bot||!!session.result||!!playback||!$('ko-countdown').hidden;
+  if(!target.hidden){
+    const task=session.career.task;
+    const value=Math.min(task.count,duelStats(session)[task.key]);
+    const done=value>=task.count||(book.career.medals[bot.id]&1);
+    const remaining=Math.ceil(task.speed-session.elapsed);
+    const text=done ? remaining>0 && !(book.career.medals[bot.id]&2) ? '★ Schnellsieg · '+remaining+' s' : '★ Ziel erreicht' :
+      '☆ '+task.label+' '+value+'/'+task.count;
+    if(target.textContent!==text)target.textContent=text;
+    target.classList.toggle('earned',!!done);
+  }
+  const rush=pilot.rushUntil>session.elapsed;
+  const chain=pilot.chainUntil>session.elapsed && pilot.chain>=2;
+  flash.hidden=!!session.result||!!playback||!(rush||chain);
+  if(!flash.hidden){
+    const message=rush?'⚡ Boost-Treffer · −1,25 s':'×'+pilot.chain+' Trefferfolge';
+    if(flash.textContent!==message){
+      flash.textContent=message;
+      if(!reducedMotion.matches)flash.animate([{transform:'scale(.76)',opacity:0},{transform:'scale(1.09)',opacity:1},{transform:'scale(1)'}],{duration:270});
+    }
+  }
+}
 function updateHud() {
   updateKoHud(session);
+  updateDuelHud();
   const time = Math.max(0, Math.ceil(session.opponent ? DURATION - session.elapsed : session.elapsed));
   $('clock').textContent = `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
   $('player-health').value = session.player.modules[0].hp;
@@ -1517,6 +1556,16 @@ function updateHud() {
     touch.dataset.badge = value > .12 ? String(Math.ceil(value)) : '';
   };
   cooldown('boost', 'boost', 'Boost');
+  const boostKey=document.querySelector('[data-action="boost"]');
+  let ready=false;
+  if(!session.player.boost && session.opponent && !session.ffa && !session.result){
+    const from=session.player.body.translation(),to=session.opponent.body.translation();
+    const d=Math.hypot(to.x-from.x,to.z-from.z);
+    const q=session.player.body.rotation();
+    const alignment=(to.x-from.x)*2*(q.x*q.z+q.w*q.y)+(to.z-from.z)*(1-2*(q.x*q.x+q.y*q.y));
+    ready=d>3.1&&d<8.5&&alignment>d*.9;
+  }
+  boostKey.classList.toggle('timed',ready);
   updateActionRows(spectating);
   cooldown('brace', 'stability', 'Stabilität');
 }
@@ -1577,7 +1626,7 @@ function finish() {
     const previousJobs = leagueJobs(book.career, bot.tier);
     const core = session.player.modules[0];
     const result = recordResult(book.career, bot, id, winner, session.player.points, session.opponent.points, {
-      seconds: session.elapsed, core: core.hp / core.maxHp, budget: session.career.budget,
+      feats: duelStats(session), seconds: session.elapsed, core: core.hp / core.maxHp, budget: session.career.budget,
       intact: session.player.modules.every(module => module.hp > 0),
     });
     if (result) {
@@ -1614,7 +1663,7 @@ function finish() {
   $('pause').disabled = true;
   $('match-banner').hidden = false;
   $('match-banner').classList.add('finished');
-  $('match-home').textContent = 'Zur Lobby';
+  $('match-home').textContent = session.friend?'Zu 2 Player Games':'Zur Lobby';
   $('match-home').focus();
   updateHud();
   beep(won ? 380 : 180, .21, .035);
@@ -2363,3 +2412,14 @@ if (storageOwner() !== 'guest') void cloud.start();
 window.RecentPlaytime?.start(()=>({uid:storageOwner()==='guest'?null:storageOwner(),db:window.firebase?.apps?.length?window.firebase.database():null}),()=>mode==='workshop'||(playModes.includes(mode)&&session&&!paused&&!session.result&&!playback&&!session.spectator)?'robotforge':null);
 requestAnimationFrame(frame);
 if (!invitation && requestedMode === 'probefahrt') void navigate('practice');
+if(requestedMode==='freund'&&parent!==window&&typeof parent.connectForgeDuel==='function'){
+  changeMode('online');
+  $('loading').textContent='Freundesduell wird vorbereitet …';
+  $('online-setup').hidden=$('online-tabs').hidden=true;
+  $('online-message').hidden=false;
+  $('online-message').textContent='Freundesduell wird vorbereitet …';
+  document.querySelector('.brand').onclick=e=>{e.preventDefault();friendMatch?.leave()};
+  const {friendDuel}=await import('./friend-duel.js');
+  friendMatch=await friendDuel(receive=>parent.connectForgeDuel(window,receive),active(),storageOwner(),openOnlineMatch);
+  window.addEventListener('pagehide',()=>friendMatch?.close(),{once:true});
+}

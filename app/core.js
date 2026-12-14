@@ -135,7 +135,7 @@ function pUp(p,id,cancel=false){
 
 const olSport=id=>id==='bball'||id==='kicker'||id==='driftduell';
 // Supported match types mirror the existing Firebase game allowlists.
-const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken","driftduell","garagerepublic"]);
+const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken","driftduell","garagerepublic","robotforge"]);
 const ONLINE_ROOM_GAMES=Object.freeze(["ludo","maumau","poker","blackjack","nereid","driftrace"]);
 const olDuelGame=id=>ONLINE_DUEL_GAMES.includes(id);
 const olRoomGame=id=>ONLINE_ROOM_GAMES.includes(id);
@@ -1119,7 +1119,7 @@ const cupAll=()=>GAMES.filter(g=>!ROOMG.includes(g.id)&&!g.soloOnly&&!g.localOnl
 function cupNext(){const c=cup;if(!c.bag.length){const b=c.pool.slice().sort(()=>Math.random()-.5);if(b.length>1&&b[b.length-1]==c.last){const t=b[0];b[0]=b[b.length-1];b[b.length-1]=t}c.bag=b}c.last=c.bag.pop();return c.last}
 const cupInfo=()=>'Cup: '+S.t+' zufällige Spiele, jederzeit beendbar · Haken wählt die Spiele ('+sel.size+')';
 let factoryPreviewEnabled=false;
-function start(id,sk,{preview=false,mode}={}){if(id==='robotforge'){if(ON||OL.sess||OL.out||LUN.ref){toast('Beende zuerst dein aktuelles Online-Spiel.');return false}if(preview)return false;S.rec=[id,...S.rec.filter(x=>x!==id)].slice(0,12);save();window.PlatformDashboard?.recordLaunch(id);location.assign('./robot-forge/index.html?v=205'+(mode==='online'?'#modus=online':''));return true}if(window.LazyGames.has(id)&&!window.LazyGames.ready(id)){const ticket=++window.LazyGames.ticket,previous=cur,session=ON;toast('Spiel wird geladen …');return window.LazyGames.load(id).then(()=>{if(ticket===window.LazyGames.ticket&&cur===previous&&ON===session&&(!preview||factoryPreviewEnabled))return start(id,sk,{preview,mode});return false}).catch(()=>{toast('Spiel konnte nicht geladen werden. Bitte erneut versuchen.');return false})}window.LazyGames.ticket++;if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit','robotforge'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,12);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
+function start(id,sk,{preview=false,mode}={}){if(id==='robotforge'){if(ON||OL.sess||OL.out||LUN.ref){toast('Beende zuerst dein aktuelles Online-Spiel.');return false}if(preview)return false;S.rec=[id,...S.rec.filter(x=>x!==id)].slice(0,12);save();window.PlatformDashboard?.recordLaunch(id);location.assign('./robot-forge/index.html?v=206'+(mode==='online'?'#modus=online':''));return true}if(window.LazyGames.has(id)&&!window.LazyGames.ready(id)){const ticket=++window.LazyGames.ticket,previous=cur,session=ON;toast('Spiel wird geladen …');return window.LazyGames.load(id).then(()=>{if(ticket===window.LazyGames.ticket&&cur===previous&&ON===session&&(!preview||factoryPreviewEnabled))return start(id,sk,{preview,mode});return false}).catch(()=>{toast('Spiel konnte nicht geladen werden. Bitte erneut versuchen.');return false})}window.LazyGames.ticket++;if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit','robotforge'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,12);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
 cur=id==='driftduell'&&mode==='race'?makeDriftRace():id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();
 $('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();if(id==='robotforge'){idle=0;$('#ov').style.display='none'}else{intro();if(sk)go()}olUpdateGame();if(!preview&&!window.NOFIN)window.PlatformDashboard?.recordLaunch(id);return true}
 function showOv(h){const o=$('#ov');o.innerHTML=h;o.style.display='flex';ON&&ON.role==0&&ON.send&&ON.send({o:h})}
@@ -1145,9 +1145,42 @@ function cupEnd(){const a=cup.w;showOv(`<div class=kick>Cup beendet</div><h2>${a
 let MENUY=0;
 addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=document.getElementById('game');if(!document.body.classList.contains('playing')&&m&&m.style.display!='none'&&(!g||g.style.display=='none'))MENUY=window.scrollY||0},{passive:true});
 function toMenu(){window.LazyGames.ticket++;window.FriendRanks?.close();clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;window.GameSaves?.schedule();olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
-GAMES.push({id:'robotforge',n:'Robot Forge',ic:'⚙️',cat:'Strategie',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'3D · Karriere · Werkstatt · Mehrspieler (Spielserver)',d:'Baue individuelle 3D-Roboter, erforsche Module und spiele Karriere, Training und Turniere.',h:'Eigenständige 3D-Werkstatt und Arena',soloRules:'Erforsche Bauteile und verbessere deinen Roboter.',mk:()=>null});
-function startOnlineRobotForge(){olLeave('Dieses alte Robot-Forge-Duell wird nicht mehr unterstützt. Öffne den neuen Mehrspielerbereich.')}
-function receiveOnlineRobotForge(){}
+GAMES.push({id:'robotforge',n:'Robot Forge',ic:'⚙️',cat:'Strategie',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'3D · Karriere · Werkstatt · Freundesduelle',d:'Baue individuelle 3D-Roboter, erforsche Module und spiele Karriere, Training und Turniere.',h:'Eigenständige 3D-Werkstatt und Arena',soloRules:'Erforsche Bauteile und verbessere deinen Roboter.',mk:()=>null});
+// Keep the Play2Gether WebRTC session alive while the 3D game runs in its own document.
+function startOnlineRobotForge(ss){
+  if(ss.forgeFrame||ss!==OL.sess)return;
+  ss.cur='robotforge';
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+  const frame=ss.forgeFrame=document.createElement('iframe');
+  frame.title='Robot Forge · Freundesduell';
+  frame.allow='fullscreen; autoplay';
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#101b46';
+  frame.src='./robot-forge/index.html?v=206#modus=freund';
+  document.body.append(frame);
+  ss.forgeTimeout=setTimeout(()=>{if(OL.sess===ss)olLeave('Robot Forge konnte das Duell nicht starten.')},45000);
+}
+function receiveOnlineRobotForge(ss,packet){
+  if(ss!==OL.sess||ss.dead||!packet)return;
+  if(ss.forgeReceive)ss.forgeReceive(packet);
+  else if(packet.kind==='join'&&!ss.role)ss.forgeJoin=packet;
+}
+window.connectForgeDuel=(source,receive)=>{
+  const ss=OL.sess;
+  if(!ss?.robotForge||ss.dead||source!==ss.forgeFrame?.contentWindow)return null;
+  ss.forgeReceive=receive;
+  if(ss.forgeJoin){const packet=ss.forgeJoin;delete ss.forgeJoin;queueMicrotask(()=>receiveOnlineRobotForge(ss,packet))}
+  const venues=['forge','gates','foundry','yard','rail','dome','championship'];
+  const venue=venues[(ss.mid?.charCodeAt(ss.mid.length-1)||0)%venues.length];
+  return {seat:ss.role,uid:ss.accountUid,names:ss.names,venue,
+    send(packet){
+      if(ss!==OL.sess||ss.dead)return;
+      if(packet.kind==='state'&&!packet.result&&ss.ctl.bufferedAmount>60000)return;
+      olSend(ss.ctl,{rf:packet});
+    },
+    ready(){clearTimeout(ss.forgeTimeout);ss.forgeFrame?.focus()},
+    leave(reason){if(ss===OL.sess)olLeave(reason)}
+  }
+};
 GAMES.push({id:'pulsecircuit',n:'Pulse Circuit',ic:'◈',d:'Rhythmus-Plattformer mit 12 neuen Leveln, fünf Spielmodi, Icon-Galerie und Community-Editor.',cat:'Arcade',solo:true,soloOnly:true,h:'Leertaste, ↑ oder Tippen zum Springen · P: Pause · R: Neustart',soloRules:'Springe im Rhythmus über Hindernisse. Übe mit Kontrollpunkten und erreiche 100 % im normalen Modus.',mk:()=>PulseCircuit.create({ctx:c,settings:S,save,keys:()=>K,touch:()=>false,preview:!!window.NOFIN})});
 {RULES.superbowling='Zehn Frames pro Spieler. Pro Frame hast du zwei Würfe; ein Strike beendet den Frame. Strike und Spare geben Bonuspunkte aus den folgenden Würfen. Im zehnten Frame gibt es Bonuswürfe. Maximal 300 Punkte.';GAMES.push({id:'superbowling',n:'Super Bowling',ic:'🎳',d:'Bowling auf einer perspektivischen Holzbahn. Zehn Frames, echte Strike- und Spare-Wertung und physikalische Pin-Kollisionen.',cat:'Sport',solo:true,localOnly:true,h:'Kugel nach unten ausholen, nach oben schwingen und im markierten Feld loslassen · Tastatur: Leertaste, ←/→ zielen, Q/E Drall',soloRules:RULES.superbowling,mk:()=>SuperBowling.create({ctx:c,settings:S,keys:()=>K,preview:!!window.NOFIN,sound:snd,best:()=>highScore(),setScores:(a,b)=>{LS=[a,b]},soloEnd:finSolo,end:fin})})}
 function makeNewDuel(engine, ctx=c, session=null, onEnd=fin){

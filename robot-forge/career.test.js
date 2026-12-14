@@ -335,7 +335,7 @@ test('research prerequisites, one-time purchases, applied upgrades and garage ex
   await loadPhysics();
   const config = matchOptions(LEAGUES[0].opponents[0], reloaded.career);
   const s = createSession(starter(), false, 'Vulcan', config);
-  try { assert.equal(s.player.modules.find(state => state.part.type === 'wheel').maxHp, Math.round(PARTS.wheel.hp * 1.26)); }
+  try { assert.equal(s.player.modules.find(state => state.part.type === 'wheel').maxHp, Math.round(PARTS.wheel.hp * 1.44)); }
   finally { s.dispose(); }
 });
 

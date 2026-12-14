@@ -34,7 +34,7 @@ async function player(url){
 }
 try{
  browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const host=await player(origin+'/robot-forge/index.html?v=205#modus=online');
+ const host=await player(origin+'/robot-forge/index.html?v=206#modus=online');
  await host.page.locator('#online-endpoint').fill(endpoint);
  await host.page.locator('#online-server-check').click();
  await host.page.waitForFunction(()=>document.getElementById('online-server-status').textContent.includes('Ranked verfügbar'));

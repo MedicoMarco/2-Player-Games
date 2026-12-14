@@ -296,7 +296,7 @@ const LEAGUE_ROWS = [
   ]],
 ];
 
-const PALETTE = ['#d77949','#609aab','#c6bd83','#8179a8','#a85a50','#98ab96','#7691ba','#a39488','#716f9a','#bb7258','#aba054','#5e8290'];
+const PALETTE = ['#d02b62','#13b6ab','#d6ae44','#8553d6','#dc4a36','#30bda1','#377be5','#ddedf2','#7238c1','#e95d30','#c4bc32','#1976af'];
 export const LEAGUES = LEAGUE_ROWS.map(([name, budget, row], tier) => ({
   id: tier, name, budget,
   opponents: row.map(([title, drive, kit, style, venue], index) => ({
@@ -422,7 +422,7 @@ export function opponentDesign(bot) {
   const mirror = index%2 ? -1 : 1;
   const slots = [[-1,0,0],[1,0,0],elevated?[0,0,1]:[0,1,0],[0,-1,0],
     elevated?[0,1,0]:[0,0,1],[-mirror,-1,0],[mirror,-1,0],[-mirror,1,0],[mirror,1,0]];
-  const design = [{...CORE,paint,accent:trim},...types.map((type,i)=>{
+  const design = [{...CORE,paint,accent:trim,pattern:bot.boss?'check':['rally','slash','split','arrow'][index%4]},...types.map((type,i)=>{
     const [x,z,level]=slots[i];
     return {type,x,z,level,turn:0,paint:i%2?trim:paint};
   })];
@@ -455,7 +455,7 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    ai: { ...style, skill: .79 + rank * .0105 + (bot.boss ? .05 : 0), turn: style.turn * (1.08 + stage * .105), throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025) },
+    ai: { ...style, tactic: event?.style ?? bot.style, skill: .79 + rank * .0105 + (bot.boss ? .008 : 0), turn: style.turn * (1.08 + stage * .105), throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025) },
     playerLevels: career.upgrades,
     opponentLevels,
   };
@@ -504,6 +504,8 @@ export function restoreCareer(raw, builds) {
     claimed: [...new Set(claimed.filter(id => typeof id === 'string' && /^[0-4]-(tour|style|rival|trial)$/.test(id)))],
     trials: previous && Array.isArray(raw.trials) ? [...new Set(raw.trials.filter(id => Number.isInteger(id) && !!TRIALS[id]))] : [],
     rivals: restoreRivals(previous ? raw.rivals : null, history, wins),
+    medals: Object.fromEntries(OPPONENTS.map(b=>[b.id,bounded(raw?.medals?.[b.id],3)])),
+    bestTimes: Object.fromEntries(OPPONENTS.map(b=>[b.id,bounded(raw?.bestTimes?.[b.id],1800)])),
     owned: [...parts], research: discoveries, upgrades, wins, results: history,
     goal: previous && TECH.has(raw.goal) && !discoveries.includes(raw.goal) ? raw.goal : null,
     bays: BAY_OPTIONS.find(size => size >= Math.max(builds.length, bounded(raw?.bays, 12))) ?? 12,
@@ -541,11 +543,60 @@ export function nextOpponent(career, tier) {
     : bots.find(bot => !bot.boss && !career.wins.includes(bot.id));
 }
 
-// Completed divisions retain a single scheduled bonus match for unfinished jobs.
+// After promotion, keep a fixed circuit through the missing stars.
 export function scheduledOpponent(career, tier) {
   const next = nextOpponent(career, tier);
   if (next || !leagueStatus(career, tier).completed || tier > career.division) return next;
-  return leagueJobs(career, tier).find(job => !job.done && job.bot)?.bot ?? null;
+  const lineup=LEAGUES[tier].opponents;
+  const last=career.results.find(r=>lineup.some(b=>b.id===r.bot));
+  const start=(lineup.findIndex(b=>b.id===last?.bot)+1)%lineup.length;
+  const tour=[...lineup.slice(start),...lineup.slice(0,start)];
+  return tour.find(b=>starCount(career,b)<3) ?? leagueJobs(career, tier).find(job => !job.done && job.bot)?.bot ?? tour[0];
+}
+
+// A win, a driving objective and a fast win can be earned in separate runs.
+export function duelChallenge(bot) {
+  const index = OPPONENTS.indexOf(bot);
+  const target = 35 + bot.tier * 10;
+  const speed = 75 + bot.tier * 10 + (bot.boss ? 20 : 0);
+  const tasks = [
+    { label: 'Boost-Treffer', key: 'rush', count: 1 },
+    { label: 'Punkte', key: 'score', count: target },
+    { label: 'Module abtrennen', key: 'parts', count: 2 },
+    { label: 'Treffer in Folge', key: 'combo', count: 3 },
+  ];
+  return { ...tasks[(Math.max(0,index) + bot.tier) % tasks.length], speed };
+}
+
+export function starCount(career,bot) {
+  const mask=career.medals?.[bot.id] || 0;
+  return Number(career.wins.includes(bot.id)) + (mask & 1) + ((mask >> 1) & 1);
+}
+
+export function totalStars(career) {
+  return OPPONENTS.reduce((n,bot)=>n+starCount(career,bot),0);
+}
+
+export const TROPHY_PAINTS = [
+  ['Aurora','#151452','#36ffce','slash',3],
+  ['Sonnenwind','#6b112d','#ffcb59','rally',12],
+  ['Gletscher','#d9ffff','#3863e6','arrow',30],
+  ['Plasma','#320969','#ff5899','split',60],
+  ['Supernova','#ff9a27','#321070','check',90],
+  ['Phantom','#0a1020','#8bf5ff','arrow',120],
+  ['Krone','#241834','#ffe084','rally',150],
+  ['Legende','#fff4cf','#cd8b19','check',180],
+];
+
+export function nextPaint(career){
+  const count=totalStars(career);
+  return TROPHY_PAINTS.find(row=>row[4]>count);
+}
+
+export function duelStats(session) {
+  const p=session.player;
+  return {rush:p.rushHits||0, score:Math.floor(p.points),
+    parts:session.opponent.modules.filter(m=>m.detached).length, combo:p.bestChain||0};
 }
 
 export function winReward(bot, first) {
@@ -566,6 +617,7 @@ export function recordResult(career, bot, matchId, winner, own, other, stats = {
   if (!canPlay(career, bot) || career.results.some(record => record.id === matchId) || ![-1, 0, 1].includes(winner)) return null;
   const won = winner === 0;
   const first = won && !career.wins.includes(bot.id);
+  const paint=nextPaint(career);
   const reward = winReward(bot, first);
   const credits = won ? reward.credits
     : winner === -1 ? 60 + bot.tier * 12 : 42 + Math.min(42, Math.floor(own / 6));
@@ -590,8 +642,27 @@ export function recordResult(career, bot, matchId, winner, own, other, stats = {
       career.losses = 0;
     }
   }
-  career.credits = bounded(career.credits + credits);
-  career.points = bounded(career.points + points);
+  if(stats.feats){
+    const task=duelChallenge(bot);
+    const previous=career.medals[bot.id]||0;
+    const earned=(stats.feats[task.key]>=task.count?1:0) |
+      (won && stats.seconds>0 && stats.seconds<=task.speed?2:0);
+    const fresh=earned & ~previous;
+    career.medals[bot.id]=previous|earned;
+    result.bonus=(fresh&1)+((fresh>>1)&1);
+    result.stars=starCount(career,bot);
+    if(paint && totalStars(career)>=paint[4])result.paint=paint[0];
+    result.credits+=result.bonus*60;
+    result.points+=result.bonus;
+    const best=career.bestTimes[bot.id];
+    const time=Math.ceil(stats.seconds*10);
+    if(won && time>0 && (!best||time<best)){
+      career.bestTimes[bot.id]=time;
+      result.record=time/10;
+    }
+  }
+  career.credits = bounded(career.credits + result.credits);
+  career.points = bounded(career.points + result.points);
   career.results = [result, ...career.results].slice(0, MAX_RESULTS);
   career.total = bounded(career.total + 1);
   return result;

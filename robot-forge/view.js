@@ -522,6 +522,12 @@ export function createView(canvas) {
       chamfer(design, .98, .5, .99, 0, -.044, 0, rubber);
       chamfer(design, .98, .14, .94, 0, .217, 0, paint);
       chamfer(design, .69, .112, .78, 0, .25, 0, dark);
+      box(design,.81,.19,.04,0,.055,-.496,dark);
+      for(const side of [-1,1]){
+        const lamp=box(design,.29,.066,.028,side*.208,.07,-.522,0x55ffee,'glow');
+        animation.push({obj:lamp,kind:'tailLight',phase:side});
+        box(design,.18,.026,.032,side*.244,-.006,-.519,trim);
+      }
       for (const side of [-1, 1]) {
         box(design, .35, .025, .078, side * .14, .318, .14, trim).rotation.y = side * .55;
         box(design, .225, .03, .065, side * .094, .316, .015, paint).rotation.y = side * .55;
@@ -1310,7 +1316,14 @@ export function createView(canvas) {
     }
     function prop(obstacle) {
       const { w, h, d, x, y, z } = obstacle;
-      const p = box(root, w, h, d, x, y, z, steel);
+      const p = h>.14 && w>.35 && d>.35 ? chamfer(root,w,h,d,x,y,z,config.wall) : box(root,w,h,d,x,y,z,steel);
+      if(h>.35){
+        box(p,w*.78,.018,d*.62,0,h/2+.003,0,dark);
+        for(const dir of [-1,1]){
+          box(p,w*.78,.042,.035,0,-h*.23,dir*d*.5,config.accent,'glow');
+          box(p,.04,.05,d*.75,dir*w*.5,h*.14,0,config.accent,'glow');
+        }
+      }
       p.rotation.x = obstacle.tilt;
       for (const side of [-1, 1]) box(p, .10, .015, d * .94, side * (w / 2 - .12), h / 2 + .01, config.accent, 'glow');
       if (h > .3) {
@@ -1680,6 +1693,13 @@ export function createView(canvas) {
       data.lastPoint = point;
     }
     for (const { obj, kind, phase } of group.userData.animation) {
+      if(kind==='tailLight'){
+        const core=robot?.modules[0];
+        const damaged=core && core.hp/core.maxHp<.35;
+        obj.material=material(core&&!core.hp?dark:damaged?0xff4821:robot?.boostTime?0xbfffff:0x35edfc,core&&!core.hp?'metal':'glow');
+        obj.scale.x=robot?.boostTime?1.18:1;
+        continue;
+      }
       if (kind === 'fan' || kind === 'vent') {
         const stopped = robot && (!robot.modules[0].hp || robot.modules[index].hp === 0);
         const load = stopped ? 0 : robot ? Math.min(1, speed / 8 + (robot.boostTime > 0 ? .7 : 0)) : .18 + .16 * Math.sin(time * 2);
@@ -1746,6 +1766,25 @@ export function createView(canvas) {
         const design = robot.modules.map(module => module.part);
         parts.userData.style = bodyStyle(design);
         parts.userData.shadow = footprint(machine, design, .03);
+        if(!session.ffa&&!session.coop&&session.opponent){
+          const team=robot===session.player?0x48ffdf:0xff537b;
+          const indicator=new T.Group();
+          const radius=Math.max(1.13,...design.map(p=>Math.hypot(p.x,p.z)*CELL+.46));
+          for(const side of [-1,1]){
+            const arc=mesh(indicator,geometry('pilot-arc',()=>new T.RingGeometry(.963,1,25,1,-.72,1.44)),team,0,0,0,'glow');
+            arc.scale.setScalar(radius);
+            arc.rotation.x=-Math.PI/2;
+            if(side<0)arc.rotation.z=Math.PI;
+            arc.castShadow=arc.receiveShadow=false;
+          }
+          for(const dir of [-1,1]){
+            const wing=box(indicator,.32,.014,.078,dir*.14,0,radius,team,'glow');
+            wing.rotation.y=dir*.53;
+            wing.castShadow=wing.receiveShadow=false;
+          }
+          parts.userData.indicator=indicator;
+          machine.add(indicator);
+        }
         if (session.ffa || (session.coop && robot !== session.player)) {
           const color = session.ffa ? FFA_COLORS[robot.index] : robot === session.teammate ? 0x7ae2db : 0xf27761;
           const ring = mesh(machine, geometry('arena-marker', () => new T.RingGeometry(1.37, 1.46, 40)),
@@ -1768,6 +1807,18 @@ export function createView(canvas) {
       let groundIndex = 0;
       for (const module of robot.modules) {
         if (!module.part.level) shadow.children[groundIndex++].visible = module.hp > 0;
+      }
+      const indicator=parts.userData.indicator;
+      if(indicator){
+        indicator.position.set(parts.position.x,.049,parts.position.z);
+        indicator.rotation.y=shadow.rotation.y;
+        indicator.visible=robot.modules[0].hp>0 && parts.position.y<1.8;
+        const winding=robot.windup>0;
+        const charging=robot.boostTime>0;
+        const expansion=winding?Math.min(1,robot.windup*3):0;
+        indicator.scale.setScalar(reducedMotion?1:charging?1.09:1+expansion*.19);
+        const tone=winding?0xffba39:charging?0xecffff:robot===session.player?0x25e8ae:0xff315f;
+        for(const element of indicator.children)element.material=material(tone,'glow');
       }
       const marker = parts.userData.marker;
       if (marker) {
@@ -1920,6 +1971,13 @@ export function createView(canvas) {
     }
     const m = new T.MeshBasicMaterial({ color: source.color, transparent: true, opacity: 1, depthWrite: false });
     if (source.kind === 'impact') {
+      if((source.heavy||source.broken)&&!reducedMotion&&graphics.sparks>3){
+        const wave=new T.Mesh(geometry('impact-wave',()=>new T.RingGeometry(.95,1,50)),m);
+        wave.rotation.x=-Math.PI/2;
+        wave.position.y=.075-source.y;
+        wave.userData.wave=true;
+        group.add(wave);
+      }
       if (source.broken && graphics.chips) {
         drawEffect({ kind: 'smoke', x: source.x, y: source.y, z: source.z, color: 0x25272a });
         for (let i = 0; i < graphics.chips; i++) {
@@ -1970,6 +2028,7 @@ export function createView(canvas) {
   }
 
   function resetRobotViews() {
+    machine.rotation.y=0;
     machine.clear();
     movement.clear();
     fragmentViews.clear();
@@ -1998,6 +2057,12 @@ export function createView(canvas) {
       } else if (effect.kind === 'impact') {
         if (effect.batch) updateTrails(effect.batch, dt, fade, .06 - effect.group.position.y);
         for (const spark of effect.group.children) {
+          if(spark.userData.wave){
+            const t=Math.min(1,effect.age/.38);
+            spark.scale.setScalar(.18+1.6*(1-(1-t)**3));
+            spark.visible=t<1;
+            continue;
+          }
           if (spark === effect.batch) continue;
           spark.position.addScaledVector(spark.userData.velocity, dt);
           const velocity = spark.userData.velocity;
@@ -2135,7 +2200,7 @@ export function createView(canvas) {
       }
       currentScene.userData.inspection = session.inspect;
       currentScene.userData.updateWalls(camera.position);
-      broadcast?.update(session, camera);
+      broadcast?.update(session, camera, reducedMotion);
     } else {
       if (state === 'garage') {
         showcaseTime += dt;
@@ -2149,7 +2214,8 @@ export function createView(canvas) {
           if (Math.abs(delta) + Math.abs(pitch - elevation) < .001) poseTarget = null;
         }
         // Move only the incoming bot and its shadow along screen X, leaving the stand still.
-        const remaining = reducedMotion ? 0 : Math.max(0, 1 - showcaseTime / .22);
+        const remaining = reducedMotion ? 0 : Math.max(0, 1 - showcaseTime / .32);
+        machine.rotation.y=slide*.22*remaining**3;
         const offset = slide * showcaseDistance * .045 * remaining ** 3;
         machine.position.set(Math.cos(angle) * offset, 0, -Math.sin(angle) * offset);
         anchors.position.copy(machine.position);

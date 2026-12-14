@@ -54,7 +54,7 @@ test('an ally cannot score by hitting a teammate, while Titan still takes damage
     opponent.body.setTranslation({ x: 0, y: .54, z: 3.45 }, true);
     player.pulse = 0;
     match.step({ ...NEUTRAL, pulse: true }, NEUTRAL);
-    assert.equal(player.points, 18);
+    assert.equal(player.points, 12 * 1.7);
     assert.ok(opponent.modules.some(module => module.hp < module.maxHp));
   } finally { match.dispose(); }
 });

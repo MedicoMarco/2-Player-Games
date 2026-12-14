@@ -8,7 +8,7 @@ try {
   await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>document.documentElement.dataset.pdBoot==='ready',undefined,{timeout:90000});
-  await Promise.all([page.waitForURL(/robot-forge\/index\.html\?v=205/),page.evaluate(()=>start('robotforge',1))]);
+  await Promise.all([page.waitForURL(/robot-forge\/index\.html\?v=206/),page.evaluate(()=>start('robotforge',1))]);
   await page.waitForFunction(()=>document.getElementById('loading').hidden&&document.getElementById('save-status').dataset.state==='ok',undefined,{timeout:90000});
   await page.locator('#fullscreen').click();
   await page.waitForFunction(()=>document.fullscreenElement===document.documentElement);
@@ -35,5 +35,5 @@ try {
   assert.deepEqual(errors,[]);
   await page.close();
  }
- console.log('Robot Forge v205 platform entry, WebGL, garage and local persistence verified.');
+ console.log('Robot Forge v206 platform entry, WebGL, garage and local persistence verified.');
 }finally{await browser.close()}

@@ -777,10 +777,14 @@ async function olLogout(){
 /* ---- Panel (Konto, Online-Liste, Freunde, Anfragen, Spielwahl) ---- */
 OL.open=0;OL.mode='login';OL.t=null;
 function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit();olRender()}
+if(typeof location!=='undefined'&&location.hash==='#robotforge-friends')window.addEventListener('load',()=>{
+  history.replaceState(null,'',location.pathname+location.search);
+  olOpenGame('robotforge');
+},{once:true});
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
  if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
- if(id==='robotforge'){if(cur)toMenu();cup=null;olClose();return start(id,0,{mode:'online'})}
+
  if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
  if(id==='garagerepublic'){
   if(!cur?.openShowrooms){if(cur)toMenu();const opened=start(id);if(opened?.then)return opened.then(ok=>{if(ok&&gdef?.id===id)cur?.openShowrooms?.()});}
@@ -2151,12 +2155,16 @@ function olGuestMsg(m){if(!m||typeof m!=='object'||Array.isArray(m))return;if(m.
 
 /* ---- Ende / Aufräumen ---- */
 function olOppLeft(msg){
+  if(OL.sess?.robotForge)return olLeave(msg);
   const ss=OL.sess;if(!ss||ss.dead)return;ss.dead=1;olConnectionStop(ss);olConnectionPaint(ss);clearTimeout(ss.cd);clearTimeout(ss.to);clearTimeout(ss.dc);clearInterval(ss.reportPulse);window.gameChat?.stop();ss.ref.off();ss.ref.remove().catch(()=>{});
   if(!ss.role){over=1;idle=0}
   $('#ov').innerHTML=`<div class=kick>Online-Match</div><h2>${msg}</h2><div><button class="btn r" data-a=leave>Zum Menü</button></div>`;$('#ov').style.display='flex';
 }
 function olLeave(msg){
   const ss=OL.sess;if(!ss)return;
+  clearTimeout(ss.forgeTimeout);
+  ss.forgeReceive=null;
+  ss.forgeFrame?.remove();
   ss.driftGame?.leave();
   window.gameChat?.stop();
   OL.sess=null;olConnectionStop(ss);clearTimeout(ss.to);clearTimeout(ss.cd);clearTimeout(ss.dc);clearInterval(ss.reportPulse);

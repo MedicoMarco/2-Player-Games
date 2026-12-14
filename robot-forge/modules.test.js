@@ -60,25 +60,25 @@ test('the boost store extends the boost and consumes the longer cooldown', () =>
   assert.ok(stored.boost > normal.boost + .95);
 });
 
-test('the wide pulse hits outside the base cone and trades damage for stronger push', () => {
+test('the wide pulse hits outside the base cone and trades range for stronger push', () => {
   const broad = replace('pulse','repulsor');
   const flanked = { x: 2.45, z: 1.15 };
   assert.equal(shot(starter(), starter(), flanked).points, 0);
   const outside = shot(broad, starter(), flanked);
-  assert.equal(outside.points, 9);
+  assert.equal(outside.points, 16 * (1 + .45 + .25));
   assert.equal(outside.cooldown, 3.4);
   const ahead = { x: 0, z: 3 };
   assert.ok(shot(broad, starter(), ahead).velocity.z > shot(starter(), starter(), ahead).velocity.z);
-  assert.equal(shot(starter(), starter(), ahead).points, 18);
+  assert.equal(shot(starter(), starter(), ahead).points, 12 * (1 + .45 + .25));
 });
 
 test('ceramic absorbs direct pulses and the active damper protects other modules', () => {
   const ahead = { x: 0, z: 3.5 };
   const target = replace('buffer','ceramic');
   const shielded = shot(starter(), target, ahead);
-  assert.ok(Math.abs(shielded.points - 18 * .56) < .001);
+  assert.ok(Math.abs(shielded.points - 12 * (.56 + .45 + .25)) < .001);
   const dampened = shot(starter(), replace('stabilizer','dampener'), ahead, true);
-  assert.ok(Math.abs(dampened.points - 18 * .55) < .001);
+  assert.ok(Math.abs(dampened.points - 12 * 1.7 * .55) < .001);
   assert.equal(dampened.brace, 5);
 });
 
@@ -191,9 +191,10 @@ test('front plates absorb their rated share of the same initial collision', () =
   function collide(type) {
     const game = createSession(replace('buffer', type), false, 'Test', { opponent: starter() });
     try {
-      // Even the shortest plate must make contact on the first step, before deceleration.
-      game.player.body.setTranslation({ x: 0, y: .54, z: -1.44 }, true);
-      game.opponent.body.setTranslation({ x: 0, y: .54, z: 1.44 }, true);
+      // Disable motor braking to compare identical approach speeds despite the different masses.
+      for(const robot of game.robots) for(const m of robot.modules) if(PARTS[m.part.type].drive)m.hp=0;
+      game.player.body.setTranslation({ x: 0, y: .54, z: -1.39 }, true);
+      game.opponent.body.setTranslation({ x: 0, y: .54, z: 1.39 }, true);
       game.player.body.setLinvel({ x: 0, y: 0, z: 4 }, true);
       game.opponent.body.setLinvel({ x: 0, y: 0, z: -4 }, true);
       for (let i = 0; i < 6; i++) game.step(idle, idle);

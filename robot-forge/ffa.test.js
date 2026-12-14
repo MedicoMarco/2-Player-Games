@@ -61,7 +61,7 @@ test('seat eight can pulse an opponent in front while a closer robot behind is u
       robot.body.setTranslation({ x: 0, y: .55, z }, true);
     }
     game.step(...Array(7).fill(NEUTRAL), { ...NEUTRAL, pulse: true });
-    assert.equal(last.points, 18);
+    assert.equal(last.points, 12 * 1.7);
     assert.ok(ahead.modules.some(module => module.hp < module.maxHp));
     assert.ok(behind.modules.every(module => module.hp === module.maxHp));
   } finally { game.dispose(); }

@@ -18,9 +18,10 @@ function design(raw, budget) {
 
 // The same virtual arena and snapshot format as v205's dedicated server.
 // Only the room's host advances physics. Clients send input, never state.
-export async function createPeerHost({code, hostUid, initial, clock=()=>performance.now(), reconnectMs=45000, autoTick=true}){
+export async function createPeerHost({code, hostUid, initial, friendBudget, clock=()=>performance.now(), reconnectMs=45000, autoTick=true}){
   if(!ROOM_CODE.test(code)||!Object.hasOwn(ROOM_MODES,initial.mode)||!Object.hasOwn(VENUES,initial.venue)||!Object.hasOwn(CLASSES,initial.division))throw Error('Ungültiger Raum.');
-  const robot=design(initial.robot,CLASSES[initial.division].budget);
+  const budget=friendBudget && initial.mode==='duel' && !initial.rank ? friendBudget : CLASSES[initial.division].budget;
+  const robot=design(initial.robot,budget);
   if(!robot)throw Error('Ungültiger Roboter für diese Klasse.');
   await loadPhysics();
   const rank=initial.rank||null;
@@ -86,7 +87,7 @@ export async function createPeerHost({code, hostUid, initial, clock=()=>performa
         return fail('Der reservierte Platz ist abgelaufen.');
       }
       if(packet.kind!=='join'||packet.code!==code||room.phase!=='lobby'||room.seats.some(x=>x?.uid===uid))return fail('Der Raum ist nicht verfügbar.');
-      const i=room.seats.indexOf(null),bot=design(packet.robot,CLASSES[room.division].budget);
+      const i=room.seats.indexOf(null),bot=design(packet.robot,budget);
       if(i<0||!bot)return fail('Raum voll oder Roboter passt nicht zur Klasse.');
       if(rank&&uid!==rank.guest)return fail('Dieser Rangraum ist reserviert.');
       room.seats[i]=seatFor(uid,bot);attach(room.seats[i],peer);if(rank)start();return;

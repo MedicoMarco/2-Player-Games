@@ -6,18 +6,18 @@ const api=new Function(source+'return {olDuelGame,olRoomGame,olOnlineGame,ONLINE
 const re=new RegExp(rules.matches.$mid.game['.validate'].match(/matches\(\/(.+)\/\)/)[1]);
 const rooms=[...rules.rooms.$code.game['.validate'].matchAll(/newData\.val\(\) === '([^']+)'/g)].map(x=>x[1]);
 const ids=[...html.matchAll(/\bid:'([a-z]+)'/g)].map(x=>x[1]);
-assert.equal(api.ONLINE_DUEL_GAMES.length,29);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
+assert.equal(api.ONLINE_DUEL_GAMES.length,30);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
 for(const id of api.ONLINE_DUEL_GAMES){assert.ok(re.test(id)&&ids.includes(id)&&api.olOnlineGame(id)&&!api.olRoomGame(id),id)}
 assert.deepEqual([...api.ONLINE_ROOM_GAMES].sort(),rooms.sort());
 for(const id of rooms){assert.ok(api.olOnlineGame(id)&&!api.olDuelGame(id),id);if(id!=='driftrace')assert.ok(ids.includes(id),id)}
 for(const id of ['sudoku','fabrik','tdefense','solitaire','pulsecircuit','superbowling','kristall','trafficcontrol','precisionparking','cup','unknown'])assert.equal(api.olOnlineGame(id),false,id);
-assert.ok(api.olOnlineGame('robotforge')&&!api.olDuelGame('robotforge'));
+assert.ok(api.olOnlineGame('robotforge')&&api.olDuelGame('robotforge'));
 const calls=[],OL={},S={t:7},GAMES=['robotforge',...api.ONLINE_DUEL_GAMES,...api.ONLINE_ROOM_GAMES.filter(id=>id!=='driftrace')].map(id=>({id}));
 const create={closest:()=>({classList:{add:x=>calls.push(x)},scrollIntoView:()=>calls.push('scroll')}),focus:()=>calls.push('focus')};
 const openSource=html.slice(html.indexOf('function olOpenGame(id)'),html.indexOf('function olClose()',html.indexOf('function olOpenGame(id)')));
 const run=new Function('OL','S','GAMES','olOnlineGame','olRoomGame','olClose','start','olOpen','toMenu','toast','$','let cur=null,cup=null;'+openSource+'return olOpenGame')(OL,S,GAMES,api.olOnlineGame,api.olRoomGame,()=>calls.push('close'),id=>calls.push('start:'+id),()=>calls.push('open'),()=>calls.push('menu'),x=>calls.push('toast'),()=>({querySelector:()=>create}));
 for(const id of api.ONLINE_DUEL_GAMES.filter(id=>id!=='garagerepublic')){calls.length=0;run(id);assert.equal(OL.quickGame,id);assert.equal(OL.t,7);assert.equal(OL.tab,'fr');assert.deepEqual(calls,['open'])}
-calls.length=0;run('robotforge');assert.deepEqual(calls,['close','start:robotforge']);
+
 calls.length=0;run('garagerepublic');assert.deepEqual(calls,['start:garagerepublic']);
 for(const id of api.ONLINE_ROOM_GAMES.filter(id=>!['driftrace','puzzleatlas'].includes(id))){calls.length=0;run(id);assert.deepEqual(calls,['close','start:'+id,'online-entry-highlight','focus','scroll'])}
 calls.length=0;run('driftrace');assert.deepEqual(calls,[]);
@@ -103,7 +103,7 @@ test('brief interruption can recover without a restart; leaving cancels timers a
  h.api.olConnectionStop(s);assert.equal(h.timers.size,0);
 });
 
-const lobbySource=fs.readFileSync('app/online.js','utf8').split('/* Central lobby entry:')[1].split('/* ---- Klick-Verteilung ---- */')[0].replace(/^.*?\*\/\n/,'');
+const lobbySource=fs.readFileSync('app/online.js','utf8').split('/* Central lobby entry:')[1].split('/* ---- Klick-Verteilung ---- */')[0] .replace(/^.*?\*\/\r?\n/,'');
 function lobbyHarness({gid='ludo',signedIn=true,blocked=false,read=null}={}){
  const calls=[],OL={me:signedIn?'a':null,auth:{currentUser:signedIn?{uid:'a'}:null},blocksReady:true,sess:blocked?{}:null};
  OL.db={ref:path=>({once:async event=>{calls.push(['read',path,event]);if(read)await read();return {val:()=>gid}}})};

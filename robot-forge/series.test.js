@@ -109,7 +109,7 @@ for (const type of Object.keys(SERIES)) {
       if (type === 'drum') assert.ok(y > 0 && y < 1);
       if (type === 'claw') assert.ok(opponent.slowedUntil > match.elapsed + .55);
       if (type === 'punch') assert.ok(opponent.body.linvel().z > 5 && player.body.linvel().z < -1);
-      if (type === 'pendulum') assert.equal(points, 26);
+      if (type === 'pendulum') assert.equal(points, 32 * 1.7);
       if (type === 'twins') assert.ok(Math.abs(opponent.body.angvel().y) > .05);
       const replica = createReplica({ robots: [build, rival], round: 1, venue: 'forge' }, 1, () => {});
       replica.receive(packState(match, 1));
@@ -117,7 +117,7 @@ for (const type of Object.keys(SERIES)) {
       assert.equal(replica.opponent.special.spent, !rotating);
       assert.equal(replica.player.slowedUntil, opponent.slowedUntil);
       assert.equal(replica.effects.filter(e => e.heavy).length, rotating ? 0 : type === 'trio' ? 2 : 1);
-      if (type === 'trio') assert.equal(points, 24);
+      if (type === 'trio') assert.ok(Math.abs(points - 2 * 9 * 1.45) < .001);
       for (let i = 0; i < 160; i++) match.step(NEUTRAL, NEUTRAL);
       assert.equal(player.special, null);
       assert.ok(opponent.slowedUntil < match.elapsed);

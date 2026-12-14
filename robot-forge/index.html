@@ -8,27 +8,28 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=205-p2g16">
+  <link rel="stylesheet" href="./lobby.css?v=206">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
       "imports": {
+        "./peer-host.js": "./peer-host.js?v=206",
         "./camera.js": "./camera.js?v=183",
-        "./career.js": "./career.js?v=205-p2g19",
+        "./career.js": "./career.js?v=206",
         "./replay.js": "./replay.js?v=205-p2g17",
         "./venues.js": "./venues.js?v=205-p2g14",
         "./bodywork.js": "./bodywork.js?v=199",
         "./controls.js": "./controls.js?v=190",
         "./workshop.js": "./workshop.js?v=205-p2g17",
         "./graphics.js": "./graphics.js?v=185",
-        "./stadium.js": "./stadium.js?v=193",
+        "./stadium.js": "./stadium.js?v=206",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
         "./storage.js": "./storage.js?v=205-p2g1",
-        "./arena.js": "./arena.js?v=205-p2g19",
-        "./view.js": "./view.js?v=205-p2g14",
+        "./arena.js": "./arena.js?v=206",
+        "./view.js": "./view.js?v=206",
         "./ui.js": "./ui.js?v=197",
-        "./progress-view.js": "./progress-view.js?v=205-p2g19",
-        "./online-state.js": "./online-state.js?v=205-p2g17",
+        "./progress-view.js": "./progress-view.js?v=206",
+        "./online-state.js": "./online-state.js?v=206",
         "./online.js": "./online.js?v=205-p2g4"
       }
     }
@@ -58,6 +59,7 @@
       <header class="panel progress-head">
         <div><h2>Mehrspieler</h2></div>
         <div class="actions" id="online-tabs">
+          <button type="button" class="primary" id="friend-duel">Freund einladen</button>
           <button type="button" id="private-tab" aria-pressed="true">Private Räume</button>
           <button type="button" id="rank-tab" aria-pressed="false">Rangliste</button>
         </div>
@@ -237,6 +239,8 @@
         </div>
       </section>
       <div id="match-hud" hidden>
+        <div id="duel-target" hidden></div>
+        <div id="duel-flash" hidden></div>
         <p id="ko-countdown" class="ko-countdown" role="status" hidden></p>
         <button id="battle-menu" aria-label="Kampfmenü" class="icon-key"><i data-icon="menu"></i></button>
         <div id="module-states" class="module-states"></div>
@@ -526,9 +530,17 @@
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g19"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=206"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
+      if (location.hash === '#modus=freund' && window !== parent) {
+        const retry = new URL(location.href);
+        if (!retry.searchParams.has('retry')) {
+          retry.searchParams.set('retry', '1');
+          setTimeout(() => location.replace(retry.href), 900);
+          return;
+        }
+      }
       if (location.protocol !== 'file:') {
         document.getElementById('loading').textContent = 'Robot Forge konnte nicht geladen werden. Lade die Seite neu oder starte die lokale Vorschau erneut.';
       }

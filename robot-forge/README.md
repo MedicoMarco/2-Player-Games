@@ -18,6 +18,12 @@ node --test robot-forge/*.test.js
 
 ## Karriere und Forschung
 
+Für jeden der 60 Gegner gibt es drei dauerhafte Sterne. Einen erhältst du für den Sieg, einen für die angezeigte Aufgabe und einen für einen schnellen Sieg. Die Aufgabe zählt auch bei einer Niederlage. Die beiden Zusatzsterne bringen beim ersten Mal jeweils 60 Spielgeld und einen Forschungspunkt. Unter **Lack** stehen acht neue Vorlagen bereit, die du mit Sternen freischaltest. Nach einer abgeschlossenen Liga bekommst du weitere Duelle für fehlende Sterne.
+
+Für einen **Boost-Treffer** kurz vor dem Zusammenstoß den Boost aktivieren. Ein Treffer verkürzt die verbleibende Ladezeit um 1,25 Sekunden. Weitere Anfahrten innerhalb von sechs Sekunden bringen eine Trefferfolge.
+
+Für ein **Freundesduell** bei 2 Player Games anmelden, einen fahrbaren Bot mit maximal 280 BP aktivieren und im Mehrspielerbereich **Freund einladen** wählen. Die Einladung startet eine direkte Partie ohne Raumcode und ohne Rangwertung. Der Gastgeber berechnet die Spielphysik.
+
 Besiege in **Spielen → Karriere** die elf Gegner der Reihe nach und gewinne das Finale, um aufzusteigen. Die ersten vier Siege, der siebte Sieg und das Finale bringen Baupläne. Je nach Liga gibt es weitere Pläne bei Sieg fünf, sechs, neun oder zehn. Drei Niederlagen in Folge in deiner aktuellen Liga führen ab Liga 2 zum Abstieg. Mit einem Sieg im bereits freigespielten Finale kannst du sofort wieder aufsteigen. Titel und Baupläne bleiben erhalten.
 
 Öffne **Forschung → Skilltree**. Vom Kern führen vier Hauptäste zu **Antriebe**, **Waffen**, **Schutz** und **Technik**. Tippe auf einen Bereich, um seine drei Unterzweige zu öffnen. Die Teile folgen von oben nach unten der Reihenfolge ihrer Freischaltung. Der Kern führt zurück zum Forschungsziel oder zum nächsten verfügbaren Teil. Mit dem Stern merkst du dir ein Ziel. Wähle einen freigespielten Bauplan und kaufe das Teil mit Forschungspunkten (FP). Fehlende Voraussetzungen kannst du direkt anwählen. Mit **Einbauen** öffnest du die Werkstatt mit dem Teil in der Hand und setzt es selbst auf einen freien Pluspunkt. Spielgeld brauchst du für Upgrades und Garagenplätze.

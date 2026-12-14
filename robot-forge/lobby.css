@@ -1021,3 +1021,42 @@ body:has(#layout[data-mode=practice]) .quick-tutorial{bottom:auto;top:64px;left:
 .construction-analysis{border:1px solid #53688a;border-radius:10px;padding:9px;display:grid;gap:6px}.construction-analysis summary{cursor:pointer;font-weight:650}.construction-analysis strong{display:block;margin:7px 0;font-size:13px}.construction-analysis #construction-metrics>div{display:grid;grid-template-columns:1fr minmax(36px,.8fr) 43px;gap:5px;align-items:center;font-size:11px;margin:5px 0}.construction-analysis meter{width:100%;height:8px}.construction-analysis p,.construction-analysis small{font-size:11px;line-height:1.35;color:#b9c9e6;margin:6px 0}
 
 .ko-countdown{position:absolute;z-index:6;top:75px;left:50%;transform:translateX(-50%);max-width:85%;margin:0;padding:7px 12px;border:1px solid #ffbd62;background:#3d241fef;color:#ffddad;border-radius:8px;font-size:clamp(12px,2vw,17px);font-weight:700;text-align:center;pointer-events:none}.ko-countdown[hidden]{display:none}
+
+/* Career challenges and contact feedback */
+#duel-target,#duel-flash{position:absolute;z-index:6;left:50%;translate:-50% 0;pointer-events:none;white-space:nowrap;letter-spacing:.015em;font-weight:900;text-shadow:0 2px 6px #041332}
+#duel-target{top:72px;background:#0a1a40df;color:#ffe593;border:1px solid #ffc45e88;padding:5px 13px;border-radius:20px;font-size:12px}
+#duel-target.earned{color:#8bffdf;border-color:#76ffca80}
+#duel-flash{top:25%;background:linear-gradient(100deg,transparent,#10183ae6 23% 77%,transparent);padding:7px 32px;color:#8effeb;font-size:clamp(14px,2.4vw,25px);font-style:italic}
+.mission-info .duel-stars{color:#ffdf81;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;margin:6px 0}
+.duel-stars span{background:#121c4eaf;border-radius:7px;padding:4px 8px;color:#e5eaff}
+.duel-stars .done{background:#175c60;color:#90ffdf}
+#match-reward .medal{color:#ffe28c;background:#413271}
+@media(max-height:500px),(max-width:620px){
+  #duel-target{top:62px;font-size:10px;padding:3px 8px}
+  #duel-flash{top:29%;font-size:13px}
+  .mission-info .duel-stars{gap:3px;font-size:10px}
+}
+
+.trophy-road{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:13px;font-weight:850;color:#fff}
+.trophy-road:before{content:'';height:19px;width:28px;transform:skew(-16deg);background:repeating-linear-gradient(110deg,var(--swatch) 0 6px,#160f42 6px 10px);border:1px solid var(--swatch)}
+.trophy-road progress{min-width:30px;flex:1;height:10px;accent-color:var(--swatch)}
+#paint-styles button:disabled{opacity:.64;filter:saturate(.6)}
+#online-tabs #friend-duel{color:#082147;background:linear-gradient(120deg,#61ffdf,#72caff)}
+#match-hud:has(.ko-countdown:not([hidden])) #duel-flash{top:36%}
+
+@media(max-width:670px){
+ body:has(#layout[data-mode=garage]) .quick-tutorial{top:calc(var(--nav) + 52px);left:50%;translate:-50% 0;bottom:auto;width:min(92vw,320px);background:#0b2454f2}
+ #match-hud #duel-target,#match-hud #ko-countdown{top:106px;max-width:94vw}
+ #match-hud:has(#duel-target:not([hidden])) #module-states{display:flex;flex-flow:row nowrap;overflow:auto;max-width:calc(50% - 42px)}
+ #match-hud #duel-flash{top:32%}
+}
+@media(max-height:500px){
+ #match-hud #duel-target,#match-hud #ko-countdown{top:65px}
+ body:has(#layout[data-mode=garage]) .quick-tutorial{bottom:auto;top:calc(var(--nav) + 6px);left:6px;translate:none;font-size:11px;width:232px}
+}
+
+#touch-controls button[data-action=boost].timed{background:linear-gradient(145deg,#59ffed,#0daaa8);box-shadow:0 0 0 3px #d4ffff,0 0 20px #26ffee99}
+@media(max-width:670px) and (min-height:670px){
+ body:has(#layout[data-mode=garage]) .quick-tutorial{top:26dvh;padding:8px 12px}
+ body:has(#layout[data-mode=garage]) .quick-tutorial p{margin:2px 0 6px}
+}

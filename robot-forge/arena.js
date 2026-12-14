@@ -315,6 +315,7 @@ export function createSession(parts, practice, name, options = {}) {
       const boost = store && PARTS[store.part.type].boost;
       robot.boost = boost?.cooldown ?? 4;
       robot.boostTime = (boost?.duration ?? .65) * (robot.shell.duration ?? 1);
+      robot.rushWindow=session.elapsed+robot.boostTime+.28;
       robot.boostFactor = 1+((boost?.factor ?? 1.62)-1)*(store?moduleFunction(store,'support'):1);
       effects.push({ kind: 'boost', ...body.translation(), color: robot.index ? '#77dce8' : '#ffae6c' });
     }
@@ -430,7 +431,7 @@ export function createSession(parts, practice, name, options = {}) {
     body.applyImpulse({ x: (thrust * fx + lateral * fz) * mass * DT, y: 0, z: (thrust * fz - lateral * fx) * mass * DT }, moving > 0);
     // Traction below a high or off-centre mass rocks the bot during hard turns and braking.
     if (risk > 0) {
-      const lever = .68 / (1 + supportPower * .65);
+      const lever = .68 / Math.max(1,drive.layout.acceleration) / (1 + supportPower * .65);
       const pitch = -thrust * drive.endRisk * lever;
       const bank = lateral * drive.sideRisk * lever;
       body.applyTorqueImpulse({
@@ -618,13 +619,24 @@ export function createSession(parts, practice, name, options = {}) {
       robot.retreatTurn = Math.abs(clearance) > .4 ? -Math.sign(clearance) : robot.index % 2 ? 1 : -1;
     }
     robot.retreat = Math.max(0, robot.retreat - DT);
+    // Show an approach before committing, leaving time to sidestep or brace.
+    const linedUp=!robot.retreat && !robot.boost && aiSettings.boost &&
+      distance>(robot.boss?3.3:4.1) && distance<12 && Math.abs(heading)<.27;
+    if(!linedUp)robot.windup=0;
+    else robot.windup=(robot.windup||0)+DT;
+    const commit=linedUp && robot.windup>=clamp(.65-aiSettings.skill*.31,.18,.45);
+    if(commit)robot.windup=0;
+    const flanking=aiSettings.tactic==='circle'&&distance<7&&distance>2.6&&!robot.retreat;
+    const counter=aiSettings.tactic==='counter'&&rival.boostTime>0&&distance<5.4&&distance>2.5&&
+      Math.max(Math.abs(p.x),Math.abs(p.z))<limit-3;
     const throttle = clamp(aiSettings.throttle * aiSettings.skill * clamp(1 - Math.abs(heading) * .52, .12, 1), 0, 1);
     return {
-      forward: robot.retreat ? -.85 : onZone && distance > 4.1 ? 0 : aimCoil ? .12 : settle ? -aiSettings.reverse
+      forward: robot.retreat ? -.85 : counter ? -.62 : onZone && distance > 4.1 ? 0 : aimCoil ? .12 : settle ? -aiSettings.reverse
         : Math.abs(heading) > 1.45 ? 0 : throttle,
       turn: robot.retreat ? .65 * (robot.retreatTurn || (robot.index ? 1 : -1)) : clamp(heading * aiSettings.turn * 1.18 - robot.body.angvel().y * .12, -1, 1),
-      strafe: 0, stability: robot.tiltTime > .12 || distance < 2.8 && Math.abs(heading) < .6,
-      boost: !robot.retreat && aiSettings.boost && distance > (robot.boss ? 3.3 : 4.1) && distance < 12 && Math.abs(heading) < .27,
+      strafe: flanking ? .66*Math.cos(session.elapsed*.81+robot.index) : 0,
+      stability: counter || robot.tiltTime > .12 || distance < 2.8 && Math.abs(heading) < .6,
+      boost: commit,
       pulse: !robot.retreat && distance < attackRange && pulseAngle < (profile?.cone < .58 ? 1.1 : .63) && session.elapsed > .65,
     };
   }
@@ -675,6 +687,8 @@ export function createSession(parts, practice, name, options = {}) {
       const vb = pair.b.body.linvel();
       pair.span = Math.hypot(a.x - b.x, a.z - b.z) || .01;
       pair.closing = ((a.x - b.x) * (vb.x - va.x) + (a.z - b.z) * (vb.z - va.z)) / pair.span;
+      pair.approachA=((b.x-a.x)*va.x+(b.z-a.z)*va.z)/pair.span;
+      pair.approachB=((a.x-b.x)*vb.x+(a.z-b.z)*vb.z)/pair.span;
       pair.hit = null;
       pair.bumper = false;
     }
@@ -718,7 +732,32 @@ export function createSession(parts, practice, name, options = {}) {
         const relative = robot.body.translation();
         const source = other.robot.body.translation();
         const direct = (relative.x - source.x) * nose.x + (relative.z - source.z) * nose.z > pair.span * .54;
-        other.robot.points += damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? (other.state.part.type === 'spikepad' ? 4.7 : 3.5) : 2.5), 1, 35), 'impact');
+        const attacker=other.robot;
+        const dealt=damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? (other.state.part.type === 'spikepad' ? 4.7 : 3.5) : 2.5), 1, 35), 'impact');
+        attacker.points+=dealt;
+        // A deliberate approach earns a chain. Passive hits against the rear do not.
+        const approach = attacker===pair.a ? pair.approachA : pair.approachB;
+        if(dealt>0 && approach>2 && pair.closing>3 && session.elapsed >= (attacker.nextChain||0)){
+          attacker.nextChain=session.elapsed+.5;
+          attacker.chain=session.elapsed<attacker.chainUntil?Math.min(5,attacker.chain+1):1;
+          attacker.bestChain=Math.max(attacker.bestChain||0,attacker.chain);
+          attacker.chainUntil=session.elapsed+6;
+          const rush=attacker.rushWindow>session.elapsed && approach>3.5 && session.elapsed >= (attacker.nextRush||0);
+          if(rush){
+            attacker.rushHits=(attacker.rushHits||0)+1;
+            attacker.nextRush=session.elapsed+1.25;
+            attacker.rushWindow=0;
+            attacker.rushUntil=session.elapsed+.95;
+            // Put a little air between locked bumpers so the next approach needs steering.
+            const dx=(relative.x-source.x)/pair.span, dz=(relative.z-source.z)/pair.span;
+            const kick=robot.stabilityTime>0?1.2:3.2;
+            robot.body.applyImpulse({x:dx*kick*robot.body.mass(),y:0,z:dz*kick*robot.body.mass()},true);
+            attacker.body.applyImpulse({x:-dx*attacker.body.mass(),y:0,z:-dz*attacker.body.mass()},true);
+            effects.push({kind:'impact',...moduleTransform(robot,state.part),color:'#58fff2',heavy:true});
+          }
+          // Refund part of the current cooldown, never stack a reserve charge.
+          attacker.boost=Math.max(0,attacker.boost-(rush?1.25:0)-Math.min(.8,(attacker.chain-1)*.2));
+        }
       }
     }
   }

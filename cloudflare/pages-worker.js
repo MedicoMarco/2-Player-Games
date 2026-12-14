@@ -7,9 +7,9 @@ export default {
       return onRequest({request, env, waitUntil: promise => ctx.waitUntil(promise)});
     }
     const response = await env.ASSETS.fetch(request);
-    // Only the trusted, same-origin development viewer may be framed.
+    // Allow only trusted same-origin game views to be embedded.
     // The global anti-clickjacking policy remains unchanged everywhere else.
-    if (['/new-games/nordschleife-development/', '/new-games/nordschleife-development/index.html'].includes(path)
+    if (['/new-games/nordschleife-development/', '/new-games/nordschleife-development/index.html', '/robot-forge/', '/robot-forge/index.html'].includes(path)
         && response.ok && response.headers.get('content-type')?.includes('text/html')) {
       const headers = new Headers(response.headers);
       headers.set('X-Frame-Options', 'SAMEORIGIN');

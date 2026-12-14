@@ -10,7 +10,38 @@ function courtPrint(root, config, color) {
   ink.fillStyle = ink.strokeStyle = color;
   ink.textAlign = 'center';
   ink.lineWidth = 5;
-  const sides = { dock: 6, greenway: 8, prism: 3, skyline: 4, summit: 5 }[config.id];
+  // Print lane markings into one texture, including the low quality preset.
+  const wash=ink.createRadialGradient(0,0,105,0,0,605);
+  wash.addColorStop(0,color+'15');wash.addColorStop(.58,'#060f2409');wash.addColorStop(1,color+'55');
+  ink.fillStyle=wash;ink.fillRect(-512,-512,1024,1024);
+  ink.fillStyle=ink.strokeStyle=color;
+  for(let i=0;i<4;i++){
+    ink.save();ink.rotate(i*Math.PI/2);
+    ink.globalAlpha=.72;
+    ink.lineWidth=2;
+    ink.beginPath();ink.moveTo(-443,-490);ink.lineTo(443,-490);ink.lineTo(490,-443);ink.stroke();
+    for(let n=-18;n<=18;n++){
+      ink.globalAlpha=n%4===0?.85:.36;
+      ink.fillRect(n*24-2,-484,4,n%4===0?18:8);
+    }
+    for(const dir of [-1,1]){
+      ink.save();ink.scale(dir,1);
+      ink.globalAlpha=.45;
+      for(let j=0;j<6;j++){
+        ink.beginPath();ink.moveTo(132+17*j,-12);ink.lineTo(144+17*j,0);ink.lineTo(132+17*j,12);ink.stroke();
+      }
+      ink.restore();
+    }
+    ink.restore();
+  }
+  for(let i=0;i<48;i++){
+    ink.rotate(Math.PI/24);
+    ink.globalAlpha=i%4===0?.96:.44;
+    ink.fillRect(-2,120,4,i%4===0?14:6);
+  }
+  ink.globalAlpha=1;
+  ink.lineWidth=5;
+  const sides = { dock: 6, greenway: 8, prism: 3, skyline: 4, summit: 5 }[config.id] || 6;
   for (let i = 0; i < 2; i++) {
     ink.rotate(Math.PI);
     ink.globalAlpha = .63;
@@ -40,7 +71,7 @@ function courtPrint(root, config, color) {
   ink.stroke();
   ink.rotate(Math.PI);
   ink.font = 'italic 900 70px Arial';
-  ink.fillText(config.emblem, 0, 23, 80);
+  ink.fillText(config.emblem||'RF', 0, 23, 80);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   const paint = new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
@@ -67,7 +98,7 @@ export function stadium(perimeter, config, box) {
   const bulb = new T.BoxGeometry(.27, .19, .09);
   const batches = [], sections = [], spots = [];
   const accent = '#' + config.accent.toString(16).padStart(6, '0');
-  if (config.emblem) batches.push(...courtPrint(perimeter, config, accent));
+  batches.push(...courtPrint(perimeter, config, accent));
   const matrix = new T.Object3D();
   const stands = [];
   for (let side = 0; side < 4; side++) {
@@ -118,7 +149,7 @@ export function stadium(perimeter, config, box) {
   }
   // Two real lights shared across all four stands.
   for (const dir of [-1,1]) {
-    const light = new T.SpotLight(dir === 1 ? 0xb9dbff : 0xffc9a1, 340, 32, .51, .65);
+    const light = new T.SpotLight(dir === 1 ? config.accent : config.light, 390, 32, .51, .65);
     light.position.set(dir*7,8,-dir*6);
     light.target.position.set(dir*2,0,dir*3);
     perimeter.add(light,light.target);
@@ -133,7 +164,13 @@ export function stadium(perimeter, config, box) {
     for (const light of spots) light.visible = profile.spotlights;
   }
   let previous = '';
-  function update(session, camera) {
+  function update(session, camera, reducedMotion) {
+    for(const [i,light] of spots.entries()){
+      if(!light.visible)continue;
+      const t=reducedMotion?0:session.elapsed*.61+i*Math.PI;
+      light.target.position.set(Math.sin(t)*5,0,Math.cos(t)*4);
+      light.target.updateMatrixWorld();
+    }
     for (const stand of stands) {
       const local = stand.worldToLocal(camera.position.clone());
       stand.visible = local.z > -14.25;
