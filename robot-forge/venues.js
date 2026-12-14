@@ -20,7 +20,7 @@ export const VENUES = {
     ]),
   },
   foundry: {
-    name: 'Foundry', accent: 0xf29856, wall: 0x49332f, light: 0xffb895, rule: 'Die orange markierten Felder werden abwechselnd heiß. Glühende Felder strahlen Schaden ab.',
+    name: 'Foundry', accent: 0xf29856, wall: 0x49332f, light: 0xffb895, rule: 'Die orange markierten Bodendüsen warnen vor dem nächsten Feuerstoß. Aktive Feuerzonen verursachen Hitzeschaden.',
     blocks: [block(-8, .55, 1, 2.8, 1.1, 1.8), block(8, .55, -1, 2.8, 1.1, 1.8)],
     zones: [{ x: -3.2, z: 0, r: 2.6 }, { x: 3.5, z: 0, r: 2.6 }, { x: 0, z: 5.2, r: 1.85 }],
   },
@@ -48,7 +48,8 @@ export const VENUES = {
     zones: [{ x: 0, z: 0, r: 3 }, { x: 5, z: -4, r: 2.6 }, { x: -5, z: 4, r: 2.6 }, { x: 0, z: 6.4, r: 2.6 }],
   },
   championship: {
-    name: 'Championship Arena', accent: 0xe7c280, wall: 0x3e3651, light: 0xe9dbff, rule: 'Breite Bahnen umgehen die Inseln. Über die Mittelachse kommst du am schnellsten zum Gegner.',
+    spinners: [{ x: 0, z: 0, radius: 2.45, speed: 1.15, phase: 0 }],
+    name: 'Championship Arena', accent: 0xe7c280, wall: 0x3e3651, light: 0xe9dbff, rule: 'Ein rotierendes Vierarm-Hindernis in der Mitte erschwert den direkten Weg. Die markierte Kreisfläche zeigt seinen Bewegungsbereich.',
     blocks: [
       block(-5.3, .52, 0, 2.15, 1.04, 4.2), block(5.3, .52, 0, 2.15, 1.04, 4.2),
       block(-8.3, .36, -7, 2.5, .72, 1.7), block(8.3, .36, 7, 2.5, .72, 1.7),
@@ -92,6 +93,7 @@ export function zoneAt(venueId, time) {
   return Math.floor(time / (venueId === 'foundry' ? 6 : 15)) % zones.length;
 }
 
+export const spinnerAngle = (spec, time) => (spec.phase ?? 0) + time * spec.speed;
 export const hazardLive = time => time % 6 >= 1.5 && time % 6 < 5.5;
 export function railPosition(rail, time) {
   const value = (rail.center ?? 0) + Math.sin(time * (rail.speed ?? .65) + rail.phase) * rail.length;

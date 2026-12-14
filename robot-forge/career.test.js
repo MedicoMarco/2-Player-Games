@@ -6,7 +6,7 @@ import { LEAGUES, OPPONENTS, RESEARCH, blueprint, nextBlueprints, canPlay, expan
 import { restoreBook } from './storage.js';
 import { BRANCHES } from './progress-view.js';
 import { PARTS, starter, validate } from './workshop.js';
-import { ALL_ARENAS as VENUES, LEAGUE_TRACKS, hazardLive, railX, zoneAt } from './venues.js';
+import { ALL_ARENAS as VENUES, LEAGUE_TRACKS, hazardLive, railX, zoneAt, spinnerAngle } from './venues.js';
 
 const idle = { forward: 0, turn: 0, strafe: 0, boost: false, pulse: false, stability: false };
 
@@ -414,4 +414,14 @@ test('legacy titles, installed parts and upgrades survive the reduced starter se
   assert.ok(career.owned.includes('drum') && career.owned.includes('vault'));
   assert.ok(!career.owned.includes('twins'));
   assert.ok(blueprint(career, 'service').unlocked);
+});
+
+test('arena obstacles have deterministic timing and marked fire zones',()=>{
+ const spec=VENUES.championship.spinners[0];
+ assert.ok(spec.radius>0);
+ assert.notEqual(spinnerAngle(spec,0),spinnerAngle(spec,1));
+ assert.equal(hazardLive(.5),false);
+ assert.equal(hazardLive(2),true);
+ assert.equal(hazardLive(5.8),false);
+ assert.ok(VENUES.foundry.zones.length>1);
 });

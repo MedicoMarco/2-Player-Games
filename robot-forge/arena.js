@@ -1,6 +1,6 @@
 import RAPIER from './vendor/rapier.mjs';
 import { CELL, DECK, PARTS, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
-import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition } from './venues.js';
+import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition, spinnerAngle } from './venues.js';
 import { FFA_LIMIT, spawnPoint, checkFinish } from './ffa.js';
 
 export const LIMIT = 14;
@@ -80,6 +80,20 @@ export function createSession(parts, practice, name, options = {}) {
     return { spec: rail, body };
   });
 
+  // Arena spinner: a deterministic moving arcade obstacle, shared by local and hosted rounds.
+  const spinners = (practice ? [] : venue.spinners ?? []).map(spec => {
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spec.x,.34,spec.z));
+    const colliders = [];
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2, x=Math.sin(a), z=Math.cos(a);
+      colliders.push(world.createCollider(RAPIER.ColliderDesc.cuboid(.16,.16,spec.radius*.45)
+        .setTranslation(x*spec.radius*.47,0,z*spec.radius*.47).setRotation(axisRotation(a,'y')),body));
+      colliders.push(world.createCollider(RAPIER.ColliderDesc.cuboid(.40,.27,.25)
+        .setTranslation(x*(spec.radius-.25),0,z*(spec.radius-.25)).setRotation(axisRotation(a,'y')),body));
+    }
+    return { spec,body,colliders };
+  });
+
   function colliderFor(part, shifted) {
     const data = PARTS[part.type];
     const [w, h, d] = data.shape;
@@ -155,7 +169,7 @@ export function createSession(parts, practice, name, options = {}) {
     if (state.hp <= 0) return 0;
     if (source === 'pulse') amount *= 1 - (PARTS[state.part.type].pulseResistance ?? 0);
     if (source === 'impact') amount *= 1 - (PARTS[state.part.type].impactResistance ?? 0);
-    if (source === 'heat' && PARTS[state.part.type].heatShield && amount !== 4) amount *= .5;
+    if (source === 'flame' && PARTS[state.part.type].heatShield) amount *= .5;
     if (source !== 'test' && target.stabilityTime && target.brace?.hp > 0) {
       amount *= 1 - PARTS[target.brace.part.type].brace.absorption;
     }
@@ -466,7 +480,7 @@ export function createSession(parts, practice, name, options = {}) {
     else move.spent = true;
     const { other, point } = hits[0];
     const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
-    applyModuleHits(robot, hits, profile.damage * strength / ticks, profile.heat ? 'heat' : 'impact', profile.spread ?? .95);
+    applyModuleHits(robot, hits, profile.damage * strength / ticks, profile.heat ? 'flame' : 'impact', profile.spread ?? .95);
     const power = strength / ticks * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
     const force = other.body.mass() * profile.push * power;
     if (profile.slow) {
@@ -490,7 +504,7 @@ export function createSession(parts, practice, name, options = {}) {
 
   function avoidAhead(position, desired, distance) {
     let turn = 0;
-    const avoid = [...blocks.filter(block => block.avoid), ...drivingRails.map(({ spec, body }) => ({ ...spec, ...body.translation() }))];
+    const avoid = [...blocks.filter(block => block.avoid), ...drivingRails.map(({ spec, body }) => ({ ...spec, ...body.translation() })), ...spinners.map(({spec})=>({x:spec.x,z:spec.z,w:spec.radius*2,d:spec.radius*2}))];
     for (const block of avoid) {
       const dx = block.x - position.x;
       const dz = block.z - position.z;
@@ -571,6 +585,7 @@ export function createSession(parts, practice, name, options = {}) {
 
   function updateVenue() {
     for (const { spec, body } of drivingRails) body.setNextKinematicTranslation(railPosition(spec, session.elapsed));
+    for (const {spec,body} of spinners) body.setNextKinematicRotation(axisRotation(spinnerAngle(spec,session.elapsed),'y'));
     if (!venue.zones || practice) return;
     const zone = venue.zones[zoneAt(venueId, session.elapsed)];
     const inside = robot => {
@@ -618,6 +633,20 @@ export function createSession(parts, practice, name, options = {}) {
       pair.bumper = false;
     }
     world.step(events);
+    // Contact scoring remains independent of physical simulation and is rate limited.
+    for(const spinner of spinners){
+      const touched=new Map();
+      for(const collider of spinner.colliders)world.contactPairsWith(collider,other=>{
+        const entry=owners.get(other.handle);
+        if(entry&&alive(entry.robot)&&entry.state.hp>0&&(!entry.robot.spinnerUntil||entry.robot.spinnerUntil<=session.elapsed)&&!touched.has(entry.robot))touched.set(entry.robot,entry.state);
+      });
+      for(const [robot,state] of touched){
+        if(!robot.spinnerUntil||robot.spinnerUntil<=session.elapsed){
+          damage(robot,state,7,'impact');
+          robot.spinnerUntil=session.elapsed+.85;
+        }
+      }
+    }
     events.drainCollisionEvents((first, second, started) => {
       if (!started) return;
       const left = owners.get(first);

@@ -8,7 +8,7 @@ import { bodyStyle, createBodywork, wheelTravel } from './bodywork.js';
 import { CELL, DECK, GRID, PARTS, cellKey, connected, inside } from './workshop.js';
 import { LIMIT, damageStage, moduleTransform, rotate } from './arena.js';
 import { FFA_COLORS, FFA_LIMIT, watchedRobot } from './ffa.js';
-import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition } from './venues.js';
+import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition, spinnerAngle } from './venues.js';
 
 const grounded = .54;
 const steel = 0x637481;
@@ -1349,6 +1349,20 @@ export function createView(canvas) {
       }
       return { rail, object };
     });
+    root.userData.spinners=(practice?[]:config.spinners??[]).map(spec=>{
+      const mark=mesh(root,geometry('spinner-safety-ring',()=>new T.RingGeometry(.94,1,64)),0xffb33e,spec.x,.035,spec.z,'glow');
+      mark.rotation.x=-Math.PI/2;mark.scale.setScalar(spec.radius+.18);
+      const object=new T.Group();object.position.set(spec.x,.34,spec.z);root.add(object);
+      cylinder(object,.36,.48,0,0,0,steel,'metal');
+      cylinder(object,.19,.08,0,.28,0,0xffbb48,'glow');
+      for(let i=0;i<4;i++){
+        const arm=new T.Group();arm.rotation.y=i*Math.PI/2;object.add(arm);
+        box(arm,.32,.32,spec.radius*.9,0,0,spec.radius*.47,steel,'metal');
+        chamfer(arm,.8,.54,.5,0,0,spec.radius-.25,0x92745c);
+        box(arm,.72,.07,.45,0,.28,spec.radius-.25,0xffaf39,'glow');
+      }
+      return {spec,object};
+    });
     root.userData.zones = (practice ? [] : config.zones ?? []).map(({ x, z, r }) => {
       const geo = geometry('zone-ring', () => new T.RingGeometry(.87, 1, 48));
       const border = mesh(root, geo, config.accent, x, .033, z, 'glow');
@@ -1361,7 +1375,20 @@ export function createView(canvas) {
       fill.rotation.x = -Math.PI / 2;
       fill.scale.setScalar(r);
       root.add(fill);
-      return { border, fill };
+      let fire=null;
+      if(venueId==='foundry'){
+        // Clear floor markers remain visible between the animated game hazards.
+        cylinder(root,.48,.06,x,.03,z,0x333139,'metal');
+        cylinder(root,.30,.065,x,.038,z,0x9b4427,'metal');
+        fire=new T.Group();fire.position.set(x,.12,z);root.add(fire);
+        for(let i=0;i<7;i++){
+          const a=i*2.4;
+          const puff=mesh(fire,geometry('floor-flame-game-puff',()=>new T.SphereGeometry(1,8,7)),i%2?0xffbc41:0xff622b,Math.sin(a)*.23,.20+i*.19,Math.cos(a)*.23,'glow');
+          puff.scale.set(.36-i*.022,.43-i*.021,.36-i*.022);
+        }
+        fire.visible=false;
+      }
+      return { border, fill, fire };
     });
     if (venueId === 'championship') {
       for (const x of [-11, -9, 9, 11]) for (const side of [-1, 1]) {
@@ -2054,11 +2081,13 @@ export function createView(canvas) {
     }
     if (session) {
       currentScene.userData.rails.forEach(({ rail, object }) => object.position.copy(railPosition(rail, session.elapsed)));
+      for(const {spec,object} of currentScene.userData.spinners??[])object.rotation.y=spinnerAngle(spec,session.elapsed);
       const activeZone = zoneAt(session.venue, session.elapsed);
-      currentScene.userData.zones.forEach(({ border, fill }, index) => {
+      currentScene.userData.zones.forEach(({ border, fill, fire }, index) => {
         fill.visible = !session.coop || session.venue !== 'dome';
         const current = index === activeZone;
-        border.visible = fill.visible && current;
+        border.visible = fill.visible && (current||session.venue==='foundry');
+        if(fire){fire.visible=current&&hazardLive(session.elapsed);fire.scale.set(1+.12*Math.sin(session.elapsed*21),.9+.20*Math.sin(session.elapsed*18),1+.12*Math.cos(session.elapsed*23))}
         fill.material.opacity = !current ? .08 : session.venue === 'foundry' && hazardLive(session.elapsed) ? .44 : .22;
       });
       drawRobots(session, reducedMotion);
