@@ -1,7 +1,7 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession, DT, loadPhysics, rotate } from './arena.js';
-import { arenaBuild, PARTS, partHealth, actionUpgrade, driveUpgrade, starter, validate } from './workshop.js';
+import { arenaBuild, PARTS, constructionStats, partHealth, actionUpgrade, driveUpgrade, starter, validate } from './workshop.js';
 
 before(loadPhysics);
 const idle = { forward: 0, turn: 0, strafe: 0 };
@@ -126,4 +126,15 @@ test('later weapons are more durable and upgrades increase speed, damage and hea
   assert.ok(partHealth('wheel', 2) > partHealth('wheel', 0) * 1.4);
   assert.equal(actionUpgrade(2), 1.28);
   assert.equal(driveUpgrade(2), 1.18);
+});
+
+test('layout estimates distinguish mass, drive placement and damage',()=>{
+ const base=starter(), balanced=constructionStats(base);
+ const uneven=constructionStats(base.filter(p=>!(p.type==='wheel'&&p.x<0)));
+ const heavy=constructionStats([...base,{type:'armor',x:0,z:0,level:1,turn:0}]);
+ assert.ok(Math.abs(balanced.sideImbalance)<.01);
+ assert.ok(Math.abs(uneven.sideImbalance)>.8);
+ assert.ok(uneven.steering<balanced.steering);
+ assert.ok(heavy.acceleration<balanced.acceleration);
+ assert.ok(heavy.center.y>balanced.center.y);
 });

@@ -1,4 +1,4 @@
-import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
+import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, constructionStats, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
   SERIES, SHELLS, SHELL_BONUS, shellOf, withShell, arenaBuild, actionTypes, catalogEntries, turnGroup, turnOf, validate } from './workshop.js';
 import { createSession, damageStage, DURATION, DT, loadPhysics } from './arena.js';
 import { ACTION_KEYS, assignBinding, bindingsFor, bindDriveButton, driveAxes } from './controls.js';
@@ -650,6 +650,24 @@ function refreshDesign() {
   $('catalog-budget').dataset.over = String(remaining < 0);
   if (catalogModel !== history.parts) renderParts(false);
   $('budget-meter').value = Math.min(BUDGET, status.total);
+  const layout=constructionStats(history.parts.filter(part=>!status.loose.some(loose=>cellKey(loose)===cellKey(part))));
+  $('construction-style').textContent=layout.style+' · '+layout.mass.toFixed(1).replace('.',',')+' kg';
+  const percent=n=>Math.round(n*100)+' %';
+  const centered=layout.sideImbalance>0?'rechts': 'links';
+  const warnings=[];
+  if(Math.abs(layout.sideImbalance)>.25)warnings.push('Antrieb '+centered+' stärker – zieht beim Fahren zur Seite.');
+  if(layout.marginZ<.35)warnings.push('Kurzer Radstand – anfälliger beim Bremsen.');
+  if(layout.marginX<.35)warnings.push('Schmale Auflage – geringe Kippstabilität.');
+  if(layout.center.y>.12)warnings.push('Hoher Schwerpunkt.');
+  if(layout.load>7)warnings.push('Hohe Last pro Antrieb – schwächerer Antritt.');
+  $('construction-metrics').replaceChildren(...[
+    ['Antritt',layout.acceleration],['Lenkung',layout.steering],['Spurtreue',layout.traction],['Kippstabilität',Math.min(1,layout.stability/1.5)]
+  ].map(([label,value])=>{
+    const row=document.createElement('div'),name=document.createElement('span'),bar=document.createElement('meter'),valueNode=document.createElement('b');
+    name.textContent=label;bar.min=0;bar.max=1.2;bar.value=value;bar.setAttribute('aria-label',label);
+    valueNode.textContent=percent(value);row.append(name,bar,valueNode);return row;
+  }));
+  $('construction-notes').textContent=warnings.join(' ')||'Ausgewogene Antriebsanordnung.';
   $('validation').dataset.invalid = String(!!status.issues.length);
   $('validation').textContent = status.issues.length ? status.issues.join(' ') : 'Bereit für die Probefahrt';
   const movable = history.parts.filter(part => part.type !== 'core' && selection.has(cellKey(part)));

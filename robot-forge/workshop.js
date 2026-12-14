@@ -252,6 +252,47 @@ export function connected(parts) {
   return visited;
 }
 
+// Arcade handling estimates shared by the editor and every match host.
+const limitStat=(n,a,b)=>Math.max(a,Math.min(b,n));
+export function constructionStats(modules) {
+  let mass=0,mx=0,my=0,mz=0,drive=0,left=0,right=0,front=0,rear=0,support=0,turnSum=0;
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  for(const entry of modules){
+    const part=entry.part??entry,spec=PARTS[part.type];
+    if(!spec||entry.hp===0)continue;
+    const health=entry.hp!=null&&entry.maxHp>0?(entry.hp<=entry.maxHp/2?.5:1):1;
+    const m=spec.mass,x=part.x*CELL,z=part.z*CELL;
+    mass+=m;mx+=m*x;my+=m*(part.level*DECK+spec.y);mz+=m*z;
+    if(!part.level&&(spec.drive||part.type==='outrigger'||part.type==='skid')){
+      const hx=spec.shape[part.turn%2?2:0]/2,hz=spec.shape[part.turn%2?0:2]/2;
+      minX=Math.min(minX,x-hx);maxX=Math.max(maxX,x+hx);
+      minZ=Math.min(minZ,z-hz);maxZ=Math.max(maxZ,z+hz);
+      support+=health;
+    }
+    if(!spec.drive)continue;
+    const power=health*(part.turn%2?Math.max(.15,spec.drive[3]/spec.drive[0]):1);
+    drive+=power;turnSum+=spec.drive[1]*health;
+    left+=power*(part.x<0?1:part.x===0?.5:0);
+    right+=power*(part.x>0?1:part.x===0?.5:0);
+    front+=power*(part.z>0?1:part.z===0?.5:0);
+    rear+=power*(part.z<0?1:part.z===0?.5:0);
+  }
+  const center={x:mx/(mass||1),y:my/(mass||1),z:mz/(mass||1)};
+  const sideImbalance=drive?(right-left)/drive:0;
+  const axleImbalance=drive?(front-rear)/drive:0;
+  const marginX=support?Math.min(maxX-center.x,center.x-minX):0;
+  const marginZ=support?Math.min(maxZ-center.z,center.z-minZ):0;
+  const height=Math.max(.35,center.y+.55);
+  const stability=limitStat((Math.max(0,marginX)*.6+Math.max(0,marginZ)*.4)/height,0,2);
+  const load=mass/Math.max(.5,drive);
+  const acceleration=limitStat(1.12-(load-4)*.06,.48,1.15);
+  const steering=limitStat(1.04-Math.abs(sideImbalance)*.40-Math.abs(axleImbalance)*.12,.55,1.04);
+  const traction=limitStat(.90+stability*.09-Math.abs(sideImbalance)*.22,.55,1.08);
+  const drift=limitStat(sideImbalance*.65+center.x*.16,-.8,.8);
+  const style=!drive?'Ohne Antrieb':load<4.2?'Leichtbau':load>7?'Schwerbau':Math.abs(sideImbalance)>.35?'Asymmetrisch':'Allrounder';
+  return {mass,center,drive,load,sideImbalance,axleImbalance,marginX,marginZ,stability,acceleration,steering,traction,drift,style,turnSum};
+}
+
 export function validate(parts, budget = BUDGET) {
   const links = connected(parts);
   const loose = parts.filter(part => !links.has(cellKey(part)));

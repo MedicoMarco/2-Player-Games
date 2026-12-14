@@ -1,5 +1,5 @@
 import RAPIER from './vendor/rapier.mjs';
-import { CELL, DECK, PARTS, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
+import { CELL, DECK, PARTS, constructionStats, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
 import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition, spinnerAngle } from './venues.js';
 import { FFA_LIMIT, spawnPoint, checkFinish } from './ffa.js';
 
@@ -236,13 +236,15 @@ export function createSession(parts, practice, name, options = {}) {
       if (part.type === 'strider') result.gait += strength;
       result.amount += strength;
     }
+    const layout = constructionStats(robot.modules);
+    result.layout = layout;
     const center = robot.body.localCom();
     const height = Math.max(.32, center.y + .52);
     // A single row of wheels can pivot around its axle even under a low core.
     const tipRisk = (lo, hi, offset) => clamp(1.6 - Math.min(hi - offset, offset - lo) / height,
       hi - lo <= 1 ? .62 : 0, 1.6);
-    result.sideRisk = tipRisk(left, right, center.x);
-    result.endRisk = tipRisk(rear, front, center.z);
+    result.sideRisk = Math.max(tipRisk(left, right, center.x), clamp(.85-layout.marginX/height,.0,1.3));
+    result.endRisk = Math.max(tipRisk(rear, front, center.z), clamp(.65-layout.marginZ/height,.0,1.1));
     return result;
   }
 
@@ -377,9 +379,9 @@ export function createSession(parts, practice, name, options = {}) {
     const forwardTarget = pivot ? Math.min(-1.6, input.forward * speed) : input.forward * speed * boost * reverse;
     const assist = !pivot && (forwardTarget - long) * input.forward > 0
       ? 1 + drive.launch * Math.max(0, 1 - Math.abs(long) / 4) : 1;
-    const thrust = braking ? clamp(-long * 18, -36, 36) : clamp((forwardTarget - long) * 5, -17, 18) * assist;
+    const thrust = braking ? clamp(-long * 18, -36, 36) : clamp((forwardTarget - long) * 5, -17, 18) * assist * drive.layout.acceleration;
     const targetCross = braking ? 0 : input.strafe * drive.strafe / drive.amount * drivePower;
-    const grip = drive.grip / drive.amount + Math.min(4, drive.guideGrip) + bracePower * 9;
+    const grip = (drive.grip / drive.amount + Math.min(4, drive.guideGrip)) * drive.layout.traction + bracePower * 9;
     const lateral = pivot ? clamp((pivot * 4 - cross) * 11, -32, 32)
       : braking ? clamp(-cross * 18, -36, 36) : clamp((targetCross - cross) * grip, -19, 19);
     body.applyImpulse({ x: (thrust * fx + lateral * fz) * mass * DT, y: 0, z: (thrust * fz - lateral * fx) * mass * DT }, moving > 0);
@@ -393,7 +395,8 @@ export function createSession(parts, practice, name, options = {}) {
         z: (bank * fz - pitch * fx) * mass * DT,
       }, moving > 0);
     }
-    const targetTurn = input.turn * (robot.shell.turn ?? 1) * 1.85 * drive.turn / drive.amount * clamp(1.23 - mass * .022, .53, 1.05);
+    const targetTurn = input.turn * (robot.shell.turn ?? 1) * 1.85 * drive.turn / drive.amount * clamp(1.23 - mass * .022, .53, 1.05) * drive.layout.steering
+      + (pivot || braking ? 0 : drive.layout.drift * input.forward * Math.min(1,Math.abs(long)/2));
     const gait = drive.gait && Math.abs(long) > 1 ? Math.sin(session.elapsed * 16) * drive.gait * .22 : 0;
     // At low speed the wheel contacts must first overcome static friction.
     const steering = pivot ? 14 : 4.1 + 4.2 * Math.max(0, 1 - Math.hypot(long, cross) / 3);

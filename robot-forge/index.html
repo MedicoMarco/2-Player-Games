@@ -8,7 +8,7 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=205-p2g11">
+  <link rel="stylesheet" href="./lobby.css?v=205-p2g15">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
@@ -19,12 +19,12 @@
         "./venues.js": "./venues.js?v=205-p2g14",
         "./bodywork.js": "./bodywork.js?v=199",
         "./controls.js": "./controls.js?v=190",
-        "./workshop.js": "./workshop.js?v=205-p2g13",
+        "./workshop.js": "./workshop.js?v=205-p2g15",
         "./graphics.js": "./graphics.js?v=185",
         "./stadium.js": "./stadium.js?v=193",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
         "./storage.js": "./storage.js?v=205-p2g1",
-        "./arena.js": "./arena.js?v=205-p2g14",
+        "./arena.js": "./arena.js?v=205-p2g15",
         "./view.js": "./view.js?v=205-p2g14",
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=205-p2g14",
@@ -344,6 +344,7 @@
         <meter id="budget-meter" min="0" max="100" value="0" aria-label="Baubudget"></meter>
         <p id="validation" role="status"></p>
       </div>
+      <details class="construction-analysis" open><summary>Fahrzeuganalyse</summary><strong id="construction-style"></strong><div id="construction-metrics"></div><p id="construction-notes"></p><small>Schätzwerte bei intakten Modulen. Beschädigungen verändern das Fahrverhalten.</small></details>
       <div>
         <h3 id="paint-heading">Modulfarbe</h3>
         <div id="colors" class="colors" role="group" aria-labelledby="paint-heading"></div>
@@ -524,7 +525,7 @@
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g12"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=205-p2g15"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.protocol !== 'file:') {
