@@ -37,7 +37,7 @@ export function packState(session, round) {
       body: packBody(robot.body), modules: robot.modules.map(module => module.hp), points: robot.points, outAt: robot.outAt,
       special: robot.special ? { ...robot.special } : null,
       moves: robot.moves.map(move => ({ ...move })), cooldowns: { ...robot.cooldowns },
-      slowedUntil: robot.slowedUntil,
+      slowedUntil: robot.slowedUntil, motor: robot.motor,
       actionIndex: robot.actionIndex,
       boost: robot.boost, boostTime: robot.boostTime, pulse: robot.pulse, stability: robot.stability, stabilityTime: robot.stabilityTime,
     })),
@@ -112,6 +112,7 @@ export function createReplica(round, seat, sendInput) {
         robot.moves = state.moves ?? (state.special ? [state.special] : []);
         robot.cooldowns = state.cooldowns ?? {};
         robot.slowedUntil = state.slowedUntil;
+        robot.motor = state.motor;
         robot.actionIndex = state.actionIndex;
         if (robot.body) robot.body.update(state.body);
         else robot.body = bodyReplica(state.body);

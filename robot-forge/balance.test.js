@@ -103,3 +103,18 @@ test('a tipped starter cannot self-right by driving, steering or using its stand
     }
   } finally { match.dispose(); }
 });
+
+test('sideways and inverted chassis retain motor commands, including reverse and release', () => {
+  const match = createSession(starter(), true);
+  try {
+    const robot = match.player;
+    robot.body.setRotation({x:0,y:0,z:Math.SQRT1_2,w:Math.SQRT1_2},true);
+    robot.body.setTranslation({x:-1,y:1.2,z:-7},true);
+    match.step({...idle,forward:1,turn:-1});
+    assert.deepEqual(robot.motor,{forward:1,turn:-1,strafe:0});
+    match.step({...idle,forward:-1});
+    assert.equal(robot.motor.forward,-1);
+    match.step(idle);
+    assert.deepEqual(robot.motor,idle);
+  } finally { match.dispose(); }
+});

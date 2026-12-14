@@ -346,7 +346,7 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    ai: { ...style, skill: .58 + rank * .013, turn: style.turn * (.76 + stage * .12) },
+    ai: { ...style, skill: .94 + rank * .008, turn: style.turn * (1.18 + stage * .09), throttle: Math.min(1, style.throttle + .12) },
     playerLevels: career.upgrades,
     opponentLevels: { [opponent[1].type]: level, core: Math.min(2, Math.floor((stage + .25) / 2)) },
   };

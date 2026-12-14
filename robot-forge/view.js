@@ -1621,6 +1621,13 @@ export function createView(canvas) {
         const lateral = rotate({ x: Math.cos(angle), y: 0, z: -Math.sin(angle) }, robot.body.rotation());
         delta += (Math.sign(part.x) || 1) * wheelTravel(data.lastPoint, point, lateral);
       }
+      // Free-spinning drive wheels follow motor input when the chassis is tipped,
+      // instead of freezing because its position barely changes.
+      if (PARTS[part.type].drive && robot.motor && robot.modules[index].hp > 0 && rotate({ x: 0, y: 1, z: 0 }, robot.body.rotation()).y < .45) {
+        const motor = robot.motor;
+        const command = (motor.forward || 0) * Math.cos(angle) + (motor.strafe || 0) * Math.sin(angle) - (Math.sign(part.x) || 0) * (motor.turn || 0) * .65;
+        delta = T.MathUtils.clamp(command, -1, 1) * PARTS[part.type].drive[0] * dt;
+      }
       data.travel = (data.travel ?? 0) + delta;
       data.lastPoint = point;
     }
