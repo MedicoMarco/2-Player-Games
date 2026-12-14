@@ -2330,5 +2330,6 @@ changeMode(invitation || openFfa || openCup || rankSelected || requestedMode ===
 if (view) $('loading').hidden = true;
 save();
 if (storageOwner() !== 'guest') void cloud.start();
+window.RecentPlaytime?.start(()=>({uid:storageOwner()==='guest'?null:storageOwner(),db:window.firebase?.apps?.length?window.firebase.database():null}),()=>mode==='workshop'||(playModes.includes(mode)&&session&&!paused&&!session.result&&!playback&&!session.spectator)?'robotforge':null);
 requestAnimationFrame(frame);
 if (!invitation && requestedMode === 'probefahrt') void navigate('practice');
