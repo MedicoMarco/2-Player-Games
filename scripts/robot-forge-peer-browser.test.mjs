@@ -61,7 +61,7 @@ try{
  const board=await a.evaluate(async()=>{const {readPeerBoard}=await import('/robot-forge/peer-ranked.js');return readPeerBoard(forgeTest.division)});
  assert.equal(board.rating,1024);assert.equal(board.wins,1);
  const id=await a.evaluate(()=>forgeTest.match.peerRank.id),division=await a.evaluate(()=>forgeTest.division);
- await env.withSecurityRulesDisabled(async c=>{const m=(await get(ref(c.database(),'robotForgeRankMatchesV1/'+division+'/'+id))).val();assert.deepEqual(m.votes,{alice:0,bob:0})});
+ await env.withSecurityRulesDisabled(async c=>{const m=(await get(ref(c.database(),'robotForgeRankMatchesV1/'+division+'/'+id))).val();assert.ok(['alice','bob'].includes(m.host));assert.equal(m.guest,m.host==='alice'?'bob':'alice');const canonical=m.host==='alice'?0:1;assert.deepEqual(m.votes,{alice:canonical,bob:canonical})});
  for(const p of [a,b])await p.evaluate(()=>forgeTest.client.leave());
  console.log('Firebase emulator + two Chromium peers: matchmaking, real WebRTC, surrender and two-account ranked confirmation passed.');
 }finally{
