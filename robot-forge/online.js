@@ -1,3 +1,4 @@
+import { FREE_ENDPOINT, createPeerSocket, probePeer } from './peer-transport.js';
 import { scopedKey } from './storage.js';
 import { VENUES } from './venues.js';
 import { ACTIONS, CLASSES, NEUTRAL, ROOM_CODE, ROOM_MODES, SOCKET_PATH, createReplica } from './online-state.js';
@@ -21,13 +22,14 @@ export function defaultEndpoint() {
   const configured = parseEndpoint(globalThis.Play2GetherRobotForgeServer || '');
   if (configured) return configured;
   // Static HTTPS hosting cannot accept a WebSocket upgrade by itself.
-  if (location.protocol === 'https:') return '';
+  if (location.protocol === 'https:' || location.port !== '8768') return FREE_ENDPOINT;
   const ws = 'ws:';
   const host = LOCAL_HOSTS.has(location.hostname) && ws === 'ws:' ? `${location.hostname}:8787` : location.host;
   return ws + '//' + host + SOCKET_PATH;
 }
 
 export function parseEndpoint(raw) {
+  if(raw?.trim()===FREE_ENDPOINT)return FREE_ENDPOINT;
   try {
     const url = new URL(raw.trim());
     if (url.username || url.password || url.search || url.hash) return null;
@@ -54,6 +56,7 @@ export function readInvitation() {
 }
 
 export async function probeServer(raw, timeout = 6000) {
+  if(raw===FREE_ENDPOINT)return probePeer();
   const url = parseEndpoint(raw);
   if (!url) throw new Error('Keine gültige Spielserver-Adresse.');
   return new Promise((resolve, reject) => {
@@ -83,7 +86,8 @@ export async function probeServer(raw, timeout = 6000) {
 
 export function createOnlineClient(callbacks) {
   let endpoint = defaultEndpoint();
-  try { endpoint = parseEndpoint(localStorage.getItem(ENDPOINT_KEY) ?? '') || endpoint; } catch { /* Optional preference. */ }
+  // Public hosting always starts with the free account-based transport; old custom addresses are not silently reused.
+  if(location.protocol==='http:'&&location.port==='8768')try { endpoint = parseEndpoint(localStorage.getItem(ENDPOINT_KEY) ?? '') || endpoint; } catch { /* Optional preference. */ }
   let assignment = storedSession();
   let room;
   let queued = false;
@@ -159,7 +163,7 @@ export function createOnlineClient(callbacks) {
     } else report('Reservierter Platz wird wiederhergestellt …');
     let active;
     try {
-      active = new WebSocket(url);
+      active = url===FREE_ENDPOINT?createPeerSocket(packet):new WebSocket(url);
     } catch {
       opening = false;
       reconnecting = false;
@@ -170,7 +174,7 @@ export function createOnlineClient(callbacks) {
     const deadline = setTimeout(() => {
       if (socket !== active || !opening) return;
       active.close();
-    }, 6000);
+    }, url===FREE_ENDPOINT?35000:6000);
     active.onopen = () => { if (socket === active) send(packet); };
     active.onmessage = event => {
       if (socket !== active) return;
@@ -260,6 +264,7 @@ export function createOnlineClient(callbacks) {
       const url = parseEndpoint(raw);
       if (!url) { report('Kein Spielserver eingerichtet. Gib eine gültige Serveradresse ein.', 'error'); return; }
       if (room || opening || reconnecting || queued) return;
+      if(url===FREE_ENDPOINT){callbacks.board(null);report('Rangduelle benötigen eine unabhängige Wertungsinstanz. Kostenloser Direktmodus ist ungewertet.','notice');return}
       let profile;
       try { profile = rankKey(url); }
       catch { report('Für Rangduelle muss der Browser das Profil lokal speichern können.', 'error'); return; }

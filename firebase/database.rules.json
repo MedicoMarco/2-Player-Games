@@ -1275,6 +1275,64 @@
           ".validate": false
         }
       }
+    },
+    "robotForgeRoomsV1": {
+      "$code": {
+        ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && data.child('meta/host').val() === auth.uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && data.child('meta/host').val() === auth.uid && !newData.exists()",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChild('meta')",
+        "meta": {
+          ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !data.exists() && newData.child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['host','created'])",
+          "host": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "created": {
+            ".validate": "newData.isNumber() && newData.val() >= now - 60000 && newData.val() <= now + 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "signals": {
+          "$uid": {
+            ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && auth.uid === $uid && root.child('robotForgeRoomsV1').child($code).child('meta/host').val() !== auth.uid && root.child('robotForgeRoomsV1').child($code).child('meta/host').isString() && root.child('robotForgeRoomsV1').child($code).child('meta/created').val() >= now - 14400000",
+            "offer": {
+              ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && auth.uid === $uid && root.child('robotForgeRoomsV1').child($code).child('meta/host').val() !== auth.uid && root.child('robotForgeRoomsV1').child($code).child('meta/host').isString() && root.child('robotForgeRoomsV1').child($code).child('meta/created').val() >= now - 14400000 && !root.child('blocked').child(auth.uid).child(root.child('robotForgeRoomsV1').child($code).child('meta/host').val()).exists() && !root.child('blocked').child(root.child('robotForgeRoomsV1').child($code).child('meta/host').val()).child(auth.uid).exists()",
+              ".validate": "newData.hasChildren(['nonce','sdp'])",
+              "nonce": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{48}$/)"
+              },
+              "sdp": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "answer": {
+              ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('robotForgeRoomsV1').child($code).child('meta/host').val() === auth.uid && root.child('robotForgeRoomsV1').child($code).child('meta/host').isString() && root.child('robotForgeRoomsV1').child($code).child('meta/created').val() >= now - 14400000 && root.child('robotForgeRoomsV1').child($code).child('signals').child($uid).child('offer/nonce').val() === newData.child('nonce').val()",
+              ".validate": "newData.hasChildren(['nonce','sdp'])",
+              "nonce": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{48}$/)"
+              },
+              "sdp": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

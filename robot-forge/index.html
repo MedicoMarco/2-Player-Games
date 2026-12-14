@@ -29,7 +29,7 @@
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=202",
         "./online-state.js": "./online-state.js?v=182",
-        "./online.js": "./online.js?v=205-p2g2"
+        "./online.js": "./online.js?v=205-p2g3"
       }
     }
   </script>
@@ -114,8 +114,10 @@
       </div>
       <button type="button" id="online-resume" hidden>Verbindung wiederherstellen</button>
       <section id="online-server-label" class="panel online-card">
-        <label for="online-endpoint">Spielserver</label>
-        <input id="online-endpoint" type="url" autocomplete="off" spellcheck="false" placeholder="wss://…/robot-forge/socket">
+        <label for="online-endpoint">Verbindungsmodus</label>
+        <input id="online-endpoint" type="text" autocomplete="off" spellcheck="false" placeholder="firebase oder wss://…/robot-forge/socket">
+        <button type="button" id="online-free">Kostenlos · Firebase + WebRTC</button>
+        <p>Der Gastgeber berechnet das Spiel. Bleibe bis zum Ende im Raum; direkte Verbindungen können in strengen Netzwerken scheitern.</p>
         <p id="online-server-status" role="status">Verbindung noch nicht geprüft.</p>
         <button type="button" id="online-server-check">Verbindung prüfen</button>
       </section>
@@ -513,7 +515,7 @@
     }
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g2"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=205-p2g3"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.protocol !== 'file:') {

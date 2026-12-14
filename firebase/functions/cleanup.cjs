@@ -14,6 +14,7 @@ function cleanup(data,uid){
   for(const receipts of Object.values(data.chatReceipts?.group||{}))delete receipts[uid];
   for(const [name,id] of Object.entries(data.names||{}))if(id===uid)delete data.names[name];
   for(const [id,m] of Object.entries(data.matches||{}))if(m.host===uid||m.guest===uid)delete data.matches[id];
+  for(const [code,room] of Object.entries(data.robotForgeRoomsV1||{})){if(room?.meta?.host===uid)delete data.robotForgeRoomsV1[code];else if(room?.signals)delete room.signals[uid];}
   const removedRooms=new Set();
   for(const [id,r] of Object.entries(data.rooms||{})){
     if(r.host===uid||Object.values(r.seats||{}).some(s=>s&&s.uid===uid)||(r.act&&Object.hasOwn(r.act,uid))){delete data.rooms[id];removedRooms.add(id)}

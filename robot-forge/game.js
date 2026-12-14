@@ -257,7 +257,8 @@ function renderOnline({ room, opening, queued, reconnecting, state, kind, seat, 
     $('rank-build').textContent = active().name + ' · ' + check.total + ' BP' + (ownClass ? ' · ' + ownClass : '');
     const issue = check.issues[0] || (division !== $('rank-division').value ? 'Für diesen Roboter wähle die Klasse ' + ownClass + '.' : '');
     $('rank-hint').textContent = issue || (queued ? 'Suche in der Klasse ' + ownClass + ' …' : 'Bereit für die Klasse ' + ownClass + '.');
-    $('rank-search').disabled = busy || !!issue || !view;
+    $('rank-search').disabled = busy || !!issue || !view || $('online-endpoint').value==='firebase';
+    if($('online-endpoint').value==='firebase')$('rank-hint').textContent='Direktmodus: ungewertete Spiele. Keine manipulationssichere Rangwertung ohne unabhängigen Server.';
     if (!view) $('rank-hint').textContent = 'Für Rangduelle wird WebGL 2 benötigt.';
   }
   $('online-room').hidden = !room || !!room.ranked;
@@ -2054,8 +2055,8 @@ async function checkGameServer() {
   status.textContent = 'Spielserver wird geprüft …';
   $('online-server-check').disabled = true;
   try {
-    await probeServer(endpoint);
-    if (generation === probeGeneration) status.textContent = 'Verbunden · 1v1, Koop, FFA, Pokal und Ranked verfügbar.';
+    const result=await probeServer(endpoint);
+    if (generation === probeGeneration) status.textContent = result.peer?'Konto und Firebase verbunden · 1v1, Koop, FFA und Pokal per WebRTC. Direkte Verbindung wird beim Beitritt geprüft.':'Verbunden · 1v1, Koop, FFA, Pokal und Ranked verfügbar.';
   } catch (error) {
     if (generation === probeGeneration) status.textContent = error.message || 'Spielserver nicht erreichbar.';
   } finally {
@@ -2066,9 +2067,10 @@ $('online-endpoint').oninput = () => {
   ++probeGeneration;
   $('online-server-check').disabled = false;
   $('online-server-status').textContent = 'Serveradresse geändert. Verbindung prüfen.';
-  if (rankSelected) showBoard(null);
+  if (rankSelected){showBoard(null);online.refresh()}
 };
 $('online-server-check').onclick = () => void checkGameServer();
+$('online-free').onclick=()=>{$('online-endpoint').value='firebase';$('online-endpoint').oninput();void checkGameServer()};
 $('rank-search').onclick = () => {
   const check = designIssues(book.career, history.parts, BUDGET);
   if (check.issues.length || divisionFor(check.total) !== $('rank-division').value) return;

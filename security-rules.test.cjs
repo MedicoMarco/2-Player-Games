@@ -165,3 +165,24 @@ test('automatic profile statistics expose only the summary to mutual friends',as
 test('Robot Forge private save and backup permissions',async()=>{const a=db('alice'),b=db('bob');const path='users/alice/gameSaves/robotforge';await assertSucceeds(set(ref(a,path),{r:'rf1',d:'j{}'}));await assertSucceeds(get(ref(a,path)));await assertFails(get(ref(b,path)));await assertFails(set(ref(b,path),{r:'rf2',d:'j{}'}));});
 
 test('Robot Forge v205 account backup revision and gallery scope',async()=>{const a=db('alice'),b=db('bob'),p='users/alice/robotForge',backup={r:1,ts:Date.now(),payload:'{"version":1,"builds":[]}'};await assertSucceeds(set(ref(a,p),backup));await assertFails(get(ref(b,p)));await assertFails(set(ref(b,p),{...backup,r:2}));await assertFails(set(ref(a,p),backup));await assertSucceeds(set(ref(a,p),{...backup,r:2}));await assertFails(set(ref(a,p),{...backup,r:3,payload:'x'.repeat(132001)}));const plan={version:1,title:'Funke',plan:'[]',allowCopy:false,budget:40,updated:Date.now()};await assertSucceeds(set(ref(a,'robotForgeGallery/alice'),plan));await assertFails(set(ref(b,'robotForgeGallery/alice'),plan));await assertFails(get(ref(b,'robotForgeGallery')));await assertSucceeds(get(query(ref(b,'robotForgeGallery'),orderByChild('updated'),limitToLast(40))));await assertSucceeds(set(ref(a,'robotForgeGallery/alice'),null));});
+
+test('Robot Forge peer signaling limits room creation, reads and writes to authenticated participants',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),path='robotForgeRoomsV1/ABCDEF',meta={host:'alice',created:Date.now()},offer={nonce:'a'.repeat(48),sdp:'test-sdp'};
+ await assertFails(set(ref(b,path+'/meta'),meta));
+ await assertSucceeds(set(ref(a,path+'/meta'),meta));
+ await assertFails(set(ref(b,path+'/meta'),{host:'bob',created:Date.now()}));
+ await assertFails(get(ref(b,'robotForgeRoomsV1')));
+ await assertFails(get(ref(b,path)));
+ await assertSucceeds(get(ref(b,path+'/meta')));
+ await assertSucceeds(set(ref(b,path+'/signals/bob/offer'),offer));
+ await assertFails(set(ref(m,path+'/signals/bob/offer'),offer));
+ await assertFails(get(ref(m,path+'/signals/bob')));
+ await assertFails(set(ref(b,path+'/signals/bob/answer'),offer));
+ await assertFails(set(ref(a,path+'/signals/bob/answer'),{...offer,nonce:'b'.repeat(48)}));
+ await assertSucceeds(set(ref(a,path+'/signals/bob/answer'),offer));
+ await assertSucceeds(get(ref(b,path+'/signals/bob/answer')));
+ await assertSucceeds(get(ref(a,path+'/signals')));
+ await assertFails(set(ref(b,path+'/signals/bob/offer'),{...offer,sdp:'x'.repeat(48001)}));
+ await assertFails(remove(ref(b,path)));
+ await assertSucceeds(remove(ref(a,path)));
+});

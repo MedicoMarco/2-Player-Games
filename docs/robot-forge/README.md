@@ -36,3 +36,6 @@ Private ungewertete Freundesduelle: beide Endpunkte übertragen ihren validierte
 
 ## Wechsel auf v205
 Die eigenständige Codex-Version wird über den Robot-Forge-Eintrag gestartet. Alte Entwürfe bleiben im bisherigen Speicherformat erhalten; keine automatische, verlustbehaftete Konvertierung. Der neue Speicher verwendet getrennte Kontoslots und `users/<uid>/robotForge`. Galerie-Regeln und Kontolöschfunktion müssen bereitgestellt werden. Der separate WebSocket-Server ist noch nicht öffentlich eingerichtet; keine Behauptung über produktives Ranked oder Online-Duelle.
+
+## Kostenloser Direktmodus
+Firebase vermittelt Verbindungen; der Gastgeber berechnet die Physik. Unterstützte Modi im Protokoll: Duell, Koop, FFA, Pokal. Kein externer Server im Direktmodus. Gast-Wiederverbindung bei laufendem Gastgeber; kein Hostwechsel, keine Wiederherstellung nach Host-Neustart. STUN ohne TURN kann hinter restriktiven NATs scheitern. Keine serververifizierte Rangliste im Direktmodus. Firebase-Regeln neu veröffentlichen und Kontolöschfunktion aktualisieren. Browser-/Lasttests mit echten Konten vor Live-Freigabe erforderlich.
