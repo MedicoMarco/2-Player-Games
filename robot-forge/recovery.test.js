@@ -43,13 +43,13 @@ test('default AI repositions and the stationary pilot does not auto-steer',async
   } finally { match.dispose(); }
 });
 
-test('core health scales from 90 and old camera preferences are optional',async () => {
+test('core health scales from 70 and old camera preferences are optional',async () => {
   await loadPhysics();
   const match = createSession(starter(),false,'Test',{playerLevels:{core:1}});
   try {
-    assert.equal(PARTS.core.hp,90);
-    assert.equal(match.opponent.modules[0].maxHp,90);
-    assert.equal(match.player.modules[0].maxHp,102);
+    assert.equal(PARTS.core.hp,70);
+    assert.equal(match.opponent.modules[0].maxHp,70);
+    assert.equal(match.player.modules[0].maxHp,79);
     assert.equal(restoreBook(null).settings.invertOrbit,false);
     assert.equal(restoreBook({version:1,settings:{invertOrbit:true}}).settings.invertOrbit,true);
   } finally { match.dispose(); }
