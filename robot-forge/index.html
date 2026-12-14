@@ -8,7 +8,7 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=205-p2g5">
+  <link rel="stylesheet" href="./lobby.css?v=205-p2g11">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
@@ -439,6 +439,10 @@
   </dialog>
 
   <p id="notice" class="notice" role="status" hidden></p>
+  <aside id="quick-tutorial" class="quick-tutorial" aria-labelledby="quick-tutorial-title" hidden>
+    <div><strong id="quick-tutorial-title">Robot Forge · Kurzstart</strong><p id="quick-tutorial-copy"></p></div>
+    <div class="quick-tutorial-actions"><button type="button" class="primary" id="quick-tutorial-next">Probefahrt</button><button type="button" id="quick-tutorial-skip">Überspringen</button></div>
+  </aside>
 
   <dialog id="part-info" aria-labelledby="part-title">
     <form method="dialog" class="dialog-body">
@@ -456,6 +460,7 @@
   <dialog id="preferences" aria-labelledby="preferences-title">
     <form method="dialog" class="dialog-body">
       <h2 id="preferences-title">Einstellungen</h2>
+      <button id="quick-tutorial-repeat" type="button">Kurzanleitung anzeigen</button>
       <details id="key-settings">
         <summary>Waffentasten</summary>
         <p>Gleiche Module starten gemeinsam. Belegte Tasten werden getauscht.</p>
@@ -518,7 +523,7 @@
     }
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=205-p2g10"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=205-p2g11"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.protocol !== 'file:') {

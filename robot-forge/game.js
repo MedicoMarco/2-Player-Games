@@ -983,10 +983,42 @@ function openBuildDialog(action, target = active()) {
   if (!removing) $('new-name').focus();
 }
 
+// Optional, non-modal onboarding. No forced tasks or recurring prompts.
+const tutorialKey=()=> 'robotforge.quick-tutorial.v1.'+storageOwner();
+let tutorialSeen=false,tutorialActive=false;
+function readTutorial(){try{return localStorage.getItem(tutorialKey())==='done'}catch(_){return false}}
+function endTutorial(){tutorialActive=false;tutorialSeen=true;$('quick-tutorial').hidden=true;try{localStorage.setItem(tutorialKey(),'done')}catch(_){}}
+function tutorialCard(next){
+ const panel=$('quick-tutorial'),copy=$('quick-tutorial-copy'),button=$('quick-tutorial-next');
+ panel.hidden=true;
+ if(tutorialSeen&&!tutorialActive)return;
+ if(next==='garage'&&!tutorialActive&&!readTutorial()){
+  copy.textContent='Baue deinen Bot in der Werkstatt, teste ihn auf dem Übungsplatz und verdiene in der Karriere neue Teile.';
+  button.textContent='Probefahrt';panel.hidden=false;return;
+ }
+ if(!tutorialActive)return;
+ if(next==='practice'){
+  copy.textContent='Fahre mit WASD oder dem Joystick. Leertaste bzw. Boost beschleunigt, Q stabilisiert. Die Modultasten stehen im HUD.';
+  button.textContent='Werkstatt';panel.hidden=false;
+ }else if(next==='workshop'){
+  copy.textContent='Wähle ein Teil im Katalog und setze es an einen freien Anschluss. Schütze den Kern und achte auf Baubudget und Schwerpunkt. In der Karriere schaltest du neue Teile frei.';
+  button.textContent='Fertig';panel.hidden=false;
+ }else{endTutorial()}
+}
+$('quick-tutorial-next').onclick=()=>{
+ if(!tutorialActive){tutorialActive=true;void navigate('practice',true);return}
+ if(mode==='practice'){void navigate('workshop');return}
+ endTutorial();
+};
+$('quick-tutorial-skip').onclick=endTutorial;
+$('quick-tutorial-repeat').onclick=()=>{
+ $('preferences').close();tutorialSeen=false;tutorialActive=true;void navigate('practice',true);
+};
 function changeMode(next) {
   if (!$('showcase-tools').hidden) setShowcase(false);
   for (const dialog of document.querySelectorAll('dialog.sheet[open]')) dialog.close();
   mode = next;
+  tutorialCard(next);
   setPanel(next === 'workshop' ? 'catalog' : '');
   $('fp-balance').textContent = book.career.points.toLocaleString('de-DE');
   $('balance').textContent = book.career.credits.toLocaleString('de-DE');

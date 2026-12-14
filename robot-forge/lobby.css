@@ -1008,3 +1008,12 @@ body:has(#layout[data-mode=workshop])>.notice {top:calc(var(--nav) + 60px);botto
   #clock {grid-column:1/-1;text-align:center;padding:0}
   #arena-fullscreen,#pause {width:27px;height:27px}
 }
+
+/* Compact optional onboarding. */
+.quick-tutorial{position:fixed;z-index:60;left:12px;bottom:12px;max-width:min(420px,calc(100vw - 24px));padding:12px 14px;border:1px solid #5b88af;border-radius:12px;background:#10254a;color:#fff;box-shadow:0 6px 24px #0005;font-size:13px;pointer-events:auto}
+.quick-tutorial[hidden]{display:none}
+.quick-tutorial p{margin:5px 0 9px;line-height:1.35}
+.quick-tutorial-actions{display:flex;gap:8px;flex-wrap:wrap}
+.quick-tutorial-actions button{min-height:32px;padding:5px 10px}
+body:has(#layout[data-mode=practice]) .quick-tutorial{bottom:auto;top:64px;left:auto;right:12px;max-width:min(330px,calc(100vw - 24px))}
+@media(max-width:670px){.quick-tutorial{font-size:12px;max-width:min(300px,calc(100vw - 24px))}body:has(#layout[data-mode=practice]) .quick-tutorial{top:48px;right:6px;max-width:230px}}
