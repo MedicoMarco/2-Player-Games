@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSession, DT, loadPhysics } from './arena.js';
-import { LEAGUES, OPPONENTS, RESEARCH, blueprint, nextBlueprints, canPlay, expandGarage, leagueStatus, matchOptions, opponentDesign,
+import { LEAGUES, OPPONENTS, RESEARCH, careerBuildBudget, blueprint, nextBlueprints, canPlay, expandGarage, leagueStatus, matchOptions, opponentDesign,
   claimJob, leagueJobs, leagueTitle, scheduledOpponent, nextOpponent, recordResult, researchPlan, researchTech, researchTree, rivalDesign, rivalEvent, upgradePart, winReward } from './career.js';
 import { restoreBook } from './storage.js';
 import { BRANCHES } from './progress-view.js';
@@ -442,4 +442,16 @@ test('career roster increases average budget and module ranks across leagues',()
    for(const p of settings.opponent)assert.ok(Number.isInteger(settings.opponentLevels[p.type]));
   }
  }
+});
+
+test('career budget unlocks grow substantially and remain available on relegation',()=>{
+ const {career}=restoreBook(null);
+ assert.deepEqual(LEAGUES.map(l=>l.budget),[75,120,165,220,280]);
+ assert.equal(careerBuildBudget(career),75);
+ for(let tier=0;tier<4;tier++){
+  for(const bot of LEAGUES[tier].opponents)if(!career.wins.includes(bot.id))career.wins.push(bot.id);
+  assert.equal(careerBuildBudget(career),LEAGUES[tier+1].budget);
+ }
+ career.division=0;
+ assert.equal(careerBuildBudget(career),280);
 });

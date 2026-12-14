@@ -179,6 +179,80 @@ const CAREER_LOADOUTS = [
     "hexapod hexapod twins flywheel repulsor laminate",
   ],
 ];
+// Additional in-game editor modules for each higher-league opponent.
+// Stored explicitly so all career builds remain deterministic.
+const CAREER_EXPANSIONS = [
+  [ // Einsteigerliga
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+  ],
+  [ // Regionalliga
+    [["deck",-2,0,0],["honeycomb",-1,1,0],["pulse",0,-2,0]],
+    [["honeycomb",2,0,0],["pulse",1,1,0],["thermal",0,-2,0]],
+    [["pulse",-2,0,0],["quickboost",-1,-1,0],["thermal",-1,1,0]],
+    [["quickboost",2,0,0],["thermal",1,1,0],["outrigger",0,-2,0],["armor",0,2,0],["lightframe",-1,1,0]],
+    [["thermal",-2,0,0],["outrigger",-1,-1,0],["armor",-1,1,0],["lightframe",0,-2,0],["deck",0,2,0],["lightframe",1,-1,0]],
+    [["outrigger",2,0,0],["armor",1,1,0],["lightframe",0,-2,0],["deck",0,2,0],["honeycomb",-1,-1,0],["lightframe",-1,1,0]],
+    [["armor",-2,0,0],["lightframe",-1,1,0],["deck",0,-2,0],["honeycomb",0,2,0],["quickboost",1,-1,0],["outrigger",1,1,0]],
+    [["lightframe",2,0,0],["deck",1,1,0],["honeycomb",0,-2,0],["pulse",0,2,0],["quickboost",-1,-1,0]],
+    [["deck",-2,0,0],["honeycomb",-1,-1,0],["pulse",-1,1,0],["quickboost",0,-2,0]],
+    [["honeycomb",2,0,0],["pulse",1,-1,0],["quickboost",1,1,0],["thermal",0,-2,0]],
+    [["pulse",-2,0,0],["quickboost",-1,-1,0],["thermal",-1,1,0],["outrigger",0,-2,0],["lightframe",0,2,0]],
+    [["quickboost",2,0,0],["thermal",1,1,0],["outrigger",0,-2,0],["armor",0,2,0],["lightframe",-1,1,0]],
+  ],
+  [ // Profiliga
+    [["track",-2,0,0],["track",-1,1,0],["flexjoint",0,-2,0],["ceramic",0,2,0],["deck",1,-1,0]],
+    [["omni",2,0,0],["omni",1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["deck",-1,-1,0]],
+    [["tripod",-2,0,0],["tripod",-1,1,0],["gyro",0,-2,0],["carbon",0,2,0],["boostcooler",1,-1,0],["lightframe",1,1,0]],
+    [["racetrack",2,0,0],["racetrack",1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",-1,-1,0],["armor",-1,1,0]],
+    [["sprintwheel",-2,0,0],["sprintwheel",-1,1,0],["boostcooler",0,-2,0],["deck",0,2,0],["armor",1,-1,0],["flexjoint",1,1,0],["flexjoint",2,0,0]],
+    [["crawler",2,0,0],["crawler",1,1,0],["deck",0,-2,0],["armor",0,2,0],["pulse",-1,-1,0],["lightframe",-1,1,0]],
+    [["walker",-2,0,0],["walker",-1,-1,0],["armor",-1,1,0],["pulse",0,-2,0],["flexjoint",0,2,0]],
+    [["pivottrack",2,0,0],["track",1,-1,0],["pulse",1,1,0],["flexjoint",0,-2,0],["ceramic",0,2,0],["carbon",-1,-1,0]],
+    [["rollers",-2,0,0],["rollers",-1,-1,0],["flexjoint",-1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["carbon",1,-1,0],["deck",1,1,0]],
+    [["tripod",2,0,0],["tripod",1,1,0],["ceramic",0,-2,0],["gyro",0,2,0],["carbon",-1,-1,0],["boostcooler",-1,1,0],["deck",-2,0,0]],
+    [["crawler",-2,0,0],["track",-1,-1,0],["gyro",-1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",1,-1,0],["flexjoint",1,1,0]],
+    [["walker",2,0,0],["walker",1,1,0],["carbon",0,-2,0],["boostcooler",0,2,0],["deck",-1,-1,0],["armor",-1,1,0],["deck",-2,0,0]],
+  ],
+  [ // Eliteliga
+    [["tripod",-2,0,0],["tripod",-1,-1,0],["repulsor",-1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0]],
+    [["racetrack",2,0,0],["racetrack",1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["cooler",-1,1,0],["armor",-2,0,0],["carbon",3,0,0]],
+    [["walker",-2,0,0],["walker",-1,-1,0],["bracecooler",-1,1,0],["honeycomb",0,-2,0],["cooler",0,2,0],["armor",1,-1,0],["laminate",1,1,0]],
+    [["vector",2,0,0],["vector",1,-1,0],["honeycomb",1,1,0],["cooler",0,-2,0],["armor",0,2,0],["laminate",-1,-1,0],["carbon",-1,1,0],["repulsor",-2,0,0]],
+    [["rollers",-2,0,0],["vector",-1,1,0],["cooler",0,-2,0],["armor",0,2,0],["laminate",1,-1,0],["carbon",1,1,0],["repulsor",2,0,0],["bracecooler",-3,0,0]],
+    [["pivottrack",2,0,0],["pivottrack",1,-1,0],["armor",1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",-1,-1,0],["gyro",-1,1,0],["bracecooler",-2,0,0],["carbon",3,0,0]],
+    [["omni",-2,0,0],["vector",-1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",1,-1,0],["gyro",1,1,0],["bracecooler",2,0,0],["honeycomb",-3,0,0],["cooler",-2,-1,0],["lightframe",-2,1,0]],
+    [["rocktrack",2,0,0],["rocktrack",1,-1,0],["carbon",1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["bracecooler",-1,-1,0],["honeycomb",-1,1,0],["cooler",-2,0,0],["armor",3,0,0],["lightframe",2,-1,0]],
+    [["pivottrack",-2,0,0],["pivottrack",-1,-1,0],["repulsor",-1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["cooler",1,1,0],["armor",2,0,0],["laminate",-3,0,0]],
+    [["tripod",2,0,0],["tripod",1,1,0],["gyro",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["cooler",-1,1,0],["armor",-2,0,0],["laminate",3,0,0],["carbon",2,-1,0],["repulsor",2,1,0]],
+    [["racetrack",-2,0,0],["racetrack",-1,1,0],["bracecooler",0,-2,0],["honeycomb",0,2,0],["cooler",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["carbon",-3,0,0],["repulsor",-2,-1,0],["gyro",-2,1,0]],
+    [["rocktrack",2,0,0],["rocktrack",1,1,0],["honeycomb",0,-2,0],["cooler",0,2,0],["armor",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["repulsor",2,-1,0],["gyro",2,1,0],["deck",1,-2,0]],
+  ],
+  [ // Meisterliga
+    [["vector",-2,0,0],["vector",-1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["cooler",1,-1,0],["bracecooler",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0]],
+    [["rocktrack",2,0,0],["rocktrack",1,-1,0],["gyro",1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0]],
+    [["hexapod",-2,0,0],["hexapod",-1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0]],
+    [["vector",2,0,0],["vector",1,-1,0],["bracecooler",1,1,0],["honeycomb",0,-2,0],["armor",0,2,0],["laminate",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0]],
+    [["walker",-2,0,0],["hexapod",-1,1,0],["honeycomb",0,-2,0],["armor",0,2,0],["laminate",1,-1,0],["carbon",1,1,0],["walker",2,0,0],["hexapod",-3,0,0],["cooler",-2,-1,0],["bracecooler",-2,1,0],["carbon",-1,-2,0]],
+    [["hexapod",2,0,0],["hexapod",1,1,0],["armor",0,-2,0],["laminate",0,2,0],["carbon",-1,-1,0],["repulsor",-1,1,0],["laminate",-2,0,0],["laminate",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0],["bracecooler",1,2,0]],
+    [["pivottrack",-2,0,0],["pivottrack",-1,1,0],["laminate",0,-2,0],["carbon",0,2,0],["repulsor",1,-1,0],["gyro",1,1,0],["laminate",2,0,0],["carbon",-3,0,0],["carbon",-2,-1,0],["repulsor",-2,1,0],["repulsor",-1,-2,0],["bracecooler",-1,2,0]],
+    [["vector",2,0,0],["tripod",1,1,0],["carbon",0,-2,0],["repulsor",0,2,0],["gyro",-1,-1,0],["cooler",-1,1,0],["vector",-2,0,0],["tripod",3,0,0],["armor",2,-1,0],["laminate",2,1,0],["carbon",1,-2,0],["gyro",1,2,0]],
+    [["crawler",-2,0,0],["rocktrack",-1,1,0],["repulsor",0,-2,0],["gyro",0,2,0],["cooler",1,-1,0],["bracecooler",1,1,0],["crawler",2,0,0],["rocktrack",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0],["repulsor",-1,-2,0],["lightframe",-1,2,0]],
+    [["vector",2,0,0],["vector",1,1,0],["gyro",0,-2,0],["cooler",0,2,0],["bracecooler",-1,-1,0],["honeycomb",-1,1,0],["laminate",-2,0,0],["laminate",3,0,0],["laminate",2,-1,0],["carbon",2,1,0],["carbon",1,-2,0],["carbon",1,2,0],["repulsor",0,-3,0],["bracecooler",0,3,0]],
+    [["racetrack",-2,0,0],["racetrack",-1,1,0],["cooler",0,-2,0],["bracecooler",0,2,0],["honeycomb",1,-1,0],["armor",1,1,0],["laminate",2,0,0],["laminate",-3,0,0],["laminate",-2,-1,0],["carbon",-2,1,0],["carbon",-1,-2,0],["carbon",-1,2,0],["repulsor",0,-3,0],["repulsor",0,3,0]],
+    [["hexapod",2,0,0],["hexapod",1,1,0],["bracecooler",0,-2,0],["honeycomb",0,2,0],["armor",-1,-1,0],["laminate",-1,1,0],["laminate",-2,0,0],["carbon",3,0,0],["carbon",2,-1,0],["carbon",2,1,0],["repulsor",1,-2,0],["repulsor",1,2,0],["gyro",0,-3,0],["gyro",0,3,0]],
+  ],
+];
 const STYLES = {
   pressure: { label: 'Druckfahrer', turn: 1.65, throttle: .90, attack: 4.0, boost: true, reverse: .48, orbit: 0 },
   counter: { label: 'Konterfahrer', turn: 1.60, throttle: .78, attack: 4.2, boost: false, reverse: .88, orbit: 0 },
@@ -196,25 +270,25 @@ const LEAGUE_ROWS = [
     ['Offset',3,4,'circle','rail'], ['Kiesel',1,10,'sprint','forge'], ['Schnapp',2,3,'pressure','foundry'],
     ['Flanke',3,8,'zone','rail'], ['Scharnier',6,11,'tank','forge'], ['Anker',2,7,'counter','foundry'],
   ]],
-  ['Regionalliga', 84, [
+  ['Regionalliga', 120, [
     ['Schwalbe',1,0,'sprint','rail'], ['Rotor',3,1,'circle','dome'], ['Gleisbock',2,6,'tank','rail'],
     ['Blitzkeil',0,7,'pressure','foundry'], ['Haltepunkt',6,5,'counter','dome'], ['Feldspat',5,4,'zone','yard'],
     ['Schieber',1,9,'counter','rail'], ['Spurwechsel',3,11,'zone','dome'], ['Stapel',4,3,'pressure','yard'],
     ['Sichel',9,10,'circle','foundry'], ['Pendel',7,8,'tank','rail'], ['Schwelle',6,1,'counter','rail'],
   ]],
-  ['Profiliga', 92, [
+  ['Profiliga', 165, [
     ['Relay',3,2,'zone','dome'], ['Driftkeil',1,8,'circle','yard'], ['Stahlfeder',4,10,'sprint','yard'],
     ['Ofenkrone',2,5,'pressure','foundry'], ['Falke',4,7,'sprint','rail'], ['Terrasse',7,3,'tank','yard'],
     ['Kreiswerk',8,6,'circle','dome'], ['Bastei',5,11,'tank','forge'], ['Rückstrom',9,5,'counter','foundry'],
     ['Schrittmacher',4,0,'circle','yard'], ['Gegenlauf',10,1,'counter','rail'], ['Kobalt',5,9,'tank','yard'],
   ]],
-  ['Eliteliga', 96, [
+  ['Eliteliga', 220, [
     ['Brückenkopf',7,7,'zone','dome'], ['Messerkante',4,2,'sprint','rail'], ['Schiefer',5,10,'tank','yard'],
     ['Quarz',8,5,'circle','dome'], ['Versatz',9,1,'counter','championship'], ['Nachtzug',10,4,'pressure','rail'],
     ['Neonband',3,10,'sprint','dome'], ['Basalt',11,0,'tank','foundry'], ['Konsol',7,6,'counter','yard'],
     ['Meridian',8,9,'zone','dome'], ['Hartschaum',5,5,'pressure','foundry'], ['Taktgeber',9,11,'zone','dome'],
   ]],
-  ['Meisterliga', 100, [
+  ['Meisterliga', 280, [
     ['Perihel',11,4,'circle','championship'], ['Abspann',10,3,'tank','rail'], ['Nadelöhr',8,7,'sprint','championship'],
     ['Gleichlauf',9,2,'counter','yard'], ['Randwache',7,11,'tank','championship'], ['Zenit',5,0,'pressure','foundry'],
     ['Versiegelung',10,5,'counter','dome'], ['Lotlinie',4,11,'zone','yard'], ['Tiefzug',2,9,'pressure','rail'],
@@ -348,10 +422,12 @@ export function opponentDesign(bot) {
   const mirror = index%2 ? -1 : 1;
   const slots = [[-1,0,0],[1,0,0],elevated?[0,0,1]:[0,1,0],[0,-1,0],
     elevated?[0,1,0]:[0,0,1],[-mirror,-1,0],[mirror,-1,0],[-mirror,1,0],[mirror,1,0]];
-  return [{...CORE,paint,accent:trim},...types.map((type,i)=>{
+  const design = [{...CORE,paint,accent:trim},...types.map((type,i)=>{
     const [x,z,level]=slots[i];
     return {type,x,z,level,turn:0,paint:i%2?trim:paint};
   })];
+  CAREER_EXPANSIONS[bot.tier][index].forEach(([type,x,z,level],i)=>design.push({type,x,z,level,turn:0,paint:i%2?trim:paint}));
+  return design;
 }
 
 export function trainingRivals(budget, count) {
@@ -445,6 +521,11 @@ export function leagueStatus(career, tier) {
   const reached = LEAGUES.slice(0, tier).every(completed);
   const open = reached && tier <= (career.division ?? tier);
   return { open, reached, wins, required: FIRST_WINS_FOR_FINAL, qualified: completed(league) || wins >= FIRST_WINS_FOR_FINAL, completed: completed(league) };
+}
+
+// Unlocked workshop capacity is retained even after relegation; match limits still apply.
+export function careerBuildBudget(career) {
+  return LEAGUES.findLast(league=>leagueStatus(career,league.id).reached)?.budget ?? LEAGUES[0].budget;
 }
 
 export function canPlay(career, bot) {

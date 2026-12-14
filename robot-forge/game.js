@@ -9,7 +9,7 @@ import { createView } from './view.js';
 import { setupLobby, setPanel, imageTile, actionTile, previewVenue } from './ui.js';
 import { automaticQuality, GRAPHICS } from './graphics.js';
 import { LESSONS, RESEARCH, blueprint, moduleName, nextBlueprints, rivalDesign, canPlay, designIssues, expandGarage, matchOptions, recordResult,
-  researchTech, upgradePart, LEAGUES, leagueStatus, leagueJobs, claimJob, leagueTitle, opponentById, scheduledOpponent, trainingRivals } from './career.js';
+  researchTech, upgradePart, LEAGUES, careerBuildBudget, leagueStatus, leagueJobs, claimJob, leagueTitle, opponentById, scheduledOpponent, trainingRivals } from './career.js';
 import { FFA_CAPACITY } from './ffa.js';
 import { showStandings, updateFreeForAll } from './ffa-view.js';
 import { showCareerReward, updateGarageProgress, updateProgress } from './progress-view.js';
@@ -440,7 +440,7 @@ for (const select of [$('shell-preview'), $('shell-choice')]) {
 function renderGarage(direction = 1) {
   const build = active();
   $('shell-preview').value = shellOf(build.parts);
-  const status = validate(build.parts);
+  const status = validate(build.parts,careerBuildBudget(book.career));
   $('bot-prev').hidden = $('bot-next').hidden = book.builds.length < 2;
   renderBindings($('series-bindings'), build.parts);
   const types = actionTypes(build.parts);
@@ -643,13 +643,15 @@ function refreshDesign() {
     ? PARTS[history.parts.find(p => selection.has(cellKey(p))).type].name
     : selection.size ? selection.size + ' Module' : 'Konstruktion';
   $('shell-choice').value = shellOf(history.parts);
-  const status = designIssues(book.career, history.parts, BUDGET);
-  $('budget-text').textContent = `${status.total} / ${BUDGET}`;
-  const remaining = BUDGET - status.total;
+  const budget = careerBuildBudget(book.career);
+  const status = designIssues(book.career, history.parts, budget);
+  $('budget-text').textContent = `${status.total} / ${budget}`;
+  const remaining = budget - status.total;
   $('catalog-budget').textContent = remaining < 0 ? -remaining + ' BP zu viel' : remaining + ' BP frei';
   $('catalog-budget').dataset.over = String(remaining < 0);
   if (catalogModel !== history.parts) renderParts(false);
-  $('budget-meter').value = Math.min(BUDGET, status.total);
+  $('budget-meter').max = budget;
+  $('budget-meter').value = Math.min(budget, status.total);
   const layout=constructionStats(history.parts.filter(part=>!status.loose.some(loose=>cellKey(loose)===cellKey(part))));
   $('construction-style').textContent=layout.style+' · '+layout.mass.toFixed(1).replace('.',',')+' kg';
   const percent=n=>Math.round(n*100)+' %';
@@ -810,7 +812,7 @@ function renderParts(resetScroll) {
   catalogModel = history.parts;
   const scroll = resetScroll ? 0 : $('parts').scrollTop;
   const entries = catalogEntries(history.parts, book.career.owned, category, $('part-filter').value, $('part-search').value);
-  const remaining = BUDGET - validate(history.parts).total;
+  const remaining = careerBuildBudget(book.career) - validate(history.parts).total;
   $('parts').replaceChildren(...entries.map(({ id, spec, count, unlocked: owned }) => {
     const holder = document.createElement('div');
     holder.className = 'part-tile';
@@ -901,7 +903,7 @@ function showCursor(cell) {
   const result = mount(base, proposed);
   view?.setGhost(proposed.filter(inside), !!result.error);
   const cost = result.parts ? validate(result.parts).total : 0;
-  $('editor-hint').textContent = result.error || `${transfer ? 'Gruppe' : PARTS[buildType].name} · ${cost}/${BUDGET} BP`;
+  $('editor-hint').textContent = result.error || `${transfer ? 'Gruppe' : PARTS[buildType].name} · ${cost}/${careerBuildBudget(book.career)} BP`;
 }
 
 function choose(part, additive) {
@@ -1141,7 +1143,7 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     announce('Dieses Duell ist noch gesperrt.');
     return;
   }
-  const budget = training ? CLASSES[training.division].budget : bot ? LEAGUES[bot.tier].budget : BUDGET;
+  const budget = training ? CLASSES[training.division].budget : bot ? LEAGUES[bot.tier].budget : careerBuildBudget(book.career);
   const pilot = { name: active().name, parts: history.parts };
   const status = designIssues(book.career, pilot.parts, budget);
   if (status.issues.length) {

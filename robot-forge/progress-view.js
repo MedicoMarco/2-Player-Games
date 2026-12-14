@@ -78,6 +78,8 @@ function leagueMission(career, league, status, check, actions) {
     const plans = nextBlueprints(career, league.id);
     if (plans.length) info.append(el('p', (plans.length > 1 ? 'Baupläne · ' : 'Bauplan · ') + plans.map(moduleName).join(' + ')));
     if (bot.boss) info.append(el('p', '★ Titel · ' + leagueTitle(league.id).title));
+    const rivalBudget=opponentDesign(bot).reduce((sum,p)=>sum+PARTS[p.type].cost,0);
+    info.append(el('p',`Dein Bauplan: ${check.total} / ${league.budget} BP · Gegner: ${rivalBudget} BP`));
     mission.append(info);
     const image = actions.previewBot(bot.id, opponentDesign(bot));
     if (image) mission.append(image);

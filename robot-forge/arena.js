@@ -409,7 +409,8 @@ export function createSession(parts, practice, name, options = {}) {
       robot.blocked = 0;
     }
     const pivot = session.elapsed < robot.pivotUntil && input.turn;
-    const drivePower = Math.min(1, drive.amount / 2) * clamp(1.21 - mass * .021, .44, 1)
+    const effectiveLoad = mass * 2 / Math.max(2, drive.amount);
+    const drivePower = Math.min(1, drive.amount / 2) * clamp(1.21 - effectiveLoad * .021, .44, 1)
       * (robot.slowedUntil > session.elapsed ? .22 : 1);
     const speed = drive.speed / drive.amount * drivePower * (robot.shell.speed ?? 1);
     const long = v.x * fx + v.z * fz;
@@ -437,7 +438,7 @@ export function createSession(parts, practice, name, options = {}) {
         z: (bank * fz - pitch * fx) * mass * DT,
       }, moving > 0);
     }
-    const targetTurn = input.turn * (robot.shell.turn ?? 1) * 1.85 * drive.turn / drive.amount * clamp(1.23 - mass * .022, .53, 1.05) * drive.layout.steering
+    const targetTurn = input.turn * (robot.shell.turn ?? 1) * 1.85 * drive.turn / drive.amount * clamp(1.23 - effectiveLoad * .022, .53, 1.05) * drive.layout.steering
       + (pivot || braking ? 0 : drive.layout.drift * input.forward * Math.min(1,Math.abs(long)/2));
     const gait = drive.gait && Math.abs(long) > 1 ? Math.sin(session.elapsed * 16) * drive.gait * .22 : 0;
     // At low speed the wheel contacts must first overcome static friction.
