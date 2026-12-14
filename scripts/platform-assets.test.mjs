@@ -5,8 +5,9 @@ import vm from 'node:vm';
 const html=readFileSync('index.html','utf8'),core=readFileSync('app/core.js','utf8'),sw=readFileSync('service-worker.js','utf8');
 test('large embedded WebP map is replaced by original separate previews',()=>{
  assert.ok(Buffer.byteLength(html)<100000);
- const names=JSON.parse(core.match(/const PV=new Set\((\[[^\n]+?\])\);/)[1]);
- assert.equal(names.length,23);
+ const names=['bball','blackjack','blocks','chess','clash','curling','driftduell','elf','fabrik','garagerepublic','hockey','ice','kicker','kristall','ludo','maumau','memory','micro','mini','nereid','poker','pong','pool','precisionparking','pulsecircuit','puzzleatlas','racing','react','schiffeversenken','snakes','solitaire','spinner','spot','sudoku','sumo','superbowling','target','tdefense','tennis','trafficcontrol','ttt','tug','viergewinnt','volley'];
+ assert.match(core,/g\.th='\.\/previews\/'\+g\.id\+'\.webp'/);
+ assert.doesNotMatch(html,/data:image\/webp;base64,/);
  const previews=readdirSync('previews');
  for(const id of names)assert.ok(previews.includes(id+'.webp'),'original preview missing: '+id);
  for(const file of previews.filter(name=>name.endsWith('.webp'))){const b=readFileSync('previews/'+file);assert.equal(b.toString('ascii',0,4),'RIFF',file);assert.equal(b.toString('ascii',8,12),'WEBP',file)}
@@ -21,11 +22,11 @@ test('lazy game script is absent from startup script tags and startup cache',()=
 });
 test('service worker caches lazy assets only after requests; shell and asset URLs remain exact offline',async()=>{
  const app='https://example.test/games/',listeners={},map=new Map();let offline=false,job,network=0;
- const cache={addAll:async reqs=>{for(const r of reqs)map.set(r.url,new Response('precache '+r.url))},put:async(k,v)=>map.set(typeof k==='string'?k:k.url,v),match:async k=>map.get(typeof k==='string'?k:k.url)?.clone()};
- vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,caches:{open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');return new Response('network '+r.url)}});
+ const cache={add:async r=>map.set(r.url,new Response('precache '+r.url)),put:async(k,v)=>map.set(typeof k==='string'?k:k.url,v),match:async k=>map.get(typeof k==='string'?k:k.url)?.clone()};
+ vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,caches:{keys:async()=>[],open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');return new Response('network '+r.url)}});
  listeners.install({waitUntil:v=>job=v});await job;
  const game=app+'super-bowling/game.js?v=4',preview=app+'previews/blocks.webp';
- assert.ok(map.has(app));assert.ok(!map.has(app+'new-games/garage-republic.js?v=24'));assert.ok(!map.has(app+'factory-empire/game.js?v=40'));assert.ok(map.has(app+'factory-empire/runtime.js?v=7'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
+ assert.ok(map.has(app));const config=JSON.parse(html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]);for(const urls of Object.values(config))for(const url of urls)assert.ok(!map.has(new URL(url,app).href),url+' not precached');assert.ok(map.has(app+'factory-empire/runtime.js?v=7'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
  const get=async url=>{job=undefined;listeners.fetch({request:new Request(url),respondWith:v=>job=v});return job?await job:null};
  assert.equal(await (await get(game)).text(),'network '+game);
  assert.equal(await (await get(preview)).text(),'network '+preview);

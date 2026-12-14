@@ -806,7 +806,7 @@ function navigate(id,{keepSearch=false,focus=false,friend=null}={}){
 search.oninput=()=>{if(route!=='all'){mode='all';genre='all';genres.value='all';favoriteOnly=false;navigate('all',{keepSearch:true})}else renderCatalog()};
 search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';renderCatalog()}});
 function selectField(label,values,current){
- const wrap=el('label','pd-field',label),s=el('select','pd-select');
+ const wrap=el('label','pd-field',label),s=el('select','pd-select');s.setAttribute('aria-label',label);
  for(const [value,name] of values){const o=el('option','',name);o.value=String(value);s.append(o)}if([...s.options].some(o=>o.value===String(current)))s.value=String(current);wrap.append(s);return [wrap,s]
 }
 function startGoal(id,value){if(id==='mini'&&root.LazyGames?.has(id)&&!root.LazyGames.ready(id))return value+' Bahnen';return goalOf(id,value)}

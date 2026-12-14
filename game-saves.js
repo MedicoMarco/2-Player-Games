@@ -2,9 +2,9 @@
 (function(root){
 'use strict';
 const fields={traffic:['trafficCleared','trafficStars'],parking:['parkingCleared'],atlas:['puzzleAtlas'],drift:['driftJourney','driftGhost'],race:['driftRace'],garage:['garageRepublic','garageCamera','garageOpen'],spot:['sdn']};
-const pulse={pulseDrafts:'pulse-drafts-v1:',pulseStructures:'pulse-structures-v1:',pulseIcons:'pulse-icons-v1:'};
+const pulse={pulseDrafts:'pulse-drafts-v1:',pulseStructures:'pulse-structures-v1:',pulseIcons:'pulse-icons-v1:',robotforge:'robot-forge:v1:'};
 const ids=[...Object.keys(fields),...Object.keys(pulse)];
-const names={traffic:'Traffic Control',parking:'Precision Parking',atlas:'Puzzle Atlas',drift:'Drift Duell',race:'Drift Race',garage:'Garage Republic',spot:'Fehlersuche',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons'};
+const names={traffic:'Traffic Control',parking:'Precision Parking',atlas:'Puzzle Atlas',drift:'Drift Duell',race:'Drift Race',garage:'Garage Republic',spot:'Fehlersuche',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons',robotforge:'Robot Forge – Entwurf'};
 const DAY=86400000,BACKUP_DAYS=7,EXPORT_FORMAT='play2gether-game-saves',MAX_IMPORT=8000000,CLOUD_BACKUP_DAYS=3,CLOUD_BACKUP_MAX=262144;
 const byteSize=s=>new TextEncoder().encode(s).length;
 const encode64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
@@ -308,7 +308,7 @@ async function attach({s,uid,db,active,notify,canApply=()=>true,coopFriends=()=>
    for(const [id,raw] of restored)apply(s,id,uid,raw);
   }
   // Initial guest drafts are copied, not moved; existing account slots take precedence.
-  if(!owner)for(const id of Object.keys(pulse)){const guest=localStorage.getItem(pulse[id]+'guest');if(guest!==null&&localStorage.getItem(pulse[id]+uid)===null)localStorage.setItem(pulse[id]+uid,guest)}
+  if(!owner)for(const id of Object.keys(pulse)){if(id==='robotforge')continue;const guest=localStorage.getItem(pulse[id]+'guest');if(guest!==null&&localStorage.getItem(pulse[id]+uid)===null)localStorage.setItem(pulse[id]+uid,guest)}
   s.gameSaveOwner=uid;persistHub(s);q.ownerReady=true;
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}}));
  }catch(e){if(alive(q)){q.blocked=new Set(ids);notify('Kontowechsel konnte nicht sicher gespeichert werden. Spielstände bleiben unverändert.');throw e}}
@@ -347,6 +347,7 @@ function validateImported(id,raw){
  if(id==='spot'&&Object.hasOwn(value,'sdn')&&!Array.isArray(value.sdn))throw Error('Ungültige Fehlersuche-Daten.');
  for(const k of ['puzzleAtlas','driftJourney','driftGhost','driftRace','trafficStars'])if(Object.hasOwn(value,k)&&(!value[k]||typeof value[k]!=='object'||Array.isArray(value[k])))throw Error('Ungültige Fortschrittsdaten.');
  if((id==='pulseDrafts'||id==='pulseStructures')&&Object.hasOwn(value,'value')&&!Array.isArray(value.value))throw Error('Ungültige Editor-Daten.');
+ if(id==='robotforge'&&Object.hasOwn(value,'value')){const b=value.value?.blueprint;if(value.value?.version!==1||!Array.isArray(b)||b.length<1||b.length>32||b.some(p=>!p||!['core','frame','shell','wheel','track','leg','omni','cell','sensor','shield','trim'].includes(p.type)||![p.x,p.y,p.z].every(Number.isInteger)||Math.abs(p.x)>4||Math.abs(p.z)>4||p.y<0||p.y>4))throw Error('Ungültiger Robot-Forge-Entwurf.');}
  if(id==='pulseIcons'&&Object.hasOwn(value,'value')&&(!value.value||typeof value.value!=='object'||Array.isArray(value.value)))throw Error('Ungültige Icon-Daten.');
  return JSON.stringify(value);
 }

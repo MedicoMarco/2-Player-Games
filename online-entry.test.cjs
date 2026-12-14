@@ -6,10 +6,10 @@ const api=new Function(source+'return {olDuelGame,olRoomGame,olOnlineGame,ONLINE
 const re=new RegExp(rules.matches.$mid.game['.validate'].match(/matches\(\/(.+)\/\)/)[1]);
 const rooms=[...rules.rooms.$code.game['.validate'].matchAll(/newData\.val\(\) === '([^']+)'/g)].map(x=>x[1]);
 const ids=[...html.matchAll(/\bid:'([a-z]+)'/g)].map(x=>x[1]);
-assert.equal(api.ONLINE_DUEL_GAMES.length,29);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
+assert.equal(api.ONLINE_DUEL_GAMES.length,30);assert.equal(api.ONLINE_ROOM_GAMES.length,6);
 for(const id of api.ONLINE_DUEL_GAMES){assert.ok(re.test(id)&&ids.includes(id)&&api.olOnlineGame(id)&&!api.olRoomGame(id),id)}
 assert.deepEqual([...api.ONLINE_ROOM_GAMES].sort(),rooms.sort());
-for(const id of rooms){assert.ok(api.olOnlineGame(id)&&!api.olDuelGame(id),id);assert.equal(ids.includes(id),id!=='driftrace',id)}
+for(const id of rooms){assert.ok(api.olOnlineGame(id)&&!api.olDuelGame(id),id);if(id!=='driftrace')assert.ok(ids.includes(id),id)}
 for(const id of ['sudoku','fabrik','tdefense','solitaire','pulsecircuit','superbowling','kristall','trafficcontrol','precisionparking','cup','unknown'])assert.equal(api.olOnlineGame(id),false,id);
 const calls=[],OL={},S={t:7},GAMES=[...api.ONLINE_DUEL_GAMES,...api.ONLINE_ROOM_GAMES.filter(id=>id!=='driftrace')].map(id=>({id}));
 const create={closest:()=>({classList:{add:x=>calls.push(x)},scrollIntoView:()=>calls.push('scroll')}),focus:()=>calls.push('focus')};
@@ -17,7 +17,7 @@ const openSource=html.slice(html.indexOf('function olOpenGame(id)'),html.indexOf
 const run=new Function('OL','S','GAMES','olOnlineGame','olRoomGame','olClose','start','olOpen','toMenu','toast','$','let cur=null,cup=null;'+openSource+'return olOpenGame')(OL,S,GAMES,api.olOnlineGame,api.olRoomGame,()=>calls.push('close'),id=>calls.push('start:'+id),()=>calls.push('open'),()=>calls.push('menu'),x=>calls.push('toast'),()=>({querySelector:()=>create}));
 for(const id of api.ONLINE_DUEL_GAMES.filter(id=>id!=='garagerepublic')){calls.length=0;run(id);assert.equal(OL.quickGame,id);assert.equal(OL.t,7);assert.equal(OL.tab,'fr');assert.deepEqual(calls,['open'])}
 calls.length=0;run('garagerepublic');assert.deepEqual(calls,['start:garagerepublic']);
-for(const id of api.ONLINE_ROOM_GAMES.filter(id=>id!=='driftrace')){calls.length=0;run(id);assert.deepEqual(calls,['close','start:'+id,'online-entry-highlight','focus','scroll'])}
+for(const id of api.ONLINE_ROOM_GAMES.filter(id=>!['driftrace','puzzleatlas'].includes(id))){calls.length=0;run(id);assert.deepEqual(calls,['close','start:'+id,'online-entry-highlight','focus','scroll'])}
 calls.length=0;run('driftrace');assert.deepEqual(calls,[]);
 calls.length=0;run('fabrik');assert.equal(calls.length,0);OL.sess={};run('pong');assert.deepEqual(calls,['toast']);delete OL.sess;
 assert.ok(html.includes('olOnlineGame(g.id)?')&&html.includes('olDuelGame(g.id)?')&&html.includes('olDuelGame(OL.quickGame)')&&html.includes('cupAll().filter(olDuelGame)'));

@@ -161,3 +161,5 @@ test('automatic profile statistics expose only the summary to mutual friends',as
  await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/bob/alice'),{name:'alice',ts:Date.now()}));
  await assertFails(get(ref(b,path)));
 });
+
+test('Robot Forge private save and backup permissions',async()=>{const a=db('alice'),b=db('bob');const path='users/alice/gameSaves/robotforge';await assertSucceeds(set(ref(a,path),{r:'rf1',d:'j{}'}));await assertSucceeds(get(ref(a,path)));await assertFails(get(ref(b,path)));await assertFails(set(ref(b,path),{r:'rf2',d:'j{}'}));});
