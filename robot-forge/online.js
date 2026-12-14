@@ -1,3 +1,4 @@
+import { readPeerBoard, searchPeerRank, confirmPeerRank } from './peer-ranked.js';
 import { FREE_ENDPOINT, createPeerSocket, probePeer } from './peer-transport.js';
 import { scopedKey } from './storage.js';
 import { VENUES } from './venues.js';
@@ -101,7 +102,7 @@ export function createOnlineClient(callbacks) {
   let startingReplica = false;
   let pending = { ...NEUTRAL };
   let lastSent = 0;
-  let state = '';
+  let state = '', cancelRank, rankCleanup, expectedRank=null, rankGeneration=0;
 
   function report(message = '', kind = 'notice') {
     state = message;
@@ -146,13 +147,14 @@ export function createOnlineClient(callbacks) {
         report('Verbindung unterbrochen. Versuche, den reservierten Platz erneut zu öffnen.', 'error');
         return;
       }
-      connect(assignment.endpoint, { kind: 'resume', code: assignment.code, key: assignment.key }, true);
+      connect(assignment.endpoint, { kind: 'resume', code: assignment.code, key: assignment.key, rank:assignment.rank }, true);
     }, Math.min(800 + attempt * 410, 2800));
   }
 
   function connect(url, packet, resuming = false) {
     if (opening || socket?.readyState === WebSocket.OPEN) return;
     stopped = false;
+    expectedRank=packet.rank||null;
     opening = true;
     endpoint = url;
     if (!resuming) {
@@ -193,7 +195,7 @@ export function createOnlineClient(callbacks) {
         queued = false;
         opening = reconnecting = false;
         attempt = 0;
-        store({ code: data.code, key: data.key, seat: data.seat, endpoint });
+        store({ code: data.code, key: data.key, seat: data.seat, endpoint, rank:expectedRank });
         try { localStorage.setItem(ENDPOINT_KEY, endpoint); } catch { /* Optional preference. */ }
       } else if (data.kind === 'room') {
         if (packet.kind === 'host' && packet.mode !== (data.mode ?? 'duel')) {
@@ -205,7 +207,9 @@ export function createOnlineClient(callbacks) {
         report();
       } else if (data.kind === 'start' && assignment) {
         if (replica?.round !== data.round) {
+          if(url===FREE_ENDPOINT&&data.ranked&&(!expectedRank||data.rankMatch?.id!==expectedRank.id||data.rankMatch?.division!==expectedRank.division)){leave();report('Ungültige Rangduell-Zuordnung.','error');return}
           replica = createReplica(data, assignment.seat, control);
+          if(url===FREE_ENDPOINT&&expectedRank&&data.ranked){replica.peerRank=expectedRank;rankCleanup?.();rankCleanup=null;cancelRank=null;}
           startingReplica = true;
         }
       } else if (data.kind === 'state' && replica) {
@@ -244,6 +248,7 @@ export function createOnlineClient(callbacks) {
 
   function leave() {
     stopped = true;
+    ++rankGeneration;cancelRank?.();cancelRank=null;rankCleanup?.();rankCleanup=null;
     queued = false;
     opening = reconnecting = false;
     clearTimeout(retry);
@@ -264,7 +269,7 @@ export function createOnlineClient(callbacks) {
       const url = parseEndpoint(raw);
       if (!url) { report('Kein Spielserver eingerichtet. Gib eine gültige Serveradresse ein.', 'error'); return; }
       if (room || opening || reconnecting || queued) return;
-      if(url===FREE_ENDPOINT){callbacks.board(null);report('Rangduelle benötigen eine unabhängige Wertungsinstanz. Kostenloser Direktmodus ist ungewertet.','notice');return}
+      if(url===FREE_ENDPOINT){const generation=++rankGeneration;readPeerBoard(division).then(board=>{if(generation===rankGeneration)callbacks.board(board)}).catch(e=>{if(generation===rankGeneration)report(e.message,'error')});if(!robot)return;queued=true;report('Suche Gegner in deiner Klasse …');cancelRank=searchPeerRank({division,robot,matched:(packet,cleanup)=>{if(generation!==rankGeneration){cleanup();return}rankCleanup=cleanup;queued=false;connect(url,packet)},update:message=>{if(generation===rankGeneration){queued=false;report(message,'error')}}});return}
       let profile;
       try { profile = rankKey(url); }
       catch { report('Für Rangduelle muss der Browser das Profil lokal speichern können.', 'error'); return; }
@@ -281,8 +286,9 @@ export function createOnlineClient(callbacks) {
       if (!assignment) return;
       clearTimeout(retry);
       attempt = 0;
-      connect(assignment.endpoint, { kind: 'resume', code: assignment.code, key: assignment.key }, true);
+      connect(assignment.endpoint, { kind: 'resume', code: assignment.code, key: assignment.key, rank:assignment.rank }, true);
     },
+    confirmRank: match=>confirmPeerRank(match.peerRank,match.result.winner),
     start: () => send({ kind: 'start' }),
     surrender: () => send({ kind: 'surrender', round: replica?.round }),
     leave,

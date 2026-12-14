@@ -23,6 +23,8 @@ export async function createPeerHost({code, hostUid, initial, clock=()=>performa
   const robot=design(initial.robot,CLASSES[initial.division].budget);
   if(!robot)throw Error('Ungültiger Roboter für diese Klasse.');
   await loadPhysics();
+  const rank=initial.rank||null;
+  if(rank&&(initial.mode!=='duel'||rank.host!==hostUid||rank.division!==initial.division))throw Error('Ungültiges Rangduell.');
   const room={code,mode:initial.mode,venue:initial.venue,division:initial.division,phase:'lobby',round:0,seats:Array(ROOM_MODES[initial.mode].capacity).fill(null),session:null,cup:null};
   let closed=false,timer,mark=clock(),remainder=0;
   const peers=new Map();
@@ -30,8 +32,8 @@ export async function createPeerHost({code, hostUid, initial, clock=()=>performa
   room.seats[0]=seatFor(hostUid,robot);
   const send=(peer,p)=>{if(peer&&!closed)peer.send(p)};
   const broadcast=p=>{for(const s of room.seats)if(s?.peer)send(s.peer,p)};
-  const publish=()=>broadcast({kind:'room',code,venue:room.venue,division:room.division,mode:room.mode,phase:room.phase,cup:room.cup,ranked:false,seats:room.seats.map(s=>s?{name:s.robot.name,connected:!!s.peer}:null)});
-  const startPacket=()=>({kind:'start',round:room.round,venue:room.venue,mode:room.mode,division:room.division,ranked:false,slots:room.slots,stage:room.stage,robots:room.session.robots.map(({name,modules})=>({name,parts:modules.map(m=>m.part),maxHealth:modules.map(m=>m.maxHp)}))});
+  const publish=()=>broadcast({kind:'room',code,venue:room.venue,division:room.division,mode:room.mode,phase:room.phase,cup:room.cup,ranked:!!rank,seats:room.seats.map(s=>s?{name:s.robot.name,connected:!!s.peer}:null)});
+  const startPacket=()=>({kind:'start',round:room.round,venue:room.venue,mode:room.mode,division:room.division,ranked:!!rank,rankMatch:rank,slots:room.slots,stage:room.stage,robots:room.session.robots.map(({name,modules})=>({name,parts:modules.map(m=>m.part),maxHealth:modules.map(m=>m.maxHp)}))});
   const snapshot=()=>{room.lastState=packState(room.session,room.round);broadcast(room.lastState)};
   function attach(seat,peer){
     if(seat.peer&&seat.peer!==peer){peers.delete(seat.peer);seat.peer.close?.()}
@@ -86,16 +88,17 @@ export async function createPeerHost({code, hostUid, initial, clock=()=>performa
       if(packet.kind!=='join'||packet.code!==code||room.phase!=='lobby'||room.seats.some(x=>x?.uid===uid))return fail('Der Raum ist nicht verfügbar.');
       const i=room.seats.indexOf(null),bot=design(packet.robot,CLASSES[room.division].budget);
       if(i<0||!bot)return fail('Raum voll oder Roboter passt nicht zur Klasse.');
-      room.seats[i]=seatFor(uid,bot);attach(room.seats[i],peer);return;
+      if(rank&&uid!==rank.guest)return fail('Dieser Rangraum ist reserviert.');
+      room.seats[i]=seatFor(uid,bot);attach(room.seats[i],peer);if(rank)start();return;
     }
     if(packet.kind==='input'&&room.phase==='match'&&room.players.includes(s)){
       const input=normalizeInput(packet.input);
       for(const action of ACTIONS)input[action]||=s.input[action];s.input=input;s.inputAt=clock();
-    }else if(packet.kind==='start'&&s===room.seats[0]&&room.phase!=='match'&&!room.nextAt){
+    }else if(packet.kind==='start'&&!rank&&s===room.seats[0]&&room.phase!=='match'&&!room.nextAt){
       const occupied=room.seats.filter(Boolean);
       if(occupied.length<2||occupied.some(x=>!x.peer))return fail('Mindestens zwei verbundene Spieler erforderlich.');
       start();
-    }else if(packet.kind==='surrender'&&room.cup&&room.phase==='match'&&packet.round===room.round&&room.players.includes(s)){
+    }else if(packet.kind==='surrender'&&(room.cup||rank)&&room.phase==='match'&&packet.round===room.round&&room.players.includes(s)){
       room.session.result={winner:1-room.players.indexOf(s),reason:'Aufgabe'};finish();
     }else if(packet.kind==='leave'){disconnect(peer,true);peer.close?.()}
   }
@@ -105,6 +108,7 @@ export async function createPeerHost({code, hostUid, initial, clock=()=>performa
     if(room.nextAt&&now>=room.nextAt)start(true);
     while(remainder>=DT){remainder-=DT;
       if(room.phase!=='match'||now<room.started)continue;
+      if(rank&&room.players.some(s=>!s.peer)){if(room.players.some(s=>!s.peer&&now-s.offlineAt>reconnectMs))close('Rangduell abgebrochen · ohne Wertung.');continue}
       room.session.step(...room.players.map(s=>!s.peer?null:now-s.inputAt>650?NEUTRAL:s.input));
       for(const s of room.players)for(const action of ACTIONS)s.input[action]=false;
       if(room.session.result){finish();break}

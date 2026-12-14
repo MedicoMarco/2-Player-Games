@@ -39,3 +39,6 @@ Die eigenständige Codex-Version wird über den Robot-Forge-Eintrag gestartet. A
 
 ## Kostenloser Direktmodus
 Firebase vermittelt Verbindungen; der Gastgeber berechnet die Physik. Unterstützte Modi im Protokoll: Duell, Koop, FFA, Pokal. Kein externer Server im Direktmodus. Gast-Wiederverbindung bei laufendem Gastgeber; kein Hostwechsel, keine Wiederherstellung nach Host-Neustart. STUN ohne TURN kann hinter restriktiven NATs scheitern. Keine serververifizierte Rangliste im Direktmodus. Firebase-Regeln neu veröffentlichen und Kontolöschfunktion aktualisieren. Browser-/Lasttests mit echten Konten vor Live-Freigabe erforderlich.
+
+## Community-Rangliste im Direktmodus
+Gegnersuche pro Klasse über einen zeitlich begrenzten Firebase-Ticketplatz, automatische Verbindung und Start; kein externer Dienst. Die letzten 100 begonnenen Duelle je Klasse werden in Erstellungsreihenfolge aus unveränderlichen, getrennten Bestätigungen beider Konten ausgewertet. Fehlende/abweichende Stimmen zählen nicht. Kein Schutz gegen kolludierende Konten oder manipulierte Hostsimulationen; keine serververifizierte Rangliste. Das Fenster kann alte Ergebnisse verdrängen. Neue Regeln und Kontolöschfunktion müssen bereitgestellt werden.

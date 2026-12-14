@@ -186,3 +186,25 @@ test('Robot Forge peer signaling limits room creation, reads and writes to authe
  await assertFails(remove(ref(b,path)));
  await assertSucceeds(remove(ref(a,path)));
 });
+
+test('Robot Forge community rank votes require two distinct accounts and cannot be overwritten',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),q='robotForgeRankQueueV1/light',id='a'.repeat(48),path='robotForgeRankMatchesV1/light/'+id;
+ const ticket={id,host:'alice',hostName:'Funke',code:'ABCDEF',created:Date.now()};
+ await assertFails(set(ref(b,q),ticket));
+ await assertSucceeds(set(ref(a,q),ticket));
+ await assertFails(set(ref(a,q),{...ticket,guest:'bob',guestName:'Bot'}));
+ await assertSucceeds(set(ref(b,q),{...ticket,guest:'bob',guestName:'Bot'}));
+ const record={host:'alice',guest:'bob',hostName:'Funke',guestName:'Bot',code:'ABCDEF',created:Date.now()};
+ await assertFails(set(ref(b,path),record));
+ await assertFails(set(ref(a,path),{...record,votes:{alice:0,bob:0}}));
+ await assertSucceeds(set(ref(a,path),record));
+ await assertFails(set(ref(a,path+'/votes/bob'),0));
+ await assertFails(set(ref(m,path+'/votes/mod'),0));
+ await assertSucceeds(set(ref(a,path+'/votes/alice'),0));
+ await assertFails(set(ref(a,path+'/votes/alice'),1));
+ await assertSucceeds(set(ref(b,path+'/votes/bob'),0));
+ await assertFails(remove(ref(a,path)));
+ await assertFails(get(ref(m,'robotForgeRankMatchesV1/light')));
+ await assertSucceeds(get(query(ref(m,'robotForgeRankMatchesV1/light'),orderByChild('created'),limitToLast(100))));
+ await assertSucceeds(remove(ref(b,q)));
+});

@@ -1333,6 +1333,77 @@
           ".validate": false
         }
       }
+    },
+    "robotForgeRankQueueV1": {
+      "$division": {
+        ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && $division.matches(/^(light|middle|heavy)$/)",
+        ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && $division.matches(/^(light|middle|heavy)$/) && ((!newData.exists() && (data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)) || (newData.exists() && (!data.exists() || !(data.child('created').val() > now - 90000)) && newData.child('host').val() === auth.uid && !newData.hasChild('guest') && !newData.hasChild('guestName') && newData.child('created').val() >= now - 30000 && newData.child('created').val() <= now + 30000) || (newData.exists() && data.exists() && data.child('created').val() > now - 90000 && !data.hasChild('guest') && data.child('host').val() !== auth.uid && newData.child('guest').val() === auth.uid && newData.child('id').val() === data.child('id').val() && newData.child('host').val() === data.child('host').val() && newData.child('hostName').val() === data.child('hostName').val() && newData.child('code').val() === data.child('code').val() && newData.child('created').val() === data.child('created').val() && !root.child('blocked').child(auth.uid).child(data.child('host').val()).exists() && !root.child('blocked').child(data.child('host').val()).child(auth.uid).exists()))",
+        ".validate": "newData.hasChildren(['id','host','hostName','code','created']) && (newData.hasChild('guest') === newData.hasChild('guestName'))",
+        "id": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{48}$/)"
+        },
+        "host": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+        },
+        "code": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}$/)"
+        },
+        "created": {
+          ".validate": "newData.isNumber()"
+        },
+        "guest": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "guestName": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "robotForgeRankMatchesV1": {
+      "$division": {
+        ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && $division.matches(/^(light|middle|heavy)$/) && query.orderByChild === 'created' && query.limitToLast != null && query.limitToLast <= 100",
+        ".indexOn": [
+          "created"
+        ],
+        "$id": {
+          ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && (data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)",
+          ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && $division.matches(/^(light|middle|heavy)$/) && !data.exists() && newData.exists() && $id.matches(/^[a-f0-9]{48}$/) && root.child('robotForgeRankQueueV1').child($division).child('id').val() === $id && root.child('robotForgeRankQueueV1').child($division).child('host').val() === auth.uid && root.child('robotForgeRankQueueV1').child($division).child('guest').isString() && root.child('robotForgeRankQueueV1').child($division).child('created').val() > now - 90000 && newData.child('host').val() === root.child('robotForgeRankQueueV1').child($division).child('host').val() && newData.child('guest').val() === root.child('robotForgeRankQueueV1').child($division).child('guest').val() && newData.child('hostName').val() === root.child('robotForgeRankQueueV1').child($division).child('hostName').val() && newData.child('guestName').val() === root.child('robotForgeRankQueueV1').child($division).child('guestName').val() && newData.child('code').val() === root.child('robotForgeRankQueueV1').child($division).child('code').val() && !newData.hasChild('votes')",
+          ".validate": "newData.hasChildren(['host','guest','hostName','guestName','code','created']) && newData.child('host').val() !== newData.child('guest').val()",
+          "host": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "guest": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "hostName": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+          },
+          "guestName": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}$/)"
+          },
+          "created": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() >= now - 60000 && newData.val() <= now + 60000)"
+          },
+          "votes": {
+            "$uid": {
+              ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists() && (data.parent().parent().child('host').val() === auth.uid || data.parent().parent().child('guest').val() === auth.uid) && data.parent().parent().child('created').val() > now - 86400000",
+              ".validate": "newData.val() === -1 || newData.val() === 0 || newData.val() === 1"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

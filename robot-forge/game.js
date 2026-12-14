@@ -257,8 +257,8 @@ function renderOnline({ room, opening, queued, reconnecting, state, kind, seat, 
     $('rank-build').textContent = active().name + ' · ' + check.total + ' BP' + (ownClass ? ' · ' + ownClass : '');
     const issue = check.issues[0] || (division !== $('rank-division').value ? 'Für diesen Roboter wähle die Klasse ' + ownClass + '.' : '');
     $('rank-hint').textContent = issue || (queued ? 'Suche in der Klasse ' + ownClass + ' …' : 'Bereit für die Klasse ' + ownClass + '.');
-    $('rank-search').disabled = busy || !!issue || !view || $('online-endpoint').value==='firebase';
-    if($('online-endpoint').value==='firebase')$('rank-hint').textContent='Direktmodus: ungewertete Spiele. Keine manipulationssichere Rangwertung ohne unabhängigen Server.';
+    $('rank-search').disabled = busy || !!issue || !view;
+    if($('online-endpoint').value==='firebase'&&!issue)$('rank-hint').textContent='Community-Rangliste: Ergebnisse müssen von beiden Spielern bestätigt werden.';
     if (!view) $('rank-hint').textContent = 'Für Rangduelle wird WebGL 2 benötigt.';
   }
   $('online-room').hidden = !room || !!room.ranked;
@@ -1477,10 +1477,12 @@ function finish() {
   clearInput();
   $('match-title').textContent = winner === -1 ? 'Unentschieden' : winner === 0 ? 'Du hast gewonnen' : `${session.opponent.name} gewinnt`;
   $('match-copy').textContent = `${reason} · ${Math.round(session.player.points)} : ${Math.round(session.opponent.points)} Punkte`;
+  $('rank-confirm').hidden=!session.peerRank;
+  $('rank-confirm').disabled=false;
   if (session.ranked) {
     $('room-from-match').textContent = 'Zur Rangliste';
     $('match-reward').hidden = false;
-    $('match-reward').textContent = session.result.rating ? describeChange(session.result.rating) : 'Ohne Rangwertung';
+    $('match-reward').textContent = session.peerRank?'Bestätige das angezeigte Ergebnis nur, wenn es stimmt.':session.result.rating ? describeChange(session.result.rating) : 'Ohne Rangwertung';
   }
   if (session.ffa) showStandings(session);
   else if (session.cup) {
@@ -2056,7 +2058,7 @@ async function checkGameServer() {
   $('online-server-check').disabled = true;
   try {
     const result=await probeServer(endpoint);
-    if (generation === probeGeneration) status.textContent = result.peer?'Konto und Firebase verbunden · 1v1, Koop, FFA und Pokal per WebRTC. Direkte Verbindung wird beim Beitritt geprüft.':'Verbunden · 1v1, Koop, FFA, Pokal und Ranked verfügbar.';
+    if (generation === probeGeneration) status.textContent = result.peer?'Konto und Firebase verbunden · 1v1, Koop, FFA, Pokal und Community-Rangliste per WebRTC. Direkte Verbindung wird beim Beitritt geprüft.':'Verbunden · 1v1, Koop, FFA, Pokal und Ranked verfügbar.';
   } catch (error) {
     if (generation === probeGeneration) status.textContent = error.message || 'Spielserver nicht erreichbar.';
   } finally {
@@ -2077,6 +2079,7 @@ $('rank-search').onclick = () => {
   online.ranked($('online-endpoint').value, $('rank-division').value, { name: active().name, parts: history.parts });
 };
 $('rank-cancel').onclick = () => online.leave();
+$('rank-confirm').onclick=async()=>{const match=session;if(!match?.peerRank||!match.result)return;$('rank-confirm').disabled=true;try{const message=await online.confirmRank(match);if(session===match)$('match-reward').textContent=message}catch(e){if(session===match){$('rank-confirm').disabled=false;$('match-reward').textContent=e.message||'Bestätigung fehlgeschlagen.'}}};
 $('online-mode').onchange = () => {
   $('ffa-solo').hidden = $('online-mode').value !== 'ffa';
   $('cup-hint').hidden = $('online-mode').value !== 'cup';

@@ -137,7 +137,8 @@ const entries=[
  {id:'platform-legal-robot-forge-2026-12-14',title:'Profil und Datenschutz',body:'Profilfelder sind eindeutiger beschriftet. Die Rechtstexte erläutern Cloud-Spielstände, Freundesprofile, Sicherheitsprüfung und die Datenübertragung bei Online-Duellen.'},
  {id:'robot-forge-v205-integration',title:'Robot Forge – 3D-Version 205',body:'Die bisherige Werkstatt wird durch die vollständige 3D-Version mit Karriere, Forschung, Turnieren und Kontosicherung ersetzt. Mehrspieler benötigt einen separat eingerichteten Spielserver.'},
  {id:'robot-forge-v205-server-check',title:'Robot Forge – Serververbindung',body:'Der Mehrspielerbereich prüft, ob der gewählte Spielserver alle v205-Modi unterstützt. Fehlt ein offizieller Server, wird dies angezeigt.'},
- {id:'robot-forge-v205-peer-multiplayer',title:'Robot Forge – kostenloser Direktmodus',body:'Private Räume für 1v1, Koop, FFA und Pokal verwenden Firebase zur Vermittlung und WebRTC für die Spielzustände. Die Physik läuft beim Gastgeber. Ranked bleibt im Direktmodus ungewertet.'}
+ {id:'robot-forge-v205-peer-multiplayer',title:'Robot Forge – kostenloser Direktmodus',body:'Private Räume für 1v1, Koop, FFA und Pokal verwenden Firebase zur Vermittlung und WebRTC für die Spielzustände. Die Physik läuft beim Gastgeber. Ranked bleibt im Direktmodus ungewertet.'},
+ {id:'robot-forge-v205-community-ranked',title:'Robot Forge – Community-Rangduelle',body:'Kostenlose Gegnersuche nach Leistungsklasse und eine kontogebundene, rollierende Rangliste für beidseitig bestätigte Duelle. Die Simulation läuft beim Gastgeber; eine unabhängig geprüfte Wertung ist dies nicht.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

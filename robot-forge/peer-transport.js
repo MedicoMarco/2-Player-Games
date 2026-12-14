@@ -64,9 +64,9 @@ export function createPeerSocket(packet){
     hostUid=uid;
     let room,code;
     for(let n=0;n<6;n++){
-      code=newRoomCode();room=db.ref(ROOT+'/'+code);
+      code=packet.rank?packet.code:newRoomCode();room=db.ref(ROOT+'/'+code);
       const tx=await room.child('meta').transaction(old=>old?undefined:{host:uid,created:timestamp},undefined,false);
-      if(tx.committed)break;room=null;
+      if(tx.committed)break;room=null;if(packet.rank)break;
     }
     if(!room)throw Error('Raumcode konnte nicht reserviert werden.');
     add(()=>room.remove());await room.onDisconnect().remove();
@@ -106,7 +106,10 @@ export function createPeerSocket(packet){
     open();
   }
   async function guest({uid,db}){
-    const room=db.ref(ROOT+'/'+packet.code),meta=await room.child('meta').once('value');
+    const room=db.ref(ROOT+'/'+packet.code);
+    let meta=await room.child('meta').once('value');
+    if(packet.rank)for(let i=0;i<30&&!stopped&&!meta.exists();i++){await new Promise(r=>setTimeout(r,700));meta=await room.child('meta').once('value')}
+    if(packet.rank&&meta.val()?.host!==packet.rank.host)throw Error('Rangraum nicht verfügbar.');
     if(!meta.val()?.host||meta.val().host===uid)throw Error('Raum nicht verfügbar. Ein Gastgeber kann seinen Raum nach einem Seitenneustart nicht wiederherstellen.');
     const signal=room.child('signals/'+uid),nonce=randomKey();
     const pc=new RTCPeerConnection({iceServers:ICE}),dc=pc.createDataChannel('forge-v205');
