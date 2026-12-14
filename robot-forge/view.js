@@ -626,22 +626,40 @@ export function createView(canvas) {
 
     switch (part.type) {
       case 'spikepad': {
-        chamfer(design,.88,.40,.65,0,y,-.10,paint);
-        box(design,.94,.33,.13,0,y,.27,steel);
-        for(let i=0;i<5;i++){
-          const tip=mesh(design,geometry('spike-pad-game-tip',()=>new T.ConeGeometry(.085,.18,4)),trim,(i-2)*.17,y,.39,'metal');
+        chamfer(design,.92,.35,.64,0,y,-.12,rubber);
+        chamfer(design,.86,.14,.53,0,y+.15,-.13,paint);
+        box(design,.93,.36,.13,0,y,.165,steel,'metal');
+        for(const side of [-1,1]){
+          box(design,.26,.026,.067,side*.098,y+.23,-.11,0xffcf39,'glow').rotation.y=side*.53;
+          box(design,.055,.32,.48,side*.43,y,-.11,paint,'metal');
+        }
+        for(let i=-2;i<=2;i++){
+          const length=.28-Math.abs(i)*.035;
+          cylinder(design,.108,.075,i*.18,y,.244,0x353c50,'metal',6).rotation.x=Math.PI/2;
+          const tip=mesh(design,geometry('pad-facet',()=>new T.ConeGeometry(.103,1,5)),0xe1ecfc,i*.18,y,.27+length/2,'metal');
+          tip.scale.y=length;
           tip.rotation.x=Math.PI/2;
         }
         break;
       }
       case 'flame': {
-        chamfer(design,.82,.39,.69,0,y,-.08,paint);
-        box(design,.55,.13,.57,0,y+.24,-.08,0xff7632,'glow');
-        cylinder(design,.16,.29,0,y,.30,steel,'metal').rotation.x=Math.PI/2;
-        const glow=new T.Group();design.add(glow);glow.position.set(0,y,.48);
-        for(let i=0;i<4;i++){
-          const puff=mesh(glow,geometry('flame-game-puff',()=>new T.SphereGeometry(1,8,6)),i%2?0xffb33e:0xff5d24,0,0,.14+i*.20,'glow');
-          puff.scale.set(.12+i*.045,.10+i*.03,.25);
+        chamfer(design,.87,.31,.68,0,y-.045,-.09,rubber);
+        chamfer(design,.59,.22,.52,0,y+.085,-.18,paint);
+        for(const side of [-1,1]){
+          box(design,.14,.28,.59,side*.347,y+.035,-.08,steel,'metal');
+          box(design,.068,.018,.4,side*.347,y+.18,-.075,0xff6424,'glow');
+        }
+        for(let i=0;i<3;i++) box(design,.34-i*.054,.02,.05,0,y+.201,-.30+i*.11,0xff9736,'glow');
+        for(const [z,radius,depth,color,finish] of [
+          [.19,.236,.21,steel,'metal'],[.32,.19,.09,0xff6818,'glow'],
+          [.385,.226,.103,0x475469,'metal'],[.442,.17,.02,rubber,'metal'],
+          [.455,.116,.018,0xffac37,'glow'],[.468,.067,.012,0xfff1b3,'glow']
+        ]) cylinder(design,radius,depth,0,y,z,color,finish,10).rotation.x=Math.PI/2;
+        const glow=new T.Group();design.add(glow);glow.position.set(0,y,.47);
+        for(let i=-2;i<=2;i++){
+          const tongue=mesh(glow,geometry('forge-flare-forward',()=>new T.ConeGeometry(1,1,7).rotateX(Math.PI/2).translate(0,0,.5)),[0xff5424,0xff9c18,0xfff3ad][2-Math.abs(i)],i*.056,0,0,'glow');
+          tongue.scale.set(.105,.13,1);
+          tongue.castShadow=tongue.receiveShadow=false;
         }
         glow.visible=false;animation.push({obj:glow,kind:'flame',phase:0});
         break;
@@ -1710,7 +1728,11 @@ export function createView(canvas) {
       if(kind==='flame'){
         const move=robot?.moves.find(item=>item.index===index);
         obj.visible=robot?!!move&&robot.modules[index].hp>0:time%3.8<1.8;
-        obj.scale.set(1+.12*Math.sin(time*29),1+.14*Math.cos(time*33),1+.13*Math.sin(time*25));
+        if(obj.visible) obj.children.forEach((tongue,i)=>{
+          const phase=time*23+i*2.7;
+          tongue.scale.z=1.28-.21*Math.abs(i-2)+.13*Math.sin(phase);
+          tongue.rotation.set(-.09+.08*Math.cos(phase),(i-2)*.115+.05*Math.sin(phase),0);
+        });
         continue;
       }
       const profile = PARTS[kind]?.pulse;
