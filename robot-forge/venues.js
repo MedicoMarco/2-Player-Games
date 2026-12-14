@@ -52,7 +52,7 @@ export const VENUES = {
     name: 'Championship Arena', accent: 0xe7c280, wall: 0x3e3651, light: 0xe9dbff, rule: 'Ein rotierendes Vierarm-Hindernis in der Mitte erschwert den direkten Weg. Die markierte Kreisfläche zeigt seinen Bewegungsbereich.',
     blocks: [
       block(-5.3, .52, 0, 2.15, 1.04, 4.2), block(5.3, .52, 0, 2.15, 1.04, 4.2),
-      block(-8.3, .36, -7, 2.5, .72, 1.7), block(8.3, .36, 7, 2.5, .72, 1.7),
+      // The outside lane must fit a six-cell chassis around the rotor.
     ],
   },
 };

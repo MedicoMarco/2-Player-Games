@@ -549,67 +549,169 @@ export function createSession(parts, practice, name, options = {}) {
     if (!profile.tick) effects.push({ kind: 'impact', ...point, color: profile.slow ? '#5dffe4' : profile.spin ? '#dfff46' : '#ffcb67', heavy: true });
   }
 
-  function avoidAhead(position, desired, distance) {
+  // The gaps beside the rotor are too narrow for a full chassis. Keep the
+  // chosen outer lane until the bot has rounded the second pillar.
+  function bypass(robot, p, target) {
+    // Enter the narrow bridge lane straight rather than turning on the ramp.
+    if (venueId==='skyline' && Math.abs(p.x)<2.5 && Math.abs(target.z)>4 && Math.abs(target.x)<4) {
+      const dir=Math.sign(target.z);
+      if (p.z*dir<3 && Math.abs(target.z-p.z)>4) return {x:-dir*.5,z:dir*5.5};
+    }
+    if (venueId !== 'championship') return null;
+    if (robot.route && (target.z * robot.route.from > -.8 || Math.hypot(target.x-p.x,target.z-p.z)<4))
+      robot.route = null;
+    if (!robot.route && Math.abs(p.z)>2.6 && p.z * Math.sign(target.z)<0 && Math.abs(target.z)>2.6) {
+      const from = Math.sign(p.z);
+      const side = Math.abs(p.x)>4 ? Math.sign(p.x) : -from;
+      robot.route = {from, side, stage:Math.abs(p.x)>8 ? 1 : 0};
+    }
+    const route = robot.route;
+    if (!route) return null;
+    const {side,from} = route;
+    if (route.stage===0 && p.x*side>9) route.stage++;
+    if (route.stage===1 && p.z*from< -5) route.stage++;
+    if (route.stage===2 && (p.x*side<4.2 || target.x*side>7)) {
+      robot.route=null;
+      return null;
+    }
+    if (route.stage===0) return {x:side*11,z:from*6};
+    if (route.stage===1) return {x:side*10.5,z:-from*7};
+    return {x:side*3,z:-from*5};
+  }
+
+  function avoidAhead(position, desired, distance, foresight) {
     let turn = 0;
-    const avoid = [...blocks.filter(block => block.avoid), ...drivingRails.map(({ spec, body }) => ({ ...spec, ...body.translation() })), ...spinners.map(({spec})=>({x:spec.x,z:spec.z,w:spec.radius*2,d:spec.radius*2}))];
-    for (const block of avoid) {
-      const dx = block.x - position.x;
-      const dz = block.z - position.z;
-      const along = dx * Math.sin(desired) + dz * Math.cos(desired);
-      const side = dx * Math.cos(desired) - dz * Math.sin(desired);
-      const span = Math.hypot(block.w, block.d) / 2 + .75;
-      if (along < -.35 || along >= Math.min(distance, span + 3.1) || Math.abs(side) >= span) continue;
+    const sx=Math.sin(desired), sz=Math.cos(desired);
+    function avoid(x,z,span) {
+      const dx=x-position.x, dz=z-position.z;
+      const along=dx*sx+dz*sz, side=dx*sz-dz*sx;
+      if (along < -.35 || along >= Math.min(distance, span + 3.1) || Math.abs(side) >= span) return;
       turn += (side > .12 ? -1 : 1) * (1 - Math.abs(side) / span) * .92;
+    }
+    for (const b of blocks) if(b.avoid) avoid(b.x,b.z,Math.hypot(b.w,b.d)/2+.75);
+    for (const rail of rails) {
+      const future=railPosition(rail,session.elapsed+foresight);
+      avoid(future.x,future.z,Math.hypot(rail.w,rail.d)/2+.75);
+    }
+    for (const {spec} of spinners) avoid(spec.x,spec.z,spec.radius+1);
+    if (venueId==='foundry' && session.elapsed%6 < 5.5) {
+      const hot=venue.zones[zoneAt(venueId,session.elapsed)];
+      avoid(hot.x,hot.z,hot.r+.55);
     }
     return clamp(turn, -1.08, 1.08);
   }
 
-  function ai(robot, rival) {
-    const p = robot.body.translation();
-    const target = rival.body.translation();
-    const forward = rotate({ x: 0, y: 0, z: 1 }, robot.body.rotation());
-    const dx = target.x - p.x;
-    const dz = target.z - p.z;
-    const distance = Math.hypot(dx, dz);
-    const zone = venueId === 'dome' && !coop ? venue.zones[zoneAt(venueId, session.elapsed)] : null;
-    const holdZone = zone && (aiSettings.orbit > .1 || distance > 7);
-    const rivalVelocity = rival.body.linvel();
-    const lead = clamp(distance / 13, .08, .55) * clamp(aiSettings.skill, .8, 1.3);
-    const targetX = holdZone ? zone.x - p.x : dx + rivalVelocity.x * lead;
-    const targetZ = holdZone ? zone.z - p.z : dz + rivalVelocity.z * lead;
-    const orbit = distance < 7 && distance > 3.2 && !holdZone ? Math.sin(session.elapsed * .81 + robot.index) * aiSettings.orbit : 0;
-    const activePulse = selectedAction(robot);
-    const profile = activePulse && PARTS[activePulse.part.type].pulse;
-    const coilAngle = activePulse ? activePulse.part.turn * Math.PI / 2 : 0;
-    const attackRange = profile?.contact ? (profile.heat ? 3 : profile.duration < .8 || profile.slow ? 3.55 : 4.5) : Math.min(aiSettings.attack, profile?.range ?? 0);
-    const aimCoil = coilAngle && robot.pulse < .23 && distance > 1.6 && distance < attackRange;
-    let desired = Math.atan2(targetX, targetZ) + orbit;
-    desired += avoidAhead(p, desired, Math.hypot(targetX, targetZ));
-    if (aimCoil) desired = Math.atan2(dx, dz) - coilAngle;
-    const current = Math.atan2(forward.x, forward.z);
-    const heading = Math.atan2(Math.sin(desired - current), Math.cos(desired - current));
-    const aim = Math.atan2(dx, dz) - current - coilAngle;
-    const pulseAngle = Math.abs(Math.atan2(Math.sin(aim), Math.cos(aim)));
-    const settle = !robot.special && distance < 2.4 && robot.pulse > .9 && pulseAngle > .8;
-    const tipped = rotate({ x: 0, y: 1, z: 0 }, robot.body.rotation()).y < .45;
-    if (tipped) {
-      const direction = Math.sin(robot.tiltTime * 4 + robot.index) >= 0 ? 1 : -1;
-      return { forward: direction, turn: direction, strafe: 0, stability: true, boost: false, pulse: false };
-    }
-    const onZone = holdZone && Math.hypot(targetX, targetZ) < zone.r * .56;
-    if (!onZone && (!aimCoil || Math.abs(heading) > .27 && Math.abs(robot.body.angvel().y) < .14)) {
-      const velocity = robot.body.linvel();
-      robot.stuck = !robot.retreat && Math.hypot(velocity.x, velocity.z) < .68 ? robot.stuck + DT : 0;
-      if (robot.stuck > .8 && robot.retreat <= 0) {
-        robot.retreat = .72;
-        robot.stuck = 0;
+  // Judge every available group from its actual mount. For contact moves,
+  // predict the gap at the start of the active window, not at button press.
+  function chooseAction(robot, rival, distance, velocity, rivalVelocity, skill) {
+    if (distance>10 || session.elapsed<.65) return null;
+    const q=robot.body.rotation();
+    let best=null, bestScore=-Infinity, targets;
+    for (const state of robot.modules) {
+      const {part,hp}=state, profile=PARTS[part.type].pulse;
+      if (!profile || hp<=0 || robot.cooldowns[part.type]>0) continue;
+      const start=moduleTransform(robot,part);
+      const angle=part.turn*Math.PI/2;
+      const facing=rotate({x:Math.sin(angle),y:0,z:Math.cos(angle)},q);
+      const delay=profile.contact ? (profile.delay??.07)+.08+skill*.08 : 0;
+      const advanceX=(rivalVelocity.x-velocity.x)*delay;
+      const advanceZ=(rivalVelocity.z-velocity.z)*delay;
+      // Instant effects must also acquire the rival centre, exactly as in pulse().
+      if (!profile.contact) {
+        const pos=rival.body.translation(), x=pos.x-start.x,z=pos.z-start.z,d=Math.hypot(x,z);
+        if (d>profile.range || d*profile.cone>x*facing.x+z*facing.z || Math.abs(pos.y-start.y)>2) continue;
+        if (skill<.3 && distance>aiSettings.attack) continue;
       }
+      targets ??= rival.modules.filter(m=>m.hp>0).map(m=>({m,point:moduleTransform(rival,m.part)}));
+      for (const {m,point} of targets) {
+        const x=point.x-start.x+advanceX,z=point.z-start.z+advanceZ;
+        const d=Math.hypot(x,point.y-start.y,z);
+        if (d>profile.range || x*facing.x+z*facing.z<profile.cone*d) continue;
+        const score=1-d/profile.range+skill*(1-m.hp/m.maxHp+(m.part.type==='core' ? .5 : 0));
+        if (score>bestScore) {bestScore=score;best=state;}
+      }
+    }
+    return best;
+  }
+
+  function ai(robot, rival) {
+    const p=robot.body.translation(), target=rival.body.translation();
+    const rotation=robot.body.rotation();
+    if (rotate({x:0,y:1,z:0},rotation).y<.45) {
+      robot.windup=0;
+      const direction=Math.sin(robot.tiltTime*4+robot.index)>=0?1:-1;
+      return {forward:direction,turn:direction,strafe:0,stability:true,boost:false,pulse:false};
+    }
+    const forward=rotate({x:0,y:0,z:1},rotation);
+    const rivalForward=rotate({x:0,y:0,z:1},rival.body.rotation());
+    const dx=target.x-p.x, dz=target.z-p.z, distance=Math.hypot(dx,dz)||.01;
+    const velocity=robot.body.linvel(), rivalVelocity=rival.body.linvel();
+    const skill=clamp((aiSettings.skill-.79)/.63,0,1);
+    const current=Math.atan2(forward.x,forward.z);
+    const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+    const bearing=Math.atan2(dx,dz);
+    const facingUs=-(dx*rivalForward.x+dz*rivalForward.z)/distance;
+    const approaching=-(dx*rivalVelocity.x+dz*rivalVelocity.z)/distance;
+    const incoming=facingUs>.66 && approaching>2 && rival.boostTime>0 && distance<7;
+    const zone=venueId==='dome'&&!coop ? venue.zones[zoneAt(venueId,session.elapsed)] : null;
+    const onZone=zone && Math.hypot(p.x-zone.x,p.z-zone.z)<zone.r*.8;
+    const defend=onZone && distance>4.1 && (robot.points>=rival.points || aiSettings.tactic==='zone' || distance>7);
+    const takeZone=zone && !onZone && (distance>6 || aiSettings.tactic==='zone' && distance>4);
+    const route=bypass(robot,p,target);
+    const goal=route || (takeZone ? zone : null);
+    const action=robot.retreat || session.elapsed<(robot.nextAction??0) ? null :
+      chooseAction(robot,rival,distance,velocity,rivalVelocity,skill);
+    if (action) robot.actionIndex=robot.modules.indexOf(action);
+    const mount=action ?? selectedAction(robot);
+    const coilAngle=mount ? mount.part.turn*Math.PI/2 : 0;
+    const aimCoil=!goal && coilAngle && robot.pulse<.23 && distance<4.5;
+    const lead=clamp((distance-2)/11,.04,.62)*(.65+.55*skill);
+    let targetX=goal ? goal.x-p.x : clamp(target.x+rivalVelocity.x*lead,-limit+1.4,limit-1.4)-p.x;
+    let targetZ=goal ? goal.z-p.z : clamp(target.z+rivalVelocity.z*lead,-limit+1.4,limit-1.4)-p.z;
+
+    // Pick a flank once per approach. Prefer a damaged side, but keep
+    // sufficient space to turn instead of following the rival into the wall.
+    const flank=!goal && !defend && distance>3.4 && distance<9 && facingUs>.25 &&
+      (aiSettings.tactic==='circle' || (skill>.42 && incoming && aiSettings.tactic!=='tank'));
+    if (flank) {
+      if (!robot.flank || robot.flank.until<session.elapsed || robot.flank.target!==rival.index) {
+        let side=0;
+        for (const m of rival.modules) {
+          if (!m.part.x || m.hp===m.maxHp) continue;
+          side+=Math.sign(m.part.x)*(1-m.hp/m.maxHp);
+        }
+        const offset=(p.x-target.x)*rivalForward.z-(p.z-target.z)*rivalForward.x;
+        const wall=target.x*rivalForward.z-target.z*rivalForward.x;
+        const sign=Math.abs(wall)>limit-4 ? -Math.sign(wall) :
+          Math.sign(side*skill*3+offset*.35) || (robot.index%2?1:-1);
+        robot.flank={sign,until:session.elapsed+1.1,target:rival.index};
+      }
+      const shift=robot.flank.sign*clamp((distance-3.4)*.85,0,2.4);
+      targetX+=rivalForward.z*shift;
+      targetZ-=rivalForward.x*shift;
+    }
+    const targetDistance=Math.hypot(targetX,targetZ);
+    let desired=Math.atan2(targetX,targetZ);
+    const foresight=venueId==='rail' ? 1.1 : .12+.4*skill;
+    const avoid=route || defend || distance<3.2 ? 0 : avoidAhead(p,desired,targetDistance,foresight);
+    desired+=avoid;
+    if (aimCoil) desired=bearing-coilAngle;
+    const heading=wrap(desired-current);
+    const pulseAngle=Math.abs(wrap(bearing-current-coilAngle));
+    const settle=!robot.special && distance<2.4 && robot.pulse>.9 && pulseAngle>.8;
+    const yaw=robot.body.angvel().y;
+    const stalled=!defend && !robot.retreat && Math.hypot(velocity.x,velocity.z)<.68 &&
+      (Math.abs(heading)<.55 || Math.abs(yaw)<.2);
+    robot.stuck=stalled ? robot.stuck+DT : 0;
+    if (robot.stuck>.8) {
+      robot.retreat=.72;
+      robot.retreatTurn=(robot.retreatTurn||1)*-1;
+      robot.stuck=0;
     }
     // A bot pushing a moving rival from behind was never considered stuck:
     // both chassis kept moving even while the rival could barely steer.
-    const rivalForward = rotate({ x: 0, y: 0, z: 1 }, rival.body.rotation());
-    const behind = distance > .01 && (dx * rivalForward.x + dz * rivalForward.z) / distance > .58;
-    const pressingRear = !robot.retreat && behind && distance < 4.8 && Math.abs(heading) < .65;
+    const behind = facingUs < -.58;
+    const pressingRear = !robot.retreat && behind && distance < 4.8 && Math.abs(wrap(bearing-current)) < .65;
     robot.rearPressure = pressingRear ? robot.rearPressure + DT : 0;
     if (robot.rearPressure >= .72) {
       robot.retreat = 1.15;
@@ -619,25 +721,28 @@ export function createSession(parts, practice, name, options = {}) {
       robot.retreatTurn = Math.abs(clearance) > .4 ? -Math.sign(clearance) : robot.index % 2 ? 1 : -1;
     }
     robot.retreat = Math.max(0, robot.retreat - DT);
-    // Show an approach before committing, leaving time to sidestep or brace.
-    const linedUp=!robot.retreat && !robot.boost && aiSettings.boost &&
-      distance>(robot.boss?3.3:4.1) && distance<12 && Math.abs(heading)<.27;
-    if(!linedUp)robot.windup=0;
-    else robot.windup=(robot.windup||0)+DT;
-    const commit=linedUp && robot.windup>=clamp(.65-aiSettings.skill*.31,.18,.45);
-    if(commit)robot.windup=0;
-    const flanking=aiSettings.tactic==='circle'&&distance<7&&distance>2.6&&!robot.retreat;
-    const counter=aiSettings.tactic==='counter'&&rival.boostTime>0&&distance<5.4&&distance>2.5&&
+    const counter=incoming && aiSettings.tactic==='counter' && distance>2.5 &&
       Math.max(Math.abs(p.x),Math.abs(p.z))<limit-3;
-    const throttle = clamp(aiSettings.throttle * aiSettings.skill * clamp(1 - Math.abs(heading) * .52, .12, 1), 0, 1);
+    // Do not spend a telegraphed boost on an obstacle, a corner or a detour.
+    const clearRun=!goal && !defend && !counter && Math.abs(avoid)<.12 && !flank &&
+      Math.abs(wrap(bearing-current))<.5 && Math.abs(heading)<.27;
+    const linedUp=clearRun && !robot.retreat && !robot.boost && aiSettings.boost &&
+      distance>(robot.boss?3.3:4.1) && distance<12;
+    robot.windup=linedUp ? (robot.windup||0)+DT : 0;
+    const commit=linedUp && robot.windup>=clamp(.65-aiSettings.skill*.31,.18,.45);
+    if (commit) robot.windup=0;
+    const throttle=clamp(aiSettings.throttle*aiSettings.skill,0,1)*clamp(1-Math.abs(heading)*.52,.12,1);
+    const braking=route ? clamp(targetDistance/4,.36,1) : 1;
+    const drive=robot.retreat ? -.85 : counter ? -.62 : defend ? 0 : aimCoil ? .12 :
+      settle ? -aiSettings.reverse : Math.abs(heading)>1.45 ? 0 : throttle*braking;
+    const sidestep=flank && !robot.retreat ? Math.sign(rivalForward.z*forward.z+rivalForward.x*forward.x)*robot.flank.sign*.72 : 0;
     return {
-      forward: robot.retreat ? -.85 : counter ? -.62 : onZone && distance > 4.1 ? 0 : aimCoil ? .12 : settle ? -aiSettings.reverse
-        : Math.abs(heading) > 1.45 ? 0 : throttle,
-      turn: robot.retreat ? .65 * (robot.retreatTurn || (robot.index ? 1 : -1)) : clamp(heading * aiSettings.turn * 1.18 - robot.body.angvel().y * .12, -1, 1),
-      strafe: flanking ? .66*Math.cos(session.elapsed*.81+robot.index) : 0,
-      stability: counter || robot.tiltTime > .12 || distance < 2.8 && Math.abs(heading) < .6,
-      boost: commit,
-      pulse: !robot.retreat && distance < attackRange && pulseAngle < (profile?.cone < .58 ? 1.1 : .63) && session.elapsed > .65,
+      forward:drive,
+      turn:robot.retreat ? .65*robot.retreatTurn : clamp(heading*aiSettings.turn*1.18-yaw*.12,-1,1),
+      strafe:sidestep,
+      stability:incoming && distance<4.5 || distance<2.8 && Math.abs(heading)<.6,
+      boost:commit,
+      pulse:!!action && !robot.retreat,
     };
   }
 
@@ -798,22 +903,12 @@ export function createSession(parts, practice, name, options = {}) {
     for (const robot of robots) {
       if (!alive(robot)) continue;
       let command = inputs[robot.index];
-      let current = selectedAction(robot);
-      if (current) robot.actionIndex = robot.modules.indexOf(current);
-      // A career AI with multiple active module types may use a ready one
-      // rather than waiting on the selected type's cooldown.
-      if (!command && current && !robot.special && robot.cooldowns[current.part.type] > .15) {
-        const ready = robot.modules.find(m => m.hp > 0 && PARTS[m.part.type].pulse && !(robot.cooldowns[m.part.type] > .15));
-        if (ready) { current = ready; robot.actionIndex = robot.modules.indexOf(ready); robot.cycleAfterMove = false; }
-      }
-      if (current && (command?.cycle || (!command && robot.cycleAfterMove && !robot.special))) {
-        robot.actionIndex = robot.modules.indexOf(selectedAction(robot, true));
-        robot.cycleAfterMove = false;
-      }
+      const current = selectedAction(robot);
+      if (current) robot.actionIndex = robot.modules.indexOf(command?.cycle ? selectedAction(robot, true) : current);
       if (!command) {
         const target = closestEnemy(robot, robot.body.translation());
         if (target) command = ai(robot, target);
-        if (command?.pulse && !robot.pulse && current && PARTS[current.part.type].pulse.contact) robot.cycleAfterMove = false;
+        if (command?.pulse) robot.nextAction=session.elapsed+clamp(.65-aiSettings.skill*.35,.14,.38);
       }
       if (!command) continue;
       const primary = command.pulse && selectedAction(robot)?.part.type;
