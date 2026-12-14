@@ -133,7 +133,8 @@ const entries=[
  {id:'platform-live-profile-stats-20261213',title:'Automatische Freundesstatistiken',body:'Spielstatistiken sind im eigenen Profil und für bestätigte Freunde dauerhaft sichtbar. Matches, Siege, Favoriten, Erfolge und Reaktionsrekord werden aus bestätigtem Cloud-Fortschritt aktualisiert, Ranglistenplätze regelmäßig neu berechnet. Die Profilgestaltung benötigt keine manuelle Statistikfreigabe mehr. Neue Firebase-Regeln erforderlich.'},
  {id:'robot-forge-prototype-v1',title:'Robot Forge – Entwicklungsversion',body:'Erster Werkstatt-Prototyp mit Modulraster, lokaler Entwurfsspeicherung, Testgelände und Kontrollpunkt-Duell gegen die KI.'},
  {id:'robot-forge-cloud-online-v1',title:'Robot Forge – Cloud und Online',body:'Entwürfe werden lokal und über die Kontosicherung synchronisiert. Private, ungewertete Kontrollpunkt-Duelle gegen Freunde nutzen eure gespeicherten Roboter.'},
- {id:'robot-forge-online-rematch-v1',title:'Robot Forge – Freundesduelle',body:'Revanche nach beidseitiger Zustimmung, sichtbarer Cloud-Status und Matchpause bei ausbleibenden Netzwerkdaten.'}
+ {id:'robot-forge-online-rematch-v1',title:'Robot Forge – Freundesduelle',body:'Revanche nach beidseitiger Zustimmung, sichtbarer Cloud-Status und Matchpause bei ausbleibenden Netzwerkdaten.'},
+ {id:'platform-legal-robot-forge-2026-12-14',title:'Profil und Datenschutz',body:'Profilfelder sind eindeutiger beschriftet. Die Rechtstexte erläutern Cloud-Spielstände, Freundesprofile, Sicherheitsprüfung und die Datenübertragung bei Online-Duellen.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

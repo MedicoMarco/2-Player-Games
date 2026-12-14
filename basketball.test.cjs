@@ -1,9 +1,9 @@
 'use strict';
 const html=require('./scripts/app-source.cjs')();
-const source=html.slice(html.indexOf("const bball=()=>{"),html.indexOf("\nRULES.bball=",html.indexOf("const bball=()=>{"))).replace("    dbg:()=>","    test:{P,ball,stats,rating,give,shoot,defend,actionDown,actionUp,inbound,step,setTime:v=>time=v,setClock:v=>shotClock=v,setOT:v=>ot=v},\n    dbg:()=>");
+const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'app/games/bball.js'),'utf8').replace("    dbg:()=>","    test:{P,ball,stats,rating,give,shoot,defend,actionDown,actionUp,inbound,step,setTime:v=>time=v,setClock:v=>shotClock=v,setOT:v=>ot=v},\n    dbg:()=>");
 function make(diff=1,solo=false,cpu=solo?2:0){
  let ended=null,keys={};const c=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});
- const f=new Function("S","isSolo","DI","LV","cl","rnd","snd","spark","finSolo","fin","K","kx","ky","bg","rr","circ","textAt","drawBall","c","n1","n2","LS","highScore",source+"return bball()");
+ const f=new Function("S","isSolo","DI","LV","cl","rnd","snd","spark","finSolo","fin","K","kx","ky","bg","rr","circ","textAt","drawBall","c","n1","n2","LS","highScore","let ON=null;"+source+"return bball()");
  const g=f({t:3,cpu},()=>solo,()=>diff,a=>a[diff],(x,a,b)=>Math.max(a,Math.min(b,x)),(a,b)=>(a+b)/2,()=>{},()=>{},(s,d)=>ended={s,d},w=>ended={w},keys,i=>i?Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft):Number(!!keys.KeyD)-Number(!!keys.KeyA),i=>i?Number(!!keys.ArrowDown)-Number(!!keys.ArrowUp):Number(!!keys.KeyS)-Number(!!keys.KeyW),()=>{},()=>{},()=>{},()=>{},()=>{},c,"P1",()=>"P2",[],()=>0);
  return {g,keys,ended:()=>ended,advance:(duration)=>{for(let i=0;i<Math.round(duration*120);i++)g.update(1/120)}};
 }
@@ -42,7 +42,7 @@ console.log('Street Basketball: '+passed+' regression checks passed.');
  ck(p.score[0]===6&&p.score[1]===4&&p.time===18,'Cover stages actual game scoreboard');
  ck(!m.ended(),'Cover does not end a match');
  ck(!/"bball":\s*"[A-Za-z0-9+/=]{100,}"/.test(html),'Stale embedded cover removed');
- ck(html.includes('g.th=basketballCover()'),'Game menu uses actual basketball cover');
+ ck(html.includes("g.th='./previews/'+g.id+'.webp'")&&require('node:fs').existsSync(require('node:path').join(__dirname,'previews/bball.webp')),'Game menu uses the deferred static preview asset');
 }
 console.log('Street Basketball cover checks passed.');
 
