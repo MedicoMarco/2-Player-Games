@@ -266,6 +266,21 @@
               ".validate": "$part.matches(/^p([0-9]|[1-9][0-9]|[1-4][0-9][0-9]|50[0-9]|51[01])$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 131072"
             }
           }
+        },
+        "robotForge": {
+          ".validate": "newData.hasChildren(['r','ts','payload']) && ((!data.exists() && newData.child('r').val() === 1) || (data.exists() && newData.child('r').val() === data.child('r').val() + 1))",
+          "r": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 2147483647 && newData.val() % 1 === 0"
+          },
+          "ts": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 300000"
+          },
+          "payload": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 132000"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -649,10 +664,10 @@
           }
         },
         "access": {
-        ".write": "auth != null && auth.uid === root.child('rooms').child($code).child('host').val() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('rooms').child($code).child('status').val() === 'lobby' && newData.exists() && (newData.val() !== 'invite' || root.child('lobbyDirectory').child(auth.uid).child('code').val() !== $code)",
-        ".validate": "newData.val() === 'code' || newData.val() === 'invite'"
-      },
-      "lobbyUnits": {
+          ".write": "auth != null && auth.uid === root.child('rooms').child($code).child('host').val() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('rooms').child($code).child('status').val() === 'lobby' && newData.exists() && (newData.val() !== 'invite' || root.child('lobbyDirectory').child(auth.uid).child('code').val() !== $code)",
+          ".validate": "newData.val() === 'code' || newData.val() === 'invite'"
+        },
+        "lobbyUnits": {
           ".write": "auth != null && auth.uid === root.child('rooms').child($code).child('host').val() && !root.child('deletionLocks').child(auth.uid).exists() && !newData.exists() && root.child('rooms').child($code).child('game').val() === 'nereid'",
           "$uid": {
             ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && $code.matches(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/) && auth.uid === $uid && (root.child('rooms').child($code).child('seats/0').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/0').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/1').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/1').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/2').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/2').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/3').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/3').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/4').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/4').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/5').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/5').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/6').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/6').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/7').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/7').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/8').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/8').child('uid').val() === auth.uid || root.child('rooms').child($code).child('seats/9').child('k').val() === 'p' && root.child('rooms').child($code).child('seats/9').child('uid').val() === auth.uid) && (root.child('rooms').child($code).child('status').val() === 'play' || (root.child('rooms').child($code).child('seats/0').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/0').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/0').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/1').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/1').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/1').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/2').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/2').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/2').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/3').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/3').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/3').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/4').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/4').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/4').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/5').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/5').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/5').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/6').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/6').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/6').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/7').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/7').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/7').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/8').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/8').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/8').child('uid').val()).child(auth.uid).exists()) && (root.child('rooms').child($code).child('seats/9').child('k').val() !== 'p' || !root.child('blocked').child(auth.uid).child(root.child('rooms').child($code).child('seats/9').child('uid').val()).exists() && !root.child('blocked').child(root.child('rooms').child($code).child('seats/9').child('uid').val()).child(auth.uid).exists())) && root.child('rooms').child($code).child('status').val() === 'lobby' && root.child('rooms').child($code).child('game').val() === 'nereid'",
@@ -1226,6 +1241,38 @@
               ".validate": false
             }
           }
+        }
+      }
+    },
+    "robotForgeGallery": {
+      ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && query.orderByChild === 'updated' && query.limitToLast != null && query.limitToLast <= 40",
+      ".indexOn": [
+        "updated"
+      ],
+      "$uid": {
+        ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && auth.uid === $uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['version','title','plan','allowCopy','budget','updated'])",
+        "version": {
+          ".validate": "newData.val() === 1"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+        },
+        "plan": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 11500"
+        },
+        "allowCopy": {
+          ".validate": "newData.isBoolean()"
+        },
+        "budget": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "updated": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 300000"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

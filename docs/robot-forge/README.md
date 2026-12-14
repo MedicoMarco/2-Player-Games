@@ -33,3 +33,6 @@ Erster interner Meilenstein: 3D-Editor, 8–12 Platzhaltertypen, Testgelände, e
 
 ## Online-Protokoll v2
 Private ungewertete Freundesduelle: beide Endpunkte übertragen ihren validierten Entwurf, der Host simuliert, der Gast erhält Zustände. Abgelaufene Eingaben pausieren das Match, Rundenwechsel benötigen beidseitige Zustimmung, Sequenzen und Runden werden geprüft. Der Browser-Test nutzt lokale WebRTC-Peers ohne echtes Firebase-Konto; echte Einladungen über das veröffentlichte Backend sind weiterhin separat zu prüfen.
+
+## Wechsel auf v205
+Die eigenständige Codex-Version wird über den Robot-Forge-Eintrag gestartet. Alte Entwürfe bleiben im bisherigen Speicherformat erhalten; keine automatische, verlustbehaftete Konvertierung. Der neue Speicher verwendet getrennte Kontoslots und `users/<uid>/robotForge`. Galerie-Regeln und Kontolöschfunktion müssen bereitgestellt werden. Der separate WebSocket-Server ist noch nicht öffentlich eingerichtet; keine Behauptung über produktives Ranked oder Online-Duelle.
