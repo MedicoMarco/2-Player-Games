@@ -24,6 +24,15 @@
         "created": {
           ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now && (!data.exists() || newData.val() === data.val())"
         },
+        "recentPlaytime": {
+          ".read": "auth != null && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists()",
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{5}$/)",
+            "$game": {
+              ".validate": "$game.matches(/^[a-z][a-z0-9]{0,39}$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 86400"
+            }
+          }
+        },
         "profileStats": {
           ".read": "auth != null && root.child('users').child(auth.uid).exists() && root.child('users').child($uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && !root.child('deletionLocks').child($uid).exists() && root.child('friends').child(auth.uid).child($uid).val() === true && root.child('friends').child($uid).child(auth.uid).val() === true && !root.child('blocked').child(auth.uid).child($uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists()",
           ".validate": "newData.hasChildren(['rs','ts','matches','wins','achievements','favorites','reaction']) && (newData.hasChildren(['first','firstAt','partial']) || (!newData.child('first').exists() && !newData.child('firstAt').exists() && !newData.child('partial').exists()))",

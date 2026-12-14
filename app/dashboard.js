@@ -262,31 +262,37 @@ detail.addEventListener('close',()=>{detailGame=null;try{previousFocus?.isConnec
 const prefKey=()=> 'play2gether.dashboard.options.'+(OL.me||'guest');
 function readPrefs(){try{const v=JSON.parse(localStorage.getItem(prefKey())||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
 function writePref(id,value){try{const prefs=readPrefs();if(value)prefs[id]=value;else delete prefs[id];localStorage.setItem(prefKey(),JSON.stringify(prefs))}catch(_){toast('Einstellung konnte nicht lokal gespeichert werden.')}}
-// Seven-day launch history, separated by signed-in account on this device.
-const activityKey=()=> 'play2gether.dashboard.activity.'+(OL.me||'guest');
-const DAY=86400000;
-function readActivity(now=Date.now()){
- try{const a=JSON.parse(localStorage.getItem(activityKey())||'{}'),day=Math.floor(now/DAY);return Object.fromEntries(Object.entries(a||{}).filter(([k,v])=>Number.isInteger(+k)&&+k<=day&&+k>=day-6&&v&&typeof v==='object'&&!Array.isArray(v)))}catch(_){return {}}
-}
-function recordLaunch(id,now=Date.now()){
- if(!game(id))return;const a=readActivity(now),day=Math.floor(now/DAY),row=a[day]||{};row[id]=Math.min(100000,count(row[id])+1);a[day]=row;
- try{localStorage.setItem(activityKey(),JSON.stringify(a))}catch(_){}
-}
-function focusGame(){
- const totals=Object.create(null);for(const row of Object.values(readActivity()))for(const [id,n] of Object.entries(row))if(game(id))totals[id]=(totals[id]||0)+count(n);
- const recentRank=id=>{const i=S.rec.indexOf(id);return i<0?GAMES.length:i};
- return [...GAMES].filter(g=>totals[g.id]>0).sort((a,b)=>totals[b.id]-totals[a.id]||recentRank(a.id)-recentRank(b.id))[0]||null;
-}
-// Count only existing, authorised live presence, once per account.
+// Focus and friend trend use measured seconds rather than launch counts or presence.
+const playtime=root.RecentPlaytime;
+const activityOwner=()=>OL.me||'guest';
+let timeOwner='',ownRemote={},friendRows={},timeReady=false,timeBusy=false,timeFetched=0;
+playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
+function recordLaunch(){/* launch count is intentionally no longer recorded */}
+const timeLabel=n=>n>=3600?Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min':n>=60?Math.floor(n/60)+' min':n+' s';
+function topTime(totals){const top=Object.entries(totals).filter(([id,n])=>game(id)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return {game:top?game(top[0]):null,seconds:top?.[1]||0}}
+function focusGame(){return topTime(playtime?.totals(playtime.merge(playtime.ownRows(activityOwner()),timeOwner===activityOwner()?ownRemote:{}))||{})}
 function liveFocus(){
- if(!OL.me||!OL.blocksReady||!OL.directoryReady)return {ready:false,game:null,count:0};
- const totals=new Map(),peers={...OL.P,...OL.directory};
- for(const [uid,p] of Object.entries(peers)){
-  if(uid===OL.me||!olAllowed(uid)||!p||!game(p.g))continue;
-  totals.set(p.g,(totals.get(p.g)||0)+1);
- }
- const top=[...totals].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
- return {ready:true,game:top?game(top[0]):null,count:top?.[1]||0};
+ const totals={};
+ if(playtime&&timeOwner===activityOwner()&&OL.blocksReady)for(const [uid,rows] of Object.entries(friendRows)){if(!OL.F[uid]||!olAllowed(uid))continue;for(const [id,n] of Object.entries(playtime.totals(rows)))totals[id]=(totals[id]||0)+n}
+ return {...topTime(totals),ready:timeReady&&timeOwner===activityOwner()};
+}
+async function refreshPlaytime(){
+ const uid=activityOwner(),db=OL.db;
+ if(timeOwner!==uid){timeOwner=uid;ownRemote={};friendRows={};timeReady=false;timeFetched=0}
+ if(uid==='guest'||!db||!OL.blocksReady||timeBusy||Date.now()-timeFetched<60000)return;
+ timeBusy=true;timeFetched=Date.now();
+ try{
+  await playtime?.flush();
+  const ids=Object.keys(OL.F).filter(olAllowed).slice(0,100);
+  const own=await db.ref('users/'+uid+'/recentPlaytime').once('value').then(s=>s.val()).catch(()=>null);
+  const rows=await Promise.all(ids.map(friend=>db.ref('users/'+friend+'/recentPlaytime').once('value').then(s=>[friend,s.val()]).catch(()=>[friend,null])));
+  if(activityOwner()!==uid||OL.db!==db)return;
+  ownRemote=own||{};friendRows=Object.fromEntries(rows.filter(([friend,data])=>data&&OL.F[friend]&&olAllowed(friend)));timeReady=true;
+  const cutoff=Math.floor(Date.now()/86400000)-6;
+  const expired=Object.keys(ownRemote).filter(d=>/^\d{5}$/.test(d)&&+d<cutoff);
+  if(expired.length)void db.ref('users/'+uid+'/recentPlaytime').update(Object.fromEntries(expired.map(d=>[d,null]))).catch(()=>{});
+  if(route==='home'&&!document.body.classList.contains('playing'))renderHome();
+ }finally{timeBusy=false}
 }
 function globalPrefs(){return launchPrefs?.owner===(OL.me||null)?launchPrefs.defaults:{}}
 function restoreLaunchPrefs(){if(!launchPrefs)return;const previous=launchPrefs;launchPrefs=null;if(previous.owner===(OL.me||null))Object.assign(S,previous.defaults)}
@@ -354,9 +360,9 @@ function paintFocus(target,g,label,description){
  else {const art=el('div','pd-hero-art pd-trend-empty');art.append(icon('trend'));target.replaceChildren(copy,art)}
 }
 function renderTrend(force=false){
- const trend=liveFocus(),signature=JSON.stringify([OL.me,trend.ready,trend.game?.id,trend.count]);
+ const trend=liveFocus(),signature=JSON.stringify([OL.me,trend.ready,trend.game?.id,trend.seconds]);
  if(!force&&trendHero.dataset.signature===signature)return;trendHero.dataset.signature=signature;
- paintFocus(trendHero,trend.game,'GERADE BELIEBT',trend.game?trend.count+' andere sichtbare '+(trend.count===1?'Person spielt':'Personen spielen')+' gerade.':!OL.me?'Melde dich an, um aktuelle Online-Trends zu sehen.':!trend.ready?'Online-Aktivität wird geladen oder ist nicht verfügbar.':'Aktuell keine sichtbare Spielaktivität.'); 
+ paintFocus(trendHero,trend.game,'TREND · 7 TAGE',trend.game?timeLabel(trend.seconds)+' Spielzeit deiner Freunde in den letzten 7 Tagen.':!OL.me?'Melde dich an, um den Spielzeit-Trend deiner Freunde zu sehen.':!trend.ready?'Spielzeit wird geladen oder ist nicht verfügbar.':'Noch keine gemessene Spielzeit deiner Freunde.'); 
 }
 function renderRecent(){
  const history=[...new Set(S.rec)].map(game).filter(Boolean).slice(0,12);
@@ -368,8 +374,8 @@ function renderRecent(){
  if(!history.length)recentGrid.append(el('p','pd-empty','Deine zuletzt gespielten Spiele erscheinen hier.'));
 }
 function renderHome(){
- const focused=focusGame(),last=S.rec.map(game).find(Boolean),g=focused||last;
- paintFocus(homeHero,g,'DEIN FOKUS',focused?'Dein meistgespieltes Spiel der letzten 7 Tage.':last?'Zuletzt gespielt · noch keine aktuelle Spielstatistik.':'Spiele ein Spiel, um deinen persönlichen Fokus zu sehen.');
+ const focused=focusGame(),last=S.rec.map(game).find(Boolean),g=focused.game||last;
+ paintFocus(homeHero,g,'DEIN FOKUS',focused.game?timeLabel(focused.seconds)+' Spielzeit in den letzten 7 Tagen.':last?'Zuletzt gespielt · noch keine aktuelle Spielstatistik.':'Spiele ein Spiel, um deinen persönlichen Fokus zu sehen.');
  if(!g)homeHero.querySelector('h2').textContent='Dein nächstes Spiel';
  if(!g)homeHero.querySelector('.pd-hero-copy').append(button('Spiele entdecken',()=>navigate('all'),'pd-primary'));
  renderTrend(true);
@@ -889,11 +895,11 @@ root.addEventListener('gamepadconnected',startPad);root.addEventListener('gamepa
 root.addEventListener('blur',()=>{physical.clear();releasePad()});document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePad()});
 if(Array.from(navigator.getGamepads?.()||[]).some(Boolean))startPad();
 root.PlatformDashboard={render,renderSocial,navigate,openDetail,openFriendProfile,refreshProfileAccess,syncProfileStats,modes,personal,globalPrefs,recordLaunch,supportedGamepads:[...supported]};
-navigate('home');receiveLobbyLink();
+navigate('home');receiveLobbyLink();void refreshPlaytime();
 // Publish only after the new layout and initial route have been built.
 menuEl.removeAttribute('inert');menuEl.removeAttribute('aria-busy');
 document.documentElement.dataset.pdBoot='ready';
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>menuEl.style.setProperty('--pd-header-height',Math.ceil(header.getBoundingClientRect().height)+'px'));observer.observe(header)}
 // Refresh small confirmed summaries and bounded friend-score comparisons while visible.
-setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){syncProfileStats();if(route!=='profile'||friendProfileUid)refreshProfileRanks();renderSocial();if(route==='home')renderTrend();if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile')refreshProfileAccess();if(route==='settings')renderSettings()}},2000);
+setInterval(()=>{if(!document.hidden&&!document.body.classList.contains('playing')){syncProfileStats();if(route!=='profile'||friendProfileUid)refreshProfileRanks();renderSocial();if(route==='home'){renderTrend();void refreshPlaytime();}if(route==='home'&&homeHero.dataset.activityOwner!==(OL.me||'guest')){homeHero.dataset.activityOwner=OL.me||'guest';renderHome()}if(route==='multi'){refreshResumePanel();void refreshPublicLobbies();void refreshHistory()}if(route==='profile')refreshProfileAccess();if(route==='settings')renderSettings()}},2000);
 })(globalThis);
