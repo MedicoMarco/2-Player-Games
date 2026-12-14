@@ -272,9 +272,28 @@ const timeLabel=n=>n>=3600?Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min'
 function topTime(totals){const top=Object.entries(totals).filter(([id,n])=>game(id)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return {game:top?game(top[0]):null,seconds:top?.[1]||0}}
 function focusGame(){return topTime(playtime?.totals(playtime.merge(playtime.ownRows(activityOwner()),timeOwner===activityOwner()?ownRemote:{}))||{})}
 function liveFocus(){
- const totals={};
- if(playtime&&timeOwner===activityOwner()&&OL.blocksReady)for(const [uid,rows] of Object.entries(friendRows)){if(!OL.F[uid]||!olAllowed(uid))continue;for(const [id,n] of Object.entries(playtime.totals(rows)))totals[id]=(totals[id]||0)+n}
- return {...topTime(totals),ready:timeReady&&timeOwner===activityOwner()};
+ const totals={},days={};
+ if(playtime&&timeOwner===activityOwner()&&OL.blocksReady){
+  for(const [uid,rows] of Object.entries(friendRows)){
+   if(!OL.F[uid]||!olAllowed(uid))continue;
+   for(const [date,entries] of Object.entries(playtime.clean(rows))){
+    for(const [id,n] of Object.entries(entries)){
+     totals[id]=(totals[id]||0)+n;
+     (days[id]??=new Set()).add(date);
+    }
+   }
+  }
+ }
+ const top=topTime(totals);
+ if(top.game)return {...top,source:'friends',days:days[top.game.id]?.size||1};
+ // Seven days is a maximum window, not a required sample size.
+ const own=focusGame();
+ if(own.game)return {...own,source:'own'};
+ const last=S.rec.map(game).find(Boolean);
+ if(last)return {game:last,seconds:0,source:'recent'};
+ // Never represent a recommendation as measured popularity.
+ const featured=game('robotforge')||GAMES[0];
+ return {game:featured,seconds:0,source:'recommendation'};
 }
 async function refreshPlaytime(){
  const uid=activityOwner(),db=OL.db;
@@ -360,9 +379,15 @@ function paintFocus(target,g,label,description){
  else {const art=el('div','pd-hero-art pd-trend-empty');art.append(icon('trend'));target.replaceChildren(copy,art)}
 }
 function renderTrend(force=false){
- const trend=liveFocus(),signature=JSON.stringify([OL.me,trend.ready,trend.game?.id,trend.seconds]);
+ const trend=liveFocus(),signature=JSON.stringify([OL.me,trend.source,trend.game?.id,trend.seconds,trend.days]);
  if(!force&&trendHero.dataset.signature===signature)return;trendHero.dataset.signature=signature;
- paintFocus(trendHero,trend.game,'TREND · 7 TAGE',trend.game?timeLabel(trend.seconds)+' Spielzeit deiner Freunde in den letzten 7 Tagen.':!OL.me?'Melde dich an, um den Spielzeit-Trend deiner Freunde zu sehen.':!trend.ready?'Spielzeit wird geladen oder ist nicht verfügbar.':'Noch keine gemessene Spielzeit deiner Freunde.'); 
+ const label=trend.source==='friends'?'TREND · BIS ZU 7 TAGE':trend.source==='own'?'TREND · DEINE SPIELZEIT':'TREND · EMPFEHLUNG';
+ const description=trend.source==='friends'
+  ?timeLabel(trend.seconds)+' Spielzeit deiner Freunde an '+trend.days+(trend.days===1?' erfassten Tag.':' erfassten Tagen.')
+  :trend.source==='own'?timeLabel(trend.seconds)+' eigene Spielzeit · noch keine Spielzeit deiner Freunde verfügbar.'
+  :trend.source==='recent'?'Zuletzt gespielt · noch keine gemessenen Trenddaten.'
+  :'Spiel entdecken · noch keine gemessenen Trenddaten.';
+ paintFocus(trendHero,trend.game,label,description);
 }
 function renderRecent(){
  const history=[...new Set(S.rec)].map(game).filter(Boolean).slice(0,12);
