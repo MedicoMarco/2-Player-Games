@@ -263,7 +263,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-friend-stat="matches"] strong')?.textContent==='22');
  // Friend row: actual online renderer with a local account fixture.
  await page.evaluate(()=>{
-  OL.open=1;OL.view='main';OL.tab='fr';
+  OL.open=1;OL.view='main';OL.tab='fr';OL.P={'friend-test':{g:'pong'}};
   const panel=document.querySelector('#olp');panel.innerHTML='<div class="olc"><div id="olt"></div><div id="oll"></div></div>';panel.classList.add('on');
   olUpd(false);
  });

@@ -1476,10 +1476,10 @@ async function testOfflineAssets() {
  };
  vm.runInNewContext(fs.readFileSync(root.join(__dirname,'service-worker.js'),'utf8'),{
   self:worker,URL,Request,Response,
-  caches:{open:async()=>({
-   addAll:async requests=>{for(const r of requests)cache.set(r.url,new Response('cached '+r.url))},
+  caches:{keys:async()=>[],open:async()=>({
+   add:async r=>cache.set(r.url,new Response('cached '+r.url)),
    match:async key=>cache.get(typeof key==='string'?key:key.url),
-   put:async (key,value)=>cache.set(key.url,value),
+   put:async (key,value)=>cache.set(typeof key==='string'?key:key.url,value),
   })},
   fetch:async request=>{if(offline)throw new Error('offline');return new Response('cached '+request.url)},
  });
