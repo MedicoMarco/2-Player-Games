@@ -23,12 +23,12 @@ try{
   await page.addScriptTag({path:'node_modules/firebase/firebase-database-compat.js'});
   await page.evaluate(async({uid,host,port,projectId})=>{
    const sdk=window.firebase;
-   sdk.initializeApp({projectId,databaseURL:'https://'+projectId+'-default-rtdb.firebaseio.com'});
+   sdk.initializeApp({projectId,databaseURL:'https://'+projectId+'.firebaseio.com'});
    const database=sdk.database();
    database.useEmulator(host,Number(port),{mockUserToken:{sub:uid,user_id:uid,email:uid+'@spieler.2pg.invalid',auth_time:Math.floor(Date.now()/1000)}});
    const db=Object.assign(()=>database,{ServerValue:sdk.database.ServerValue});
    window.firebase={apps:sdk.apps,initializeApp:()=>sdk.app(),auth:()=>({currentUser:{uid}}),database:db};
-   window.Play2GetherFirebaseConfig={databaseURL:'https://'+projectId+'-default-rtdb.firebaseio.com'};
+   window.Play2GetherFirebaseConfig={databaseURL:'https://'+projectId+'.firebaseio.com'};
    const storage=await import('/robot-forge/storage.js');
    storage.setStorageOwner(uid);
    const {createOnlineClient}=await import('/robot-forge/online.js');
@@ -39,7 +39,7 @@ try{
    const t=window.forgeTest;
    t.client=createOnlineClient({update:s=>{t.updates.push(s.state);t.state=s},begin:m=>{t.match=m},board:b=>{t.board=b}});
    t.robot={name:uid,parts};t.division=divisionFor(validate(parts).total);
-   await new Promise(resolve=>{const connected=database.ref('.info/connected');const fn=s=>{if(s.val()){connected.off('value',fn);resolve()}};connected.on('value',fn)});
+   await new Promise((resolve,reject)=>{const connected=database.ref('.info/connected');const timer=setTimeout(()=>{connected.off('value',fn);reject(Error('Firebase emulator connection timeout'))},15000);const fn=s=>{if(s.val()){clearTimeout(timer);connected.off('value',fn);resolve()}};connected.on('value',fn)});
   },{uid,host,port,projectId});
   return page;
  }
