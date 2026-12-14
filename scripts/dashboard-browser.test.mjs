@@ -71,7 +71,7 @@ try{
  await page.screenshot({path:'dashboard-browser-report/home-desktop.png',fullPage:true});
  const nav=id=>page.locator('[data-pd-route="'+id+'"]');
  await nav('all').click();
- assert.equal(await page.locator('#grid .pd-card').count(),44);
+ assert.equal(await page.locator('#grid .pd-card').count(),45);assert.equal(await page.locator('#grid [data-id="robotforge"]').count(),1);
  const accents=await page.locator('#grid .pd-card').evaluateAll(cards=>cards.map(card=>getComputedStyle(card).getPropertyValue('--game-accent').trim()));
  assert.ok(accents.every(Boolean)&&new Set(accents).size>=6,'game cards retain distinct genre accents');
  const tabletop=await page.locator('#menu').evaluate(menu=>getComputedStyle(menu).backgroundImage);
@@ -263,7 +263,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-friend-stat="matches"] strong')?.textContent==='22');
  // Friend row: actual online renderer with a local account fixture.
  await page.evaluate(()=>{
-  OL.open=1;OL.view='main';OL.tab='fr';
+  OL.open=1;OL.view='main';OL.tab='fr';OL.P={'friend-test':{g:'pong'}};
   const panel=document.querySelector('#olp');panel.innerHTML='<div class="olc"><div id="olt"></div><div id="oll"></div></div>';panel.classList.add('on');
   olUpd(false);
  });

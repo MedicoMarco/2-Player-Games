@@ -25,7 +25,7 @@ test('remote overlays retain safe text and buttons, not executable markup',()=>{
  assert.equal(render({html:'bad'}),false);assert.equal(render('x'.repeat(64001)),false);
  dom.window.close();
 });
-test('guest overlay route uses safe renderer',()=>{assert.match(source,/else olRemoteOverlay\(m\.o\)/);assert.doesNotMatch(source,/showOv\(m\.o\)/)});
+test('guest overlay route uses safe renderer',()=>{assert.match(source,/else\s*\{[^{}]*olRemoteOverlay\(m\.o\)/);assert.doesNotMatch(source,/showOv\(m\.o\)/)});
 
 test('host cannot replay results or increment another account; new round needs local consent',()=>{
  const begin=source.indexOf('function olGuestResult(ss,w){'),end=source.indexOf('function olGuestMsg(m){',begin);

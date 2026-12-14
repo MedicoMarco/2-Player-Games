@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=require('./scripts/app-source.cjs')(),start=html.indexOf('/* ===== Tischkicker ===== */'),end=html.indexOf('/* ===== Volleyball ===== */',start);
 assert.ok(start>=0&&end>start);
-const build=new Function('S','K','GAMES','RULES','fin','c','rnd',`const B='#4389e0',R='#e44',cl=(v,a,b)=>Math.max(a,Math.min(v,b)),LV=a=>S.d===3?(a[1]+a[2])/2:a[S.d],KM=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']],ky=p=>(K[KM[p][3]]?1:0)-(K[KM[p][2]]?1:0),snd=()=>{},spark=()=>{},bg=()=>{},circ=()=>{},rr=()=>{},textAt=()=>{},hud=()=>{},n1='P1',n2=()=>'P2';${html.slice(start,end)};return kicker()`);
+const build=new Function('S','K','GAMES','RULES','fin','c','rnd',`const ON=null,B='#4389e0',R='#e44',cl=(v,a,b)=>Math.max(a,Math.min(v,b)),LV=a=>S.d===3?(a[1]+a[2])/2:a[S.d],KM=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']],ky=p=>(K[KM[p][3]]?1:0)-(K[KM[p][2]]?1:0),snd=()=>{},spark=()=>{},bg=()=>{},circ=()=>{},rr=()=>{},textAt=()=>{},hud=()=>{},n1='P1',n2=()=>'P2';${html.slice(start,end)};return kicker()`);
 function make({cpu=0,d=1,t=3,seed=1}={}){
  const K={},wins=[],gradient={addColorStop(){}},c=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>gradient:()=>{},set:()=>true});
  const game=build({cpu,d,t},K,[],{},w=>wins.push(w),c,(a,b)=>{seed=(1664525*seed+1013904223)>>>0;return a+(b-a)*seed/4294967296});

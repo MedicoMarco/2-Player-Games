@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   let tail=Promise.resolve();
-  const names={garage:'Garage Republic',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons'};
+  const names={garage:'Garage Republic',pulseDrafts:'Pulse Circuit – Entwürfe',pulseStructures:'Pulse Circuit – Strukturen',pulseIcons:'Pulse Circuit – Icons',robotforge:'Robot Forge – Entwurf'};
   const doc=root.document;
   function choose({id,local,remote,isActive,signal}){
     const show=()=>new Promise(resolve=>{
