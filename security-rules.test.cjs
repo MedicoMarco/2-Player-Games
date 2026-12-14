@@ -163,3 +163,48 @@ test('automatic profile statistics expose only the summary to mutual friends',as
 });
 
 test('Robot Forge private save and backup permissions',async()=>{const a=db('alice'),b=db('bob');const path='users/alice/gameSaves/robotforge';await assertSucceeds(set(ref(a,path),{r:'rf1',d:'j{}'}));await assertSucceeds(get(ref(a,path)));await assertFails(get(ref(b,path)));await assertFails(set(ref(b,path),{r:'rf2',d:'j{}'}));});
+
+test('Robot Forge v205 account backup revision and gallery scope',async()=>{const a=db('alice'),b=db('bob'),p='users/alice/robotForge',backup={r:1,ts:Date.now(),payload:'{"version":1,"builds":[]}'};await assertSucceeds(set(ref(a,p),backup));await assertFails(get(ref(b,p)));await assertFails(set(ref(b,p),{...backup,r:2}));await assertFails(set(ref(a,p),backup));await assertSucceeds(set(ref(a,p),{...backup,r:2}));await assertFails(set(ref(a,p),{...backup,r:3,payload:'x'.repeat(132001)}));const plan={version:1,title:'Funke',plan:'[]',allowCopy:false,budget:40,updated:Date.now()};await assertSucceeds(set(ref(a,'robotForgeGallery/alice'),plan));await assertFails(set(ref(b,'robotForgeGallery/alice'),plan));await assertFails(get(ref(b,'robotForgeGallery')));await assertSucceeds(get(query(ref(b,'robotForgeGallery'),orderByChild('updated'),limitToLast(40))));await assertSucceeds(set(ref(a,'robotForgeGallery/alice'),null));});
+
+test('Robot Forge peer signaling limits room creation, reads and writes to authenticated participants',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),path='robotForgeRoomsV1/ABCDEF',meta={host:'alice',created:Date.now()},offer={nonce:'a'.repeat(48),sdp:'test-sdp'};
+ await assertFails(set(ref(b,path+'/meta'),meta));
+ await assertSucceeds(set(ref(a,path+'/meta'),meta));
+ await assertFails(set(ref(b,path+'/meta'),{host:'bob',created:Date.now()}));
+ await assertFails(get(ref(b,'robotForgeRoomsV1')));
+ await assertFails(get(ref(b,path)));
+ await assertSucceeds(get(ref(b,path+'/meta')));
+ await assertSucceeds(set(ref(b,path+'/signals/bob/offer'),offer));
+ await assertFails(set(ref(m,path+'/signals/bob/offer'),offer));
+ await assertFails(get(ref(m,path+'/signals/bob')));
+ await assertFails(set(ref(b,path+'/signals/bob/answer'),offer));
+ await assertFails(set(ref(a,path+'/signals/bob/answer'),{...offer,nonce:'b'.repeat(48)}));
+ await assertSucceeds(set(ref(a,path+'/signals/bob/answer'),offer));
+ await assertSucceeds(get(ref(b,path+'/signals/bob/answer')));
+ await assertSucceeds(get(ref(a,path+'/signals')));
+ await assertFails(set(ref(b,path+'/signals/bob/offer'),{...offer,sdp:'x'.repeat(48001)}));
+ await assertFails(remove(ref(b,path)));
+ await assertSucceeds(remove(ref(a,path)));
+});
+
+test('Robot Forge community rank votes require two distinct accounts and cannot be overwritten',async()=>{
+ const a=db('alice'),b=db('bob'),m=db('mod'),q='robotForgeRankQueueV1/light',id='a'.repeat(48),path='robotForgeRankMatchesV1/light/'+id;
+ const ticket={id,host:'alice',hostName:'Funke',code:'ABCDEF',created:Date.now()};
+ await assertFails(set(ref(b,q),ticket));
+ await assertSucceeds(set(ref(a,q),ticket));
+ await assertFails(set(ref(a,q),{...ticket,guest:'bob',guestName:'Bot'}));
+ await assertSucceeds(set(ref(b,q),{...ticket,guest:'bob',guestName:'Bot'}));
+ const record={host:'alice',guest:'bob',hostName:'Funke',guestName:'Bot',code:'ABCDEF',created:Date.now()};
+ await assertFails(set(ref(b,path),record));
+ await assertFails(set(ref(a,path),{...record,votes:{alice:0,bob:0}}));
+ await assertSucceeds(set(ref(a,path),record));
+ await assertFails(set(ref(a,path+'/votes/bob'),0));
+ await assertFails(set(ref(m,path+'/votes/mod'),0));
+ await assertSucceeds(set(ref(a,path+'/votes/alice'),0));
+ await assertFails(set(ref(a,path+'/votes/alice'),1));
+ await assertSucceeds(set(ref(b,path+'/votes/bob'),0));
+ await assertFails(remove(ref(a,path)));
+ await assertFails(get(ref(m,'robotForgeRankMatchesV1/light')));
+ await assertSucceeds(get(query(ref(m,'robotForgeRankMatchesV1/light'),orderByChild('created'),limitToLast(100))));
+ await assertSucceeds(remove(ref(b,q)));
+});

@@ -780,6 +780,7 @@ function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit(
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
  if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
+ if(id==='robotforge'){if(cur)toMenu();cup=null;olClose();return start(id,0,{mode:'online'})}
  if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
  if(id==='garagerepublic'){
   if(!cur?.openShowrooms){if(cur)toMenu();const opened=start(id);if(opened?.then)return opened.then(ok=>{if(ok&&gdef?.id===id)cur?.openShowrooms?.()});}

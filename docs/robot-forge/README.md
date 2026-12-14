@@ -33,3 +33,12 @@ Erster interner Meilenstein: 3D-Editor, 8–12 Platzhaltertypen, Testgelände, e
 
 ## Online-Protokoll v2
 Private ungewertete Freundesduelle: beide Endpunkte übertragen ihren validierten Entwurf, der Host simuliert, der Gast erhält Zustände. Abgelaufene Eingaben pausieren das Match, Rundenwechsel benötigen beidseitige Zustimmung, Sequenzen und Runden werden geprüft. Der Browser-Test nutzt lokale WebRTC-Peers ohne echtes Firebase-Konto; echte Einladungen über das veröffentlichte Backend sind weiterhin separat zu prüfen.
+
+## Wechsel auf v205
+Die eigenständige Codex-Version wird über den Robot-Forge-Eintrag gestartet. Alte Entwürfe bleiben im bisherigen Speicherformat erhalten; keine automatische, verlustbehaftete Konvertierung. Der neue Speicher verwendet getrennte Kontoslots und `users/<uid>/robotForge`. Galerie-Regeln und Kontolöschfunktion müssen bereitgestellt werden. Der separate WebSocket-Server ist noch nicht öffentlich eingerichtet; keine Behauptung über produktives Ranked oder Online-Duelle.
+
+## Kostenloser Direktmodus
+Firebase vermittelt Verbindungen; der Gastgeber berechnet die Physik. Unterstützte Modi im Protokoll: Duell, Koop, FFA, Pokal. Kein externer Server im Direktmodus. Gast-Wiederverbindung bei laufendem Gastgeber; kein Hostwechsel, keine Wiederherstellung nach Host-Neustart. STUN ohne TURN kann hinter restriktiven NATs scheitern. Keine serververifizierte Rangliste im Direktmodus. Firebase-Regeln neu veröffentlichen und Kontolöschfunktion aktualisieren. Browser-/Lasttests mit echten Konten vor Live-Freigabe erforderlich.
+
+## Community-Rangliste im Direktmodus
+Gegnersuche pro Klasse über einen zeitlich begrenzten Firebase-Ticketplatz, automatische Verbindung und Start; kein externer Dienst. Die letzten 100 begonnenen Duelle je Klasse werden in Erstellungsreihenfolge aus unveränderlichen, getrennten Bestätigungen beider Konten ausgewertet. Fehlende/abweichende Stimmen zählen nicht. Kein Schutz gegen kolludierende Konten oder manipulierte Hostsimulationen; keine serververifizierte Rangliste. Das Fenster kann alte Ergebnisse verdrängen. Neue Regeln und Kontolöschfunktion müssen bereitgestellt werden.

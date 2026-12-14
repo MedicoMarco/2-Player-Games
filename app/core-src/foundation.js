@@ -135,11 +135,11 @@ function pUp(p,id,cancel=false){
 
 const olSport=id=>id==='bball'||id==='kicker'||id==='driftduell';
 // Supported match types mirror the existing Firebase game allowlists.
-const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken","driftduell","garagerepublic","robotforge"]);
+const ONLINE_DUEL_GAMES=Object.freeze(["tennis","pong","hockey","snakes","sumo","ttt","react","tug","curling","blocks","target","spot","spinner","clash","memory","chess","pool","mini","micro","ice","racing","bball","elf","kicker","volley","viergewinnt","schiffeversenken","driftduell","garagerepublic"]);
 const ONLINE_ROOM_GAMES=Object.freeze(["ludo","maumau","poker","blackjack","nereid","driftrace"]);
 const olDuelGame=id=>ONLINE_DUEL_GAMES.includes(id);
 const olRoomGame=id=>ONLINE_ROOM_GAMES.includes(id);
-const olOnlineGame=id=>id==='puzzleatlas'||olDuelGame(id)||olRoomGame(id);
+const olOnlineGame=id=>id==='puzzleatlas'||id==='robotforge'||olDuelGame(id)||olRoomGame(id);
 const olSportId=ss=>ss?.cur||ss?.gid;
 function olSportKey(id,code,player){
  if(!olSport(id))return null;

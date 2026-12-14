@@ -59,7 +59,8 @@ E-Mail: <a href="mailto:projektinfo.kontakt@gmail.com">projektinfo.kontakt@gmail
 <ul>
 <li><strong>Profil:</strong> Benutzername, technische Nutzerkennung, Erstellungszeitpunkt, Online-Spielstatistiken, dein Spielfortschritt (Erfolge, Siege und Niederlagen je Spiel, Highscores, Matchzähler, Reaktionsbestzeit, Favoriten, zuletzt gespielte Spiele, gewählte Farben sowie die Einstellungen Ton, Animationen, Darstellung, Schwierigkeit und Zielwert) sowie Werte, mit denen die Stärke der Computergegner an dein Spielverhalten angepasst wird.</li>
 <li><strong>Freundesprofil und Ranglisten:</strong> Optional gewählte Profilbilder, Farben, Hintergrund, Titel und Lieblingsspiel sowie automatisch aktualisierte Profilstatistiken (Matches, Siege, Erfolge, Favoriten, Reaktionsbestzeit und erste Plätze) können bestätigten Freunden angezeigt werden. Freundesranglisten vergleichen spielbezogene Ergebnisse. Kontodaten und private Spielstände werden dadurch nicht öffentlich.</li>
-<li><strong>Cloud-Spielstände:</strong> Der Spielstandmanager speichert unterstützte Spielstände, darunter Robot-Forge-Entwürfe mit Bauteilarten und Rasterpositionen, kontogebunden mit technischen Revisionskennungen. Lokale und Cloud-Sicherungen erlauben die Wiederherstellung; bei widersprüchlichen Entwürfen kann eine Auswahl nötig sein. Der Manager verwendet bis zu sieben lokale und drei Cloud-Tagesplätze (rotierende Plätze, keine garantierte Löschung nach dieser Anzahl von Tagen), soweit die jeweilige Sicherungsfunktion verfügbar ist. </li>
+<li><strong>Cloud-Spielstände:</strong> Der Spielstandmanager speichert unterstützte Spielstände, darunter ältere Robot-Forge-Entwürfe mit Bauteilarten und Rasterpositionen, kontogebunden mit technischen Revisionskennungen. Lokale und Cloud-Sicherungen erlauben die Wiederherstellung; bei widersprüchlichen Entwürfen kann eine Auswahl nötig sein. Der Manager verwendet bis zu sieben lokale und drei Cloud-Tagesplätze (rotierende Plätze, keine garantierte Löschung nach dieser Anzahl von Tagen), soweit die jeweilige Sicherungsfunktion verfügbar ist. </li>
+<li><strong>Robot Forge v205:</strong> Auf dem Gerät werden Konstruktionen, Karriere, Freischaltungen, Einstellungen und Turniere im Browser-Speicher (LocalStorage und IndexedDB) gespeichert. Nach Anmeldung kann der gesamte Stand unter dem eigenen Konto gesichert und auf einem anderen Gerät übernommen werden; widersprüchliche Stände werden nicht automatisch zusammengeführt. Bei einer freiwilligen Veröffentlichung in der Community-Galerie können angemeldete Nutzer den Roboterentwurf, Namen, Budget und Veröffentlichungszeitpunkt sehen; bei erlaubter Kopie kann der Entwurf weiterverwendet werden. Die Veröffentlichung kann entfernt werden; bereits heruntergeladene Kopien bleiben davon unberührt.</li>
 <li><strong>Online-Status:</strong> Benutzername, eine vorübergehende Verbindungskennung pro Tab, Zeitstempel und gegebenenfalls das aktuelle Spiel.</li>
 <li><strong>Gruppen:</strong> Firebase speichert Gruppennamen, ein ausgewähltes Standardsymbol, Mitgliedschaften, Rollen, Einladungen, Beitrittszeitpunkte und Gruppennachrichten. Aktuelle Mitglieder können nur Nachrichten seit ihrem jeweiligen Beitritt lesen. Austretende Mitglieder verlieren den Zugriff. Gespeicherte Inhalte werden dadurch nicht automatisch gelöscht.</li>
 <li><strong>Direktnachrichten:</strong> Firebase speichert Nachrichtentext, Absenderkennung, den beim Senden verwendeten Benutzernamen sowie Sende- und gegebenenfalls Änderungszeit. Nur die beiden beteiligten, weiterhin befreundeten und nicht blockierten Konten können den gemeinsamen Verlauf öffnen. Bei einer Blockierung oder dem Ende der Freundschaft wird der Zugriff gesperrt. Werden beide Konten später wieder Freunde, wird der weiterhin gespeicherte Verlauf wieder zugänglich. Eigene Nachrichten lassen sich während eines berechtigten Zugriffs einzeln bearbeiten oder löschen.</li>
@@ -89,7 +90,7 @@ E-Mail: <a href="mailto:projektinfo.kontakt@gmail.com">projektinfo.kontakt@gmail
 <p>Chatnachrichten sind nicht Ende-zu-Ende-verschlüsselt. Sie sind vor unberechtigten Website-Nutzern durch Firebase-Regeln geschützt, werden aber bei gespeicherten Chats über Firebase verarbeitet und sind für die jeweils berechtigten Gesprächsteilnehmer sichtbar. Gemeldete Ausschnitte können zusätzlich von berechtigten Moderatoren geprüft werden. Teile daher keine Passwörter, Adressen, Telefonnummern, Gesundheitsdaten oder andere vertrauliche Informationen. Teile Raumcodes nur mit Personen, die du zum Spiel einladen möchtest.</p>
 
 <h2>7. Verbindung zwischen Spielern (WebRTC und STUN)</h2>
-<p>Bei bestimmten Online-Spielen wird eine direkte Verbindung zwischen den Geräten der Spieler über WebRTC aufgebaut. Je nach Spiel werden Eingaben, Spielzustände und gegebenenfalls ein Bild-/Videostream der Spielfläche übertragen. In Robot Forge werden die verwendeten Entwürfe und die für das Freundesduell notwendigen Eingaben und Zustände direkt an den Mitspieler gesendet; das Duell verwendet keinen Videostream und ist ungewertet. Dieser Stream zeigt das Spiel auf dem Bildschirm und nutzt keine Kamera und kein Mikrofon. Die Website fordert weder Kamerazugriff noch Mikrofonzugriff an.</p>
+<p>Bei bestimmten Online-Spielen wird eine direkte Verbindung zwischen den Geräten der Spieler über WebRTC aufgebaut. Je nach Spiel werden Eingaben, Spielzustände und gegebenenfalls ein Bild-/Videostream der Spielfläche übertragen. Robot Forge v205 nutzt standardmäßig Firebase für den zeitweiligen Raumcode und den Austausch von WebRTC-Verbindungsdaten. Der Gastgeber berechnet das Spiel; Teilnehmer erhalten Roboterentwürfe, Namen und Spielzustände direkt, der Gastgeber erhält Eingaben. Räume und Verbindungsdaten werden bei Beendigung bzw. Trennung des Gastgebers entfernt; bei Fehlern können Einträge zurückbleiben. Die Community-Rangliste des Direktmodus speichert pro Klasse die beteiligten Kontokennungen, Roboternamen, technische Duellkennung, Raumcode, Zeitstempel und je eine Ergebnisbestätigung. Angemeldete Nutzer können die letzten 100 Duelle je Klasse zur Berechnung der rollierenden Rangliste abrufen. Nur übereinstimmende Bestätigungen werden gewertet; die Berechnung ist nicht unabhängig vom Gastgeber manipulationssicher. Einträge bleiben bis zur Löschung oder Bereinigung gespeichert. Optional kann ein separat betriebener WebSocket-Spielserver gewählt werden; dieser erhält die für den Spielbetrieb nötigen Daten. Nutze nur einen Server, dessen Betreiber und Datenschutzbedingungen du kennst. Dieser Stream zeigt das Spiel auf dem Bildschirm und nutzt keine Kamera und kein Mikrofon. Die Website fordert weder Kamerazugriff noch Mikrofonzugriff an.</p>
 <p>Zum Verbindungsaufbau verwendet Play2Gether STUN-Dienste von Google (<code>stun.l.google.com</code> und <code>stun1.l.google.com</code>) sowie Cloudflare (<code>stun.cloudflare.com</code>). Diese Dienste können dabei technische Verbindungsdaten, insbesondere IP-Adressen, erhalten. Im Rahmen von WebRTC werden außerdem Verbindungsinformationen zwischen den beiden Spielern ausgetauscht. Abhängig von Browser und Netzwerk kann dadurch auch die öffentliche IP-Adresse eines Geräts für den anderen Mitspieler erkennbar werden.</p>
 <p>Weitere Informationen: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Datenschutzerklärung</a> und <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.</p>
 
@@ -238,7 +239,7 @@ Deutschland</p>
 <p>Du kannst auch konkrete rechtswidrige Inhalte per Kontakt-E-Mail melden, insbesondere wenn die Meldefunktion nicht verfügbar ist. Nenne den betreffenden Inhalt, dessen Fundstelle oder Nachrichtenbezug und den Grund der Meldung; teile nur notwendige Daten mit. Eine Meldung führt nicht automatisch zu einer Sanktion. Berechtigte Moderatoren können sie prüfen und als bearbeitet oder verworfen kennzeichnen. Bei Regelverstößen kann ich Inhalte entfernen, Kontakte oder Funktionen beschränken und – soweit technisch möglich und verhältnismäßig – Konten oder Zugriffe sperren. Gesetzlich erforderliche Meldungen an zuständige Stellen bleiben vorbehalten.</p>
 
 <h2>7. Datenschutz und persönliche Angaben</h2>
-<p>Angemeldete Nutzer können nach deinem vollständigen Benutzernamen suchen und erhalten bei einem Treffer die zugehörige technische Nutzerkennung. Eine vollständige Namensliste ist nicht freigegeben. Bestätigte Freunde können außerdem deinen Online-Status, gegebenenfalls dein aktuelles Spiel, dein gestaltetes Freundesprofil und die dafür bereitgestellten Spielstatistiken sehen. Private Spielstände und Kontoeinstellungen bleiben davon getrennt. Bei Robot Forge werden die im Duell verwendeten Entwürfe an den Mitspieler übertragen. Berechtigte Teilnehmer sehen die für ihren Chat, ihre Gruppe oder ihren Spielraum vorgesehenen Daten.</p>
+<p>Angemeldete Nutzer können nach deinem vollständigen Benutzernamen suchen und erhalten bei einem Treffer die zugehörige technische Nutzerkennung. Eine vollständige Namensliste ist nicht freigegeben. Bestätigte Freunde können außerdem deinen Online-Status, gegebenenfalls dein aktuelles Spiel, dein gestaltetes Freundesprofil und die dafür bereitgestellten Spielstatistiken sehen. Private Spielstände und Kontoeinstellungen bleiben davon getrennt. Bei Robot Forge v205 werden für Mehrspielerpartien Entwürfe und Spielzustände mit den Teilnehmern bzw. einem ausdrücklich gewählten Spielserver ausgetauscht. Verwende keine persönlichen Angaben als Roboternamen. Berechtigte Teilnehmer sehen die für ihren Chat, ihre Gruppe oder ihren Spielraum vorgesehenen Daten.</p>
 <p>Welche Daten verarbeitet werden und welche Rechte du hast, steht in der Datenschutzerklärung.</p>
 
 <h2>8. Verfügbarkeit und Änderungen</h2>
@@ -290,7 +291,190 @@ Deutschland</p>
 
 
 <script src="./app/lazy-games.js" defer></script>
-<script type="application/json" id="lazy-game-assets">{"superbowling":["./super-bowling/game.js?v=4"],"pulsecircuit":["./pulse-circuit/architecture.js?v=1","./pulse-circuit/level-layouts.js?v=2","./pulse-circuit/verified-layouts.js?v=6","./pulse-circuit/authored-campaign.js?v=12","./pulse-circuit/campaign.js?v=8","./pulse-circuit/game.js?v=15"],"trafficcontrol":["./new-games/traffic-network.js?v=1","./new-games/traffic-control.js?v=2"],"precisionparking":["./new-games/parking-art.js?v=5","./new-games/precision-parking.js?v=7"],"puzzleatlas":["./new-games/puzzle-atlas.css?v=1","./new-games/atlas-coop.css?v=2","./new-games/puzzle-atlas-world.js?v=1","./new-games/puzzle-atlas.js?v=1","./new-games/atlas-expedition.js?v=1","./new-games/atlas-coop.js?v=2"],"fabrik":["./factory-empire/campaign.js?v=2","./factory-empire/story.js?v=2","./factory-empire/story-art.js?v=1","./factory-empire/catalog.js?v=17","./factory-empire/audio.js","./factory-empire/grid.js?v=4","./factory-empire/telemetry.js","./factory-empire/drawing.js?v=9","./factory-empire/equipment.js?v=4","./factory-empire/transport.js?v=12","./factory-empire/layout.js?v=18","./factory-empire/terrain.js?v=13","./factory-empire/world.js?v=7","./factory-empire/game.js?v=40"],"nereid":["./nereid/game.css?v=7","./nereid/game.js?v=9"],"garagerepublic":["./new-games/garage-republic.css?v=15","./new-games/garage-republic-work.js?v=15","./new-games/garage-republic-detail.js?v=15","./new-games/garage-republic-car-render.js?v=15","./new-games/garage-republic-art.js?v=15","./new-games/garage-republic-race.js?v=18","./new-games/garage-republic-scenery.js?v=15","./new-games/garage-republic-road.js?v=19","./new-games/garage-republic-showroom.js?v=16","./new-games/garage-republic.js?v=24"],"viergewinnt":["./new-games/vier-gewinnt.js?v=1"],"schiffeversenken":["./new-games/naval-art.js?v=1","./new-games/schiffe-versenken.js?v=4"],"driftduell":["./new-games/drift-race.css?v=2","./new-games/drift-route.js?v=2","./new-games/drift-journey.js?v=2","./new-games/drift-physics.js?v=8","./new-games/drift-art.js?v=4","./new-games/drift-duel.js?v=5","./new-games/drift-race-model.js?v=3","./new-games/drift-race-view.js?v=3","./new-games/drift-race.js?v=4"],"spot":["./app/games/spot.js"],"kristall":["./app/games/kristall.js"],"tdefense":["./app/games/tdefense.js"],"solitaire":["./app/games/solitaire.js"],"curling":["./app/games/curling.js"],"blocks":["./app/games/blocks.js"],"target":["./app/games/target.js"],"spinner":["./app/games/spinner.js"],"clash":["./app/games/clash.js"],"memory":["./app/games/memory.js"],"sudoku":["./app/games/sudoku.js"],"chess":["./app/games/chess.js"],"pool":["./app/games/pool.js"],"mini":["./app/games/mini.js"],"micro":["./app/games/micro.js"],"ice":["./app/games/ice.js"],"racing":["./app/games/racing.js"],"bball":["./app/games/bball.js"],"elf":["./app/games/elf.js"],"kicker":["./app/games/kicker.js"],"volley":["./app/games/volley.js"],"pong":["./app/games/pong.js"],"hockey":["./app/games/hockey.js"],"sumo":["./app/games/sumo.js"],"snakes":["./app/games/snakes.js"],"ttt":["./app/games/ttt.js"],"react":["./app/games/react.js"],"tug":["./app/games/tug.js"],"tennis":["./app/games/tennis.js"],"ludo":["./app/games/ludorules.js","./app/games/ludo.js"],"maumau":["./app/games/maumau.js"],"poker":["./poker.css?v=2","./poker.js?v=2","./poker-table.js?v=4"],"blackjack":["./poker.css?v=2","./blackjack.js?v=2","./blackjack-online.js","./blackjack-table.js?v=2"],"robotforge":["./robot-forge/game.css?v=2","./robot-forge/model.js?v=2","./robot-forge/network.js?v=2","./robot-forge/renderer.js?v=2","./robot-forge/game.js?v=3"]}</script>
+<script type="application/json" id="lazy-game-assets">{
+  "superbowling": [
+    "./super-bowling/game.js?v=4"
+  ],
+  "pulsecircuit": [
+    "./pulse-circuit/architecture.js?v=1",
+    "./pulse-circuit/level-layouts.js?v=2",
+    "./pulse-circuit/verified-layouts.js?v=6",
+    "./pulse-circuit/authored-campaign.js?v=12",
+    "./pulse-circuit/campaign.js?v=8",
+    "./pulse-circuit/game.js?v=15"
+  ],
+  "trafficcontrol": [
+    "./new-games/traffic-network.js?v=1",
+    "./new-games/traffic-control.js?v=2"
+  ],
+  "precisionparking": [
+    "./new-games/parking-art.js?v=5",
+    "./new-games/precision-parking.js?v=7"
+  ],
+  "puzzleatlas": [
+    "./new-games/puzzle-atlas.css?v=1",
+    "./new-games/atlas-coop.css?v=2",
+    "./new-games/puzzle-atlas-world.js?v=1",
+    "./new-games/puzzle-atlas.js?v=1",
+    "./new-games/atlas-expedition.js?v=1",
+    "./new-games/atlas-coop.js?v=2"
+  ],
+  "fabrik": [
+    "./factory-empire/campaign.js?v=2",
+    "./factory-empire/story.js?v=2",
+    "./factory-empire/story-art.js?v=1",
+    "./factory-empire/catalog.js?v=17",
+    "./factory-empire/audio.js",
+    "./factory-empire/grid.js?v=4",
+    "./factory-empire/telemetry.js",
+    "./factory-empire/drawing.js?v=9",
+    "./factory-empire/equipment.js?v=4",
+    "./factory-empire/transport.js?v=12",
+    "./factory-empire/layout.js?v=18",
+    "./factory-empire/terrain.js?v=13",
+    "./factory-empire/world.js?v=7",
+    "./factory-empire/game.js?v=40"
+  ],
+  "nereid": [
+    "./nereid/game.css?v=7",
+    "./nereid/game.js?v=9"
+  ],
+  "garagerepublic": [
+    "./new-games/garage-republic.css?v=15",
+    "./new-games/garage-republic-work.js?v=15",
+    "./new-games/garage-republic-detail.js?v=15",
+    "./new-games/garage-republic-car-render.js?v=15",
+    "./new-games/garage-republic-art.js?v=15",
+    "./new-games/garage-republic-race.js?v=18",
+    "./new-games/garage-republic-scenery.js?v=15",
+    "./new-games/garage-republic-road.js?v=19",
+    "./new-games/garage-republic-showroom.js?v=16",
+    "./new-games/garage-republic.js?v=24"
+  ],
+  "viergewinnt": [
+    "./new-games/vier-gewinnt.js?v=1"
+  ],
+  "schiffeversenken": [
+    "./new-games/naval-art.js?v=1",
+    "./new-games/schiffe-versenken.js?v=4"
+  ],
+  "driftduell": [
+    "./new-games/drift-race.css?v=2",
+    "./new-games/drift-route.js?v=2",
+    "./new-games/drift-journey.js?v=2",
+    "./new-games/drift-physics.js?v=8",
+    "./new-games/drift-art.js?v=4",
+    "./new-games/drift-duel.js?v=5",
+    "./new-games/drift-race-model.js?v=3",
+    "./new-games/drift-race-view.js?v=3",
+    "./new-games/drift-race.js?v=4"
+  ],
+  "spot": [
+    "./app/games/spot.js"
+  ],
+  "kristall": [
+    "./app/games/kristall.js"
+  ],
+  "tdefense": [
+    "./app/games/tdefense.js"
+  ],
+  "solitaire": [
+    "./app/games/solitaire.js"
+  ],
+  "curling": [
+    "./app/games/curling.js"
+  ],
+  "blocks": [
+    "./app/games/blocks.js"
+  ],
+  "target": [
+    "./app/games/target.js"
+  ],
+  "spinner": [
+    "./app/games/spinner.js"
+  ],
+  "clash": [
+    "./app/games/clash.js"
+  ],
+  "memory": [
+    "./app/games/memory.js"
+  ],
+  "sudoku": [
+    "./app/games/sudoku.js"
+  ],
+  "chess": [
+    "./app/games/chess.js"
+  ],
+  "pool": [
+    "./app/games/pool.js"
+  ],
+  "mini": [
+    "./app/games/mini.js"
+  ],
+  "micro": [
+    "./app/games/micro.js"
+  ],
+  "ice": [
+    "./app/games/ice.js"
+  ],
+  "racing": [
+    "./app/games/racing.js"
+  ],
+  "bball": [
+    "./app/games/bball.js"
+  ],
+  "elf": [
+    "./app/games/elf.js"
+  ],
+  "kicker": [
+    "./app/games/kicker.js"
+  ],
+  "volley": [
+    "./app/games/volley.js"
+  ],
+  "pong": [
+    "./app/games/pong.js"
+  ],
+  "hockey": [
+    "./app/games/hockey.js"
+  ],
+  "sumo": [
+    "./app/games/sumo.js"
+  ],
+  "snakes": [
+    "./app/games/snakes.js"
+  ],
+  "ttt": [
+    "./app/games/ttt.js"
+  ],
+  "react": [
+    "./app/games/react.js"
+  ],
+  "tug": [
+    "./app/games/tug.js"
+  ],
+  "tennis": [
+    "./app/games/tennis.js"
+  ],
+  "ludo": [
+    "./app/games/ludorules.js",
+    "./app/games/ludo.js"
+  ],
+  "maumau": [
+    "./app/games/maumau.js"
+  ],
+  "poker": [
+    "./poker.css?v=2",
+    "./poker.js?v=2",
+    "./poker-table.js?v=4"
+  ],
+  "blackjack": [
+    "./poker.css?v=2",
+    "./blackjack.js?v=2",
+    "./blackjack-online.js",
+    "./blackjack-table.js?v=2"
+  ]
+}</script>
 <script src="./new-games/drawing.js?v=1" defer></script>
 
 

@@ -28,7 +28,8 @@ jobs:
       - run: npm run check:core && npm run check:assets
       - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js && node --check app/dashboard.js
       - run: node --test game-saves.test.cjs scripts/group-invitations.test.cjs friend-ranks.test.cjs scripts/profile-stats.test.cjs
-      - run: node --check robot-forge/game.js && node --check robot-forge/renderer.js && node --check robot-forge/network.js && node --test robot-forge.test.cjs
+      - run: node --check robot-forge/game.js && node --test robot-forge/*.test.js
+      - run: npm ci --prefix robot-forge/server && npm test --prefix robot-forge/server
       - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
       - run: node updates.test.cjs
       - run: node --test scripts/platform-assets.test.mjs
@@ -42,6 +43,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npm ci --prefix robot-forge/server
       - run: |
           # The preinstalled Microsoft apt repository is not required for Playwright.
           # Remove only its list from this disposable CI runner if present.
@@ -52,6 +54,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           status=0
           node scripts/robot-forge-browser.test.mjs || status=1
+          node scripts/robot-forge-online-browser.test.mjs || status=1
           node scripts/dashboard-browser.test.mjs || status=1
           node scripts/platform-browser.test.mjs || status=1
           exit $status
