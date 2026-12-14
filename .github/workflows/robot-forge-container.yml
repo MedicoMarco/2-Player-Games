@@ -1,0 +1,26 @@
+name: Robot Forge deployment container
+on:
+  push:
+    paths:
+      - robot-forge/**
+      - .github/workflows/robot-forge-container.yml
+  pull_request:
+    paths:
+      - robot-forge/**
+      - .github/workflows/robot-forge-container.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f robot-forge/server/Dockerfile -t robot-forge-ci .
+      - run: |
+          docker run -d --name robot-forge-ci -e ROBOT_FORGE_ORIGINS=https://medicomarco.github.io -p 127.0.0.1:8787:8787 -v robot-forge-ci-data:/data robot-forge-ci
+          trap 'docker logs robot-forge-ci; docker rm -f robot-forge-ci; docker volume rm robot-forge-ci-data' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8787/health -o /tmp/forge-health.json && break; sleep 1; done
+          node -e "const h=require('/tmp/forge-health.json'); if(h.protocol!==205 || h.modes.length!==5 || h.status!=='ok')process.exit(1)"
+          docker exec robot-forge-ci test -s /data/ranks.sqlite

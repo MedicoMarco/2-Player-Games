@@ -20,6 +20,9 @@ const MAX_CONNECTIONS = 100;
 const MAX_BUFFER = 128 * 1024;
 const HOST_DEFAULT = '127.0.0.1';
 const NO_ORIGINS = new Set();
+const PROTOCOL = 205;
+const MODES = [...Object.keys(ROOM_MODES), 'ranked'];
+const capabilities = () => ({ protocol: PROTOCOL, modes: MODES });
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function acceptOrigin(origin, allowed, host) {
@@ -58,7 +61,7 @@ export async function createForgeServer({
     if (lan && req.url !== '/health') return lan.serve(req, res);
     const ok = req.method === 'GET' && req.url === '/health';
     res.writeHead(ok ? 200 : 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(ok ? JSON.stringify({ status: 'ok', game: 'robot-forge', modes: [...Object.keys(ROOM_MODES), 'ranked'], parts: Object.keys(PARTS).length }) : '{"error":"not-found"}');
+    res.end(ok ? JSON.stringify({ status: 'ok', game: 'robot-forge', ...capabilities(), parts: Object.keys(PARTS).length }) : '{"error":"not-found"}');
   });
   http.on('upgrade', (req, stream, head) => {
     if (lan && !lan.accept(req)) return stream.destroy();
@@ -286,7 +289,10 @@ export async function createForgeServer({
         }
         return;
       }
-      if (!room && (packet.kind === 'ladder' || packet.kind === 'queue')) {
+      if (!room && packet.kind === 'probe') {
+        send(socket, { kind: 'hello', ...capabilities() });
+        socket.close(1000, 'probe');
+      } else if (!room && (packet.kind === 'ladder' || packet.kind === 'queue')) {
         rankedRequest(socket, packet);
       } else if (packet.kind === 'input' && room?.phase === 'match') {
         if (!room.players.includes(seat)) return;

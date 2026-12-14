@@ -18,7 +18,11 @@ function rankKey(url) {
 }
 
 export function defaultEndpoint() {
-  const ws = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const configured = parseEndpoint(globalThis.Play2GetherRobotForgeServer || '');
+  if (configured) return configured;
+  // Static HTTPS hosting cannot accept a WebSocket upgrade by itself.
+  if (location.protocol === 'https:') return '';
+  const ws = 'ws:';
   const host = LOCAL_HOSTS.has(location.hostname) && ws === 'ws:' ? `${location.hostname}:8787` : location.host;
   return ws + '//' + host + SOCKET_PATH;
 }
@@ -47,6 +51,34 @@ export function readInvitation() {
   const params = new URLSearchParams(location.hash.slice(1));
   const code = params.get('raum')?.toUpperCase();
   return ROOM_CODE.test(code) ? { code, endpoint: parseEndpoint(params.get('server') ?? '') } : null;
+}
+
+export async function probeServer(raw, timeout = 6000) {
+  const url = parseEndpoint(raw);
+  if (!url) throw new Error('Keine gültige Spielserver-Adresse.');
+  return new Promise((resolve, reject) => {
+    let socket, timer, done = false;
+    const finish = (error, info) => {
+      if (done) return; done = true; clearTimeout(timer);
+      if (socket) socket.close();
+      if (error) reject(error); else resolve(info);
+    };
+    try { socket = new WebSocket(url); }
+    catch { finish(new Error('Spielserver nicht erreichbar.')); return; }
+    timer = setTimeout(() => finish(new Error('Spielserver antwortet nicht.')), timeout);
+    socket.onopen = () => socket.send(JSON.stringify({ kind: 'probe' }));
+    socket.onmessage = event => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.kind !== 'hello' || data.protocol !== 205 || !Array.isArray(data.modes) ||
+            ![...Object.keys(ROOM_MODES), 'ranked'].every(mode => data.modes.includes(mode))) {
+          finish(new Error('Dieser Server unterstützt nicht alle v205-Spielmodi.')); return;
+        }
+        finish(null, data);
+      } catch { finish(new Error('Ungültige Serverantwort.')); }
+    };
+    socket.onerror = socket.onclose = () => finish(new Error('Spielserver nicht erreichbar.'));
+  });
 }
 
 export function createOnlineClient(callbacks) {
@@ -226,7 +258,7 @@ export function createOnlineClient(callbacks) {
   return {
     ranked(raw, division, robot) {
       const url = parseEndpoint(raw);
-      if (!url) { report('Ungültige Spielserver-Adresse.', 'error'); return; }
+      if (!url) { report('Kein Spielserver eingerichtet. Gib eine gültige Serveradresse ein.', 'error'); return; }
       if (room || opening || reconnecting || queued) return;
       let profile;
       try { profile = rankKey(url); }

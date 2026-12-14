@@ -467,3 +467,29 @@ test('a ranked disconnect freezes simulation until timeout instead of using AI',
     b.terminate();
   }
 });
+
+
+test('health and protocol probe advertise all supported modes and reject untrusted origins', async () => {
+  const server = await createForgeServer({port: 0});
+  const base = 'http://127.0.0.1:' + server.port;
+  const url = 'ws://127.0.0.1:' + server.port + SOCKET_PATH;
+  let peer;
+  try {
+    const res = await fetch(base + '/health');
+    assert.equal(res.status, 200);
+    const health = await res.json();
+    assert.equal(health.protocol, 205);
+    assert.deepEqual(health.modes.sort(), ['coop','cup','duel','ffa','ranked']);
+    peer = await connect(url);
+    peer.send({kind:'probe'});
+    const hello = await peer.wait(item=>item.kind==='hello');
+    assert.equal(hello.protocol,205);
+    assert.deepEqual(hello.modes.sort(),health.modes);
+    const forbidden = new WebSocket(url,{origin:'https://untrusted.invalid'});
+    await new Promise((resolve,reject)=>{
+      forbidden.on('unexpected-response',(_req,response)=>{assert.equal(response.statusCode,403);response.resume();forbidden.terminate();resolve()});
+      forbidden.on('open',()=>reject(Error('Untrusted origin admitted')));
+      forbidden.on('error',()=>{});
+    });
+  } finally {peer?.terminate();await server.close()}
+});

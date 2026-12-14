@@ -43,6 +43,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npm ci --prefix robot-forge/server
       - run: |
           # The preinstalled Microsoft apt repository is not required for Playwright.
           # Remove only its list from this disposable CI runner if present.
@@ -53,6 +54,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           status=0
           node scripts/robot-forge-browser.test.mjs || status=1
+          node scripts/robot-forge-online-browser.test.mjs || status=1
           node scripts/dashboard-browser.test.mjs || status=1
           node scripts/platform-browser.test.mjs || status=1
           exit $status

@@ -135,7 +135,8 @@ const entries=[
  {id:'robot-forge-cloud-online-v1',title:'Robot Forge – Cloud und Online',body:'Entwürfe werden lokal und über die Kontosicherung synchronisiert. Private, ungewertete Kontrollpunkt-Duelle gegen Freunde nutzen eure gespeicherten Roboter.'},
  {id:'robot-forge-online-rematch-v1',title:'Robot Forge – Freundesduelle',body:'Revanche nach beidseitiger Zustimmung, sichtbarer Cloud-Status und Matchpause bei ausbleibenden Netzwerkdaten.'},
  {id:'platform-legal-robot-forge-2026-12-14',title:'Profil und Datenschutz',body:'Profilfelder sind eindeutiger beschriftet. Die Rechtstexte erläutern Cloud-Spielstände, Freundesprofile, Sicherheitsprüfung und die Datenübertragung bei Online-Duellen.'},
- {id:'robot-forge-v205-integration',title:'Robot Forge – 3D-Version 205',body:'Die bisherige Werkstatt wird durch die vollständige 3D-Version mit Karriere, Forschung, Turnieren und Kontosicherung ersetzt. Mehrspieler benötigt einen separat eingerichteten Spielserver.'}
+ {id:'robot-forge-v205-integration',title:'Robot Forge – 3D-Version 205',body:'Die bisherige Werkstatt wird durch die vollständige 3D-Version mit Karriere, Forschung, Turnieren und Kontosicherung ersetzt. Mehrspieler benötigt einen separat eingerichteten Spielserver.'},
+ {id:'robot-forge-v205-server-check',title:'Robot Forge – Serververbindung',body:'Der Mehrspielerbereich prüft, ob der gewählte Spielserver alle v205-Modi unterstützt. Fehlt ein offizieller Server, wird dies angezeigt.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

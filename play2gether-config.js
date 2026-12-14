@@ -7,3 +7,6 @@ window.Play2GetherFirebaseConfig={
   appId:"1:793044718330:web:78d2fa5447245265e06f43"
 };
 window.Play2GetherAppCheckSiteKey="6LecSkEuAAAAAF4-iz37-Po_I7o5r4N-rGQyTR4_";
+
+// Set to the deployed official wss://…/robot-forge/socket endpoint. Empty until verified.
+window.Play2GetherRobotForgeServer = '';

@@ -15,7 +15,7 @@ import { showStandings, updateFreeForAll } from './ffa-view.js';
 import { showCareerReward, updateGarageProgress, updateProgress } from './progress-view.js';
 import { VENUES, ALL_ARENAS } from './venues.js';
 import { recordRound } from './replay.js';
-import { createOnlineClient, populateRoomControls, readInvitation } from './online.js';
+import { createOnlineClient, populateRoomControls, readInvitation, probeServer } from './online.js';
 import { CLASSES, NEUTRAL, ROOM_CODE, ROOM_MODES } from './online-state.js';
 import { createCloudBackup, initializeForgeAccount } from './cloud.js';
 import { createGallery } from './gallery.js';
@@ -2045,7 +2045,30 @@ $('online-host').onclick = () => enterOnline(true);
 $('rank-tab').onclick = () => { rankSelected = true; loadRank(true); };
 $('private-tab').onclick = () => { rankSelected = false; online.refresh(); };
 $('rank-division').onchange = $('rank-refresh').onclick = () => loadRank();
-$('online-endpoint').oninput = () => { if (rankSelected) showBoard(null); };
+let probeGeneration = 0;
+async function checkGameServer() {
+  const generation = ++probeGeneration;
+  const endpoint = $('online-endpoint').value;
+  const status = $('online-server-status');
+  if (!endpoint) { status.textContent = 'Noch kein offizieller Spielserver eingerichtet.'; return; }
+  status.textContent = 'Spielserver wird geprüft …';
+  $('online-server-check').disabled = true;
+  try {
+    await probeServer(endpoint);
+    if (generation === probeGeneration) status.textContent = 'Verbunden · 1v1, Koop, FFA, Pokal und Ranked verfügbar.';
+  } catch (error) {
+    if (generation === probeGeneration) status.textContent = error.message || 'Spielserver nicht erreichbar.';
+  } finally {
+    if (generation === probeGeneration) $('online-server-check').disabled = false;
+  }
+}
+$('online-endpoint').oninput = () => {
+  ++probeGeneration;
+  $('online-server-check').disabled = false;
+  $('online-server-status').textContent = 'Serveradresse geändert. Verbindung prüfen.';
+  if (rankSelected) showBoard(null);
+};
+$('online-server-check').onclick = () => void checkGameServer();
 $('rank-search').onclick = () => {
   const check = designIssues(book.career, history.parts, BUDGET);
   if (check.issues.length || divisionFor(check.total) !== $('rank-division').value) return;
@@ -2209,6 +2232,7 @@ populateRoomControls($('online-venue'), $('online-division'), $('online-mode'));
 initRankView();
 const invitation = readInvitation();
 $('online-endpoint').value = invitation?.endpoint || online.endpoint();
+$('online-server-status').textContent = $('online-endpoint').value ? 'Verbindung noch nicht geprüft.' : 'Noch kein offizieller Spielserver eingerichtet.';
 if (invitation) $('online-code').value = invitation.code;
 const requestedMode = new URLSearchParams(location.hash.slice(1)).get('modus');
 const requestedVenue = new URLSearchParams(location.hash.slice(1)).get('arena');
@@ -2223,6 +2247,6 @@ $('online-mode').onchange();
 changeMode(invitation || openFfa || openCup || rankSelected || requestedMode === 'online' ? 'online' : requestedMode === 'werkstatt' ? 'workshop' : 'garage');
 if (view) $('loading').hidden = true;
 save();
-if (cloud.autoEnabled()) void cloud.start();
+if (storageOwner() !== 'guest') void cloud.start();
 requestAnimationFrame(frame);
 if (!invitation && requestedMode === 'probefahrt') void navigate('practice');
