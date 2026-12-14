@@ -129,6 +129,26 @@ export const actionUpgrade = (level = 0) => 1 + level * .14;
 export const CORE = { type: 'core', x: 0, z: 0, level: 0, turn: 0, paint: PAINTS[0] };
 export const cellKey = ({ x, z, level }) => `${x}:${z}:${level}`;
 export const turnOf = value => ((value % 4) + 4) % 4;
+// Abstract condition modifiers used by the game simulation and its HUD.
+export function moduleFunction(state, capability='drive') {
+  if(state.hp==null||!state.maxHp)return 1;
+  if(state.hp<=0)return 0;
+  const r=state.hp/state.maxHp;
+  if(r>.75)return 1;
+  if(capability==='action')return r>.5?.85:r>.25?.66:.35;
+  if(capability==='drive')return r>.5?.85:r>.25?.5:.2;
+  return r>.5?1:r>.25?.5:.25;
+}
+export function moduleFault(state) {
+  if(state.detached)return 'Verbindung getrennt';
+  if(state.hp<=0)return 'Ausgefallen';
+  const spec=PARTS[state.part.type],r=state.hp/state.maxHp;
+  if(r>.75||state.part.type==='core')return '';
+  const label=spec.drive?'Antriebsleistung':spec.pulse?'Modulleistung':spec.boost?'Boost-Leistung':spec.brace?'Stabilisierung':spec.cooling||spec.boostCooling||spec.braceCooling?'Kühlleistung':null;
+  if(!label)return '';
+  const capability=spec.drive?'drive':spec.pulse?'action':'support';
+  return label+' '+Math.round(moduleFunction(state,capability)*100)+' %';
+}
 export const liveModule = (modules, capability) => modules.find(({ part, hp }) => hp > 0 && PARTS[part.type][capability]);
 export const ACTION_TYPES = Object.keys(PARTS).filter(type => PARTS[type].pulse);
 
@@ -260,7 +280,7 @@ export function constructionStats(modules) {
   for(const entry of modules){
     const part=entry.part??entry,spec=PARTS[part.type];
     if(!spec||entry.hp===0)continue;
-    const health=entry.hp!=null&&entry.maxHp>0?(entry.hp<=entry.maxHp/2?.5:1):1;
+    const health=moduleFunction(entry,spec.drive?'drive':'support');
     const m=spec.mass,x=part.x*CELL,z=part.z*CELL;
     mass+=m;mx+=m*x;my+=m*(part.level*DECK+spec.y);mz+=m*z;
     if(!part.level&&(spec.drive||part.type==='outrigger'||part.type==='skid')){

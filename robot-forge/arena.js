@@ -1,5 +1,5 @@
 import RAPIER from './vendor/rapier.mjs';
-import { CELL, DECK, PARTS, constructionStats, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
+import { CELL, DECK, PARTS, constructionStats, connected, neighbours, moduleFunction, partHealth, driveUpgrade, actionUpgrade, SHELL_BONUS, shellOf, cellKey, liveModule, selectedAction, actionTypes, rival } from './workshop.js';
 import { ALL_ARENAS as VENUES, PRACTICE_BLOCKS, zoneAt, hazardLive, railPosition, spinnerAngle } from './venues.js';
 import { FFA_LIMIT, spawnPoint, checkFinish } from './ffa.js';
 
@@ -177,7 +177,7 @@ export function createSession(parts, practice, name, options = {}) {
     if (source === 'impact') amount *= 1 - (PARTS[state.part.type].impactResistance ?? 0);
     if (source === 'flame' && PARTS[state.part.type].heatShield) amount *= .5;
     if (source !== 'test' && target.stabilityTime && target.brace?.hp > 0) {
-      amount *= 1 - PARTS[target.brace.part.type].brace.absorption;
+      amount *= 1 - PARTS[target.brace.part.type].brace.absorption * moduleFunction(target.brace,'support');
     }
     const removed = state.hp - amount < 1e-8 ? state.hp : amount;
     state.hp -= removed;
@@ -203,7 +203,43 @@ export function createSession(parts, practice, name, options = {}) {
       .setLinearDamping(.48).setAngularDamping(.65).setCcdEnabled(true));
     world.createCollider(colliderFor(state.part, false).setRestitution(.38), body);
     fragments.push({ body, part: state.part, owner: target.index, born: session.elapsed, expires: session.elapsed + 8 });
+    detachDisconnected(target);
     return removed;
+  }
+
+  // A disconnected set becomes one rigid compound game object, not independent pieces.
+  function detachDisconnected(robot) {
+    const live=robot.modules.filter(m=>m.hp>0);
+    if(!live.some(m=>m.part.type==='core'))return;
+    const reachable=connected(live.map(m=>m.part));
+    const remaining=new Map(live.filter(m=>!reachable.has(cellKey(m.part))).map(m=>[cellKey(m.part),m]));
+    while(remaining.size){
+      const first=remaining.values().next().value,group=[first];
+      remaining.delete(cellKey(first.part));
+      for(let i=0;i<group.length;i++)for(const adjacent of neighbours(group[i].part)){
+        const key=cellKey(adjacent),next=remaining.get(key);
+        if(next){remaining.delete(key);group.push(next)}
+      }
+      const q=robot.body.rotation(),origin=robot.body.translation(),v=robot.body.linvel(),spin=robot.body.angvel();
+      const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(origin.x,origin.y,origin.z)
+        .setRotation(q).setLinvel(v.x,v.y+.3,v.z).setAngvel(spin).setLinearDamping(.48).setAngularDamping(.65).setCcdEnabled(true));
+      for(const state of group){
+        const p=moduleTransform(robot,state.part);
+        owners.delete(state.collider.handle);world.removeCollider(state.collider,true);
+        world.createCollider(colliderFor(state.part,true),body);
+        state.detached=true;state.hp=0;
+        const offset=mountingOffset(state.part);
+        // Existing view and network code receive one pose per detached module.
+        const proxy={
+          handle:'group:'+body.handle+':'+cellKey(state.part),
+          translation(){const pos=body.translation(),o=rotate(offset,body.rotation());return {x:pos.x+o.x,y:pos.y+o.y,z:pos.z+o.z}},
+          rotation:()=>body.rotation(),linvel:()=>body.linvel()
+        };
+        fragments.push({body:proxy,rigidBody:body,part:state.part,owner:robot.index,born:session.elapsed,expires:session.elapsed+8});
+        effects.push({kind:'impact',...p,broken:false,color:'#ffad45'});
+      }
+      robot.moves=robot.moves.filter(move=>robot.modules[move.index]?.hp>0);
+    }
   }
 
   function driveStats(robot) {
@@ -214,7 +250,7 @@ export function createSession(parts, practice, name, options = {}) {
     for (const { part, hp, maxHp, level } of robot.modules) {
       const spec = PARTS[part.type];
       if (hp === 0) continue;
-      const strength = hp <= maxHp / 2 ? .5 : 1;
+      const strength = moduleFunction({hp,maxHp},spec.drive?'drive':'support');
       if (!part.level) {
         const halfX = spec.shape[part.turn % 2 ? 2 : 0] / 2;
         const halfZ = spec.shape[part.turn % 2 ? 0 : 2] / 2;
@@ -279,7 +315,7 @@ export function createSession(parts, practice, name, options = {}) {
       const boost = store && PARTS[store.part.type].boost;
       robot.boost = boost?.cooldown ?? 4;
       robot.boostTime = (boost?.duration ?? .65) * (robot.shell.duration ?? 1);
-      robot.boostFactor = boost?.factor ?? 1.62;
+      robot.boostFactor = 1+((boost?.factor ?? 1.62)-1)*(store?moduleFunction(store,'support'):1);
       effects.push({ kind: 'boost', ...body.translation(), color: robot.index ? '#77dce8' : '#ffae6c' });
     }
     const brace = input.stability && !robot.stability && liveModule(robot.modules, 'brace');
@@ -287,7 +323,7 @@ export function createSession(parts, practice, name, options = {}) {
       const profile = PARTS[brace.part.type].brace;
       robot.brace = brace;
       robot.stability = profile.cooldown;
-      robot.stabilityTime = profile.duration;
+      robot.stabilityTime = profile.duration * moduleFunction(brace,'support');
       effects.push({ kind: 'brace', ...body.translation(), color: '#b0ddfe' });
     }
     const activeBrace = robot.stabilityTime && robot.brace?.hp > 0 ? PARTS[robot.brace.part.type].brace : null;
@@ -307,8 +343,8 @@ export function createSession(parts, practice, name, options = {}) {
       body.applyTorqueImpulse({ x: -z * spin, y: 0, z: x * spin }, true);
       robot.recovery = .8;
     }
-    const bracePower = robot.stabilityTime * (activeBrace?.balance ?? 0);
-    const bracePowerNow = activeBrace?.balance ?? 0;
+    const bracePower = robot.stabilityTime * (activeBrace?.balance ?? 0) * (robot.brace?moduleFunction(robot.brace,'support'):1);
+    const bracePowerNow = (activeBrace?.balance ?? 0) * (robot.brace?moduleFunction(robot.brace,'support'):1);
     const supportPower = support + bracePowerNow * 5;
     const correction = up.y > .45 ? Math.max(.5, 3.8 - risk * 3.6) + supportPower * 1.65
       : lift ? 8 + Math.min(robot.tiltTime, 2) * 2 : 0;
@@ -336,7 +372,7 @@ export function createSession(parts, practice, name, options = {}) {
           const yaw = part.turn * Math.PI / 2;
           const axis = rotate({ x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }, q);
           const power = clamp(input.forward - (Math.sign(part.x) || 0) * input.turn * .65, -1, 1);
-          const health = module.hp > module.maxHp / 2 ? 1 : .5;
+          const health = moduleFunction(module,'drive');
           const force = power * spec.drive[0] * health * mass * DT * .65 / Math.max(1, drive.amount);
           const point = moduleTransform(robot, part);
           body.applyImpulseAtPoint({ x: axis.x * force, y: 0, z: axis.z * force },
@@ -414,7 +450,7 @@ export function createSession(parts, practice, name, options = {}) {
     for (const [index, state] of robot.modules.entries()) {
       if (state.hp <= 0 || state.part.type !== type) continue;
       const profile = PARTS[type].pulse;
-      robot.cooldowns[type] = profile.cooldown;
+      robot.cooldowns[type] = Math.max(robot.cooldowns[type]||0,profile.cooldown*(1+(1-moduleFunction(state,'action'))*.65));
       if (profile.contact) robot.moves.push({ index, start: session.elapsed, spent: false });
       else pulse(robot, state);
     }
@@ -443,7 +479,7 @@ export function createSession(parts, practice, name, options = {}) {
   function pulse(robot, state) {
     const start = moduleTransform(robot, state.part);
     const facing = rotate(rotate({ x: 0, y: 0, z: 1 }, axisRotation(state.part.turn * Math.PI / 2, 'y')), robot.body.rotation());
-    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
+    const strength = moduleFunction(state,'action') * actionUpgrade(state.level);
     const profile = PARTS[state.part.type].pulse;
     const { range, cone, damage: power, push } = profile;
     effects.push({ kind: 'pulse', ...start, facing, range, cone, color: robot.index ? '#73eaff' : '#ffc07b' });
@@ -488,7 +524,7 @@ export function createSession(parts, practice, name, options = {}) {
     if (profile.tick) move.nextHit = session.elapsed + profile.tick;
     else move.spent = true;
     const { other, point } = hits[0];
-    const strength = (state.hp <= state.maxHp / 2 ? .66 : 1) * actionUpgrade(state.level);
+    const strength = moduleFunction(state,'action') * actionUpgrade(state.level);
     applyModuleHits(robot, hits, profile.damage * strength / ticks, profile.heat ? 'flame' : 'impact', profile.spread ?? .95);
     const power = strength / ticks * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
     const force = other.body.mass() * profile.push * power;
@@ -746,9 +782,11 @@ export function createSession(parts, practice, name, options = {}) {
     }
     updateVenue();
     collide();
+    const removedBodies=new Set();
     for (let i = fragments.length - 1; i >= 0; i--) {
       if (session.elapsed < fragments[i].expires) continue;
-      world.removeRigidBody(fragments[i].body);
+      const body=fragments[i].rigidBody??fragments[i].body;
+      if(!removedBodies.has(body)){world.removeRigidBody(body);removedBodies.add(body)}
       fragments.splice(i, 1);
     }
     if (!opponent) return;

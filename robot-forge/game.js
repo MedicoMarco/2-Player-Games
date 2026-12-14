@@ -1,4 +1,4 @@
-import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, constructionStats, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
+import { BUDGET, CATEGORIES, CORE, PAINTS, PATTERNS, liveryOf, withLivery, PARTS, constructionStats, moduleFault, partHealth, driveUpgrade, actionUpgrade, canStrafe, liveModule, cellKey, inside, mount, reflected, replaceHistory, stepHistory,
   SERIES, SHELLS, SHELL_BONUS, shellOf, withShell, arenaBuild, actionTypes, catalogEntries, turnGroup, turnOf, validate } from './workshop.js';
 import { createSession, damageStage, DURATION, DT, KO_SECONDS, loadPhysics } from './arena.js';
 import { ACTION_KEYS, assignBinding, bindingsFor, bindDriveButton, driveAxes } from './controls.js';
@@ -1460,7 +1460,7 @@ function updateHud() {
   $('test-graphics').hidden = !inspecting;
   if (inspecting) {
     const target = session.player.modules[session.inspect];
-    const condition = conditionNames[damageStage(target)] + ' · ' + Math.ceil(target.hp * 100 / target.maxHp) + ' %';
+    const condition = (moduleFault(target)||conditionNames[damageStage(target)]) + ' · ' + Math.ceil(target.hp * 100 / target.maxHp) + ' % LP';
     if ($('test-condition').value !== condition) $('test-condition').value = condition;
     $('test-hit').disabled = !target.hp;
   }
@@ -1492,7 +1492,7 @@ function updateHud() {
     if (meter.value !== hp) meter.value = hp;
     if (row.dataset.state === tag) return;
     row.dataset.state = tag;
-    state.textContent = tag === 'off' && !index ? 'Deaktiviert' : conditionNames[tag];
+    state.textContent = tag === 'off' && !index ? 'Deaktiviert' : moduleFault(session.player.modules[index])||conditionNames[tag];
   });
   const sideways = canStrafe(session.player.modules);
   $('omni-help').hidden = $('touch-strafe').hidden = !sideways;
