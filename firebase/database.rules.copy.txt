@@ -955,7 +955,18 @@
             ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('role').val() === 'admin' && data.exists() && newData.exists()",
             ".validate": "newData.isString() && newData.val().length <= 50 && newData.val().replace(' ', '').replace('\\n', '').replace('\\r', '').replace('\\t', '').length > 0 && !newData.val().matches(/[\\r\\n\\t]/)"
           },
-          "icon": {},
+          "icon": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('role').val() === 'admin' && newData.exists()",
+            ".validate": "newData.isString() && newData.val().matches(/^(team|star|bolt|moon)$/)"
+          },
+          "description": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('role').val() === 'admin'",
+            ".validate": "newData.isString() && newData.val().length <= 500"
+          },
+          "photo": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('role').val() === 'admin'",
+            ".validate": "newData.isString() && newData.val().length <= 48000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/)"
+          },
           "owner": {},
           "created": {},
           "closed": {},

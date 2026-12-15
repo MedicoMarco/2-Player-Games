@@ -234,3 +234,20 @@ test('private chat aliases belong only to the account that sets them',async()=>{
  await assertFails(set(ref(db('alice'),path),'   '));
  await assertSucceeds(remove(ref(db('alice'),path)));
 });
+
+test('group profile fields can only be changed by group admins and are bounded',async()=>{
+ const gid='-RenameGroup00000001',path='groups/'+gid;
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{
+  [path]:{info:{name:'Group',icon:'team',owner:'alice',created:1000},members:{'00':{uid:'alice',name:'alice',role:'admin',since:1000},'01':{uid:'bob',name:'bob',role:'admin',since:1000},'02':{uid:'mod',name:'mod',role:'member',since:1000}}},
+  ['groupIndex/alice/'+gid]:'00',['groupIndex/bob/'+gid]:'01',['groupIndex/mod/'+gid]:'02'
+ }));
+ const photo='data:image/jpeg;base64,/9j/AA==';
+ await assertSucceeds(update(ref(db('bob'),path+'/info'),{name:'Renamed',description:'Welcome',icon:'star',photo}));
+ assert.equal((await get(ref(db('mod'),path+'/info/description'))).val(),'Welcome');
+ for(const field of ['description','photo','icon'])await assertFails(set(ref(db('mod'),path+'/info/'+field),'Unauthorized'));
+ await assertFails(set(ref(db('bob'),path+'/info/description'),'x'.repeat(501)));
+ await assertFails(set(ref(db('bob'),path+'/info/photo'),'https://example.com/image.jpg'));
+ await assertFails(set(ref(db('bob'),path+'/info/photo'),'data:image/svg+xml;base64,AAAA'));
+ await assertFails(set(ref(db('bob'),path+'/info/photo'),'data:image/jpeg;base64,'+'A'.repeat(48000)));
+ await assertSucceeds(update(ref(db('alice'),path+'/info'),{description:null,photo:null}));
+});
