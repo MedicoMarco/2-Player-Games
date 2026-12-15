@@ -49,12 +49,10 @@ const DriftRace = (() => {
       if (!room || pane !== 'lobby') return;
       const drivers = members(room);
       const count = drivers.length;
-      const list = drivers.map(driver => `<li>${escape(driver.name)}${driver.uid === room.host ? ' · Host' : ''}</li>`).join('');
+      const list = drivers.map(driver => `<li class="rl-friend"><span class="rl-avatar">${escape(driver.name.slice(0,2).toUpperCase())}</span><div class="rl-person"><strong>${escape(driver.name)}</strong><small>${driver.uid===room.host?'Host':'Verbunden'}</small></div></li>`).join('');
       const options = COURSES.map((c, i) => btn(`course:${i}`, c.name, !host || i === course, i === course ? 'drace-selected' : 'g')).join('');
-      const invite = host ? env.friends().slice(0, 10).map(friend => btn(`invite:${friend.uid}`, `+ ${escape(friend.name)}`,!!env.session.inv[friend.uid],'g')).join('') : '';
-      show(shell('Online-Rennlobby', `<div class=drace-actions><input id=luroomcode value="${escape(code)}" readonly aria-label="Einladungscode">${btn('copy','Code kopieren')}${btn('leave','Verlassen',false,'g')}</div>
-        <div class=drace-actions>${options}</div><h3>${count} / 10 Fahrer</h3><ul class=drace-drivers>${list}</ul>
-        ${invite ? `<div class=drace-actions>${invite}</div>` : ''}<div class=drace-actions>${host ? btn('start',count >= 2 ? 'Rennen starten' : 'Warte auf einen Mitfahrer',busy || count < 2) : '<p>Der Host startet das Rennen.</p>'}</div>`));
+      const invite = host ? env.friends().filter(friend=>!drivers.some(driver=>driver.uid===friend.uid)).map(friend => `<div class="rl-friend"><span class="rl-avatar">${escape(friend.name.slice(0,2).toUpperCase())}</span><div class="rl-person"><strong>${escape(friend.name)}</strong></div>${btn(`invite:${friend.uid}`,env.session.inv[friend.uid]?'Eingeladen':'Einladen',!!env.session.inv[friend.uid],'g')}</div>`).join('') : '';
+      show(`<main class="p2g-room-lobby drace rl-race"><header class="rl-header"><div class="rl-heading"><small>ONLINE-LOBBY</small><h2>Drift Duell</h2><span>${count} / 10 Fahrer</span></div><div class="rl-code"><label for="luroomcode">Raumcode</label><div><input id=luroomcode value="${escape(code)}" readonly aria-label="Einladungscode">${btn('copy','Kopieren',false,'g')}</div></div></header><div class="rl-grid${host?'':' rl-single'}"><section class="rl-panel"><div class="rl-section-head"><h3>Fahrer</h3><span>${count} / 10</span></div><ul class="rl-friends">${list}</ul><h4>Strecke</h4><div class="drace-actions">${options}</div></section>${host?`<aside class="rl-panel rl-invite-panel"><h3>Einladen</h3><button type="button" class="btn rl-group-btn" data-room-group-invite>Chatgruppe einladen <span>›</span></button><h4>Freunde</h4><div class="rl-friends">${invite||'<p class="rl-empty">Keine weiteren Freunde.</p>'}</div></aside>`:''}</div><footer class="rl-footer">${btn('leave','Verlassen',false,'g')}${host?btn('start','Rennen starten',busy||count<2,'rl-start'):'<span>Warte auf den Host</span>'}</footer></main>`);
     }
 
     function readyEngine(seed, zones, selectedNames, player, targets, ownChallenge) {

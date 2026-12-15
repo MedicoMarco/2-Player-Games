@@ -1399,6 +1399,30 @@ function olLobbyGroupInvite(){
  const timer=setInterval(refresh,1000);dialog.addEventListener('close',()=>{clearInterval(timer);dialog.remove()},{once:true});
  dialog.showModal();refresh();close.focus({preventScroll:true});
 }
+// The actual in-game lobby, not the invitation notification.
+function olRoomFriendCards(room){
+ const occupied=new Set(Object.values(room.seats||{}).filter(p=>p.k==='p').map(p=>p.uid));
+ const friends=Object.keys(OL.F||{}).filter(u=>!occupied.has(u)&&olAllowed(u));
+ const rank=u=>OL.P[u]?.g?1:OL.P[u]?2:0;
+ friends.sort((a,b)=>rank(b)-rank(a)||olNameOf(a).localeCompare(olNameOf(b),'de'));
+ return friends.map(u=>{
+  const name=olNameOf(u),busy=!!OL.P[u]?.g,sent=Number(LUN.inv[u])>olNow()-45000;
+  const status=sent?'Eingeladen':busy?'Im Spiel':OL.P[u]?'Online':'Offline';
+  return '<div class="rl-friend"><span class="rl-avatar">'+olEsc(name.slice(0,2).toUpperCase())+'</span><div class="rl-person"><strong>'+olEsc(name)+'</strong><small><i class="rl-dot '+(OL.P[u]&&!busy?'online':busy?'busy':'')+'"></i>'+status+'</small></div><button type="button" class="btn rl-invite" data-lu="inv" data-u="'+olEsc(u)+'" '+(busy||sent?'disabled':'')+'>'+(sent?'✓':busy?'–':'Einladen')+'</button></div>';
+ }).join('')||'<p class="rl-empty">'+(Object.keys(OL.F||{}).length?'Keine weiteren Freunde.':'Keine Freunde.')+'</p>'+(Object.keys(OL.F||{}).length?'':'<button type="button" class="btn g" data-lu="frs">Freunde hinzufügen</button>');
+}
+function olRoomLobbyHTML(room,seats,colors,ready,extra=''){
+ const host=LUN.role==='host',players=seats.filter(p=>p.k==='p').length,open=seats.filter(p=>p.k==='open').length;
+ const active=seats.filter(p=>p.k==='p'||p.k==='cpu').length;
+ const slots=seats.map((p,i)=>{
+  const occupied=p.k==='p',name=occupied?p.name||'Spieler':p.k==='cpu'?'Computer':p.k==='open'?'Freier Platz':'Deaktiviert';
+  const role=occupied?(p.uid===room.host?'Host':p.uid===OL.me?'Du':'Verbunden'):p.k==='open'?'Offen':p.k==='cpu'?'KI':'Aus';
+  const control=!host||i===0?'':occupied?'<button type="button" class="btn g rl-remove" data-lu="sk" data-s="'+i+'" data-v="open" aria-label="Spieler entfernen">×</button>':'<div class="rl-seat-controls" role="group" aria-label="Platz '+(i+1)+'">'+[['open','Offen'],['cpu','KI'],['off','Aus']].map(([v,label])=>'<button type="button" data-lu="sk" data-s="'+i+'" data-v="'+v+'" aria-pressed="'+(p.k===v)+'" class="'+(p.k===v?'selected':'')+'">'+label+'</button>').join('')+'</div>';
+  return '<article class="rl-seat" data-seat-state="'+olEsc(p.k)+'" style="--seat-color:'+olEsc(colors[i]||'#9ca3af')+'"><div class="rl-seat-id"><span class="rl-avatar">'+(occupied?olEsc(name.slice(0,2).toUpperCase()):p.k==='cpu'?'KI':p.k==='open'?'+':'–')+'</span><div class="rl-person"><small>Platz '+(i+1)+'</small><strong>'+olEsc(name)+'</strong><small>'+role+'</small></div>'+ (occupied?control:'')+'</div>'+(!occupied?control:'')+'</article>';
+ }).join('');
+ const invite=host&&open?'<aside class="rl-panel rl-invite-panel"><div class="rl-section-head"><h3>Einladen</h3></div><button type="button" class="btn rl-group-btn" data-room-group-invite>Chatgruppe einladen <span>›</span></button><h4>Freunde</h4><div id="lufr" class="rl-friends">'+olRoomFriendCards(room)+'</div></aside>':'';
+ return '<main class="p2g-room-lobby"><header class="rl-header">'+olInviteArtwork(room.game)+'<div class="rl-heading"><small>ONLINE-LOBBY</small><h2>'+olEsc(olGameName(room.game))+'</h2><span>'+players+' Spieler · '+open+' frei'+(active>players?' · '+(active-players)+' KI':'')+'</span></div><div class="rl-code"><label for="luroomcode">Raumcode</label><div><input id="luroomcode" readonly value="'+olEsc(LUN.code)+'" aria-label="Raumcode"><button type="button" class="btn g" data-lu="copycode">Kopieren</button></div></div></header><div class="rl-grid'+(invite?'':' rl-single')+'"><section class="rl-panel"><div class="rl-section-head"><h3>Spielerplätze</h3><span>'+players+' / '+seats.length+'</span></div><div class="rl-seats">'+slots+'</div>'+extra+'</section>'+invite+'</div><footer class="rl-footer"><button type="button" class="btn g" data-lu="leave">Verlassen</button>'+(host?'<div class="rl-footer-action"><small>'+(!ready?(open?'Offene Plätze besetzen oder schließen':'Mindestens 2 Spieler erforderlich'):'')+'</small><button type="button" class="btn rl-start" data-lu="start" '+(ready?'':'disabled')+'>Spiel starten</button></div>':'<span>Warte auf den Host</span>')+'</footer></main>';
+}
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
  let b=document.getElementById('ol-lobby-share');
@@ -1424,6 +1448,7 @@ function olLobbyShareButton(){
 
 /* ---- Klick-Verteilung ---- */
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-room-group-invite]')){e.preventDefault();olLobbyGroupInvite();return;}
   const b=e.target.closest('[data-o]');
   if(!b){
     // Row padding is clickable too, but never turn an action or disabled control into navigation.
