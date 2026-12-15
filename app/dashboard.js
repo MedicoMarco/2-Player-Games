@@ -501,6 +501,30 @@ function profileRecords(){
 }
 // Friend-only cards: never read or expose a friend's private progress.
 const profileIcons={"initial":"Buchstabe","knight":"♞","rook":"♜","dice":"⚄","crown":"♛","star":"★","sun":"☀","moon":"☾","leaf":"❧","bolt":"ϟ","diamond":"◆","heart":"♥","target":"◎"},profileColors={"sage":["Salbei","#76ad80"],"ocean":["Ozean","#759fcb"],"sand":["Sand","#d3af54"],"brick":["Terrakotta","#d66d57"],"teal":["Petrol","#68aeb0"],"rose":["Altrosa","#d47b90"],"slate":["Schiefer","#9ca8a3"],"cream":["Creme","#e6d9bb"]},profileBanners={"linen":"Leinen","grid":"Spielfeld","stripes":"Streifen","plain":"Einfarbig"},profileTitles={"none":"Kein Titel","strategist":"Strategie-Fan","puzzle":"Rätsel-Fan","racer":"Rennsport-Fan","team":"Teamspieler","arcade":"Arcade-Fan","classic":"Brettspiel-Fan","explorer":"Entdecker"};
+// XP is derived from existing achievements, not session length or repeatable matches.
+const prestigeBanners=Object.freeze({"cobalt":{"name":"Cobalt Horizon","need":1},"ember":{"name":"Emberfall","need":2},"jade":{"name":"Jade Dynasty","need":3},"arctic":{"name":"Arctic Crown","need":4},"solar":{"name":"Solar Flare","need":5},"carbon":{"name":"Carbon Velocity","need":6},"abyss":{"name":"Abyssal Tide","need":8},"copper":{"name":"Copper Foundry","need":10},"aurora":{"name":"Aurora Atlas","need":12},"desert":{"name":"Dune Sovereign","need":14},"storm":{"name":"Stormbreaker","need":16},"ruby":{"name":"Ruby Monarch","need":18},"orbit":{"name":"Orbital Eclipse","need":20},"obsidian":{"name":"Obsidian Edge","need":23},"phoenix":{"name":"Phoenix Ascendant","need":26},"emerald":{"name":"Emerald Citadel","need":29},"royal":{"name":"Royal Dominion","need":32},"celestial":{"name":"Celestial Forge","need":35},"singularity":{"name":"Singularity","need":38},"infinity":{"name":"Imperial Infinity","need":40}});
+const xpForAchievements=n=>100*Math.max(0,Math.min(Object.keys(ACI).length,Number.isSafeInteger(n)?n:0));
+const xpLevel=n=>1+Math.floor(xpForAchievements(n)/200);
+const bannerAvailable=(id,n)=>Object.hasOwn(profileBanners,id)&&(!Object.hasOwn(prestigeBanners,id)||xpForAchievements(n)>=prestigeBanners[id].need*100);
+for(const [id,b] of Object.entries(prestigeBanners))profileBanners[id]=b.name;
+function profileXpPanel(n){
+ const xp=xpForAchievements(n),level=xpLevel(n),max=Object.keys(ACI).length*100;
+ const section=el('section','pd-xp-panel'),head=el('div','pd-xp-head');
+ head.append(el('strong','','Level '+level),el('span','',fmt.format(xp)+' XP'));
+ const bar=el('progress','pd-xp-progress');bar.max=200;bar.value=xp===max?200:xp%200;bar.setAttribute('aria-label','Level-Fortschritt');
+ section.append(head,bar,el('small','pd-muted',xp===max?'Alle verfügbaren Erfolge erreicht.':fmt.format(xp%200)+' / 200 XP · 100 XP pro freigeschaltetem Erfolg'));
+ return section;
+}
+function prestigeGallery(selected,n,onPick,busy){
+ const details=el('details','pd-xp-gallery'),summary=el('summary','pd-settings-summary'),grid=el('div','pd-xp-grid');
+ details.open=true;summary.append(el('strong','','Banner-Kollektion'),el('small','',Object.keys(prestigeBanners).filter(id=>bannerAvailable(id,n)).length+' / '+Object.keys(prestigeBanners).length+' freigeschaltet'));
+ for(const [id,b] of Object.entries(prestigeBanners)){
+  const available=bannerAvailable(id,n),tile=button('',()=>onPick(id),'pd-xp-tile'),art=el('span','pd-profile-banner');
+  art.dataset.banner=id;art.setAttribute('aria-hidden','true');tile.dataset.prestige=id;tile.setAttribute('aria-pressed',String(selected===id));tile.disabled=busy||!available;
+  tile.append(art,el('strong','',b.name),el('small','',available?'Freigeschaltet':b.need+' Erfolge · '+fmt.format(b.need*100)+' XP'));grid.append(tile);
+ }
+ details.append(summary,grid);return details;
+}
 const profileDefault=()=>({v:1,icon:'initial',color:'sage',banner:'linen',title:'none',favorite:'none'});
 const profileNumber=v=>Math.min(2147483647,count(v));
 function cleanProfileCard(raw){
@@ -528,10 +552,10 @@ function watchProfile(uid){
   w.callback=snap=>{if(!current())return;w.status='ready';w.card=cleanProfileCard(snap.val());if(!profileEdit)redraw()};
   w.ref.on('value',w.callback,()=>{if(!current())return;w.status='error';w.card=profileDefault();profileEdit=null;redraw()});
  }catch(_){w.status='error'}
- if(uid!==owner){
+ {
   try{
    w.statsRef=OL.db.ref('users/'+uid+'/profileStats');
-   w.statsCallback=snap=>{if(!current())return;w.stats=cleanPublicStats(snap.val());w.statsStatus='ready';redraw()};
+   w.statsCallback=snap=>{if(!current())return;w.stats=cleanPublicStats(snap.val());w.statsStatus='ready';if(!profileEdit)redraw()};
    w.statsRef.on('value',w.statsCallback,()=>{if(!current())return;w.stats=null;w.statsStatus='error';redraw()});
   }catch(_){w.statsStatus='error'}
  }
@@ -541,11 +565,11 @@ function profileAvatar(name,card,large=true){
  const avatar=el('span','pd-avatar pd-custom-avatar'+(large?' pd-avatar-large':''),card.icon==='initial'?(name||'?').slice(0,1).toUpperCase():profileIcons[card.icon]);
  avatar.style.setProperty('--profile-color',profileColors[card.color][1]);avatar.setAttribute('aria-hidden','true');return avatar;
 }
-function profileIdentity(name,card,subtitle){
+function profileIdentity(name,card,subtitle,achievementCount=0){
  const identity=el('section','pd-profile-identity');identity.style.setProperty('--profile-color',profileColors[card.color][1]);
- const banner=el('div','pd-profile-banner');banner.dataset.banner=card.banner;banner.setAttribute('aria-hidden','true');
+ const banner=el('div','pd-profile-banner');banner.dataset.banner=bannerAvailable(card.banner,achievementCount)?card.banner:'linen';banner.setAttribute('aria-hidden','true');
  const content=el('div','pd-profile-identity-content'),text=el('div','pd-profile-identity-text');
- text.append(el('h2','',name));if(card.title!=='none')text.append(el('span','pd-profile-title',profileTitles[card.title]));if(subtitle)text.append(el('p','pd-muted',subtitle));
+ text.append(el('h2','',name));if(card.title!=='none')text.append(el('span','pd-profile-title',profileTitles[card.title]));if(subtitle)text.append(el('p','pd-muted',subtitle));text.append(el('span','pd-xp-level','Level '+xpLevel(achievementCount)));
  content.append(profileAvatar(name,card),text);identity.append(banner,content);
  const favorite=game(card.favorite);
  if(favorite){const f=el('div','pd-profile-favorite'),image=el('img');image.src='./previews/'+favorite.id+'.webp';image.alt='';image.loading='lazy';f.append(image,el('span','','Lieblingsspiel'),el('strong','',favorite.n));identity.append(f)}
@@ -553,24 +577,26 @@ function profileIdentity(name,card,subtitle){
 }
 function profileEditor(w){
  if(!profileEdit)profileEdit={draft:cleanProfileCard(w.card),busy:false,message:''};
- const e=profileEdit,box=el('section','pd-profile-editor'),preview=el('div','pd-profile-preview'),form=el('div','pd-profile-fields'),status=el('p','pd-muted',e.message);
+ const e=profileEdit,box=el('section','pd-profile-editor'),preview=el('div','pd-profile-preview'),form=el('div','pd-profile-fields'),status=el('p','pd-muted',e.message),n=w.stats?.achievements||0;
+ if(!bannerAvailable(e.draft.banner,n))e.draft.banner='linen';
  box.append(el('h3','','Profil gestalten'));
- const update=()=>preview.replaceChildren(profileIdentity(OL.name||'Dein Konto',e.draft,'Vorschau'));
- const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners)],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
- for(const [label,key,values] of fields){const [row,select]=selectField(label,values,e.draft[key]);select.disabled=e.busy;select.onchange=()=>{e.draft[key]=select.value;update()};form.append(row)}
+ const update=()=>preview.replaceChildren(profileIdentity(OL.name||'Dein Konto',e.draft,'Vorschau',n));
+ let bannerSelect;let gallery;const pick=id=>{if(e.busy||!bannerAvailable(id,n))return;e.draft.banner=id;if(bannerSelect)bannerSelect.value=id;update();gallery?.querySelectorAll('[data-prestige]').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.prestige===id)))};
+ const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners).filter(([id])=>bannerAvailable(id,n))],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
+ for(const [label,key,values] of fields){const [row,select]=selectField(label,values,e.draft[key]);select.disabled=e.busy;if(key==='banner')bannerSelect=select;select.onchange=()=>{if(key==='banner')pick(select.value);else{e.draft[key]=select.value;update()}};form.append(row)}
  const actions=el('div','pd-action-row');
  const saveButton=button(e.busy?'Wird gespeichert …':'Profil speichern',async()=>{
   if(e.busy||profileWatch!==w||profileAccount()!==w.owner)return;
   e.busy=true;e.message='';renderProfileIdentity();
   try{
-   const card=cleanProfileCard(e.draft);delete card.stats;await w.ref.update(card);
+   const card=cleanProfileCard(e.draft);if(!bannerAvailable(card.banner,w.stats?.achievements||0))throw Error('banner-locked');delete card.stats;await w.ref.update(card);
    if(profileWatch!==w||profileAccount()!==w.owner||profileEdit!==e)return;
    w.card=card;w.status='ready';profileEdit=null;renderProfileIdentity();toast('Profil gespeichert.');
   }catch(_){if(profileWatch!==w||profileEdit!==e)return;e.busy=false;e.message='Profil konnte nicht gespeichert werden. Prüfe deine Verbindung oder ob die neuen Firebase-Regeln aktiv sind.';renderProfileIdentity()}
  },'pd-primary');saveButton.disabled=e.busy;
  const cancel=button('Abbrechen',()=>{profileEdit=null;renderProfileIdentity()});cancel.disabled=e.busy;
  actions.append(saveButton,cancel);status.setAttribute('role','status');
- box.append(preview,form,status,actions);update();return box;
+ gallery=prestigeGallery(e.draft.banner,n,pick,e.busy);box.append(preview,form,gallery,status,actions);update();return box;
 }
 function renderProfileIdentity(){
  if(route!=='profile')return;const slot=profile.querySelector('.pd-profile-top');if(!slot)return;
@@ -583,12 +609,12 @@ function renderProfileIdentity(){
   if(w?.status==='error'){slot.replaceChildren(back,el('p','pd-empty','Dieses Profil ist nicht verfügbar.'));return}
   if(w?.status!=='ready'){slot.replaceChildren(back,el('p','pd-muted','Profil wird geladen …'));return}
   const actions=el('div','pd-action-row');actions.append(button('Chat öffnen',()=>{if(canViewFriend(friend))root.directChat?.open(friend)},'pd-primary'));
-  slot.replaceChildren(back,profileIdentity(name,card,subtitle),actions);
+  slot.replaceChildren(back,profileIdentity(name,card,subtitle,w.stats?.achievements||0),actions);
   slot.append(friendStatsPanel(w));
   return;
  }
  if(profileEdit&&w?.status==='ready'){slot.replaceChildren(profileEditor(w));return}
- const a=profileIdentity(name,card,subtitle),actions=el('div','pd-action-row');
+ const a=profileIdentity(name,card,subtitle,owner?(w?.stats?.achievements||0):spDone()),actions=el('div','pd-action-row');
  if(owner){const edit=button('Profil bearbeiten',()=>{if(w?.status==='ready'){profileEdit={draft:cleanProfileCard(w.card),busy:false,message:''};renderProfileIdentity()}},'pd-primary');edit.disabled=w?.status!=='ready';actions.append(edit)}
  actions.append(button(OL.me?'Konto verwalten':'Anmelden oder registrieren',()=>olOpen(),owner?'pd-button':'pd-primary'));slot.replaceChildren(a,actions);
  if(w?.status==='loading')slot.append(el('p','pd-muted','Profil wird geladen …'));
@@ -714,7 +740,7 @@ function renderProfile(){
  for(const [label,value,key] of [['Gespielte Matches',values.matches,'matches'],['Siege Spieler 1',values.wins,'wins'],['Favoriten',S.fav.length,'favorites'],['Erfolge',values.achievements,'achievements']]){const box=el('div','pd-stat');box.dataset.ownStat=key;box.append(el('strong','',fmt.format(value)),el('span','',label));stats.append(box)}
  const reaction=el('div','pd-stat');reaction.dataset.profileReaction='';reaction.append(el('strong','',Number.isFinite(S.rc)&&S.rc>0?fmt.format(S.rc)+' ms':'–'),el('span','','Beste Reaktion'));
  const first=el('div','pd-stat');first.dataset.profileFirst='';first.append(el('strong','','–'),el('span','','1. Plätze in Ranglisten'),el('small','pd-muted',''));
- stats.append(reaction,first);profile.append(stats,profileFriends(),profileAchievements());refreshProfileRanks();
+ stats.append(reaction,first);profile.append(profileXpPanel(values.achievements),stats,profileFriends(),profileAchievements());refreshProfileRanks();
  const records=profileRecords();if(records)profile.append(records);
 }
 function openFriendProfile(uid){
@@ -730,6 +756,7 @@ function refreshProfileAccess(){
  if(!friendProfileUid){
   if(profileAccount()&&!profileWatch)renderProfileIdentity();
   const stats=ownProfileStats();for(const [key,value] of Object.entries({...stats,favorites:S.fav.length})){const node=profile.querySelector('[data-own-stat="'+key+'"] strong');if(node)node.textContent=fmt.format(value)}
+  const xpPanel=profile.querySelector('.pd-xp-panel');if(xpPanel&&xpPanel.querySelector('.pd-xp-head span')?.textContent!==fmt.format(xpForAchievements(stats.achievements))+' XP')xpPanel.replaceWith(profileXpPanel(stats.achievements));
   const reaction=profile.querySelector('[data-profile-reaction] strong');if(reaction)reaction.textContent=Number.isFinite(S.rc)&&S.rc>0?fmt.format(S.rc)+' ms':'–';
   refreshProfileRanks();
   const signature=JSON.stringify([OL.blocksReady,Object.keys(OL.F||{}).filter(canViewFriend).map(u=>[u,olNameOf(u),!!OL.P[u]])]);
