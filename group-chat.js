@@ -301,5 +301,19 @@
     const data=(await ref(id).once('value')).val();
     if(uid===OL.me)chat().show(view({id,slot,data}),'groups',reply);
   }
-  window.groupChat={attach,open,stop:()=>{managing=null;manageDraft=null;chat().dialog.classList.remove('dm-group-settings');stop();},render,manage,rename,paintAvatar,unread,invitationCount,refreshCounts};
+  // Export only summaries of groups the current account can actually access.
+  function lobbyGroups(){
+    if(identity?.uid!==OL.me)return [];
+    return [...groups.values()].filter(g=>view(g)).map(g=>({
+      id:g.id,name:g.data.info.name,count:Object.keys(g.data.members).length
+    })).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  }
+  async function lobbyMembers(id){
+    const uid=OL.me;
+    if(!lobbyGroups().some(g=>g.id===id))throw Error('Diese Chatgruppe ist nicht verfügbar.');
+    const data=(await ref(id).once('value')).val(),g=groups.get(id);
+    if(OL.me!==uid||!g||!view({...g,data}))throw Error('Gruppenzugriff nicht mehr verfügbar.');
+    return [...new Set(Object.values(data.members||{}).map(m=>m.uid).filter(u=>typeof u==='string'&&u!==uid))];
+  }
+  window.groupChat={attach,open,lobbyGroups,lobbyMembers,stop:()=>{managing=null;manageDraft=null;chat().dialog.classList.remove('dm-group-settings');stop();},render,manage,rename,paintAvatar,unread,invitationCount,refreshCounts};
 })();

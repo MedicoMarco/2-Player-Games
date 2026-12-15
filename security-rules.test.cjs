@@ -251,3 +251,21 @@ test('group profile fields can only be changed by group admins and are bounded',
  await assertFails(set(ref(db('bob'),path+'/info/photo'),'data:image/jpeg;base64,'+'A'.repeat(48000)));
  await assertSucceeds(update(ref(db('alice'),path+'/info'),{description:null,photo:null}));
 });
+
+test('group room invitations permit current group members without friendship, but never outsiders or blocked accounts',async()=>{
+ const gid='-RenameGroup00000001',code='E'.repeat(20),path='rooms/'+code,ts=Date.now();
+ const room={host:'alice',hn:'alice',ts,status:'lobby',access:'invite',game:'ludo',cfg:{d:1,force:false,all:false,np:4},seats:{0:{k:'p',uid:'alice',name:'alice'},1:{k:'open'},2:{k:'open'},3:{k:'off'}}};
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{
+  [path]:room,['groups/'+gid]:{info:{name:'Group',icon:'team',owner:'alice',created:1000},members:{'00':{uid:'alice',name:'alice',role:'admin',since:1000},'01':{uid:'bob',name:'bob',role:'member',since:1000}}},
+  ['groupIndex/alice/'+gid]:'00',['groupIndex/bob/'+gid]:'01'
+ }));
+ const send=(to,group=gid)=>update(ref(db('alice')),{['invites/'+to+'/alice']:{mid:'room:'+code,code,group,name:'alice',game:'ludo',t:0,ts:serverTimestamp()},['expiry/invites/'+to+'/alice']:serverTimestamp()});
+ await assertFails(send('mod'));await assertFails(send('bob','X'.repeat(20)));
+ await assertSucceeds(send('bob'));
+ await assertSucceeds(get(ref(db('bob'),path+'/game')));
+ await assertFails(get(ref(db('mod'),path+'/game')));
+ await env.withSecurityRulesDisabled(c=>set(ref(c.database(),'blocked/bob/alice'),{name:'alice',ts:Date.now()}));
+ await assertFails(send('bob'));
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{'blocked/bob/alice':null,['groupIndex/bob/'+gid]:null,['groups/'+gid+'/members/01']:null}));
+ await assertFails(send('bob'));
+});

@@ -1286,6 +1286,73 @@ async function olLobbyAccess(){
  }catch(e){if(OL.me===uid&&LUN.ref===ref)toast('Lobby-Zugriff konnte nicht geändert werden. '+olMsg(e))}
  finally{olAccessBusy=false;olLobbyShareButton()}
 }
+let olGroupInviteBusy=false;
+function olGroupInviteRoom(){
+ const r=typeof LUN!=='undefined'?LUN:null;
+ if(!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby'||!olLobbyCode(r.code)||!olRoomGame(r.room.game))return null;
+ if(!Object.values(r.room.seats||{}).some(s=>s?.k==='open'))return null;
+ return r;
+}
+function olLobbyGroupInvite(){
+ const r=olGroupInviteRoom();if(!r||olGroupInviteBusy)return;
+ window.directChat?.sync();
+ const uid=OL.me,db=OL.db,code=r.code,roomRef=r.ref;
+ const valid=()=>OL.me===uid&&OL.db===db&&olGroupInviteRoom()?.ref===roomRef&&LUN.code===code;
+ const dialog=document.createElement('dialog');dialog.className='ol-group-invite-dialog';
+ const heading=document.createElement('h3');heading.textContent='Chatgruppe einladen';
+ const note=document.createElement('p');note.textContent='Alle berechtigten Mitglieder erhalten eine persönliche Lobby-Einladung. Freie Plätze werden beim Beitritt vergeben.';
+ const label=document.createElement('label');label.textContent='Chatgruppe';
+ const select=document.createElement('select');select.setAttribute('aria-label','Chatgruppe auswählen');label.append(select);
+ const message=document.createElement('p');message.setAttribute('role','status');
+ const actions=document.createElement('div');actions.className='ol-group-invite-actions';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn g';cancel.textContent='Schließen';cancel.onclick=()=>dialog.close();
+ const send=document.createElement('button');send.type='button';send.className='btn';send.textContent='Alle einladen';
+ function refresh(){
+  if(!valid()){dialog.close();return;}
+  if(olGroupInviteBusy)return;
+  const groups=window.groupChat?.lobbyGroups?.()||[],old=select.value;
+  const signature=JSON.stringify(groups);
+  if(select.dataset.signature!==signature){
+   select.dataset.signature=signature;select.replaceChildren(...groups.map(g=>new Option(g.name+' · '+g.count+' Mitglieder',g.id)));
+   if(groups.some(g=>g.id===old))select.value=old;
+  }
+  send.disabled=!groups.length||OL.firebaseConnected===false;
+  if(!groups.length)message.textContent='Keine Chatgruppen verfügbar. Prüfe, ob deine Gruppen geladen sind.';
+  else if(message.textContent.startsWith('Keine Chatgruppen'))message.textContent='';
+ }
+ send.onclick=async()=>{
+  if(!valid()||olGroupInviteBusy||!select.value)return;
+  const gid=select.value;olGroupInviteBusy=true;send.disabled=select.disabled=true;
+  message.textContent='Gruppenmitglieder werden geprüft …';
+  try{
+   const members=await window.groupChat.lobbyMembers(gid);
+   if(!valid())throw Error('Die Lobby ist nicht mehr verfügbar.');
+   const seated=new Set(Object.values(LUN.room.seats||{}).filter(s=>s?.k==='p').map(s=>s.uid));
+   const eligible=members.filter(u=>olAllowed(u)&&!seated.has(u)&&!(Number(LUN.inv[u])>olNow()-45000));
+   let sent=0,failed=0;
+   // Small batches keep notification fan-out bounded; individual failures do not cancel the group.
+   for(let i=0;i<eligible.length;i+=5){
+    if(!valid())throw Error('Lobby wurde geschlossen oder ist voll. '+sent+' Einladungen gesendet.');
+    await Promise.all(eligible.slice(i,i+5).map(async u=>{
+     if(!valid()||!olAllowed(u))return;
+     try{
+      await olWriteInvite(u,{mid:'room:'+code,code,group:gid,name:OL.name,game:LUN.room.game,t:0,ts:olTS()});
+      if(OL.me===uid&&LUN.code===code&&LUN.ref===roomRef)LUN.inv[u]=olNow();
+      sent++;
+     }catch(_){failed++;}
+    }));
+   }
+   message.textContent=sent+' Einladungen gesendet'+(members.length>eligible.length?' · '+(members.length-eligible.length)+' bereits im Raum, blockiert oder kürzlich eingeladen':'')+(failed?' · '+failed+' nicht zugestellt':'')+'.';
+   if(sent)toast(sent+' Gruppen-Einladungen gesendet.');
+   window.luFr?.();
+  }catch(e){message.textContent=e.message||'Gruppeneinladung fehlgeschlagen.';}
+  finally{olGroupInviteBusy=false;select.disabled=false;if(dialog.open)refresh();olLobbyShareButton();}
+ };
+ actions.append(cancel,send);dialog.append(heading,note,label,message,actions);document.body.append(dialog);
+ dialog.addEventListener('keydown',e=>e.stopPropagation());
+ const timer=setInterval(refresh,1000);dialog.addEventListener('close',()=>{clearInterval(timer);dialog.remove()},{once:true});
+ dialog.showModal();refresh();cancel.focus({preventScroll:true});
+}
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
  let b=document.getElementById('ol-lobby-share');
@@ -1298,6 +1365,9 @@ function olLobbyShareButton(){
  if(!access){access=document.createElement('button');access.type='button';access.id='ol-lobby-access';access.className='btn g';access.onclick=olLobbyAccess;bar.append(access)}
  access.hidden=!olLobbyAccount()||!r?.ref||r.role!=='host'||r.room?.host!==OL.me||r.room?.status!=='lobby';
  access.disabled=olAccessBusy||OL.firebaseConnected===false;access.textContent=r?.room?.access==='invite'?'Zugang: nur Einladung':'Zugang: Raumcode';access.setAttribute('aria-pressed',String(r?.room?.access==='invite'));
+ let group=document.getElementById('ol-lobby-group-invite');
+ if(!group){group=document.createElement('button');group.type='button';group.id='ol-lobby-group-invite';group.className='btn g';group.textContent='Chatgruppe einladen';group.onclick=olLobbyGroupInvite;bar.append(group)}
+ group.hidden=!olGroupInviteRoom();group.disabled=olGroupInviteBusy||OL.firebaseConnected===false;
  const info=olPublicRoomInfo();
  if(olPublicRoom&&(!info||info.code!==olPublicRoom.code))void olPublicStop();
  let publish=document.getElementById('ol-lobby-publish');

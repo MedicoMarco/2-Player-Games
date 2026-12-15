@@ -199,3 +199,6 @@
 #dm-panel .dm-settings-invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:12px}
 #dm-panel .dm-settings-danger .btn{color:#bb5757;border-color:color-mix(in srgb,#bb5757 55%,var(--dm-line));width:100%}
 @media(max-width:760px){#dm-panel .dm-settings-columns{grid-template-columns:1fr}#dm-panel .dm-settings-card{padding:12px}#dm-panel .dm-group-large-avatar{width:64px;height:64px}}
+
+.ol-group-invite-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;border:1px solid var(--ln);border-radius:14px;color:var(--tx);background:var(--card);font:inherit;box-shadow:var(--sh)}
+.ol-group-invite-dialog::backdrop{background:#141310aa}.ol-group-invite-dialog h3{margin:0 0 12px}.ol-group-invite-dialog p{font-size:.87rem;line-height:1.45;color:var(--mu);margin:10px 0}.ol-group-invite-dialog label{display:grid;gap:6px;font-size:.85rem}.ol-group-invite-dialog select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;color:var(--tx);background:var(--bg);font:inherit;font-size:16px}.ol-group-invite-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
