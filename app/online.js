@@ -848,7 +848,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 <div class="oi-duel-footer"><div class="oi-goal"><small>Spielziel</small><div class="seg">${[3,5,7].map(v=>`<button data-o="tt" data-v="${v}" class="${OL.t==v?'on':''}">${olEsc(picked?olInviteGoal(picked,v)||('Ziel '+v):'Ziel '+v)}</button>`).join('')}</div></div><div class="oi-send-row"><button class="btn g" data-o="back">Zurück</button><button class="btn oi-primary" data-o="invite-send" ${picked?'':'disabled'}>${picked?'Einladen · '+olEsc(olGameName(picked)):'Spiel auswählen'}</button></div></div></div>`;
   }else{
     const s=OL.stats||{},quick=olDuelGame(OL.quickGame)?OL.quickGame:null;
-    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
+    h=`${quick?`<section class="oi-quick-panel"><div class="oi-room-summary">${olInviteArtwork(quick)}<div class="oi-card-copy"><small class="oi-kind">1 gegen 1</small><strong>${olEsc(olGameName(quick))}</strong><small>Mitspieler auswählen</small></div></div><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Anderes Spiel wählen</button></section>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
 <div><button class="btn g" data-o=push hidden>Benachrichtigungen einschalten</button><p class=luhint id=push-status role=status></p></div>
 <div class=seg id=olt></div><div id=oll style="display:flex;flex-direction:column;gap:8px"></div>
 <div style="display:flex;gap:8px"><input id=olf placeholder="Freund per Benutzername hinzufügen" maxlength=16 autocapitalize=off spellcheck=false><button class=btn data-o=addf style="white-space:nowrap">Hinzufügen</button></div>
@@ -880,7 +880,7 @@ function olUpd(syncChat=true){
       :`<span class="dot ${olDot(u)}"></span><div class="nm">${name}<small>${sub}</small></div>`;
     return `<div class="olrow${clickable?' ol-profile-row':''}"${clickable?' data-profile-uid="'+uid+'"':''}>${identity}<div class="acts">${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${uid}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
   };
-  const ch=u=>OL.F[u]&&OL.P[u]&&!OL.P[u].g&&!OL.sess&&!OL.out?`<button class=btn data-o=ch data-u=${u}>Herausfordern</button>`:`<button class="btn g" disabled>${OL.P[u]?'Beschäftigt':'Offline'}</button>`;
+  const ch=u=>OL.F[u]&&!OL.P[u]?.g&&!OL.sess&&!OL.out?`<button class="btn oi-primary" data-o="ch" data-u="${olEsc(u)}">Einladen</button>`:`<button class="btn g" disabled>${OL.P[u]?.g?'Beschäftigt':'Nicht verfügbar'}</button>`;
   let h='';
   if(OL.tab=='on'){
     const l=online.sort((a,b)=>(!!OL.F[b]-!!OL.F[a])||olNameOf(a).localeCompare(olNameOf(b)));
@@ -1047,8 +1047,8 @@ function olWriteInvite(to,invite){
 
 // Shared visual language for incoming, outgoing and room invitations.
 function olInviteArtwork(gid){
- const game=GAMES.find(g=>g.id===gid);
  const id=gid==='driftrace'?'driftduell':gid;
+ const game=GAMES.find(g=>g.id===id);
  const src=/^[a-z]+$/.test(id)&&game?'./previews/'+id+'.webp':null;
  return '<span class="oi-art" aria-hidden="true">'+(src?'<img src="'+src+'" alt="" loading="lazy">':'<span>'+(gid==='cup'?'🏆':'🎮')+'</span>')+'</span>';
 }
@@ -1460,12 +1460,12 @@ document.addEventListener('click',e=>{
   else if(o=='df')OL.db.ref('requests/'+OL.me+'/'+u).remove();
   else if(o=='rm'){if(confirm('Freund '+olNameOf(u)+' entfernen?'))olRm(u)}
   else if(o=='addf')olAddName();
-  else if(o=='ch'){if(olDuelGame(OL.quickGame))olInvite(u,OL.quickGame,OL.t||S.t);else{OL.pick=u;OL.inviteGame=null;OL.inviteSearch='';OL.view='games';olRender()}}
+  else if(o=='ch'){OL.pick=u;OL.inviteGame=olDuelGame(OL.quickGame)?OL.quickGame:null;OL.inviteSearch='';OL.view='games';olRender()}
   else if(o=='qt'){OL.t=+b.dataset.v;olRender()}
   else if(o=='quick-clear'){OL.quickGame=null;olRender()}
   else if(o=='back'){OL.view='main';olRender()}
-  else if(o=='tt'){OL.t=+b.dataset.v;olRender()}
-  else if(o=='invite-pick'){OL.inviteGame=b.dataset.g;olRender()}
+  else if(o=='tt'){const scroll=$('#olp .oi-game-grid')?.scrollTop||0;OL.t=+b.dataset.v;olRender();const grid=$('#olp .oi-game-grid');if(grid)grid.scrollTop=scroll;$('#olp .oi-goal button.on')?.focus({preventScroll:true})}
+  else if(o=='invite-pick'){const scroll=$('#olp .oi-game-grid')?.scrollTop||0;OL.inviteGame=b.dataset.g;olRender();const grid=$('#olp .oi-game-grid');if(grid){grid.scrollTop=scroll;grid.querySelector('.selected')?.focus({preventScroll:true})}}
   else if(o=='invite-send'){if(OL.inviteGame)olInvite(OL.pick,OL.inviteGame,OL.t||S.t)}
   else if(o=='pg')olInvite(OL.pick,b.dataset.g,OL.t||S.t);
   else if(o=='cx')olCancelOut();
