@@ -813,7 +813,7 @@ function olRender(){
   else if(!OL.me){
     const lg=OL.mode=='login';
     h=`<div class=seg><button data-o=m1 class="${lg?'on':''}">Anmelden</button><button data-o=m2 class="${lg?'':'on'}">Registrieren</button></div>
-<p>${lg?'Melde dich mit deinem Benutzernamen an. Erfolge, Siege und Co. werden dann im Konto gespeichert.':'Wähle einen Benutzernamen und ein Passwort. Eine E-Mail-Adresse brauchst du nicht.'}</p>
+${lg?'':'<p>Keine E-Mail-Adresse nötig.</p>'}
 <label>Benutzername<input id=olu maxlength=16 autocomplete=username autocapitalize=off spellcheck=false></label>
 <label>Passwort<input id=olw type=password autocomplete="${lg?'current-password':'new-password'}"></label>
 <div class=olerr>${olEsc(OL.err)}</div>
@@ -845,8 +845,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
 <button class="btn g" data-o=back style="align-self:flex-start;color:var(--tx);background:var(--bg)">← Zurück</button>`;
   }else{
     const s=OL.stats||{},quick=olDuelGame(OL.quickGame)?OL.quickGame:null;
-    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><span>Wähle einen freien Freund. Die Herausforderung startet direkt dieses Spiel.</span><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
-<div style="font-size:12px;color:var(--mu)">☁ Erfolge, Siege, Highscores, Farben und Favoriten werden automatisch in deinem Konto gespeichert.</div>
+    h=`${quick?`<div class=olinv><b>${olEsc(olGameName(quick))} · Online 1 gegen 1</b><div class=seg>${[3,5,7].map(v=>`<button data-o=qt data-v=${v} class="${OL.t==v?'on':''}">${olEsc(goalOf(quick,v)||String(v))}</button>`).join('')}</div><button class="btn g" data-o=quick-clear>Alle Online-Spiele</button></div>`:''}<div class=olme><span class="dot on"></span><b>${olEsc(OL.name)}</b><span style="color:var(--mu);font-size:13px">${s.w||0} Siege · ${s.l||0} Niederlagen · ${s.d||0} Remis</span><button class="btn g" data-o=out style="margin-left:auto;padding:5px 10px;font-size:13px;background:var(--bg);color:var(--tx)">Abmelden</button></div>
 <div><button class="btn g" data-o=push hidden>Benachrichtigungen einschalten</button><p class=luhint id=push-status role=status></p></div>
 <div class=seg id=olt></div><div id=oll style="display:flex;flex-direction:column;gap:8px"></div>
 <div style="display:flex;gap:8px"><input id=olf placeholder="Freund per Benutzername hinzufügen" maxlength=16 autocapitalize=off spellcheck=false><button class=btn data-o=addf style="white-space:nowrap">Hinzufügen</button></div>
@@ -1300,7 +1299,7 @@ function olLobbyGroupInvite(){
  const valid=()=>OL.me===uid&&OL.db===db&&olGroupInviteRoom()?.ref===roomRef&&LUN.code===code;
  const dialog=document.createElement('dialog');dialog.className='ol-group-invite-dialog';
  const heading=document.createElement('h3');heading.textContent='Chatgruppe einladen';
- const note=document.createElement('p');note.textContent='Alle berechtigten Mitglieder erhalten eine persönliche Lobby-Einladung. Freie Plätze werden beim Beitritt vergeben.';
+ const note=document.createElement('p');note.textContent='Freie Plätze werden beim Beitritt vergeben.';
  const label=document.createElement('label');label.textContent='Chatgruppe';
  const select=document.createElement('select');select.setAttribute('aria-label','Chatgruppe auswählen');label.append(select);
  const message=document.createElement('p');message.setAttribute('role','status');

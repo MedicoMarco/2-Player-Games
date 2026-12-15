@@ -159,7 +159,7 @@
       const b=chat().row(g.data.info.name,latest?latest.name+' · '+latest.text:Object.keys(g.data.members).length+' Mitglieder',latest,target.key,unreadGroup(g),()=>chat().show(target,'groups'));
       paintAvatar(b.querySelector('.dm-avatar'),g.data.info); rows.append(b);
     }
-    if(!rows.children.length){const empty=item('p',!identity?.ready?'Gruppen werden geladen …':term?'Keine passenden Gruppen.':'Hier erscheinen deine Gruppen und Einladungen.');empty.className='dm-empty';rows.append(empty);}
+    if(!rows.children.length){const empty=item('p',!identity?.ready?'Gruppen werden geladen …':term?'Keine passenden Gruppen.':'Keine Gruppen.');empty.className='dm-empty';rows.append(empty);}
   }
   function create(name,icon){
     const uid=OL.me,id=root().child('groups').push().key,p=locationOf(id);
@@ -211,7 +211,7 @@
     if(admin){
       const form=document.createElement('form');form.className='dm-group-edit';
       const name=document.createElement('input');name.maxLength=50;name.required=true;name.value=info.name;
-      const desc=document.createElement('textarea');desc.rows=4;desc.maxLength=500;desc.value=info.description||'';desc.placeholder='Worum geht es in dieser Gruppe?';
+      const desc=document.createElement('textarea');desc.rows=4;desc.maxLength=500;desc.value=info.description||'';desc.placeholder='Beschreibung';
       const counter=item('small',desc.value.length+' / 500');
       const field=(label,control)=>{const node=item('label','');node.append(item('span',label),control);return node;};
       const photo=document.createElement('input');photo.type='file';photo.accept='image/*';photo.hidden=true;

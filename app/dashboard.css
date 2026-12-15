@@ -515,3 +515,9 @@ body.pd-enabled:not(.playing) #olp .olrow .btn{min-height:34px;padding:4px 7px;f
 #olp .ol-profile-link:focus-visible{outline:2px solid var(--pd-accent,var(--b));outline-offset:1px}
 #olp .ol-profile-row .acts{cursor:default}
 @media(pointer:coarse){#olp .ol-profile-link{min-height:44px}}
+
+/* Compact copy: no explanatory filler or empty status spacing. */
+.pd-menu .pd-muted:empty,.pd-menu .pd-progress[hidden],.pd-menu .pd-stat small:empty{display:none!important}
+.pd-menu .pd-page-head{margin-bottom:16px}
+.pd-focus-grid .pd-hero h2{margin-bottom:16px}
+.pd-menu .pd-settings-summary:not(:has(small))::after{grid-row:1}

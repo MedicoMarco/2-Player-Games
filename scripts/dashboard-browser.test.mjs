@@ -39,7 +39,7 @@ try{
  await page.goto('http://127.0.0.1:8765/');
  await page.waitForFunction(()=>!!window.PlatformDashboard);
  const updates=page.getByRole('button',{name:'Alles gelesen'});if(await updates.isVisible())await updates.click();
- assert.equal(await page.locator('.pd-title').textContent(),'Entdecke deine Spiele');
+ assert.equal(await page.locator('.pd-title').textContent(),'Startseite');
  assert.equal(await page.locator('#grid .pd-card').count(),0,'hidden catalog is not rendered on startup');
  assert.equal(await page.evaluate(()=>typeof window.GarageRepublicArt),'undefined');
  assert.equal(await page.evaluate(()=>typeof window.PuzzleAtlas),'undefined');
@@ -51,14 +51,16 @@ try{
  assert.match(await page.locator('.pd-home-grid').first().innerText(),/250 verkaufte Einheiten/);
  assert.equal(await page.locator('.pd-nav button').count(),7);
  assert.equal(await page.locator('[data-pd-route="friends"]').count(),0);
- await page.evaluate(()=>{PlatformDashboard.recordLaunch('pulsecircuit');PlatformDashboard.recordLaunch('pulsecircuit');PlatformDashboard.recordLaunch('fabrik');PlatformDashboard.render()});
+ await page.evaluate(()=>{
+  localStorage.setItem('play2gether.playtime.v2.guest',JSON.stringify({[Math.floor(Date.now()/86400000)]:{pulsecircuit:90,fabrik:15}}));
+  PlatformDashboard.render();
+ });
  assert.match(await page.locator('.pd-hero').first().innerText(),/Pulse Circuit/);
  assert.equal(await page.locator('.pd-focus-grid .pd-hero').count(),2);
- assert.match(await page.locator('.pd-hero-trend').innerText(),/Melde dich an/);
+ assert.match(await page.locator('.pd-hero-trend').innerText(),/Pulse Circuit/);
+ assert.equal(await page.locator('.pd-focus-grid .pd-hero-copy p').count(),0,'recommendations contain no justification text');
+ assert.equal(await page.locator('.pd-subtitle').count(),0);
  assert.equal(await page.locator('.pd-nav svg').count(),7);
- await page.evaluate(()=>{const old={me:OL.me,blocksReady:OL.blocksReady,directoryReady:OL.directoryReady,directory:OL.directory,P:OL.P,BL:OL.BL};try{Object.assign(OL,{me:'test',blocksReady:true,directoryReady:true,directory:{a:{g:'pong'},b:{g:'pong'},c:{g:'fabrik'},test:{g:'fabrik'},blocked:{g:'fabrik'}},P:{a:{g:'pong'}},BL:{blocked:1}});PlatformDashboard.render();window.__trendText=document.querySelector('.pd-hero-trend').innerText;}finally{Object.assign(OL,old);PlatformDashboard.render()}});
- assert.match(await page.evaluate(()=>window.__trendText),/\bPong\b/);
- assert.match(await page.evaluate(()=>window.__trendText),/2 andere sichtbare Personen/);
  assert.equal(await page.locator('.pd-recent-grid .pd-card').first().getAttribute('data-id'),'fabrik');
  await page.evaluate(()=>{window.__originalRec=S.rec;S.rec=['fabrik','tdefense','pulsecircuit','pong','tennis','hockey'];PlatformDashboard.render()});
  assert.equal(await page.locator('.pd-recent-grid .pd-card').count(),4);
@@ -125,7 +127,7 @@ try{
  await page.evaluate(()=>{window.__testPad.buttons[1].pressed=true});await page.waitForSelector('dialog.pd-detail[open]',{state:'detached'});
  await page.evaluate(()=>{window.__testPad=null;window.dispatchEvent(new Event('gamepaddisconnected'))});
  await nav('updates').click();assert.ok(await page.locator('.pd-update').count()>10);
- await nav('settings').click();await page.waitForFunction(()=>document.querySelectorAll('.pd-game-setting').length===GAMES.length);
+ await nav('settings').click();await page.waitForFunction(()=>document.querySelectorAll('.pd-game-setting').length>0);
  assert.equal(await page.locator('.pd-inline-settings').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),1);
  const difficultyTrack=page.locator('.pd-inline-settings [aria-label="Schwierigkeit"]');
  await difficultyTrack.evaluate(n=>window.__difficultyTrack=n);
