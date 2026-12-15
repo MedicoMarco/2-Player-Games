@@ -223,10 +223,16 @@ test('group administrators can rename only their own groups; members cannot rena
  await assertFails(set(ref(db('bob'),path+'/info/name'),'x'.repeat(51)));
  await assertFails(set(ref(db('bob'),path+'/info/name'),'   '));
  await assertSucceeds(set(ref(db('alice'),path+'/info/name'),'Owner rename'));
+ await assertSucceeds(set(ref(db('bob'),path+'/info/name'),'Winterturnier – Gruppe 2'));
+ await assertFails(set(ref(db('bob'),path+'/info/name'),'Name\nzweite Zeile'));
+ await assertFails(set(ref(db('bob'),path+'/info/name'),'\t'));
 });
 test('private chat aliases belong only to the account that sets them',async()=>{
  const path='chatPreferences/alice/dm_bob/alias';
  await assertSucceeds(set(ref(db('alice'),path),'My nickname'));
+ await assertSucceeds(set(ref(db('alice'),path),'René und Martin'));
+ await assertFails(set(ref(db('alice'),path),'Name\nzweite Zeile'));
+ await assertFails(set(ref(db('alice'),path),'\t'));
  await assertFails(get(ref(db('bob'),path)));
  await assertFails(set(ref(db('bob'),path),'Other'));
  await assertFails(set(ref(db('alice'),'chatPreferences/alice/group_-RenameGroup00000001/alias'),'Group alias'));

@@ -240,10 +240,17 @@
         const current=view(groups.get(g.id)||{});if(!current||current.me.role!=='admin'||current.uid!==OL.me)return;
         draft.busy=true;submit.disabled=true;feedback.textContent='Wird gespeichert …';
         try{
-          if(!chat().isOnline())throw Error('Keine Verbindung.');
-          await ref(g.id).child('info').update({name:title,description:description||null,photo:draft.photo,icon:draft.icon});
+          if(!chat().isOnline()&&OL.firebaseConnected!==true)throw Error('Keine Verbindung zu Firebase.');
+          const desired={name:title,description:description||null,photo:draft.photo||null,icon:draft.icon};
+          const live=groups.get(g.id)?.data?.info||{};
+          // Update only fields actually changed, atomically. Keep owner and metadata intact.
+          const updates=Object.fromEntries(Object.entries(desired).filter(([key,value])=>(live[key]??null)!==value));
+          if(Object.keys(updates).length)await ref(g.id).child('info').update(updates);
           if(manageDraft===draft){draft.dirty=false;feedback.textContent='Gespeichert.';draft.signature=JSON.stringify([g.id,g.data.info,Object.entries(g.data.members),target.me.role,Object.keys(OL.F).filter(olAllowed)]);overview.querySelector('h3').textContent=title;}
-        }catch(e){feedback.textContent='Speichern fehlgeschlagen. Prüfe Verbindung und Adminrechte.';}
+        }catch(e){
+          const detail=String(e?.code||e?.message||'');
+          feedback.textContent=/permission.denied/i.test(detail)?'Firebase hat die Änderung abgelehnt. Prüfe, ob die neuesten Datenbankregeln veröffentlicht sind.':/network|disconnect|verbindung/i.test(detail)?'Keine Verbindung zu Firebase. Versuche es erneut.':'Speichern fehlgeschlagen: '+detail;
+        }
         finally{draft.busy=false;submit.disabled=false;}
       };
       details.append(form);
