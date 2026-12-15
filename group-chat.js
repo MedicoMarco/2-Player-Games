@@ -312,7 +312,7 @@
   function lobbyGroups(){
     if(identity?.uid!==OL.me)return [];
     return [...groups.values()].filter(g=>view(g)).map(g=>({
-      id:g.id,name:g.data.info.name,count:Object.keys(g.data.members).length
+      id:g.id,name:g.data.info.name,count:Object.keys(g.data.members).length,photo:g.data.info.photo||null,icon:g.data.info.icon,members:Object.values(g.data.members).filter(m=>m.uid!==OL.me).map(m=>({uid:m.uid,name:m.name}))
     })).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   }
   async function lobbyMembers(id){
