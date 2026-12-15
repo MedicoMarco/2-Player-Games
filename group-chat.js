@@ -20,7 +20,7 @@
     if(!g.data)return null;
     const me=g.data.members?.[g.slot];
     if(!me || me.uid!==OL.me || g.data.info?.closed)return null;
-    return {group:g.id,name:g.data.info.name+' · '+Object.keys(g.data.members).length+' Mitglieder',key:chat().groupKey(g.id),since:me.since,uid:OL.me,ref:root().child('groupMessages/'+g.id),me};
+    return {group:g.id,name:g.data.info.name+' · '+Object.keys(g.data.members).length+' Mitglieder',groupName:g.data.info.name,memberCount:Object.keys(g.data.members).length,key:chat().groupKey(g.id),since:me.since,uid:OL.me,ref:root().child('groupMessages/'+g.id),me};
   }
   function attach(){
     if(!OL.me || identity?.uid===OL.me)return;
@@ -41,7 +41,7 @@
           const current=chat().current();
           if(current?.group===id && current.since!==target.since)revoked(id);
           if(g.summary && g.since!==target.since){g.summary.stop();g.summary=null;}
-          if(chat().current()?.group===id){chat().current().name=target.name;chat().sync();}
+          if(chat().current()?.group===id){Object.assign(chat().current(),{name:target.name,groupName:target.groupName,memberCount:target.memberCount,me:target.me});chat().sync();}
           if(!g.summary){
             g.since=target.since;
             g.summary=chat().watchSummary(target.ref.orderByChild('created'),target.key,
@@ -150,6 +150,14 @@
     }
     throw Error('Beitritt nicht möglich. Die Gruppe ist voll oder die Einladung ist abgelaufen.');
   }
+  async function rename(id,target=view(groups.get(id)||{})){
+    const uid=OL.me;if(!target||target.me?.role!=='admin'||target.uid!==uid)return;
+    const value=prompt('Neuer Gruppenname (für alle Mitglieder):',target.groupName||groups.get(id)?.data?.info?.name||'');
+    if(value===null)return;
+    const name=value.trim();if(!name||name.length>50||/[\r\n\t]/.test(name)){chat().status('Verwende einen einzeiligen Gruppennamen mit 1–50 Zeichen.');return;}
+    if(OL.me!==uid||!view(groups.get(id)||{})||view(groups.get(id)||{}).me.role!=='admin')return;
+    return run(()=>ref(id).child('info/name').set(name),()=>chat().status('Gruppenname gespeichert.'));
+  }
   let managing=null;
   function manage(id){managing=id;chat().show(null,'groups');}
   function renderManage(g){
@@ -157,6 +165,7 @@
     const back=button('‹ Zum Gruppenchat',()=>{managing=null;chat().show(target,'groups');});
     const info=g.data.info, owner=info.owner===OL.me, admin=target.me.role==='admin';
     section.replaceChildren(back,item('h3',info.name+' · '+Object.keys(g.data.members).length+'/30'));
+    if(admin)section.append(button('Gruppe umbenennen',()=>rename(g.id,target)));
     const roster=document.createElement('ul');roster.className='dm-members';
     for(const [slot,m] of Object.entries(g.data.members)){
       const row=item('li',''), name=item('strong',m.name);
@@ -197,5 +206,5 @@
     const data=(await ref(id).once('value')).val();
     if(uid===OL.me)chat().show(view({id,slot,data}),'groups',reply);
   }
-  window.groupChat={attach,open,stop:()=>{managing=null;stop();},render,manage,unread,invitationCount,refreshCounts};
+  window.groupChat={attach,open,stop:()=>{managing=null;stop();},render,manage,rename,unread,invitationCount,refreshCounts};
 })();

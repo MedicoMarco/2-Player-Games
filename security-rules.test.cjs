@@ -208,3 +208,29 @@ test('Robot Forge community rank votes require two distinct accounts and cannot 
  await assertSucceeds(get(query(ref(m,'robotForgeRankMatchesV1/light'),orderByChild('created'),limitToLast(100))));
  await assertSucceeds(remove(ref(b,q)));
 });
+
+test('group administrators can rename only their own groups; members cannot rename',async()=>{
+ const gid='-RenameGroup00000001',path='groups/'+gid;
+ await env.withSecurityRulesDisabled(c=>update(ref(c.database()),{
+  [path]:{info:{name:'Old',icon:'team',owner:'alice',created:1000},members:{'00':{uid:'alice',name:'alice',role:'admin',since:1000},'01':{uid:'bob',name:'bob',role:'admin',since:1000},'02':{uid:'mod',name:'mod',role:'member',since:1000}}},
+  ['groupIndex/alice/'+gid]:'00',['groupIndex/bob/'+gid]:'01',['groupIndex/mod/'+gid]:'02'
+ }));
+ await assertSucceeds(set(ref(db('bob'),path+'/info/name'),'New group'));
+ assert.equal((await get(ref(db('mod'),path+'/info/name'))).val(),'New group');
+ await assertFails(set(ref(db('mod'),path+'/info/name'),'Unauthorized'));
+ await assertFails(set(ref(db('bob'),path+'/info/owner'),'bob'));
+ await assertFails(remove(ref(db('bob'),path+'/info/name')));
+ await assertFails(set(ref(db('bob'),path+'/info/name'),'x'.repeat(51)));
+ await assertFails(set(ref(db('bob'),path+'/info/name'),'   '));
+ await assertSucceeds(set(ref(db('alice'),path+'/info/name'),'Owner rename'));
+});
+test('private chat aliases belong only to the account that sets them',async()=>{
+ const path='chatPreferences/alice/dm_bob/alias';
+ await assertSucceeds(set(ref(db('alice'),path),'My nickname'));
+ await assertFails(get(ref(db('bob'),path)));
+ await assertFails(set(ref(db('bob'),path),'Other'));
+ await assertFails(set(ref(db('alice'),'chatPreferences/alice/group_-RenameGroup00000001/alias'),'Group alias'));
+ await assertFails(set(ref(db('alice'),path),'x'.repeat(51)));
+ await assertFails(set(ref(db('alice'),path),'   '));
+ await assertSucceeds(remove(ref(db('alice'),path)));
+});

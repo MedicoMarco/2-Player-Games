@@ -2,7 +2,7 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'dm-panel';
   dialog.setAttribute('aria-labelledby', 'dm-title');
-  dialog.innerHTML = '<header class="dm-window-header"><div class="dm-window-brand"><span class="dm-window-icon" aria-hidden="true">▤</span><div><h2 id="dm-title">Chats</h2><small>Privat und gemeinsam spielen</small></div></div><button class="btn g" data-close aria-label="Schließen">×</button></header><div class="dm-layout"><aside class="dm-sidebar"><nav data-tabs aria-label="Chattyp"><button type="button" class="btn" data-private>Privat</button><button type="button" class="btn g" data-groups>Gruppen</button></nav><section data-index><label class="dm-search">Chats suchen<input type="search" data-search placeholder="Name eingeben"></label><section data-list aria-label="Private Unterhaltungen"></section></section><section data-group-list hidden></section></aside><main class="dm-content"><section class="dm-welcome" data-welcome><span class="dm-welcome-icon" aria-hidden="true">▤</span><h3>Deine Unterhaltungen</h3><p>Wähle einen privaten Chat oder eine Gruppe aus.</p></section><section data-thread hidden><header class="dm-thread-header"><button class="btn g" data-back aria-label="Zur Chatübersicht">‹</button><span class="dm-avatar dm-thread-avatar" aria-hidden="true"></span><div class="dm-thread-identity"><h3 data-thread-name></h3><small data-thread-info></small></div><details class="dm-thread-menu"><summary aria-label="Chatoptionen">⋯</summary><div><button type="button" class="btn g" data-profile hidden>Profil ansehen</button><button type="button" class="btn g" data-mute></button><button type="button" class="btn g" data-pin></button><button type="button" class="btn g" data-manage hidden>Mitglieder</button><button type="button" class="btn g" data-block>Spieler blockieren</button></div></details></header><div class="dm-feed-area"><button class="btn g" data-older hidden>Ältere Nachrichten laden</button><div data-feed tabindex="0" aria-label="Nachrichten"></div><button type="button" class="btn g" data-latest hidden>Zu den neuesten Nachrichten ↓</button></div><form><p class="dm-reply" data-reply hidden></p><label for="dm-text" class="dm-composer-label">Nachricht</label><div class="dm-composer-row"><textarea id="dm-text" rows="2" maxlength="1000" placeholder="Nachricht schreiben …"></textarea><button class="btn" data-send>Senden</button></div><div class="dm-composer-tools"><small data-length hidden></small><button type="button" class="btn g" data-cancel hidden>Bearbeitung abbrechen</button></div></form></section></main></div><p data-status role="status"></p>';
+  dialog.innerHTML = '<header class="dm-window-header"><div class="dm-window-brand"><span class="dm-window-icon" aria-hidden="true">▤</span><div><h2 id="dm-title">Chats</h2><small>Privat und gemeinsam spielen</small></div></div><button class="btn g" data-close aria-label="Schließen">×</button></header><div class="dm-layout"><aside class="dm-sidebar"><nav data-tabs aria-label="Chattyp"><button type="button" class="btn" data-private>Privat</button><button type="button" class="btn g" data-groups>Gruppen</button></nav><section data-index><label class="dm-search">Chats suchen<input type="search" data-search placeholder="Name eingeben"></label><section data-list aria-label="Private Unterhaltungen"></section></section><section data-group-list hidden></section></aside><main class="dm-content"><section class="dm-welcome" data-welcome><span class="dm-welcome-icon" aria-hidden="true">▤</span><h3>Deine Unterhaltungen</h3><p>Wähle einen privaten Chat oder eine Gruppe aus.</p></section><section data-thread hidden><header class="dm-thread-header"><button class="btn g" data-back aria-label="Zur Chatübersicht">‹</button><span class="dm-avatar dm-thread-avatar" aria-hidden="true"></span><div class="dm-thread-identity"><h3 data-thread-name></h3><small data-thread-info></small></div><details class="dm-thread-menu"><summary aria-label="Chatoptionen">⋯</summary><div><button type="button" class="btn g" data-profile hidden>Profil ansehen</button><button type="button" class="btn g" data-mute></button><button type="button" class="btn g" data-pin></button><button type="button" class="btn g" data-rename hidden>Chat umbenennen</button><button type="button" class="btn g" data-manage hidden>Mitglieder</button><button type="button" class="btn g" data-block>Spieler blockieren</button></div></details></header><div class="dm-feed-area"><button class="btn g" data-older hidden>Ältere Nachrichten laden</button><div data-feed tabindex="0" aria-label="Nachrichten"></div><button type="button" class="btn g" data-latest hidden>Zu den neuesten Nachrichten ↓</button></div><form><p class="dm-reply" data-reply hidden></p><label for="dm-text" class="dm-composer-label">Nachricht</label><div class="dm-composer-row"><textarea id="dm-text" rows="2" maxlength="1000" placeholder="Nachricht schreiben …"></textarea><button class="btn" data-send>Senden</button></div><div class="dm-composer-tools"><small data-length hidden></small><button type="button" class="btn g" data-cancel hidden>Bearbeitung abbrechen</button></div></form></section></main></div><p data-status role="status"></p>';
 
   document.body.append(dialog);
   const el = selector => dialog.querySelector(selector);
@@ -24,6 +24,7 @@
     alert.querySelector('input').value='';alert.querySelector('p').textContent='';
   }
   function pref(key){return preferences[key] || {};}
+  const privateName=peer=>pref(keyOf(peer)).alias||olNameOf(peer);
   function setPref(key,field,value){
     return OL.db.ref(['chatPreferences',OL.me,key,field].join('/')).set(value);
   }
@@ -229,7 +230,7 @@
   }
   function notify(peer,m){
     const uid=OL.me, [a,b]=[uid,peer].sort(), ref=OL.db.ref('directMessages/'+a+'/'+b);
-    showAlert(keyOf(peer),olNameOf(peer),m,text=>save({a,b,uid,ref},text));
+    showAlert(keyOf(peer),privateName(peer),m,text=>save({a,b,uid,ref},text));
   }
   const launcher=document.querySelector('#dm-launch');
   const unread=peer=>watched.get(peer)?.unread() || {count:0,more:false};
@@ -264,10 +265,10 @@
     if(!dialog.open || indexTab!=='private')return;
     const term=el('[data-search]').value.toLocaleLowerCase().trim();
     const latest=p=>watched.get(p)?.latest;
-    const peers=[...watched.keys()].filter(p=>olNameOf(p).toLocaleLowerCase().includes(term));
-    peers.sort((a,b)=>Number(!!pref(keyOf(b)).pinned)-Number(!!pref(keyOf(a)).pinned)||(latest(b)?.created||0)-(latest(a)?.created||0)||olNameOf(a).localeCompare(olNameOf(b)));
+    const peers=[...watched.keys()].filter(p=>[privateName(p),olNameOf(p)].some(name=>name.toLocaleLowerCase().includes(term)));
+    peers.sort((a,b)=>Number(!!pref(keyOf(b)).pinned)-Number(!!pref(keyOf(a)).pinned)||(latest(b)?.created||0)-(latest(a)?.created||0)||privateName(a).localeCompare(privateName(b),'de'));
     const focused=list.contains(document.activeElement)?document.activeElement.dataset.chatKey:null;
-    list.replaceChildren(...peers.map(p=>row(olNameOf(p),latest(p)?.text || (watched.get(p)?.ready()?'Unterhaltung starten':'Lädt …'),latest(p),keyOf(p),unread(p),()=>open(p),p)));
+    list.replaceChildren(...peers.map(p=>row(privateName(p),latest(p)?.text || (watched.get(p)?.ready()?'Unterhaltung starten':'Lädt …'),latest(p),keyOf(p),unread(p),()=>open(p),p)));
     if(!peers.length){const empty=document.createElement('p');empty.className='dm-empty';empty.textContent=term?'Keine passenden Chats.':OL.blocksReady?'Hier erscheinen deine bestätigten Freunde.':'Kontakte werden geladen …';list.append(empty);}
     if(focused)Array.from(list.children).find(row=>row.dataset.chatKey===focused)?.focus({preventScroll:true});
   }
@@ -308,13 +309,14 @@
     else drawIndex();
   }
   function drawTitle(target){
-    const name=target?(target.peer?olNameOf(target.peer):target.name):'';
-    el('[data-thread-name]').textContent=target?.group?name.split(' · ')[0]:name;
+    const name=target?(target.peer?privateName(target.peer):target.groupName??target.name):'';
+    el('[data-thread-name]').textContent=name;
     el('.dm-thread-avatar').textContent=target?.group?'👥':name.slice(0,2).toUpperCase();
-    el('[data-thread-info]').textContent=target?.peer?(OL.P[target.peer]?.g?'Spielt '+olGameName(OL.P[target.peer].g):OL.P[target.peer]?'Online':'Offline'):target?.group?name.split(' · ').slice(1).join(' · '):'';
-    if(target?.peer)el('[data-thread-info]').prepend(olChatDot(target.peer));
+    el('[data-thread-info]').textContent=target?.peer?(OL.P[target.peer]?.g?'Spielt '+olGameName(OL.P[target.peer].g):OL.P[target.peer]?'Online':'Offline'):target?.group?target.memberCount+' Mitglieder':'';
+    if(target?.peer){const info=el('[data-thread-info]');if(pref(target.key).alias)info.textContent=olNameOf(target.peer)+' · '+info.textContent;info.prepend(olChatDot(target.peer));}
   }
   function drawActions(s){
+    const rename=el('[data-rename]');rename.hidden=!(s.peer||s.group&&s.me?.role==='admin');rename.textContent=s.group?'Gruppe umbenennen':'Chat umbenennen';
     el('[data-mute]').textContent=pref(s.key).muted?'Vorschau einschalten':'Stummschalten';
     el('[data-pin]').textContent=pref(s.key).pinned?'Von oben lösen':'Oben anheften';
   }
@@ -572,6 +574,19 @@
     el('['+attr+']').onclick=()=>{const s=session;if(s)setPref(s.key,field,pref(s.key)[field]?null:true).catch(()=>{status.textContent='Einstellung konnte nicht gespeichert werden.';});};
   }
   el('[data-profile]').onclick=()=>{const peer=session?.peer;if(peer&&window.PlatformDashboard?.openFriendProfile(peer))close()};
+  el('[data-rename]').onclick=async()=>{
+    const s=session;if(!s)return;
+    el('.dm-thread-menu').open=false;
+    if(s.group){if(s.me?.role==='admin')await window.groupChat?.rename(s.group,s);return;}
+    if(!s.peer||!OL.F[s.peer]||!olAllowed(s.peer))return;
+    const value=prompt('Persönlicher Chatname (leer = ursprünglicher Name, nur für dich):',pref(s.key).alias||'');
+    if(value===null)return;
+    const name=value.trim();
+    if(name.length>50||/[\r\n\t]/.test(name)){status.textContent='Verwende einen einzeiligen Namen mit höchstens 50 Zeichen.';return;}
+    if(session!==s||s.uid!==OL.me)return;
+    try{await setPref(s.key,'alias',name||null);if(session===s)sync();}
+    catch(_){if(session===s)status.textContent='Chatname konnte nicht gespeichert werden.';}
+  };
   el('[data-manage]').onclick=()=>{if(session?.group)window.groupChat.manage(session.group);};
   el('[data-block]').onclick=()=>{if(session)olBlock(session.peer);};
   dialog.addEventListener('keydown',e=>e.stopPropagation());

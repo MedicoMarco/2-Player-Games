@@ -951,7 +951,10 @@
         ".read": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid",
         "info": {
           ".validate": "newData.hasChildren([\"name\",\"icon\",\"owner\",\"created\"]) && newData.child('name').isString() && newData.child('name').val().length <= 50 && newData.child('name').val().replace(' ', '').length > 0 && newData.child('icon').isString() && newData.child('icon').val().matches(/^(team|star|bolt|moon)$/)",
-          "name": {},
+          "name": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && !root.child('deletionLocks').child(auth.uid).exists() && root.child('groupIndex').child(auth.uid).child($gid).exists() && root.child('groups').child($gid).child('info').exists() && !root.child('groups').child($gid).child('info').child('closed').exists() && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('uid').val() === auth.uid && root.child('groups').child($gid).child('members').child(root.child('groupIndex').child(auth.uid).child($gid).val() + '').child('role').val() === 'admin' && data.exists() && newData.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 50 && newData.val().replace(' ', '').replace('\\n', '').replace('\\r', '').replace('\\t', '').length > 0 && !newData.val().matches(/[\\r\\n\\t]/)"
+          },
           "icon": {},
           "owner": {},
           "created": {},
@@ -1068,6 +1071,9 @@
           },
           "seen": {
             ".validate": "newData.isNumber() && newData.val() <= now && (!data.exists() || newData.val() >= data.val())"
+          },
+          "alias": {
+            ".validate": "$key.matches(/^dm_.{1,128}$/) && newData.isString() && newData.val().length <= 50 && newData.val().replace(' ', '').replace('\\n', '').replace('\\r', '').replace('\\t', '').length > 0 && !newData.val().matches(/[\\r\\n\\t]/)"
           },
           "$other": {
             ".validate": false
