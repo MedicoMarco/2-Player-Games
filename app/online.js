@@ -1423,6 +1423,40 @@ function olRoomLobbyHTML(room,seats,colors,ready,extra=''){
  const invite=host&&open?'<aside class="rl-panel rl-invite-panel"><div class="rl-section-head"><h3>Einladen</h3></div><button type="button" class="btn rl-group-btn" data-room-group-invite>Chatgruppe einladen <span>›</span></button><h4>Freunde</h4><div id="lufr" class="rl-friends">'+olRoomFriendCards(room)+'</div></aside>':'';
  return '<main class="p2g-room-lobby"><header class="rl-header">'+olInviteArtwork(room.game)+'<div class="rl-heading"><small>ONLINE-LOBBY</small><h2>'+olEsc(olGameName(room.game))+'</h2><span>'+players+' Spieler · '+open+' frei'+(active>players?' · '+(active-players)+' KI':'')+'</span></div><div class="rl-code"><label for="luroomcode">Raumcode</label><div><input id="luroomcode" readonly value="'+olEsc(LUN.code)+'" aria-label="Raumcode"><button type="button" class="btn g" data-lu="copycode">Kopieren</button></div></div></header><div class="rl-grid'+(invite?'':' rl-single')+'"><section class="rl-panel"><div class="rl-section-head"><h3>Spielerplätze</h3><span>'+players+' / '+seats.length+'</span></div><div class="rl-seats">'+slots+'</div>'+extra+'</section>'+invite+'</div><footer class="rl-footer"><button type="button" class="btn g" data-lu="leave">Verlassen</button>'+(host?'<div class="rl-footer-action"><small>'+(!ready?(open?'Offene Plätze besetzen oder schließen':'Mindestens 2 Spieler erforderlich'):'')+'</small><button type="button" class="btn rl-start" data-lu="start" '+(ready?'':'disabled')+'>Spiel starten</button></div>':'<span>Warte auf den Host</span>')+'</footer></main>';
 }
+// Keep the game toolbar out of the room lobby. The room-specific actions
+// live in one compact options menu; all existing authorization checks remain.
+function olInlineLobbyTools(){
+ const ov=document.getElementById('ov'),room=typeof LUN!=='undefined'?LUN:null;
+ const panel=ov?.querySelector('.p2g-room-lobby,.nr-lobby,.luwrap:has(#luroomcode)');
+ const visible=!!(panel&&room?.ref&&room.room?.status==='lobby'&&ov.style.display!=='none'&&document.body.classList.contains('playing'));
+ document.body.classList.toggle('p2g-clean-room-lobby',visible);
+ if(!visible)return;
+ const target=panel.querySelector('.rl-header,.nr-side,.lucode')||panel;
+ let tools=panel.querySelector('.rl-lobby-tools');
+ if(!tools){
+  tools=document.createElement('div');tools.className='rl-lobby-tools';
+  tools.innerHTML='<details class="rl-room-options"><summary aria-label="Lobbyoptionen">⋯ <span>Optionen</span></summary><div class="rl-room-options-menu"></div></details><span class="rl-room-warning" role="status" hidden></span>';
+  target.append(tools);
+ }
+ const menu=tools.querySelector('.rl-room-options-menu'),details=tools.querySelector('details');
+ const ids=['ol-lobby-share','ol-lobby-access','ol-lobby-publish','ol-lobby-group-invite'];
+ let count=0;
+ for(const id of ids){
+  const original=document.getElementById(id);
+  let btn=menu.querySelector('[data-lobby-control="'+id+'"]');
+  const groupInline=id==='ol-lobby-group-invite'&&!!panel.querySelector('[data-room-group-invite]');
+  if(!original||original.hidden||groupInline){if(btn)btn.hidden=true;continue;}
+  if(!btn){btn=document.createElement('button');btn.type='button';btn.className='btn g';btn.dataset.lobbyControl=id;btn.onclick=()=>{details.open=false;original.click()};menu.append(btn);}
+  btn.hidden=false;btn.disabled=original.disabled;btn.textContent=original.textContent;
+  if(original.hasAttribute('aria-pressed'))btn.setAttribute('aria-pressed',original.getAttribute('aria-pressed'));
+  count++;
+ }
+ details.hidden=!count;
+ const warning=tools.querySelector('.rl-room-warning'),connection=document.getElementById('ol-connection');
+ const showWarning=connection&&!connection.hidden&&connection.dataset.state!=='connected';
+ warning.hidden=!showWarning;if(showWarning&&warning.textContent!==connection.textContent)warning.textContent=connection.textContent;
+ tools.hidden=!count&&!showWarning;
+}
 function olLobbyShareButton(){
  const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
  let b=document.getElementById('ol-lobby-share');
@@ -1444,7 +1478,12 @@ function olLobbyShareButton(){
  if(!publish){publish=document.createElement('button');publish.type='button';publish.id='ol-lobby-publish';publish.className='btn g';publish.onclick=olPublicToggle;bar.append(publish)}
  publish.hidden=!info;publish.textContent=olPublicRoom?'Nicht mehr öffentlich':'Öffentlich auflisten';
  publish.setAttribute('aria-pressed',String(!!olPublicRoom));
+ olInlineLobbyTools();
 }
+// Room renderers replace the overlay after Firebase listeners run. Refresh the
+// inline controls on the new root as well as on every room state change.
+const olLobbyOverlay=document.getElementById('ov');
+if(olLobbyOverlay)new MutationObserver(()=>olInlineLobbyTools()).observe(olLobbyOverlay,{childList:true,attributes:true,attributeFilter:['style']});
 
 /* ---- Klick-Verteilung ---- */
 document.addEventListener('click',e=>{
@@ -1564,13 +1603,14 @@ function olRoomConnectionPaint(){
  const room=typeof LUN!=='undefined'?LUN:null;
  let node=document.getElementById('ol-connection');
  const info=olRoomConnectionInfo(room?.ref,OL.firebaseConnected,room?.health,Date.now());
- if(!info){if(node)node.hidden=true;return}
+ if(!info){if(node)node.hidden=true;olInlineLobbyTools();return}
  if(!node){
   const bar=document.getElementById('gt')?.parentElement;if(!bar)return;
   node=document.createElement('span');node.id='ol-connection';node.setAttribute('role','status');bar.append(node);
  }
  node.hidden=false;node.dataset.state=info.state;node.textContent=info.label;
  node.title='Datenbank-Verbindung und letzte bestätigte Raum-Aktualisierung (kein WebRTC-Ping).';
+ olInlineLobbyTools();
 }
 function olConnectionPaint(ss){
  if(OL.sess!==ss)return;

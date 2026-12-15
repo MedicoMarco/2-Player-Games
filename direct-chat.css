@@ -291,3 +291,18 @@ body.playing #ov:has(.p2g-room-lobby){padding-top:calc(58px + env(safe-area-inse
 @media(max-width:700px){.rl-grid{grid-template-columns:1fr}.rl-header,.rl-panel{padding:12px}.rl-header>.oi-art{width:76px}.rl-code{flex-basis:100%}.rl-code input{flex:1}.rl-code>div{width:100%}.rl-footer-action{justify-content:flex-end;flex:1}.rl-friends,#ov .p2g-room-lobby #lufr{max-height:250px}}
 @media(max-width:380px){.rl-seats{grid-template-columns:1fr}.rl-footer-action{flex-basis:100%}}
 body:has(#ov:not([style*="display: none"]):has(.p2g-room-lobby)) #ol-lobby-group-invite{display:none!important}
+
+/* Lobby controls belong to the lobby, not to the floating gameplay toolbar. */
+body.p2g-clean-room-lobby #game>.bar :is(#back,#rs,#fr-game-btn,#cs,#ol-lobby-share,#ol-lobby-access,#ol-lobby-publish,#ol-lobby-group-invite,#ol-connection){display:none!important}
+body.playing.p2g-clean-room-lobby #ov:has(.p2g-room-lobby){padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.rl-lobby-tools{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.rl-lobby-tools[hidden],.rl-room-options[hidden],.rl-room-options-menu button[hidden],.rl-room-warning[hidden]{display:none!important}
+.rl-room-options{position:relative;text-align:left;flex:none}
+.rl-room-options summary{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--rl-line,#3b444b);border-radius:8px;background:#29333c;color:#f2f5f7;list-style:none;cursor:pointer;font:600 13px system-ui}
+.rl-room-options summary::-webkit-details-marker{display:none}
+.rl-room-options-menu{display:none;position:absolute;z-index:8;right:0;top:calc(100% + 5px);width:max-content;max-width:min(280px,80vw);padding:6px;background:#21282f;border:1px solid #3b444b;border-radius:10px;box-shadow:0 6px 20px #0005}
+.rl-room-options[open]>.rl-room-options-menu{display:grid;gap:4px}
+#ov .rl-room-options-menu .btn{width:100%;text-align:left;white-space:normal;min-height:40px;border:1px solid #3b444b;border-radius:7px;box-shadow:none;background:#29333c;color:#f2f5f7;font:600 13px system-ui}
+.rl-room-warning{font:500 12px/1.4 system-ui;color:#edc27a;max-width:250px;overflow-wrap:anywhere}
+.nr-side .rl-lobby-tools,.lucode .rl-lobby-tools{max-width:100%}
+@media(max-width:700px){.rl-header .rl-lobby-tools{flex-basis:100%}.rl-room-options-menu{left:0;right:auto}}
