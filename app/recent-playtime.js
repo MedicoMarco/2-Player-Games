@@ -16,39 +16,62 @@ function clean(rows,now=Date.now()){
 function merge(a,b){const result=clean(a);for(const [d,row] of Object.entries(clean(b))){const dest=result[d]??={};for(const [id,n] of Object.entries(row))dest[id]=Math.max(dest[id]||0,n)}return result}
 function totals(rows){const out={};for(const row of Object.values(clean(rows)))for(const [id,n] of Object.entries(row))out[id]=(out[id]||0)+n;return out}
 function bump(rows,id,n,now){rows=clean(rows,now);const row=rows[day(now)]??={};row[id]=seconds((row[id]||0)+n);return rows}
-let getContext=()=>({}),getGame=()=>null,previous=performance.now(),previousId=null,previousOwner=null,lastFlush=0,busy=false;
+const FLUSH_MS=5000;
+let getContext=()=>({}),getGame=()=>null,previous=performance.now(),previousId=null,previousOwner=null,lastFlush=0,busy=false,remainder=0;
+const changed=()=>root.dispatchEvent(new Event('p2g-playtime-changed'));
 const owner=c=>c?.uid||'guest';
 const ownRows=uid=>clean(read(PREFIX+uid,{}));
 const pendingRows=uid=>clean(read(PREFIX+'pending.'+uid,{}));
 function sample(){
  const now=performance.now(),c=getContext(),uid=owner(c),id=document.hidden?null:getGame();
- const n=Math.floor((now-previous)/1000);
- if(n<1)return;
- previous=now;
- if(n<=6&&valid(id)&&id===previousId&&uid===previousOwner){
-  write(PREFIX+uid,bump(ownRows(uid),id,n,Date.now()));
-  if(uid!=='guest')write(PREFIX+'pending.'+uid,bump(pendingRows(uid),id,n,Date.now()));
- }
+ const elapsed=now-previous;previous=now;
+ // Attribute the elapsed foreground interval to its previous game, preserving
+ // fractional seconds between samples. Never count long suspended intervals.
+ if(elapsed>=0&&elapsed<=6000&&valid(previousId)&&uid===previousOwner){
+  remainder+=elapsed;
+  const n=Math.floor(remainder/1000);remainder-=n*1000;
+  if(n){
+   write(PREFIX+uid,bump(ownRows(uid),previousId,n,Date.now()));
+   if(uid!=='guest')write(PREFIX+'pending.'+uid,bump(pendingRows(uid),previousId,n,Date.now()));
+   changed();
+  }
+ }else remainder=0;
+ const transition=id!==previousId||uid!==previousOwner;
+ if(transition)remainder=0;
  previousId=id;previousOwner=uid;
+ if(transition&&valid(id)===false)void flush();
 }
 async function flush(){
  const c=getContext(),uid=owner(c);if(busy||uid==='guest'||!c.db)return;
- const batch=pendingRows(uid);if(!Object.keys(batch).length)return;
  busy=true;
  try{
+  // Avoid uploading the same pending batch from two tabs on supported browsers.
+  const run=()=>flushBatch(c,uid);
+  if(root.navigator?.locks?.request)await root.navigator.locks.request(PREFIX+uid,{ifAvailable:true},lock=>lock?run():undefined);
+  else await run();
+ }catch(_){}finally{busy=false}
+}
+async function flushBatch(c,uid){
+ if(owner(getContext())!==uid)return;
+ const batch=pendingRows(uid);if(!Object.keys(batch).length)return;
   for(const [d,row] of Object.entries(batch))for(const [id,n] of Object.entries(row)){
    if(owner(getContext())!==uid)return;
    const result=await c.db.ref('users/'+uid+'/recentPlaytime/'+d+'/'+id).transaction(old=>Math.min(86400,seconds(old)+n),undefined,false);
    if(!result.committed)continue;
    const pending=pendingRows(uid);if(pending[d]?.[id]){pending[d][id]=Math.max(0,pending[d][id]-n);write(PREFIX+'pending.'+uid,clean(pending))}
+   // Reconcile the local total with the cloud transaction, including time
+   // accumulated on other devices and new seconds during this request.
+   const local=ownRows(uid),row=local[d]??={};
+   row[id]=Math.max(row[id]||0,seconds(result.snapshot.val())+(pending[d]?.[id]||0));
+   write(PREFIX+uid,clean(local));changed();
   }
- }catch(_){}finally{busy=false}
 }
 function start(context,activeGame){
- getContext=context;getGame=activeGame;previous=performance.now();previousOwner=owner(context());previousId=activeGame();
+ getContext=context;getGame=activeGame;previous=performance.now();previousOwner=owner(context());previousId=document.hidden?null:activeGame();remainder=0;
 }
-setInterval(()=>{try{sample();if(Date.now()-lastFlush>=30000){lastFlush=Date.now();void flush()}}catch(_){}},1000);
-document.addEventListener('visibilitychange',()=>{previous=performance.now();previousId=null;if(document.hidden)void flush()});
+setInterval(()=>{try{sample();if(Date.now()-lastFlush>=FLUSH_MS){lastFlush=Date.now();void flush()}}catch(_){}},500);
+document.addEventListener('visibilitychange',()=>{try{sample()}catch(_){}if(document.hidden)void flush()});
 root.addEventListener('pagehide',()=>{try{sample()}catch(_){}void flush()});
-root.RecentPlaytime={start,flush,clean,merge,totals,ownRows};
+root.addEventListener('storage',e=>{if(e.key?.startsWith(PREFIX))changed()});
+root.RecentPlaytime={start,flush,clean,merge,totals,ownRows,sample};
 })(globalThis);
