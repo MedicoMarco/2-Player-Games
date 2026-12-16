@@ -3,7 +3,7 @@
 'use strict';
 const DB='play2gether-storage-v1',MARKER='2pg-idb-v1';
 const managed=key=>key==='2pg'||/^(?:pulse-(?:drafts|structures|icons)-v1:|robot-forge:v1:|play2gether:quiz:v1:|gs:v1:|2pg_fe_|play2gether-robot-forge-(?:v1|cloud-v1|cloud-undo-v1)(?::|$))/.test(key);
-const cache=new Map(),committed=new Map(),pending=new Set(),failed=new Map(),latest=new Map(),jobs=new Map();
+const cache=new Map(),committed=new Map(),pending=new Set(),failed=new Map(),latest=new Map(),jobs=new Map(),foreign=new Set();
 let db=null,channel=null,initialized=false,mode='loading',sequence=0,reported=false,conflicts=0;
 const native=()=>root.localStorage;
 const archiveKey=key=>[key,Date.now(),root.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)];
@@ -56,7 +56,7 @@ function transact(stores,work){
 }
 async function migrate(){
  const legacy=snapshotLegacy(),fingerprints=new Map(await Promise.all([...legacy].map(async([k,v])=>[k,await fingerprint(v)])));
- // Single transaction: conflict backups, active record and migration marker commit together.
+ // Single transaction: conflict backups and active records commit together.
  await transact(['values','archive'],tx=>{
   const values=tx.objectStore('values'),archives=tx.objectStore('archive');
   for(const [key,value] of legacy){
@@ -103,6 +103,7 @@ async function init(){
     req.onsuccess=()=>{
      if(jobs.has(key)||failed.has(key)||latest.get(key)!==version)return;
      const value=req.result?.value??null;
+     foreign.add(key);
      if(value===null){cache.delete(key);committed.delete(key)}else{cache.set(key,value);committed.set(key,value)}
     };
    }catch(_){}
@@ -125,12 +126,12 @@ function persist(op){
    const old=req.result,current=old?.value??null;
    // Other tabs may have written since this tab read its cache. Retain the
    // competing version before committing the new one; no data is silently discarded.
-   if(current!==op.expected&&current!==op.value&&current!==null)archives.put({value:current,reason:'concurrent-write',at:Date.now()},archiveKey(op.key));
+   if((op.foreign||current!==op.expected)&&current!==op.value&&current!==null)archives.put({value:current,reason:'concurrent-write',at:Date.now()},archiveKey(op.key));
    values.put({value:op.value,legacy:old?.legacy??null},op.key);
   };
  }).then(()=>{
   if(op.value===null)committed.delete(op.key);else committed.set(op.key,op.value);
-  if(latest.get(op.key)===op.id)failed.delete(op.key);
+  if(latest.get(op.key)===op.id){failed.delete(op.key);foreign.delete(op.key)}
   try{channel?.postMessage({key:op.key})}catch(_){}
   return true;
  },error=>{
@@ -148,7 +149,7 @@ function change(key,value){
  const expected=getItem(key);
  if(expected===value&&!failed.has(key))return jobs.get(key)||Promise.resolve(true);
  if(value===null)cache.delete(key);else cache.set(key,value);
- const op={key,value,expected,id:++sequence};latest.set(key,op.id);
+ const op={key,value,expected,foreign:foreign.has(key),id:++sequence};latest.set(key,op.id);
  failed.delete(key);return persist(op);
 }
 const setItem=(key,value)=>{void change(key,String(value))};
