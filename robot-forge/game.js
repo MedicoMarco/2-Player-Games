@@ -34,7 +34,8 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (['+','-','=','0','Add','Subtract'].includes(e.key) || ['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code))) stopBrowserZoom(e);
 }, { capture: true });
 const platformHome = parent!==window && typeof parent.connectForgeHome==='function' ? parent.connectForgeHome(window) : null;
-await window.P2GStorage?.ready;
+if(!window.P2GStorage)throw Error('Lokaler Speicher konnte nicht geladen werden.');
+await window.P2GStorage.ready;
 await initializeForgeAccount();
 const storage = openStorage();
 let friendMatch;
