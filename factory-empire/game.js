@@ -1072,24 +1072,36 @@ let saveOpen=false, saveAfterTick=false,managedRestore=null;
 const {validSave,revision,cloudRevision,packCloudSave,unpackCloudSave,shardCloudSave,byteSize,openSaveStorage}=FactoryRuntime;
 let saveStorage=null,latestLocalAttempt=0;
 const diskSaves=new Map(),diskWrites=new Map();
+const hasIndexedStorage=()=>window.P2GStorage?.status().mode==='indexeddb';
+const hasDurableDisk=()=>hasIndexedStorage()||!!saveStorage;
+const readBrowserSave=key=>window.P2GStorage?window.P2GStorage.getCommittedItem(key):localStorage.getItem(key);
 function readLocal(key){
  let browserSave=null;
- try{browserSave=JSON.parse(localStorage.getItem(key))}catch{}
+ try{browserSave=JSON.parse(readBrowserSave(key))}catch{}
  const disk=diskSaves.get(key);
  if(disk&&(!browserSave||validSave(browserSave)&&(disk.ts>browserSave.ts||disk.ts===browserSave.ts&&disk.rev===browserSave.rev)))return disk;
  return browserSave;
 }
 function writeLocal(key,value){
+ // The native legacy path is used only when neither IndexedDB store is available.
+ if(hasDurableDisk())return false;
  try{localStorage.setItem(key,JSON.stringify(value));return true}
  catch{return false}
 }
 function writeDisk(key,value){
- if(!saveStorage)return Promise.resolve(false);
+ if(!hasDurableDisk())return Promise.resolve(false);
  const previous=diskWrites.get(key);
  if(previous&&(previous.value===value||value.rev&&previous.value.rev===value.rev&&previous.value.base===value.base))return previous.promise;
- const entry={value,promise:null};
- entry.promise=saveStorage.write(key,value).then(()=>{
-  diskSaves.set(key,value);return true;
+ const record=JSON.parse(JSON.stringify(value)),entry={value:record,promise:null};
+ const write=async()=>{
+  if(hasIndexedStorage()){
+   if(await window.P2GStorage.write(key,JSON.stringify(record)))return true;
+  }
+  if(!saveStorage)return false;
+  await saveStorage.write(key,record);return true;
+ };
+ entry.promise=write().then(written=>{
+  if(written)diskSaves.set(key,record);return written;
  },()=>false).finally(()=>{if(diskWrites.get(key)===entry)diskWrites.delete(key)});
  diskWrites.set(key,entry);
  return entry.promise;
@@ -1099,7 +1111,7 @@ function storeSnapshot(key,value){
  cloud.localSaved=writeLocal(key,value);
  if(cloud.localSaved&&!diskSaves.has(key)&&!diskWrites.has(key)){cloud.localPending=false;sv.warned=false;return}
  const immediate=cloud.localSaved;
- cloud.localPending=!!saveStorage;
+ cloud.localPending=hasDurableDisk();
  writeDisk(key,value).then(written=>{
   if(attempt!==latestLocalAttempt)return;
   cloud.localPending=false;cloud.localSaved=immediate||written;
@@ -1166,7 +1178,7 @@ function backupOriginal(save,suffix){
  return false;
 }
 async function finishMigrationBackup(value){
- if(!saveStorage||!validSave(value))return;
+ if(!hasDurableDisk()||!validSave(value))return;
  // Each stage may open a different backup key. Retry only while writes succeed.
  while(!backupBeforeMigration(value)&&diskWrites.size){
   if(!(await Promise.all([...diskWrites.values()].map(entry=>entry.promise))).every(Boolean))break;
@@ -1215,7 +1227,7 @@ function chooseSave(remote,local,guest){
 function readAccountSave(){
  let raw=null,unsupportedLocal=false;
  try{
-  raw=localStorage.getItem(KEY);
+  raw=readBrowserSave(KEY);
   unsupportedLocal=raw!==null&&!validSave(JSON.parse(raw));
  }catch{unsupportedLocal=raw!==null}
  const current=readLocal(KEY);
@@ -1235,10 +1247,10 @@ async function loadFactory(){
    saveStorage=await storage;
    if(saveStorage){
     for(const [key,value] of await saveStorage.read([...new Set([KEY,'2pg_fe_guest'])]))diskSaves.set(key,value);
-    await finishMigrationBackup(readLocal(KEY));
    }
   }catch{saveStorage=null;}
  }
+ await finishMigrationBackup(readLocal(KEY));
  const local=readAccountSave();
  if(stillSignedIn()&&typeof window!=='undefined'){
   try{managedRestore=await window.GameSaves?.factoryRestoreRequest(cloud.uid)||null}catch(_){}
@@ -1249,7 +1261,7 @@ async function loadFactory(){
   const remote=await readCloudSave();
   if(!stillSignedIn())return;
   const chosen=chooseSave(remote,local,readLocal('2pg_fe_guest'));
-  if(saveStorage){
+  if(hasDurableDisk()){
    await diskWrites.get(KEY+'.recovery')?.promise;
    await finishMigrationBackup(chosen);
   }
