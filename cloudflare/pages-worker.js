@@ -17,6 +17,12 @@ export default {
       headers.set('Content-Security-Policy', csp.replace(/(?:^|;)\s*frame-ancestors\s+[^;]*/gi, '').replace(/;\s*$/, '') + "; frame-ancestors 'self'");
       return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
     }
+    // Never let an intermediary or browser silently reuse an obsolete app shell or script.
+    if (response.ok && (path === '/' || /\.(?:html|js|css|json)$/i.test(path))) {
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'no-cache, must-revalidate');
+      return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
+    }
     return response;
   }
 };
