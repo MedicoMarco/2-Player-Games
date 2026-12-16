@@ -191,7 +191,37 @@ function progMerge(c){
   try{applyTheme();skin();menu()}catch(e){}
 }
 
+// Firebase RTDB caches its redirect host and transport hint in DOM storage.
+// If the origin quota is exhausted, a failed cache write must not interrupt
+// the database handshake. Only these two disposable metadata keys are optional.
+function olInstallStorageQuotaGuard(){
+ if(OL.storageQuotaGuard)return;
+ try{
+  const storage=window.localStorage,proto=Object.getPrototypeOf(storage),original=proto.setItem;
+  const hostKey='firebase:host:'+new URL(OL_CONFIG.databaseURL).hostname.toLowerCase();
+  const isMetadata=key=>key===hostKey||key==='firebase:previous_websocket_failure';
+  const isQuota=e=>e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED'||e?.code===22||e?.code===1014;
+  const wrapped=function(key,value){
+   try{return original.call(this,key,value)}
+   catch(error){
+    if(this!==storage||!isMetadata(String(key))||!isQuota(error))throw error;
+    OL.storageQuotaHit=true;
+    // Remove only the stale connection hint, never a save or credential.
+    // Retry once: the previous value may have used the remaining capacity.
+    try{storage.removeItem(key);return original.call(this,key,value)}
+    catch(second){if(!isQuota(second))throw second}
+    // RTDB already maintains the active redirect host in memory.
+    console.warn('Firebase connection metadata could not be cached: browser storage full.');
+    if(typeof olDiag!=='undefined'&&olDiag)olDiagSet(olDiag,'storage','voll – Firebase-Verbindung ohne Cache');
+   }
+  };
+  proto.setItem=wrapped;
+  OL.storageQuotaGuard=proto.setItem===wrapped;
+ }catch(error){console.warn('Firebase storage guard unavailable',error?.name||'error')}
+}
+
 function olLoad(){
+  olInstallStorageQuotaGuard();
   if(OL.loading)return OL.loading;
   OL.loading=new Promise((res,rej)=>{
     if(!olOK())return rej(new Error('cfg'));
@@ -229,7 +259,7 @@ async function olInit(){
 // Keep failed profile reads distinct from a genuinely empty account.
 let olProfileTask=null,olProfileRetry=null,olProfileAttempts=0,olProfileEpoch=0;
 let olDiag=null,olDisconnectedFailures=0;
-const olDiagLabels={sdk:'Firebase SDK',browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände',session:'Sitzungserneuerung',policy:'Browser-Sicherheitsrichtlinie'};
+const olDiagLabels={sdk:'Firebase SDK',browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände',session:'Sitzungserneuerung',policy:'Browser-Sicherheitsrichtlinie',storage:'Browserspeicher'};
 function olDiagCode(error){
   const code=String(error?.code||error?.name||'unknown');
   return /^[a-z0-9_./-]{1,100}$/i.test(code)?code:'unknown';
@@ -361,6 +391,14 @@ function olDiagStart(){
   olDiagSet(diag,'session',olSessionRepairStatus||'nicht angefordert');
   olDiagSet(diag,'browser',navigator.onLine===false?'offline':'online (Browser-Angabe)');
   olDiagSet(diag,'websocket',OL.transport==='polling'?'HTTPS-Long-Polling gewählt':OL.transport==='polling-unsupported'?'Long-Polling nicht verfügbar':typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
+  olDiagSet(diag,'storage',OL.storageQuotaHit?'voll – Firebase-Verbindung ohne Cache':'wird geprüft');
+  if(!OL.storageQuotaHit){
+   try{
+    const probe='2pg-storage-probe:'+Math.random().toString(36).slice(2);
+    localStorage.setItem(probe,'x'.repeat(1024));localStorage.removeItem(probe);
+    olDiagSet(diag,'storage','mindestens 1 KB frei');
+   }catch(error){olDiagSet(diag,'storage',error?.name==='QuotaExceededError'?'voll – Spielstände nicht löschen':'Speicherzugriff fehlgeschlagen')}
+  }
   olDiagSet(diag,'policy','kein Firebase-Skript blockiert (bisher)');
   const policy=e=>{
     try{
