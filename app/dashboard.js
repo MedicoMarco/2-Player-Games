@@ -265,7 +265,7 @@ const playtime=root.RecentPlaytime;
 const activityOwner=()=>OL.me||'guest';
 let timeOwner='',ownRemote={},friendRows={},timeDb=null;
 const timeWatches=new Map(),timeRetry=new Map();
-playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
+playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>root.QuizArena?.isOpen()?root.QuizArena.activeGame():document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
 function recordLaunch(){/* launch count is intentionally no longer recorded */}
 const timeLabel=n=>n>=3600?Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min':n>=60?Math.floor(n/60)+' min':n+' s';
 function topTime(totals){const top=Object.entries(totals).filter(([id,n])=>game(id)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return {game:top?game(top[0]):null,seconds:top?.[1]||0}}
@@ -573,7 +573,7 @@ function profileIdentity(name,card,subtitle,achievementCount=0){
  text.append(el('h2','',name));if(card.title!=='none')text.append(el('span','pd-profile-title',profileTitles[card.title]));if(subtitle)text.append(el('p','pd-muted',subtitle));text.append(el('span','pd-xp-level','Level '+xpLevel(achievementCount)));
  content.append(profileAvatar(name,card),text);identity.append(banner,content);
  const favorite=game(card.favorite);
- if(favorite){const f=el('div','pd-profile-favorite'),image=el('img');image.src='./previews/'+favorite.id+'.webp';image.alt='';image.loading='lazy';f.append(image,el('span','','Lieblingsspiel'),el('strong','',favorite.n));identity.append(f)}
+ if(favorite){const f=el('div','pd-profile-favorite'),image=el('img');image.src=favorite.th||'./previews/'+favorite.id+'.webp';image.alt='';image.loading='lazy';f.append(image,el('span','','Lieblingsspiel'),el('strong','',favorite.n));identity.append(f)}
  return identity;
 }
 function profileEditor(w){
