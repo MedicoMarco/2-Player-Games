@@ -51,7 +51,7 @@ e|Was ist ein Synonym für beginnen?|anfangen|aufhören|verlassen|vergessen
 e|Was ist das Gegenteil von laut?|leise|hell|hoch|breit
 m|Welche Zeitform hat der Satz Ich ging nach Hause?|Präteritum|Perfekt|Plusquamperfekt|Futur I
 m|Welcher Kasus steht in Ich helfe dem Kind bei dem Ausdruck dem Kind?|Dativ|Nominativ|Akkusativ|Genitiv
-m|Welche Schreibweise ist korrekt?|Rhythmus|Rythmus|Rhytmus|Ryth­mus
+m|Welche Schreibweise ist korrekt?|Rhythmus|Rythmus|Rhytmus|Rithmus
 m|Was bezeichnet eine Metapher?|Bildliche Übertragung einer Bedeutung|Direkte Wiederholung eines Wortes zwingend|Wörtliche Quellenangabe|Eine reine Silbenzählung
 m|Was bedeutet das englische Wort eventually meistens?|Schließlich|Eventuell|Sofort|Selten
 m|Welche Wortart ist obwohl?|Konjunktion|Adjektiv|Substantiv|Artikel
@@ -150,7 +150,7 @@ m|Welches Material revolutionierte viele leichte Flugzeugstrukturen des 20. Jahr
 m|Wer gilt als wichtiger Wegbereiter der modernen Computertheorie durch das Konzept der Turingmaschine?|Alan Turing|John Logie Baird|James Clerk Maxwell|Guglielmo Marconi
 h|Welche Erfindung wurde 1947 von Bardeen, Brattain und Shockley am Bell Labs mitentwickelt?|Transistor|Integrierter Schaltkreis 1958|Laser|Magnetband
 h|Wer entwickelte die erste weit verbreitete Programmiersprache FORTRAN federführend mit?|John Backus|Dennis Ritchie|Guido van Rossum|James Gosling
-h|Wer erfand das nach ihm benannte Verfahren zur galvanischen Elektrolyse von Aluminiumoxid nicht allein, sondern unabhängig von Paul Héroult?|Charles Martin Hall|Henry Bessemer|Alfred Nobel|Carl von Linde
+h|Wer entwickelte unabhängig von Paul Héroult ein Verfahren zur elektrolytischen Aluminiumgewinnung?|Charles Martin Hall|Henry Bessemer|Alfred Nobel|Carl von Linde
 h|Welche Erfindung wird mit Joseph Marie Jacquard verbunden?|Lochkartengesteuerter Webstuhl|Elektromotor|Fotokopierer|Dampfhammer
 h|Wer entwarf im 19. Jahrhundert die Analytical Engine?|Charles Babbage|Blaise Pascal|Konrad Zuse|George Boole
 h|Welcher Physiker demonstrierte 1888 elektromagnetische Wellen experimentell?|Heinrich Hertz|Isaac Newton|Gustav Kirchhoff|Lise Meitner
