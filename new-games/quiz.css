@@ -31,3 +31,17 @@
 .qa-flag-grid .qa-flag-content{width:100%;justify-content:center;padding:22px 4px 4px;box-sizing:border-box}
 .qa-flag-grid .qa-flag-option-img{width:100%;height:clamp(80px,15vh,145px)}
 @media(max-width:620px){.qa-flag-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qa-flag-grid .qa-answer{min-height:112px;padding:8px}.qa-flag-grid .qa-flag-content{padding-top:27px}.qa-flag-grid .qa-flag-option-img{height:clamp(64px,12vh,105px)}.qa-flag-option-img{width:75px;height:48px}.qa-flag-prompt-img{height:clamp(100px,20vh,170px)}}
+
+/* In-game topic library, matching the existing Quiz Arena interface. */
+.qa-mode-grid>.qa-mode:last-child:nth-child(3){grid-column:1/-1}
+.qa-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.qa-library-card{font:inherit;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:14px;text-align:left;cursor:pointer;background:var(--qa-panel);color:var(--qa-ink);border:1px solid var(--qa-border);border-left:3px solid var(--topic);border-radius:12px;box-shadow:none}
+.qa-library-card:hover{border-color:var(--topic);background:color-mix(in srgb,var(--topic) 12%,var(--qa-panel))}
+.qa-library-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:10px;background:color-mix(in srgb,var(--topic) 22%,var(--qa-bg));color:var(--topic);font-size:24px;font-weight:900}
+.qa-library-copy{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.qa-library-copy strong{font-size:15px;line-height:1.2}
+.qa-library-copy small{color:var(--qa-muted);font-size:12px;line-height:1.35}
+.qa-library-record{color:var(--qa-accent);font-size:11px;font-weight:750}
+@media(max-width:760px){.qa-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.qa-library-card{padding:10px;gap:8px}.qa-library-icon{width:32px;height:32px;font-size:19px}.qa-library-copy strong{font-size:13px}.qa-library-copy small{font-size:11px}}
+@media(max-width:340px){.qa-library-grid{grid-template-columns:1fr}}

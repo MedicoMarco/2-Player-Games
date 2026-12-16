@@ -9,7 +9,6 @@ const button=(txt,fn,cls='pd-button')=>{const b=el('button',cls,txt);b.type='but
 const iconPaths={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
  all:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
- quizzes:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 4h.01"/>',
  multi:'<path d="M7 6h10c3 0 4 3 4.5 8s-2 7-5 3l-2-2h-5l-2 2c-3 4-5.5 2-5-3S4 6 7 6Z"/><path d="M7.5 9v5M5 11.5h5m5 0h.01m3 2h.01"/>',
  ranks:'<path d="M8 3h8v8a4 4 0 0 1-8 0V3ZM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 15v5m-4 1h8"/>',
  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
@@ -48,14 +47,13 @@ header.append(brand,searchWrap,actions);
 const layout=el('div','pd-layout'),nav=el('nav','pd-nav'),main=el('main','pd-main');nav.setAttribute('aria-label','Hauptnavigation');main.id='pd-main';
 const title=el('h1','pd-title'),head=el('div','pd-page-head');head.append(title);
 const sections=Object.create(null),navButtons=Object.create(null);
-const navItems=[['home','Startseite'],['all','Alle Spiele'],['quizzes','Quizze'],['multi','Multiplayer'],['ranks','Ranglisten'],['profile','Profil'],['settings','Einstellungen'],['updates','Updates']];
+const navItems=[['home','Startseite'],['all','Alle Spiele'],['multi','Multiplayer'],['ranks','Ranglisten'],['profile','Profil'],['settings','Einstellungen'],['updates','Updates']];
 for(const [id,label] of navItems){
  const b=button('',()=>navigate(id),'pd-nav-item');b.dataset.pdRoute=id;b.append(icon(id),el('span','',label));nav.append(b);navButtons[id]=b;
  const s=el('section','pd-page');s.dataset.pdPage=id;s.hidden=true;sections[id]=s;
 }
 const sidebar=el('div','pd-sidebar');sidebar.append(nav);
 const home=sections.home,all=sections.all;
-const quizPage=sections.quizzes,quizTop=el('div','pd-quiz-featured'),quizGrid=el('div','pd-grid pd-quiz-grid');quizPage.append(quizTop,el('h2','pd-quiz-heading','Alle Themenquizze'),quizGrid);
 const focusPanel=el('section','pd-focus-panel'),focusHeading=el('h2','pd-focus-heading','Im Fokus'),focusGrid=el('div','pd-focus-grid'),homeHero=el('div','pd-hero'),trendHero=el('div','pd-hero pd-hero-trend'),recentSection=el('section','pd-section'),recentHead=el('div','pd-section-head'),recentGrid=el('div','pd-home-grid pd-recent-grid');
 let recentExpanded=false;const recentToggle=button('Gesamter Spielverlauf',()=>{recentExpanded=!recentExpanded;renderRecent()},'pd-link');recentToggle.hidden=true;recentToggle.setAttribute('aria-expanded','false');recentGrid.id='pd-recent-grid';recentToggle.setAttribute('aria-controls',recentGrid.id);recentHead.append(el('h2','','Weiterspielen'),recentToggle);recentSection.append(recentHead,recentGrid);
 const friendsSection=el('section','pd-section'),friendHead=el('div','pd-section-head'),friendGameGrid=el('div','pd-home-grid');
@@ -877,24 +875,15 @@ function renderUpdates(){
  updateList.replaceChildren();const entries=root.Play2GetherUpdates?.entries||[];
  for(const item of [...entries].reverse()){const row=el('article','pd-update');row.append(el('h3','',item.title),el('p','',item.body));updateList.append(row)}
 }
-function renderQuizzes(){
- const P=root.QuizSpecials;if(!P)return;
- const launchQuiz=mode=>start('quiz',1,{mode});
- const topicCard=p=>{const b=button('',()=>launchQuiz('preset:'+p.id),'pd-quiz-card');b.style.setProperty('--quiz-color',p.color);const art=el('div','pd-quiz-art');art.append(el('span','pd-quiz-glyph',p.icon));const copy=el('div','pd-quiz-copy');copy.append(el('strong','',p.name),el('small','',p.description));const best=Number(S.high?.['quiz-'+p.id])||0;copy.append(el('span','pd-quiz-record',best?'Highscore: '+fmt.format(best):'Solo · 3 Herzen'));b.append(art,copy);return b};
- const mixed=button('',()=>launchQuiz('solo'),'pd-quiz-wide');mixed.style.setProperty('--quiz-color','#d4a348');const m=el('div','pd-quiz-wide-copy');m.append(el('strong','','Gemischtes Quiz'),el('small','','Wähle deine Themen frei und spiele solo.'));mixed.append(el('span','pd-quiz-wide-icon','?'),m,el('span','pd-quiz-arrow','›'));
- const duel=button('',()=>launchQuiz('online'),'pd-quiz-wide');duel.style.setProperty('--quiz-color','#65a5b1');const d=el('div','pd-quiz-wide-copy');d.append(el('strong','','Online-Duelle'),el('small','','Fordere Freunde heraus und spiele zeitversetzt.'));duel.append(el('span','pd-quiz-wide-icon','1:1'),d,el('span','pd-quiz-arrow','›'));
- quizTop.replaceChildren(mixed,duel);quizGrid.replaceChildren(...P.entries.map(topicCard));
-}
 function render(){
  if(!cur&&!launchPending)restoreLaunchPrefs();
  if(route==='all')renderCatalog();
- if(route==='quizzes')renderQuizzes();
  if(route==='home')renderHome();renderSocial(true);
  if(route==='multi')multiGrid.replaceChildren(...GAMES.filter(g=>modes(g).online||modes(g).versus).map(g=>card(g)));
  if(route==='ranks')rankGrid.replaceChildren(...GAMES.filter(g=>root.FriendRanks?.eligible(g.id)).map(g=>card(g,{ranking:true,compact:true})));
  if(route==='profile')renderProfile();if(route==='settings')renderSettings();if(route==='updates')renderUpdates();
 }
-const titles={home:'Startseite',all:'Alle Spiele',quizzes:'Quizze',multi:'Multiplayer',ranks:'Ranglisten',profile:'Dein Profil',settings:'Einstellungen',updates:'Update-Historie'};
+const titles={home:'Startseite',all:'Alle Spiele',multi:'Multiplayer',ranks:'Ranglisten',profile:'Dein Profil',settings:'Einstellungen',updates:'Update-Historie'};
 function navigate(id,{keepSearch=false,focus=false,friend=null}={}){
  if(!Object.hasOwn(sections,id))return;
  const changed=route!==id;const nextFriend=id==='profile'?friend:null;if(id!=='profile'||nextFriend!==friendProfileUid||route!=='profile')stopProfileWatch();friendProfileUid=nextFriend;route=id;if(id!=='all'&&!keepSearch)search.value='';
