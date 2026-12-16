@@ -3,7 +3,7 @@
 'use strict';
 const DB='play2gether-storage-v1',MARKER='2pg-idb-v1';
 const managed=key=>key==='2pg'||/^(?:pulse-(?:drafts|structures|icons)-v1:|robot-forge:v1:|play2gether:quiz:v1:|gs:v1:|2pg_fe_|play2gether-robot-forge-(?:v1|cloud-v1|cloud-undo-v1)(?::|$))/.test(key);
-const cache=new Map(),pending=new Set(),failed=new Map(),latest=new Map();
+const cache=new Map(),committed=new Map(),pending=new Set(),failed=new Map(),latest=new Map(),jobs=new Map();
 let db=null,initialized=false,mode='loading',sequence=0,reported=false,conflicts=0;
 const native=()=>root.localStorage;
 const archiveKey=key=>[key,Date.now(),root.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)];
@@ -80,7 +80,7 @@ async function migrate(){
  await new Promise((resolve,reject)=>{
   const tx=db.transaction('values','readonly'),req=tx.objectStore('values').openCursor();
   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('IndexedDB read aborted'));
-  req.onsuccess=()=>{const cursor=req.result;if(cursor){if(managed(cursor.key)&&cursor.value?.value!==null&&typeof cursor.value?.value==='string')cache.set(cursor.key,cursor.value.value);cursor.continue()}};
+  req.onsuccess=()=>{const cursor=req.result;if(cursor){if(managed(cursor.key)&&cursor.value?.value!==null&&typeof cursor.value?.value==='string'){cache.set(cursor.key,cursor.value.value);committed.set(cursor.key,cursor.value.value)}cursor.continue()}};
  });
 }
 async function init(){
@@ -101,6 +101,7 @@ function getItem(key){
  return cache.has(key)?cache.get(key):null;
 }
 function persist(op){
+ if(latest.get(op.key)!==op.id)return Promise.resolve(false);
  let job;
  job=transact(['values','archive'],tx=>{
   const values=tx.objectStore('values'),archives=tx.objectStore('archive'),req=values.get(op.key);
@@ -112,13 +113,14 @@ function persist(op){
    values.put({value:op.value,legacy:old?.legacy??null},op.key);
   };
  }).then(()=>{
+  if(op.value===null)committed.delete(op.key);else committed.set(op.key,op.value);
   if(latest.get(op.key)===op.id)failed.delete(op.key);
   return true;
  },error=>{
   if(latest.get(op.key)===op.id)failed.set(op.key,op);
   warn(error);return false;
- }).finally(()=>pending.delete(job));
- pending.add(job);return job;
+ }).finally(()=>{pending.delete(job);if(jobs.get(op.key)===job)jobs.delete(op.key)});
+ pending.add(job);jobs.set(op.key,job);return job;
 }
 function change(key,value){
  key=String(key);
@@ -127,12 +129,13 @@ function change(key,value){
   return Promise.resolve(true);
  }
  const expected=getItem(key);
- if(expected===value&&!failed.has(key))return Promise.resolve(true);
+ if(expected===value&&!failed.has(key))return jobs.get(key)||Promise.resolve(true);
  if(value===null)cache.delete(key);else cache.set(key,value);
  const op={key,value,expected,id:++sequence};latest.set(key,op.id);
  failed.delete(key);return persist(op);
 }
 const setItem=(key,value)=>{void change(key,String(value))};
+const getCommittedItem=key=>managed(String(key))&&mode==='indexeddb'?(committed.get(String(key))??null):native().getItem(key);
 const removeItem=key=>{void change(key,null)};
 async function flush(){
  if(pending.size)await Promise.all([...pending]);
@@ -142,7 +145,7 @@ async function flush(){
 }
 function status(){return {mode,pending:pending.size,failed:failed.size,conflicts,keys:cache.size}}
 const ready=init();
-root.P2GStorage={getItem,setItem,removeItem,write:(k,v)=>change(k,String(v)),flush,status,ready,managed};
+root.P2GStorage={getItem,getCommittedItem,setItem,removeItem,write:(k,v)=>change(k,String(v)),delete:(k)=>change(k,null),flush,status,ready,managed};
 root.addEventListener?.('beforeunload',event=>{
  if(mode==='indexeddb'&&(pending.size||failed.size)){event.preventDefault();event.returnValue=''}
 });
