@@ -10,8 +10,8 @@ const soloPool=()=>preset&&solo?P.pool(preset.id,solo.v):undefined;
 const nextSolo=()=>M.soloQuestion(solo,soloPool());
 const newPresetRun=()=>{solo={...M.createSolo([preset.topic],String(Date.now())+':'+Math.random()),preset:preset.id};feedback=null;view='solo';saveSolo();render()};
 const ownBest=()=>{const h=state().high||{};if(preset)return Number.isSafeInteger(h['quiz-'+preset.id])?h['quiz-'+preset.id]:0;return Math.max(0,...Object.entries(h).filter(([k,v])=>k.startsWith('quiz-')&&Number.isSafeInteger(v)).map(([,v])=>v))};
-const saveSolo=()=>{if(owner()!==scopeOwner)return false;try{localStorage.setItem(storageKey(),JSON.stringify(solo));return true}catch(_){notice='Lokaler Spielstand konnte nicht gespeichert werden.';return false}};
-const loadSolo=()=>{try{const s=JSON.parse(localStorage.getItem(storageKey()));return M.validSolo(s)&&(preset?s.preset===preset.id&&s.topics.length===1&&s.topics[0]===preset.topic:!s.preset)?s:null}catch(_){return null}};
+const saveSolo=()=>{if(owner()!==scopeOwner)return false;try{(globalThis.P2GStorage||localStorage).setItem(storageKey(),JSON.stringify(solo));return true}catch(_){notice='Lokaler Spielstand konnte nicht gespeichert werden.';return false}};
+const loadSolo=()=>{try{const s=JSON.parse((globalThis.P2GStorage||localStorage).getItem(storageKey()));return M.validSolo(s)&&(preset?s.preset===preset.id&&s.topics.length===1&&s.topics[0]===preset.topic:!s.preset)?s:null}catch(_){return null}};
 const isOpen=()=>!!dialog?.open;
 function stopWatch(){if(watch){watch.ref.off('value',watch.cb);watch=null}}
 function close(){epoch++;listGeneration++;clearInterval(accountTimer);accountTimer=null;stopWatch();active=null;busy=false;feedback=null;config=null;if(isOpen())dialog.close()}
