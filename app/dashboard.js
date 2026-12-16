@@ -555,7 +555,7 @@ function watchProfile(uid){
  {
   try{
    w.statsRef=OL.db.ref('users/'+uid+'/profileStats');
-   w.statsCallback=snap=>{if(!current())return;w.stats=cleanPublicStats(snap.val());w.statsStatus='ready';if(!profileEdit)redraw()};
+   w.statsCallback=snap=>{if(!current())return;w.stats=cleanPublicStats(snap.val());w.statsStatus='ready';if(!profileEdit||!profileEdit.busy)redraw()};
    w.statsRef.on('value',w.statsCallback,()=>{if(!current())return;w.stats=null;w.statsStatus='error';redraw()});
   }catch(_){w.statsStatus='error'}
  }
@@ -578,21 +578,28 @@ function profileIdentity(name,card,subtitle,achievementCount=0){
 function profileEditor(w){
  if(!profileEdit)profileEdit={draft:cleanProfileCard(w.card),busy:false,message:''};
  const e=profileEdit,box=el('section','pd-profile-editor'),preview=el('div','pd-profile-preview'),form=el('div','pd-profile-fields'),status=el('p','pd-muted',e.message),n=w.stats?.achievements||0;
- if(!bannerAvailable(e.draft.banner,n))e.draft.banner='linen';
+ // Never discard an already equipped banner while public stats are loading.
+ const canEquip=id=>id===w.card.banner||bannerAvailable(id,n);
  box.append(el('h3','','Profil gestalten'));
  const update=()=>preview.replaceChildren(profileIdentity(OL.name||'Dein Konto',e.draft,'Vorschau',n));
- let bannerSelect;let gallery;const pick=id=>{if(e.busy||!bannerAvailable(id,n))return;e.draft.banner=id;if(bannerSelect)bannerSelect.value=id;update();gallery?.querySelectorAll('[data-prestige]').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.prestige===id)))};
- const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners).filter(([id])=>bannerAvailable(id,n))],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
+ let bannerSelect;let gallery;const pick=id=>{if(e.busy||!canEquip(id))return;e.draft.banner=id;if(bannerSelect)bannerSelect.value=id;update();gallery?.querySelectorAll('[data-prestige]').forEach(tile=>tile.setAttribute('aria-pressed',String(tile.dataset.prestige===id)))};
+ const fields=[['Profilbild','icon',Object.entries(profileIcons)],['Farbe','color',Object.entries(profileColors).map(([k,v])=>[k,v[0]])],['Hintergrund','banner',Object.entries(profileBanners).filter(([id])=>canEquip(id))],['Titel','title',Object.entries(profileTitles)],['Lieblingsspiel','favorite',[['none','Keins'],...GAMES.map(g=>[g.id,g.n]).sort((a,b)=>a[1].localeCompare(b[1],'de'))]]];
  for(const [label,key,values] of fields){const [row,select]=selectField(label,values,e.draft[key]);select.disabled=e.busy;if(key==='banner')bannerSelect=select;select.onchange=()=>{if(key==='banner')pick(select.value);else{e.draft[key]=select.value;update()}};form.append(row)}
  const actions=el('div','pd-action-row');
  const saveButton=button(e.busy?'Wird gespeichert …':'Profil speichern',async()=>{
   if(e.busy||profileWatch!==w||profileAccount()!==w.owner)return;
+  if(OL.firebaseConnected===false){e.message='Keine Firebase-Verbindung. Deine Auswahl bleibt erhalten.';renderProfileIdentity();return}
+  // Capture the draft before rendering the busy state. Replace the sanitized card
+  // rather than merging it with obsolete fields that may fail validation.
+  const card=cleanProfileCard(e.draft);
+  if(!canEquip(card.banner)){e.message='Dieses Banner ist noch nicht mit der Cloud synchronisiert.';renderProfileIdentity();return}
+  delete card.stats;if(!w.stats&&w.card.stats)card.stats=w.card.stats;
   e.busy=true;e.message='';renderProfileIdentity();
   try{
-   const card=cleanProfileCard(e.draft);if(!bannerAvailable(card.banner,w.stats?.achievements||0))throw Error('banner-locked');delete card.stats;await w.ref.update(card);
+   await w.ref.set(card);
    if(profileWatch!==w||profileAccount()!==w.owner||profileEdit!==e)return;
    w.card=card;w.status='ready';profileEdit=null;renderProfileIdentity();toast('Profil gespeichert.');
-  }catch(_){if(profileWatch!==w||profileEdit!==e)return;e.busy=false;e.message='Profil konnte nicht gespeichert werden. Prüfe deine Verbindung oder ob die neuen Firebase-Regeln aktiv sind.';renderProfileIdentity()}
+  }catch(error){if(profileWatch!==w||profileEdit!==e)return;e.busy=false;const code=String(error?.code||'').toUpperCase();e.message=code.includes('PERMISSION_DENIED')||code.includes('PERMISSION-DENIED')?'Firebase hat das Profil abgelehnt. Die aktuellen Datenbankregeln müssen veröffentlicht sein. Deine Auswahl bleibt erhalten.':'Profil konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; bitte erneut versuchen.';renderProfileIdentity()}
  },'pd-primary');saveButton.disabled=e.busy;
  const cancel=button('Abbrechen',()=>{profileEdit=null;renderProfileIdentity()});cancel.disabled=e.busy;
  actions.append(saveButton,cancel);status.setAttribute('role','status');
