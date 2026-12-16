@@ -839,23 +839,35 @@ async function luResumeGuest(ticket,game,active){
  return {ref,seat:saved.seat,actN:Math.max(previous,saved.actN)};
 }
 async function luReserve(code,game,max){
-  const ref=OL.db.ref('rooms/'+code);
-  const target=(await ref.child('game').once('value')).val();
+  const uid=OL.me,db=OL.db;
+  const same=()=>OL.me===uid&&OL.db===db&&OL.auth?.currentUser?.uid===uid&&!OL.deleting;
+  if(!same()||!olLobbyAccount()){toast('Dein Kontoprofil ist noch nicht bereit. Bitte erneut versuchen.');return null}
+  if(OL.firebaseConnected===false){toast('Keine Verbindung zur Online-Datenbank.');return null}
+  const ref=db.ref('rooms/'+code);
+  // Refresh the authenticated profile name: rules verify it against the server.
+  const name=(await olReadWithTimeout(db.ref('users/'+uid+'/name').once('value'),8000)).val();
+  if(!same())return null;
+  if(typeof name!=='string'||!name){toast('Dein Benutzername konnte nicht bestätigt werden.');return null}
+  let target;
+  try{target=(await olReadWithTimeout(ref.child('game').once('value'),8000)).val()}
+  catch(e){if(/PERMISSION/i.test(String(e&&(e.code||e.message)))){toast('Raum nicht zugänglich. Bitte eine neue Einladung oder einen gültigen Raumcode verwenden.');return null}throw e}
+  if(!same())return null;
   if(!target){toast('Raum nicht gefunden oder nicht mehr geöffnet.');return null}
   if(target!==game){toast('Dieser Raum gehört zu einem anderen Spiel.');return null}
-  // Der Raumcode erlaubt eine Platzanfrage. Erst der vergebene Platz gibt
-  // Zugriff auf Teilnehmer und Spielzustand. Die Datenbank entscheidet atomar.
   for(let i=1;i<max;i++){
+    if(!same()||OL.firebaseConnected===false){toast('Verbindung oder Konto wurde gewechselt.');return null}
     try{
-      await OL.db.ref().update({
-        ['rooms/'+code+'/seats/'+i]:{k:'p',uid:OL.me,name:OL.name},
-        ['rooms/'+code+'/pings/'+OL.me]:olTS(),
-        ['expiry/rooms/'+code]:olTS()
+      const stamp=olTS();
+      await db.ref().update({
+        ['rooms/'+code+'/seats/'+i]:{k:'p',uid,name},
+        ['rooms/'+code+'/pings/'+uid]:stamp,
+        ['expiry/rooms/'+code]:stamp
       });
+      if(!same())return null;
       return {ref,seat:i};
     }catch(e){if(!/PERMISSION/i.test(String(e&&(e.code||e.message))))throw e}
   }
-  toast('Kein freier Platz oder kein Zugriff auf den Raum.');return null
+  toast('Kein freier Platz oder Zugriff verweigert. Der Host muss einen offenen Platz und gegebenenfalls eine neue Einladung bereitstellen.');return null
 }
 function luCopyCode(){
   const field=$('#luroomcode');
@@ -866,8 +878,14 @@ function luCopyCode(){
 async function luLogin(){
   try{if(!OL.db)await olInit()}catch(e){}
   if(!OL.db){toast('Der Online-Modus ist nicht verfügbar.');return 0}
-  for(let i=0;i<25&&!OL.me;i++)await new Promise(r=>setTimeout(r,160));
-  if(!OL.me){olOpen();toast('Bitte zuerst anmelden.');return 0}
+  // OL.me is set before asynchronous account initialization finishes.
+  for(let i=0;i<50&&!olLobbyAccount();i++){
+    if(OL.profileState==='error'||OL.deleting)break;
+    await new Promise(r=>setTimeout(r,160))
+  }
+  if(!OL.me||!OL.auth?.currentUser){olOpen();toast('Bitte zuerst anmelden.');return 0}
+  if(!olLobbyAccount()){olOpen();toast('Kontoprofil oder Blockierliste noch nicht bereit.');return 0}
+  if(OL.firebaseConnected===false){toast('Keine Verbindung zur Online-Datenbank.');return 0}
   return 1
 }
 const luErr=e=>{const m=String(e&&(e.code||e.message)||e);return /PERMISSION/i.test(m)?'Kein Zugriff auf diese Online-Aktion. Der Raum ist möglicherweise geschlossen.':'Online-Fehler: '+m};
