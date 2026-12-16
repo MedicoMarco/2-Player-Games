@@ -1,4 +1,9 @@
 function luMk(){
+  // Recover incomplete settings from an older local/cloud save without resetting valid preferences.
+  const prefs=S.lu&&typeof S.lu==='object'?S.lu:{};
+  const defaults=['h','c','c','c'];
+  S.lu={...prefs,sp:defaults.map((fallback,i)=>['h','c','x'].includes(prefs.sp?.[i])?prefs.sp[i]:fallback),
+    force:prefs.force===0||prefs.force===false?0:1,all:prefs.all===0||prefs.all===false?0:1,np:Number(prefs.np)===2?2:4};
   let st=null,mode='setup',host=null,my=-1,rot=0,ani=[],dv=1,dice={t:0,d:1},tick=0,endShown=0,lastTurn=-1,hover=null,lobbyRoom=null;
   const CS=40,X0=20,Y0=20;
   const demo=()=>{const s=luNew(['h','c','c','c'],LU.NAME.slice(),{force:1,all:1,d:1});s.pw=[[-1,5,12,-1],[-1,-1,3,22],[0,-1,-1,30],[8,-1,41,-1]];s.t=1;s.msg='Mensch ärgere dich nicht';return s};
