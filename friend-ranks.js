@@ -73,6 +73,9 @@ async function countFirstPlaces(s,active=()=>true){
 }
 const fmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
 let dialog=null,config=null,game='',values=[],generation=0,rows=[],pending=0,denied=0,off=[],memberKey='',prevFocus=null;
+const remembered=new Map();
+function selectionFor(id,pref={},saved=[]){return options(id).map((f,i)=>{const wanted=saved[i]??(f.label==='Schwierigkeit'?String(pref.d??1):f.label==='Rundendauer'?String(pref.t??5):f.label==='Level'||f.label==='Karte'?String(pref.level??0):null);return f.items.some(q=>q.id===wanted)?wanted:f.items[0].id})}
+function podiumGroups(ranked){return [2,1,3].map(place=>({place,players:ranked.filter(r=>r.place===place)}))}
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 function detach(){generation++;for(const f of off){try{f()}catch(_){}}off=[];rows=[];pending=0;denied=0;memberKey=''}
 function isOpen(){return !!dialog?.open}
@@ -82,21 +85,30 @@ function ensure(){
  dialog=el('dialog','friend-ranks');dialog.setAttribute('aria-labelledby','fr-title');
  const header=el('div','fr-header'),group=el('div'),h=el('h2','','Rangliste');h.id='fr-title';group.append(el('small','fr-eyebrow','FREUNDESRANGLISTE'),h);
  const x=el('button','fr-close','✕');x.type='button';x.setAttribute('aria-label','Rangliste schließen');x.onclick=close;header.append(group,x);
- const filters=el('div','fr-filters');filters.id='fr-filters';const status=el('p','fr-status');status.id='fr-status';status.setAttribute('aria-live','polite');const list=el('div','fr-list');list.id='fr-list';
+ const layout=el('div','fr-layout'),filters=el('aside','fr-filters');filters.id='fr-filters';const main=el('section','fr-main'),status=el('p','fr-status');status.id='fr-status';status.setAttribute('aria-live','polite');const podium=el('div','fr-podium');podium.id='fr-podium';podium.setAttribute('aria-label','Siegerpodest');const summary=el('div','fr-summary');summary.id='fr-summary';const list=el('div','fr-list');list.id='fr-list';list.setAttribute('aria-label','Alle Platzierungen');main.append(status,podium,summary,list);layout.append(filters,main);
  const foot=el('div','fr-foot'),refresh=el('button','fr-refresh','Aktualisieren');refresh.type='button';refresh.onclick=()=>load(true);foot.append(refresh,el('small','','Nur bestätigte Freunde und du · persönliche, nicht serverseitig verifizierte Bestleistungen.'));
- dialog.append(header,filters,status,list,foot);document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
+ dialog.append(header,layout,foot);document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
  dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}});
 }
 function state(){try{return config?.state?.()||{}}catch(_){return {}}}
 function members(s){return Object.keys(s.friends||{}).filter(u=>s.friends[u]===true&&u!==s.uid&&s.allowed?.(u)).sort()}
 function render(){
  if(!isOpen())return;
- const s=state(),m=metric(game,values),list=dialog.querySelector('#fr-list'),status=dialog.querySelector('#fr-status');list.replaceChildren();
+ const s=state(),m=metric(game,values),list=dialog.querySelector('#fr-list'),status=dialog.querySelector('#fr-status'),podium=dialog.querySelector('#fr-podium'),summary=dialog.querySelector('#fr-summary');list.replaceChildren();podium.replaceChildren();summary.replaceChildren();
  if(!m||!keyRE.test(m.key)){status.textContent='Ungültige Ranglistenauswahl.';return}
  const own={uid:s.uid||'local',name:(s.name||'Du')+' (Du)',value:score(m,s.high?.[m.key]),self:true};
  const entries=[own,...rows.filter(r=>!r.denied&&!r.loading)],ranked=rank(entries,m);
  status.textContent=!s.uid?'Melde dich an, um Freunde zu vergleichen. Dein lokaler Rekord bleibt sichtbar.':!s.ready?'Konto wird noch geladen.':pending?'Lade '+pending+' Freundesrekorde …':denied?denied+' Freundesrekord(e) nicht abrufbar. Datenbank-Regeln oder Freundschaft prüfen.':!members(s).length?'Noch keine bestätigten Freunde. Füge Freunde im Online-Menü hinzu.':'Bestleistungen · '+members(s).length+' bestätigte Freunde'+(m.reaction?' · kleinere Zeit ist besser':'');
- const row=(r,placed)=>{const d=el('div','fr-row'+(r.self?' fr-self':''));d.append(el('span','fr-place',placed?String(r.place).padStart(2,'0'):'–'),el('span','fr-name',r.name),el('strong','fr-value',placed?fmt.format(r.display)+' '+m.unit:'Noch kein Rekord'));list.append(d)};
+ const ownRank=ranked.find(r=>r.self),showScore=r=>fmt.format(r.display)+' '+m.unit;
+ for(const {place,players} of podiumGroups(ranked)){
+  const card=el('article','fr-podium-slot fr-podium-'+place+(players.length?'':' fr-podium-empty'));const namesBox=el('div','fr-podium-names');
+  if(players.length){for(const r of players){const name=el('div','fr-podium-name'+(r.self?' fr-podium-self':''),r.name);name.title=r.name;namesBox.append(name)}}else namesBox.append(el('span','fr-empty-name','Frei'));
+  const step=el('div','fr-podium-step');step.append(el('strong','fr-podium-place',String(place)),el('span','fr-podium-score',players.length?showScore(players[0]):'—'));card.append(namesBox,step);podium.append(card);
+ }
+ const stat=(label,value)=>{const item=el('div','fr-summary-item');item.append(el('small','',label),el('strong','',value));return item};
+ summary.append(stat('Dein Platz',ownRank?(pending||denied?'~':'')+ownRank.place+'.':'—'),stat('Dein Rekord',ownRank?showScore(ownRank):'—'),stat('Zum Bestwert',ownRank&&ranked.length?fmt.format(Math.max(0,ranked[0].value-ownRank.value))+' '+m.unit:'—'));
+ const heading=el('div','fr-table-head');heading.append(el('span','','Platz'),el('span','','Spieler'),el('span','',m.unit));list.append(heading);
+ const row=(r,placed)=>{const d=el('div','fr-row'+(r.self?' fr-self':'')+(placed&&r.place<=3?' fr-medal-'+r.place:''));const name=el('span','fr-name',r.name);name.title=r.name;d.append(el('span','fr-place',placed?String(r.place).padStart(2,'0'):'–'),name,el('strong','fr-value',placed?showScore(r):'Kein Rekord'));list.append(d)};
  ranked.forEach(r=>row(r,true));entries.filter(r=>r.value===null).forEach(r=>row(r,false));
 }
 function load(force=false){
@@ -105,7 +117,7 @@ function load(force=false){
  if(!force&&key===memberKey){render();return}
  detach();memberKey=key;const g=generation;
  rows=ids.map(uid=>({uid,name:s.nameOf?.(uid)||'Freund',value:null,loading:true,denied:false}));pending=rows.length;render();
- if(!s.db||!m||!keyRE.test(m.key))return;
+ if(!s.db||!m||!keyRE.test(m.key)){if(pending){for(const r of rows){r.loading=false;r.denied=true}denied=pending;pending=0;render()}return;}
  for(const r of rows){
   const ref=s.db.ref('users/'+r.uid+'/progress/high/'+m.key),settle=()=>{if(r.loading){r.loading=false;pending=Math.max(0,pending-1)}};
   const changed=snap=>{if(g!==generation||!isOpen())return;settle();if(r.denied){r.denied=false;denied=Math.max(0,denied-1)}r.value=score(m,snap.val());r.name=state().nameOf?.(r.uid)||r.name;render()};
@@ -114,14 +126,34 @@ function load(force=false){
  }
 }
 function sync(){if(isOpen()){const s=state();for(const r of rows)r.name=s.nameOf?.(r.uid)||r.name;load()}}
+function renderFilters(){
+ const fields=options(game),filters=dialog.querySelector('#fr-filters');filters.replaceChildren();
+ const gameLabel=el('label','fr-filter fr-game-filter','Spiel'),gameSelect=el('select');gameSelect.setAttribute('aria-label','Spiel auswählen');
+ for(const [id,name] of Object.entries(names).sort((a,b)=>a[1].localeCompare(b[1],'de'))){const o=el('option','',name);o.value=id;gameSelect.append(o)}
+ gameSelect.value=game;gameSelect.onchange=()=>{if(!eligible(gameSelect.value)||gameSelect.value===game)return;remembered.set(game,[...values]);game=gameSelect.value;values=selectionFor(game,config.defaults,remembered.get(game));renderFilters();load()};gameLabel.append(gameSelect);filters.append(gameLabel);
+ dialog.querySelector('#fr-title').textContent=names[game];
+ // Place frequent filters before the large map/level picker, regardless of score-key order.
+ const order=fields.map((f,i)=>({f,i})).sort((a,b)=>(a.f.items.length>4)-(b.f.items.length>4));
+ for(const {f,i} of order){
+  const long=f.items.length>4,group=el(long?'details':'fieldset',long?'fr-map-picker':'fr-filter-group');
+  let chosen=null;const choices=el('div',long?'fr-map-options':'fr-chips');choices.setAttribute('role','group');choices.setAttribute('aria-label',f.label);
+  if(long){const summary=el('summary','fr-map-summary');summary.append(el('span','',f.label));chosen=el('strong','','');summary.append(chosen);group.append(summary);group.open=!root.matchMedia?.('(max-width: 640px)').matches;
+   const search=el('input','fr-map-search');search.type='search';search.placeholder=f.label+' suchen…';search.setAttribute('aria-label',f.label+' suchen');search.oninput=()=>{const q=search.value.trim().toLocaleLowerCase('de');for(const b of choices.children)b.hidden=!b.textContent.toLocaleLowerCase('de').includes(q)};group.append(search);
+  }else group.append(el('legend','fr-filter-legend',f.label));
+  const refreshChoices=()=>{for(const b of choices.children){const selected=b.dataset.value===values[i];b.setAttribute('aria-pressed',String(selected));b.classList.toggle('fr-selected',selected)}if(chosen)chosen.textContent=f.items.find(q=>q.id===values[i])?.label||''};
+  for(const [j,q] of f.items.entries()){
+   const b=el('button',long?'fr-map-option':'fr-chip');b.type='button';b.dataset.value=q.id;b.append(el('span','',long&&f.label==='Karte'?(j+1)+'. '+q.label:q.label));
+   b.onclick=()=>{if(values[i]!==q.id){values[i]=q.id;remembered.set(game,[...values]);refreshChoices();load()}if(long&&root.matchMedia?.('(max-width: 640px)').matches)group.open=false};
+   choices.append(b);
+  }
+  refreshChoices();group.append(choices);filters.append(group);
+ }
+}
 function open(id,opts){
  if(!eligible(id))return false;
  ensure();if(isOpen())close();config=opts;game=id;prevFocus=document.activeElement;config.clearInput?.();
- const fields=options(id),pref=opts.defaults||{};
- values=fields.map(f=>{const wanted=f.label==='Schwierigkeit'?String(pref.d??1):f.label==='Rundendauer'?String(pref.t??5):f.label==='Level'||f.label==='Karte'?String(pref.level??0):null;return f.items.some(q=>q.id===wanted)?wanted:f.items[0].id});
- dialog.querySelector('#fr-title').textContent=names[id];const filters=dialog.querySelector('#fr-filters');filters.replaceChildren();
- fields.forEach((f,i)=>{const label=el('label','fr-filter',f.label),select=el('select');for(const q of f.items){const o=el('option','',q.label);o.value=q.id;select.append(o)}select.value=values[i];select.onchange=()=>{values[i]=select.value;load(true)};label.append(select);filters.append(label)});
+ values=selectionFor(id,opts.defaults,remembered.get(id));renderFilters();
  dialog.showModal();load(true);return true;
 }
-root.FriendRanks={eligible,names,options,metric,score,rank,recordBest,keyRE,earnedBoards,countFirstPlaces,open,close,isOpen,sync};
+root.FriendRanks={eligible,names,options,metric,score,rank,recordBest,keyRE,earnedBoards,countFirstPlaces,selectionFor,podiumGroups,open,close,isOpen,sync};
 })(typeof window==='object'?window:globalThis);
