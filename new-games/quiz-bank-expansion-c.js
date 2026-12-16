@@ -35,7 +35,7 @@ odd|m|Welches Wort gehört nicht zu den Adjektiven?|Geduld|Geduldig|Ruhig|Freund
 scenario|m|Jemand verwendet die Wendung Tomaten auf den Augen haben. Wie ist sie normalerweise gemeint?|Bildlich, nicht wörtlich|Als Rezept|Als medizinische Fachbezeichnung|Als Maßeinheit
 deduce|m|Welche Person spricht im Satz Wir gehen heute ins Kino?|Erste Person Plural|Zweite Person Plural|Dritte Person Singular|Erste Person Singular
 statement|h|Welche Aussage über sprachliche Dialekte trifft zu?|Sie sind systematische regionale oder soziale Sprachvarianten|Sie besitzen grundsätzlich keine Grammatik|Sie sind immer Schreibfehler|Sie können keine eigenen Wörter besitzen
-match|h|Welche rhetorische Figur und welches Beispiel passen zusammen?|Vergleich – stark wie ein Löwe|Anapher – ein einzelnes Wort ohne Wiederholung|Hyperbel – zwei mal zwei ist vier|Personifikation – Quadrat mit vier Seiten
+match|h|Welches sprachliche Mittel wird mit seinem passenden Beispiel genannt?|Vergleich – stark wie ein Löwe|Anapher – ein einzelnes Wort ohne Wiederholung|Hyperbel – zwei mal zwei ist vier|Personifikation – Quadrat mit vier Seiten
 compare|h|Welche dieser Sprachen gehört zum germanischen Zweig?|Schwedisch|Spanisch|Italienisch|Polnisch
 order|m|Welche Abfolge ist alphabetisch korrekt?|Karte → Kasse → Kasten → Katze|Kasse → Karte → Katze → Kasten|Katze → Kasten → Kasse → Karte|Kasten → Kasse → Karte → Katze
 scenario|h|Eine Person sagt statt gestorben den Ausdruck von uns gegangen. Welcher sprachliche Begriff passt?|Euphemismus|Alliteration|Palindrom|Anagramm
