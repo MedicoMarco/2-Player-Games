@@ -13,7 +13,7 @@
   <script type="importmap">
     {
       "imports": {
-        "./cloud.js": "./cloud.js?v=207",
+        "./cloud.js": "./cloud.js?v=208-idb",
         "./peer-host.js": "./peer-host.js?v=206",
         "./camera.js": "./camera.js?v=183",
         "./career.js": "./career.js?v=209-roster",
@@ -25,7 +25,7 @@
         "./graphics.js": "./graphics.js?v=185",
         "./stadium.js": "./stadium.js?v=206",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
-        "./storage.js": "./storage.js?v=205-p2g1",
+        "./storage.js": "./storage.js?v=208-idb",
         "./arena.js": "./arena.js?v=208",
         "./view.js": "./view.js?v=209",
         "./ui.js": "./ui.js?v=197",
@@ -529,9 +529,10 @@
       document.getElementById('file-launch').hidden = false;
     }
   </script>
+  <script src="../app/storage.js?v=1"></script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js?v=3"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=207"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=208-idb"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.hash === '#modus=freund' && window !== parent) {
