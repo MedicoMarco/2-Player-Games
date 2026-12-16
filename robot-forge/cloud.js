@@ -7,14 +7,16 @@ const LIMIT = 132000;
 let loading;
 
 function readLocal(key) {
-  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  try { return JSON.parse((globalThis.P2GStorage||localStorage).getItem(key)); } catch { return null; }
 }
 
-function writeLocal(key, value) {
+async function writeLocal(key, value) {
   try {
+    if (globalThis.P2GStorage) return value ? await P2GStorage.write(key,JSON.stringify(value)) : await P2GStorage.delete(key);
     if (value) localStorage.setItem(key, JSON.stringify(value));
     else localStorage.removeItem(key);
-  } catch { /* The current session can still operate. */ }
+    return true;
+  } catch { return false; }
 }
 
 function addModule(name) {
@@ -89,7 +91,7 @@ export async function uploadBackup(ref, revision, text, timestamp) {
   return { ok: result.committed, record: decodeBackup(result.snapshot.val()) };
 }
 
-export function createCloudBackup({ current, replace, update }) {
+export function createCloudBackup({ current, replace, update, persist=async()=>true }) {
   let binding = readLocal(scopedKey(META));
   let rollback = readLocal(scopedKey(ROLLBACK));
   let user;
@@ -233,10 +235,11 @@ export function createCloudBackup({ current, replace, update }) {
     const expected = remote.version;
     await refresh();
     if (!loaded || !remote || remote.version !== expected || !user) return;
-    const previous = { text: snapshotText(current()), binding };
+    const previous = { text: snapshotText(current()), binding }, uid=user.uid;
+    if (!await writeLocal(scopedKey(ROLLBACK),previous)) { report('Lokales Sicherheitsbackup konnte nicht gespeichert werden. Laden abgebrochen.'); return; }
+    if (!user || user.uid!==uid || !remote || remote.version!==expected || snapshotText(current())!==previous.text) { report('Spielstand hat sich geändert. Bitte erneut laden.'); return; }
     if (replace(remote.book) === false) return;
     rollback = previous;
-    writeLocal(scopedKey(ROLLBACK), rollback);
     bind(remote.version, binding?.uid === user.uid && !!binding.auto);
     conflict = false;
     report('Kontostand geladen. Der vorherige lokale Stand kann wiederhergestellt werden.');
@@ -251,11 +254,12 @@ export function createCloudBackup({ current, replace, update }) {
       if (value) changed();
       report(value ? 'Automatische Sicherung aktiviert.' : 'Automatische Sicherung pausiert.');
     },
-    undo() {
+    async undo() {
       if (!rollback) return;
       try {
         const previous = restoreBook(JSON.parse(rollback.text));
         if (replace(previous) === false) return;
+        if(!await persist()){report('Wiederhergestellter Stand konnte nicht dauerhaft gespeichert werden. Sicherheitsbackup bleibt erhalten.');return;}
         binding = rollback.binding ? { ...rollback.binding, auto: false } : null;
         conflict = !!remote;
         rollback = null;
