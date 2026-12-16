@@ -15,3 +15,19 @@
 
 /* Question format cues and large visual options. */
 .qa-type{justify-self:start;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--qa-border);border-radius:8px;color:var(--qa-accent);background:var(--qa-bg);font-size:12px;font-weight:800;letter-spacing:.02em}.qa-type[data-type=estimate]{border-color:#d4a348}.qa-type[data-type=visual]{border-color:#6b9fbb}.qa-type[data-type=order],.qa-type[data-type=match]{border-color:#83a75f}.qa-flag-option{font-size:clamp(35px,6vw,58px);line-height:1.2;flex:1;text-align:center}.qa-visual-heading{line-height:1.65!important;letter-spacing:.015em}.qa-answer:has(.qa-flag-option){min-height:84px}
+
+/* Native-aspect-ratio SVG flags. Keep the answer controls large on touchscreens. */
+.qa-flag-heading{text-align:center}
+.qa-flag-prompt{display:grid;justify-items:center}
+.qa-flag-prompt-img{display:block;width:min(100%,360px);height:clamp(115px,25vh,220px);object-fit:contain;object-position:center;margin:14px auto 0;filter:drop-shadow(0 1px 2px #0005)}
+.qa-flag-prompt>.qa-flag-prompt-img{margin:0 auto}
+.qa-flag-content{display:flex;align-items:center;gap:12px;flex:1;min-width:0;flex-wrap:wrap}
+.qa-flag-option-img{display:block;width:94px;height:66px;max-width:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 1px 1px #0005)}
+.qa-flag-option-text{flex:1;min-width:100px}
+.qa-answer-with-flag{min-height:90px}
+.qa-flag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qa-flag-grid .qa-answer{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding:12px;min-height:140px}
+.qa-flag-grid .qa-letter{position:absolute;top:8px;left:8px;width:28px;height:28px;background:var(--qa-panel);z-index:1}
+.qa-flag-grid .qa-flag-content{width:100%;justify-content:center;padding:22px 4px 4px;box-sizing:border-box}
+.qa-flag-grid .qa-flag-option-img{width:100%;height:clamp(80px,15vh,145px)}
+@media(max-width:620px){.qa-flag-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qa-flag-grid .qa-answer{min-height:112px;padding:8px}.qa-flag-grid .qa-flag-content{padding-top:27px}.qa-flag-grid .qa-flag-option-img{height:clamp(64px,12vh,105px)}.qa-flag-option-img{width:75px;height:48px}.qa-flag-prompt-img{height:clamp(100px,20vh,170px)}}
