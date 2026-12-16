@@ -15,6 +15,15 @@ const rows=[{uid:'a',name:'A',value:20},{uid:'b',name:'B',value:30},{uid:'c',nam
 assert.equal(JSON.stringify(R.rank(rows,R.metric('snakes',['1'])).map(r=>[r.uid,r.place])),JSON.stringify([['b',1],['c',1],['a',3],['e',4]]));
 assert.equal(R.rank([{uid:'a',name:'A',value:99700},{uid:'b',name:'B',value:99800}],R.metric('react'))[0].display,200);
 assert.equal(R.score(R.metric('pulsecircuit',['1']),101),null);assert.equal(R.score(R.metric('superbowling',['1']),301),null);
+// Direct selectors preserve metric order, validate remembered IDs and support all maps.
+assert.equal(JSON.stringify(R.selectionFor('tdefense',{d:2,level:19})),JSON.stringify(['endless','19','2']));
+assert.equal(JSON.stringify(R.selectionFor('tdefense',{d:1},['s','19','3'])),JSON.stringify(['s','19','3']));
+assert.equal(JSON.stringify(R.selectionFor('tdefense',{d:1},['bad','20','bad'])),JSON.stringify(['endless','0','0']));
+assert.equal(JSON.stringify(R.selectionFor('bball',{d:2,t:7})),JSON.stringify(['2','7']));
+assert.equal(JSON.stringify(R.selectionFor('react',{})),'[]');
+const podium=R.podiumGroups(R.rank(rows,R.metric('snakes',['1'])));
+assert.equal(JSON.stringify(podium.map(g=>[g.place,g.players.map(p=>p.uid)])),JSON.stringify([[2,[]],[1,['b','c']],[3,['a']]]));
+assert.ok(R.podiumGroups([]).every(g=>g.players.length===0));
 console.log('Friend leaderboard tests passed: '+count+' metric filters, score ordering, tie ranks and private read rule scope.');
 
 async function testFirstPlaces(){
