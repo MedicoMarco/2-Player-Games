@@ -55,7 +55,7 @@ B.pack('science',`
 m|Welches Gas ist Hauptbestandteil von Erdgas?|Methan|Helium|Sauerstoff|Argon
 m|Was misst ein Kalorimeter?|Wärmemengen beziehungsweise Energieumsätze|Luftdruck|Drehzahl|Lichtwellenlänge direkt
 h|Was ist eine Suspension?|Ein heterogenes Gemisch fester Teilchen in einer Flüssigkeit|Eine Mischung zweier ausschließlich gasförmiger Stoffe|Ein reines chemisches Element|Eine vollständig homogene Salzlösung
-h|Was bezeichnet die Standardabweichung einer Messreihe?|Ein Maß für die Streuung der Werte|Die Summe aller Messwerte|Den höchsten Messwert|Die Anzahl der Dezimalstellen
+h|Was beschreibt die Standardabweichung einer Messreihe?|Ein Maß für die Streuung der Werte|Die Summe aller Messwerte|Den höchsten Messwert|Die Anzahl der Dezimalstellen
 `);
 B.varied('physics',`
 estimate|m|Ein Gegenstand bewegt sich mit 15 m/s. Wie schnell ist das in km/h?|54|15|36|72
@@ -133,8 +133,8 @@ statement|h|Welche Aussage über das Antiblockiersystem stimmt?|Es regelt den Br
 `);
 B.pack('sport',`
 m|Wie viele Ringe enthält das olympische Symbol insgesamt?|5|4|6|7
-m|Welche Sportart nutzt ein sogenanntes Scrum?|Rugby|Handball|Tennis|Volleyball
-m|Was bezeichnet ein Ass beim Tennis?|Einen gültigen Aufschlag, den der Gegner nicht berührt|Einen Wechsel des Schlägers|Einen Fehler beim Seitenwechsel|Einen Schlag ins eigene Feld
+m|In welcher Sportart gibt es ein Gedränge, das auch Scrum genannt wird?|Rugby|Handball|Tennis|Volleyball
+m|Was bezeichnet ein Lob beim Tennis?|Einen hohen Ball über den Gegner hinweg|Einen Wechsel des Schlägers|Einen Fehler beim Seitenwechsel|Einen Schlag ins eigene Feld
 h|Welche Disziplin bildet den Abschluss eines klassischen Zehnkampfs?|1.500-m-Lauf|100-m-Lauf|Stabhochsprung|Speerwurf
 h|Wie viele Punkte zählt ein Field Goal im American Football?|3|6|1|5
 `);
@@ -150,7 +150,7 @@ m|Welches Säugetier besitzt den längsten Hals unter den heute lebenden Landtie
 m|Welches Tier besitzt eine äußere spiralig gewundene Schale und gehört zu den Kopffüßern?|Nautilus|Seestern|Qualle|Seeigel
 m|Welches Tier trägt typischerweise sein Junges in einem Beutel?|Känguru|Dachs|Fuchs|Otter
 h|Welcher Vogel ist als besonders großer flugfähiger Seevogel mit sehr großer Flügelspannweite bekannt?|Wanderalbatros|Amsel|Buntspecht|Eisvogel
-h|Welche Tiergruppe umfasst die Seepferdchen?|Knochenfische|Knorpelfische|Krebstiere|Weichtiere
+h|Zu welcher Wirbeltiergruppe gehören Seepferdchen?|Knochenfische|Knorpelfische|Krebstiere|Weichtiere
 `);
 B.varied('animals',`
 estimate|m|Wie viele Arme besitzen gewöhnliche Seesterne häufig?|5|2|3|12
@@ -160,7 +160,7 @@ scenario|h|Ein Vogel besitzt einen kräftigen, kurzen Schnabel zum Knacken harte
 statement|h|Welche Aussage über Fledermäuse stimmt?|Viele Arten orientieren sich mithilfe von Echoortung|Alle Fledermäuse ernähren sich ausschließlich von Blut|Sie sind Vögel|Sie besitzen keine Flügelmembran
 `);
 B.pack('nature',`
-m|Wie nennt man die Stelle, an der ein Fluss entspringt?|Quelle|Quelle|Wasserscheide|Gipfel
+m|Wie nennt man die Stelle, an der ein Fluss entspringt?|Quelle|Mündung|Wasserscheide|Gipfel
 m|Welche Wolkenart erscheint typischerweise als dünne, faserartige Schleier oder Federn in großer Höhe?|Cirrus|Cumulus|Stratus|Stratocumulus
 m|Wie nennt man ein großes Gebiet mit überwiegend Grasvegetation und wenigen Bäumen in den Tropen?|Savanne|Taiga|Tundra|Mangrovenwald
 h|Welcher Begriff bezeichnet die Anreicherung bestimmter Schadstoffe entlang einer Nahrungskette?|Biomagnifikation|Kondensation|Sublimation|Erosion
@@ -176,7 +176,7 @@ statement|h|Welche Aussage über die Ozonschicht ist richtig?|Sie absorbiert ein
 B.pack('music',`
 m|Wie heißt die männliche Stimmlage zwischen Tenor und Bass?|Bariton|Sopran|Mezzosopran|Alt
 m|Wer komponierte die Oper Carmen?|Georges Bizet|Antonio Vivaldi|Johann Strauss Sohn|Richard Wagner
-m|Wie viele Saiten hat eine gewöhnliche klassische Gitarre?|6|4|8|12
+m|Wie viele Saiten hat eine gewöhnliche Konzertukulele?|4|5|6|8
 h|Welcher Komponist schrieb die Klaviersuite Bilder einer Ausstellung?|Modest Mussorgski|Franz Liszt|Gustav Mahler|Claude Debussy
 h|Was bezeichnet eine Modulation in der Musiktheorie?|Einen Wechsel der Tonart|Ein vollständiges Verstummen des Orchesters|Die Materialwahl eines Instruments|Die Anzahl der Musiker
 `);
@@ -189,7 +189,7 @@ statement|h|Welche Aussage über die Tonhöhe eines schwingenden Tons stimmt?|Ei
 `);
 B.pack('film',`
 m|Wie heißt die fiktive Stadt, in der die Serie Die Simpsons hauptsächlich spielt?|Springfield|Gotham City|Hill Valley|Hawkins
-m|Wer führte Regie beim Film 2001: Odyssee im Weltraum?|Stanley Kubrick|Christopher Nolan|Steven Spielberg|Ridley Scott
+m|Wer führte Regie bei Blade Runner aus dem Jahr 1982?|Ridley Scott|Christopher Nolan|Steven Spielberg|Stanley Kubrick
 m|Welche Filmfigur ist ein Mammut aus der Ice-Age-Reihe?|Manny|Sid|Scrat|Diego
 h|Welcher Film von Alfred Hitchcock handelt von einem Fotografen, der seine Nachbarn beobachtet?|Das Fenster zum Hof|Vertigo|Die Vögel|Psycho
 h|Wie nennt man eine Aufnahme ohne sichtbaren Schnitt über einen längeren Zeitraum?|Plansequenz|Standbild|Abspann|Storyboard
@@ -204,8 +204,8 @@ statement|h|Welche Aussage über Spezialeffekte und visuelle Effekte trifft zu?|
 B.pack('gaming',`
 m|Wie heißt der Klempner mit grüner Mütze aus der Mario-Reihe?|Luigi|Wario|Bowser|Yoshi
 m|Welches Spiel wurde durch das Labyrinth und vier farbige Geister bekannt?|Pac-Man|Rocket League|Pong|Tetris
-m|Welches Unternehmen veröffentlichte die ursprüngliche Heimkonsole Game Boy?|Nintendo|Valve|Supercell|Mojang
-h|Welche Firma entwickelte die CryEngine ursprünglich?|Crytek|Valve|Sony|Mojang
+m|Welches Unternehmen veröffentlichte die ursprüngliche Handheld-Konsole Game Boy?|Nintendo|Valve|Supercell|Mojang
+h|Welches Studio entwickelte die CryEngine ursprünglich?|Crytek|Valve|Sony|Mojang
 h|Was bezeichnet ein Vertex in einem 3D-Mesh?|Einen Eckpunkt der Geometrie|Eine Audiospur|Einen Serverstandort|Einen Spielmodus
 `);
 B.varied('gaming',`
@@ -337,10 +337,17 @@ const rows=[
 ['gaming','m','Gesucht ist ein Spiel: Du steuerst ein kleines Fahrzeug auf Strecken, fährst gegen die Zeit und kannst eigene Strecken bauen.','Trackmania','Portal','Tetris','Stardew Valley'],
 ['art','m','Gesucht ist ein Gebäude: Es steht in Indien, besteht überwiegend aus weißem Marmor und wurde als Mausoleum errichtet.','Taj Mahal','Kolosseum','Pantheon','Parthenon'],
 ['food','m','Gesucht ist ein Gewürz: Es stammt aus den getrockneten Früchten einer Kletterpflanze und wird häufig in einer Mühle gemahlen.','Pfeffer','Safran','Vanille','Zimt'],
-['language','h','Gesucht ist eine Wortbildung: Die Anfangsbuchstaben mehrerer Wörter werden zu einem neuen Kurzwort verbunden.','Akronym','Palindrome','Metapher','Hyperbel'],
-['economy','m','Gesucht ist ein Begriff: Er bezeichnet den Geldbetrag, den ein Haushalt nach Abzug der direkten Steuern und Sozialabgaben zur Verfügung hat.','Verfügbares Einkommen','Bruttoinlandsprodukt','Umsatz eines Betriebs','Importvolumen'],
+['language','h','Gesucht ist eine Abkürzung, die aus den Anfangsbuchstaben mehrerer Wörter besteht und wie ein Wort ausgesprochen werden kann.','Akronym','Palindrome','Metapher','Hyperbel'],
+['economy','m','Gesucht ist ein Begriff: Er bezeichnet den Geldbetrag, den ein Haushalt nach Berücksichtigung von Steuern, Sozialabgaben und erhaltenen laufenden Transfers für Konsum oder Sparen zur Verfügung hat.','Verfügbares Einkommen','Bruttoinlandsprodukt','Umsatz eines Betriebs','Importvolumen'],
 ['inventions','m','Gesucht ist ein Gerät: Es verwendet ein Bimetall, einen Flüssigkeitsausdehnungseffekt oder einen elektronischen Sensor zur Messung einer physikalischen Größe.','Thermometer','Kompass','Oszilloskop','Sextant'],
 ['geography','m','Gesucht ist ein See: Er liegt zwischen der Schweiz, Deutschland und Österreich und wird vom Rhein durchflossen.','Bodensee','Genfersee','Gardasee','Plattensee'],
 ['flags','m','Gesucht ist eine Flagge: Ein schwarzer Doppeladler befindet sich auf einem einfarbig roten Grund.','🇦🇱','🇲🇦','🇹🇷','🇻🇳']
 ];for(const [t,d,q,a,b,c,e] of rows)B.add(t,d,q,a,[b,c,e],'','clue');
 })(globalThis.QuizBankBuilder);
+
+(function(root){
+'use strict';
+const previous=root.QuizQuestions,v6=root.QuizBankBuilder.finish(),entries=new Set(v6);
+if(previous[5].length!==4357||v6.length!==4599||!previous[5].every(q=>entries.has(q)))throw Error('Quiz catalog version 6 incomplete');
+root.QuizQuestions=Object.freeze({...previous,6:v6});
+})(globalThis);
