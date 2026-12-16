@@ -30,7 +30,7 @@ const modes=g=>{
  const coop=g.id==='puzzleatlas';
  const versus=!g.soloOnly&&!coop&&g.id!=='fabrik';
  const local=!coop;
- return {solo:!!(g.solo||g.soloOnly||['fabrik','garagerepublic','nereid'].includes(g.id)),coop,versus,online:olOnlineGame(g.id),local};
+ return {solo:!!(g.solo||g.soloOnly||['fabrik','garagerepublic','nereid'].includes(g.id)),coop,versus,online:g.id==='quiz'||olOnlineGame(g.id),local};
 };
 const modeLabels={solo:'Solo',coop:'Koop',versus:'Versus',online:'Online',local:'Lokal'};
 let route='home',genre='all',mode='all',favoriteOnly=false,cupEdit=false,detailGame=null,previousFocus=null,lastSocial='',launchPrefs=null,launchPending=false;
@@ -342,6 +342,7 @@ function globalPrefs(){return launchPrefs?.owner===(OL.me||null)?launchPrefs.def
 function restoreLaunchPrefs(){if(!launchPrefs)return;const previous=launchPrefs;launchPrefs=null;if(previous.owner===(OL.me||null))Object.assign(S,previous.defaults)}
 function personal(g){
  const h=S.high||{},w=S.st?.[g.id],m=modes(g);
+ if(g.id==='quiz'){const best=Math.max(0,...Object.entries(h).filter(([k,v])=>k.startsWith('quiz-')&&Number.isFinite(v)).map(([,v])=>v));return {label:best?'Bestleistung: '+fmt.format(best)+' richtige Antworten':'24 Themen · 3 Herzen'}}
  if(g.id==='tdefense'){const cleared=Math.min(12,count(h['td-prog']));return {label:cleared+' / 12 Karten abgeschlossen',pct:cleared/12*100}}
  if(g.id==='trafficcontrol'||g.id==='precisionparking'){
   const value=g.id==='trafficcontrol'?S.trafficCleared:S.parkingCleared;
@@ -367,7 +368,7 @@ function cover(g,cls='pd-cover'){
  if(typeof g.ic==='string'&&g.ic.startsWith('<svg'))fallback.innerHTML=g.ic;else fallback.textContent=g.ic||'◇';
  box.append(fallback);
  // Original static artwork does not require the deferred game engine.
- const src=g.th||(/^[a-z]+$/.test(g.id)?'./previews/'+g.id+'.webp':null);
+ const src=g.th||(g.id!=='quiz'&&/^[a-z]+$/.test(g.id)?'./previews/'+g.id+'.webp':null);
  if(src){
   const im=el('img');im.alt='';im.loading='lazy';im.decoding='async';im.style.visibility='hidden';
   im.onload=()=>{im.style.visibility='';fallback.remove();if(!g.th)g.th=src};
@@ -931,7 +932,7 @@ function openDetail(id){
   finally{launchPending=false;if(!cur)restoreLaunchPrefs()}
  };
  const row=el('div','pd-action-row');row.append(button(caps.coop?'Koop starten':S.rec.includes(id)?'Weiterspielen':'Spielen',launch,'pd-primary'));
- if(caps.online&&!caps.coop)row.append(button('Online spielen',()=>{detail.close();olOpenGame(id)}));
+ if(caps.online&&!caps.coop)row.append(button('Online spielen',()=>{detail.close();if(id==='quiz')void start(id,1,{mode:'online'});else olOpenGame(id)}));
  if(root.FriendRanks?.eligible(id))row.append(button('Rangliste',()=>{detail.close();friendRankOpen(id)}));
  detailShell.append(row);if(!detail.open)detail.showModal();detailClose.focus();
 }
