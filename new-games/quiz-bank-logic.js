@@ -18,7 +18,7 @@ for(let i=0;i<50;i++){
  const width=i+6,pos=2+i%5;
  num('e','In einer Reihe stehen '+width+' Kisten. Eine Kiste ist die '+pos+'. von links. An welcher Position steht sie von rechts?',width-pos+1,[width-pos,width-pos+2,pos],'reverse-position');
  const rank=i+5,after=i%9+3;
- num('m','Bei einer Rangliste gibt es '+(rank+after)+' Teilnehmer. '+a+' liegt auf Platz '+rank+'. Wie viele Teilnehmer stehen hinter '+a+'?',after,[after+1,after-1,rank],'rank');
+ num('m','Bei einer Rangliste ohne Gleichstände gibt es '+(rank+after)+' Teilnehmer. '+a+' liegt auf Platz '+rank+'. Wie viele Teilnehmer stehen hinter '+a+'?',after,[after+1,after-1,rank],'rank');
  const left=i+3,right=i+8,common=i%3+1;
  num('m','In einer Gruppe lesen '+left+' Personen Zeitung A und '+right+' Zeitung B. '+common+' lesen beide. Wie viele lesen mindestens eine der beiden Zeitungen?',left+right-common,[left+right,left+right+common,right-common],'sets');
  const q=i+2,delta=2+i%7;
@@ -40,7 +40,7 @@ for(let i=0;i<50;i++){
  const a1=2+i%5,a2=3+i%7,nn=i+5;
  const seq=[nn,nn+a1,nn+a1*a2,nn+a1*a2+a1,nn+a1*a2*a2];
  // Two interleaved streams share the multiplication rule for their offsets.
- num('h','Welche Zahl folgt: '+seq.join(', ')+'? Jedes gerade Glied ist das vorangehende ungerade Glied + '+a1+'.',seq[4]+a1,[seq[4]+a2,seq[4]*a2,seq[4]+a1+1],'interleaved');
+ num('h','Welche Zahl folgt: '+seq.join(', ')+'? Jedes Glied an gerader Position ist das unmittelbar vorangehende Glied + '+a1+'.',seq[4]+a1,[seq[4]+a2,seq[4]*a2,seq[4]+a1+1],'interleaved');
  const t1=2+i%5,t2=3+i%7;
  const gcd=(x,y)=>y?gcd(y,x%y):x,lcm=t1*t2/gcd(t1,t2);
  const period=i+2;
