@@ -94,7 +94,7 @@ function progApplyIncoming(state,remote,base){
  // RTDB can return sparse arrays as objects. Normalise list-shaped settings.
  for(const k of ['ucol','fav','rec','sk'])if(S[k]&&!Array.isArray(S[k]))S[k]=progArr(S[k]);
  if(!progEqual(local,progOut())){
-  try{localStorage.setItem('2pg',JSON.stringify(S))}catch(_){}
+  try{(globalThis.P2GStorage||localStorage).setItem('2pg',JSON.stringify(S))}catch(_){}
   try{applyTheme();skin();menu()}catch(_){}
  }
 }
@@ -171,7 +171,7 @@ function progMerge(c){
   const nu=v=>Number.isFinite(+v)?+v:0,mx=(a,b)=>Math.max(nu(a),nu(b)),arr=v=>Array.isArray(v)?v:v&&typeof v=='object'?Object.values(v):[];
   if(S.puid&&S.puid!==OL.me){progReset();S.prs=0}
   if(nu(c.rs)>nu(S.prs))progReset();
-  if(nu(S.prs)>nu(c.rs)){S.puid=OL.me;try{localStorage.setItem('2pg',JSON.stringify(S))}catch(_){}return}
+  if(nu(S.prs)>nu(c.rs)){S.puid=OL.me;try{(globalThis.P2GStorage||localStorage).setItem('2pg',JSON.stringify(S))}catch(_){}return}
   S.prs=mx(S.prs,c.rs);
   S.ach=S.ach||{};for(const k in (c.ach||{}))if(c.ach[k])S.ach[k]=1;
   S.st=S.st||{};for(const g in (c.st||{})){const a=S.st[g]||[0,0],b=c.st[g]||[];S.st[g]=[mx(a[0],b[0]),mx(a[1],b[1])]}
@@ -187,7 +187,7 @@ function progMerge(c){
   if(c.oc!=null)S.oc=nu(c.oc);
   for(const k of PREF_KEYS)if(c[k]!==undefined&&c[k]!==null)S[k]=c[k];
   S.puid=OL.me;
-  try{localStorage.setItem('2pg',JSON.stringify(S))}catch(e){}
+  try{(globalThis.P2GStorage||localStorage).setItem('2pg',JSON.stringify(S))}catch(e){}
   try{applyTheme();skin();menu()}catch(e){}
 }
 
@@ -825,10 +825,10 @@ async function olLogout(){
 /* ---- Panel (Konto, Online-Liste, Freunde, Anfragen, Spielwahl) ---- */
 OL.open=0;OL.mode='login';OL.t=null;
 function olOpen(){OL.open=1;OL.t=OL.t||S.t;$('#olp').classList.add('on');olInit();olRender()}
-if(typeof location!=='undefined'&&location.hash==='#robotforge-friends')window.addEventListener('load',()=>{
+if(typeof location!=='undefined'&&location.hash==='#robotforge-friends')(window.P2GAfterBoot||=[]).push(()=>{
   history.replaceState(null,'',location.pathname+location.search);
   olOpenGame('robotforge');
-},{once:true});
+});
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
  if(ON||OL.sess||OL.out||LUN.ref||OL.deleting){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return false}
