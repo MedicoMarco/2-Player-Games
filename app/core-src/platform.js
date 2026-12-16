@@ -98,11 +98,11 @@ window.connectForgeHome=(source)=>{
     invitation(hash){const url=new URL(location.href);url.hash='robotforge&'+hash;return url.href}
   };
 };
-if(typeof location!=='undefined'&&location.hash.startsWith('#robotforge&'))window.addEventListener('load',()=>{
+if(typeof location!=='undefined'&&location.hash.startsWith('#robotforge&'))(window.P2GAfterBoot||=[]).push(()=>{
   const hash='#'+location.hash.slice('#robotforge&'.length);
   history.replaceState(null,'',location.pathname+location.search);
   startLocalRobotForge('online',hash);
-},{once:true});
+});
 // Keep the Play2Gether WebRTC session alive while the same 3D view is mounted.
 function startOnlineRobotForge(ss){
   if(ss.forgeFrame||ss!==OL.sess)return;
