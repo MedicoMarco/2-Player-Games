@@ -339,7 +339,7 @@ function restoreLaunchPrefs(){if(!launchPrefs)return;const previous=launchPrefs;
 function personal(g){
  const h=S.high||{},w=S.st?.[g.id],m=modes(g);
  if(g.id==='quiz'){const best=Math.max(0,...Object.entries(h).filter(([k,v])=>k.startsWith('quiz-')&&Number.isFinite(v)).map(([,v])=>v));return {label:best?'Bestleistung: '+fmt.format(best)+' richtige Antworten':'24 Themen · 3 Herzen'}}
- if(g.id==='tdefense'){const cleared=Math.min(12,count(h['td-prog']));return {label:cleared+' / 12 Karten abgeschlossen',pct:cleared/12*100}}
+ if(g.id==='tdefense'){const total=Number(g.sub?.match(/(\d+)\s+Level\b/)?.[1]);const progress=count(h['td-prog']);if(!(total>0))return {label:progress+' Karten abgeschlossen'};const cleared=Math.min(total,progress);return {label:cleared+' / '+total+' Karten abgeschlossen',pct:cleared/total*100}}
  if(g.id==='trafficcontrol'||g.id==='precisionparking'){
   const value=g.id==='trafficcontrol'?S.trafficCleared:S.parkingCleared;
   if(Number.isFinite(value))return {label:count(value)+' Kurse abgeschlossen'};

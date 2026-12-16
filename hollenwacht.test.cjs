@@ -26,7 +26,16 @@ for(let i=8;i<rt.LEVELS.length;i++){
  rt.api.dbg.start(i,false);rt.api.dbg.end(true);assert.equal(S.high['td-prog'],i+1);assert.equal(S.high['td-s-'+i+'-1'],3);
 }
 assert.equal(S.high['td-s-0-1'],3);
-assert.equal(rt.LEVELS.length,20);assert.equal(new Set(rt.LEVELS.slice(12).map(l=>l.biome)).size,8);assert.ok(rt.LEVELS.slice(12).some(l=>l.paths.length===4));
+assert.equal(rt.LEVELS.length,20);
+const catalog=fs.readFileSync('app/core-src/tower-defense.js','utf8').match(/sub:'([^']+)'/);
+assert.ok(catalog,'Höllenwacht catalog must publish its map count');
+assert.equal(Number(catalog[1].match(/(\d+)\s+Level\b/)[1]),rt.LEVELS.length,'menu map count must match all playable maps');
+const dashboard=fs.readFileSync('app/dashboard.js','utf8');
+const progress=dashboard.match(/if\(g\.id==='tdefense'\)\{const total=[^\n]*\}/)?.[0];
+assert.ok(progress,'dashboard must derive progress from the catalog count');
+const getProgress=new Function('g','h','count',progress);
+for(const cleared of [0,3,12,19,20,25]){const n=Math.min(cleared,rt.LEVELS.length);assert.deepEqual(getProgress({id:'tdefense',sub:catalog[1]},{'td-prog':cleared},Number),{label:n+' / '+rt.LEVELS.length+' Karten abgeschlossen',pct:n/rt.LEVELS.length*100});}
+assert.equal(new Set(rt.LEVELS.slice(12).map(l=>l.biome)).size,8);assert.ok(rt.LEVELS.slice(12).some(l=>l.paths.length===4));
 for(const por of [false,true]){V.por=por;rt.select(3);rt.mode(true);rt.drawSelect({por,PW:por?480:800,PH:por?800:480});assert.equal(rt.page(),3);assert.ok(rt.buttons().length>=4);}
 const ranks=fs.readFileSync('friend-ranks.js','utf8'),rules=fs.readFileSync('firebase/database.rules.json','utf8');
 assert.ok(ranks.includes("td-(endless|s)-([0-9]|1[0-9])-[0-3]"));assert.ok(rules.includes("td-(endless|s)-([0-9]|1[0-9])-[0-3]"));

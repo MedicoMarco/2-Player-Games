@@ -93,7 +93,7 @@ try{
  await page.locator('#q').fill('Höllenwacht');assert.equal(await page.locator('#grid .pd-card').count(),1);
  await page.locator('#grid .pd-card-main').click();
  await page.waitForSelector('dialog.pd-detail[open]');
- assert.match(await page.locator('.pd-detail[open]:not(.pd-replay)').innerText(),/3 \/ 12 Karten abgeschlossen/);
+ assert.match(await page.locator('.pd-detail[open]:not(.pd-replay)').innerText(),/3 \/ 20 Karten abgeschlossen/);
  assert.equal(await page.locator('.pd-detail[open]:not(.pd-replay) progress').getAttribute('value'),'25');
  await page.screenshot({path:'dashboard-browser-report/detail-desktop.png'});
  await page.getByRole('button',{name:'Details schließen'}).click();

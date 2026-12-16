@@ -146,7 +146,8 @@ const entries=[
  {id:'robot-forge-ligakurve-208',title:'Robot Forge · Ligastart und Finale',body:'Die ersten Gegner lassen dir mehr Zeit und halten weniger aus. In der Meisterliga musst du mit schnelleren Kontern und robusteren Bots rechnen.'},
  {id:'robot-forge-modelle-209',title:'Robot Forge · Neue Modulmodelle',body:'Der Flammenwerfer leuchtet mit animierten Flammenzungen. Das Spike Pad trägt eine markante Metallfront mit gelbem Richtungszeichen.'},
  {id:'profile-xp-prestige-v1',title:'Profil · XP und Banner',body:'Bestehende und neue Erfolge bringen jeweils 100 XP. Dein Level steigt automatisch; 20 individuelle Profilbanner lassen sich durch Erfolge freischalten.'},
- {id:'community-trend-v1',title:'Startseite · Globaler Trend',body:'Der Trend basiert jetzt auf der gemessenen Spielzeit aller synchronisierten Konten. Neuere Spielzeit und die Zahl der aktiven Spieler werden stärker gewichtet. Dein persönlicher Fokus bleibt unabhängig.'}
+ {id:'community-trend-v1',title:'Startseite · Globaler Trend',body:'Der Trend basiert jetzt auf der gemessenen Spielzeit aller synchronisierten Konten. Neuere Spielzeit und die Zahl der aktiven Spieler werden stärker gewichtet. Dein persönlicher Fokus bleibt unabhängig.'},
+ {id:'hollenwacht-menu-count-v1',title:'Höllenwacht · Kartenfortschritt',body:'Das Spielmenü zeigt jetzt den Fortschritt über alle 20 Karten an.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
