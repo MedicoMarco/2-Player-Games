@@ -72,7 +72,7 @@ statement|x|Welche Aussage zum Dreiklang in Grundstellung stimmt?|Er besteht aus
 `);
 B.varied('film',`
 estimate|m|Eine Serie umfasst acht Folgen mit je 45 Minuten. Wie lange dauert sie insgesamt?|6 Stunden|4 Stunden|8 Stunden|12 Stunden
-match|m|Welche Figur und welches Werk passen zusammen?|Simba – Der König der Löwen|Dory – Cars|Elsa – Shrek|Po – Toy Story
+match|m|Welche Zuordnung eines Animationsfilmhelden zu seinem Film stimmt?|Simba – Der König der Löwen|Dory – Cars|Elsa – Shrek|Po – Toy Story
 odd|m|Welcher Film ist kein Teil der ursprünglichen Zurück-in-die-Zukunft-Trilogie?|Ghostbusters|Zurück in die Zukunft|Zurück in die Zukunft II|Zurück in die Zukunft III
 scenario|m|Eine Figur wird so gefilmt, dass nur ihr Gesicht einen großen Teil des Bildes einnimmt. Welche Einstellung passt?|Nahaufnahme|Totale|Vogelperspektive zwingend|Landschaftspanorama
 compare|m|Welcher dieser Filme erschien vor dem Jahr 2000?|Jurassic Park|Interstellar|Oben|Die Eiskönigin
