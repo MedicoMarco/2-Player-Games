@@ -78,7 +78,7 @@ visual|m|Welche Flagge gehört zu Neuseeland?|🇳🇿|🇦🇺|🇫🇯|🇹�
 visual|m|Welche Flagge gehört zu Uruguay?|🇺🇾|🇦🇷|🇬🇷|🇭🇳
 visual|h|Welche Flagge gehört zu Bhutan?|🇧🇹|🇱🇰|🇳🇵|🇲🇳
 visual|h|Welche Flagge gehört zu Kasachstan?|🇰🇿|🇺🇿|🇰🇬|🇦🇿
-compare|m|Welche dieser Nationalflaggen besitzt keine rechteckige Grundform?|Nepal|Schweiz|Vatikanstadt|Japan
+compare|m|Welche dieser Nationalflaggen besteht aus zwei übereinanderliegenden Wimpeln?|Nepal|Deutschland|Dänemark|Japan
 match|m|Welches Land und welches Symbol seiner Flagge passen zusammen?|Kanada – Ahornblatt|Japan – fünf Sterne|Schweiz – Halbmond|Brasilien – Union Jack
 odd|m|Welche Flagge besitzt kein skandinavisches Kreuz?|🇩🇪|🇩🇰|🇫🇮|🇳🇴
 statement|h|Welche Aussage über die Flagge der Schweiz stimmt?|Sie zeigt ein weißes Kreuz auf rotem Grund|Sie besteht aus drei horizontalen Streifen|Sie zeigt ein rotes Kreuz auf weißem Grund|Sie hat einen grünen Stern
