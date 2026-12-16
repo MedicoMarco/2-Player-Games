@@ -32,7 +32,7 @@ m|Welche Aussage über zwei gleichnamige elektrische Ladungen stimmt?|Sie stoße
 h|Wie groß ist die Beschleunigung eines 4-kg-Körpers durch eine resultierende Kraft von 18 N?|4,5 m/s²|72 m/s²|14 m/s²|0,22 m/s²
 h|Wie ändert sich die Gravitationskraft zweier Punktmassen bei dreifachem Abstand?|Sie sinkt auf ein Neuntel|Sie sinkt auf ein Drittel|Sie steigt auf das Dreifache|Sie sinkt auf ein Sechstel
 h|Welche Energie hat ein Kondensator mit 2 F bei 3 V?|9 J|6 J|18 J|3 J
-h|Was ist bei einem isolierten idealen Gas in isothermer Betrachtung konstant?|Temperatur|Druck zwingend|Volumen zwingend|Teilchengeschwindigkeit jedes Teilchens
+h|Welche Zustandsgröße bleibt bei einer isothermen Zustandsänderung konstant?|Temperatur|Druck zwingend|Volumen zwingend|Teilchengeschwindigkeit jedes Teilchens
 h|Welches Gesetz verbindet induzierte Spannung mit zeitlicher Änderung des magnetischen Flusses?|Faradaysches Induktionsgesetz|Stefan-Boltzmann-Gesetz|Ohmsches Gesetz allein|Archimedisches Prinzip
 h|Was bedeutet eine negative Beschleunigung auf einer festgelegten x-Achse?|Die Beschleunigung zeigt in negative x-Richtung|Der Körper bewegt sich zwingend rückwärts|Die Geschwindigkeit ist immer negativ|Die Masse sinkt
 h|Welcher Effekt zeigt den Teilchencharakter von Licht besonders deutlich?|Photoelektrischer Effekt|Beugung|Interferenz am Doppelspalt|Polarisation
@@ -89,12 +89,12 @@ e|Welche Struktur enthält bei menschlichen Zellen den größten Teil der DNA?|Z
 e|Was nehmen Pflanzen hauptsächlich über die Wurzeln auf?|Wasser und Mineralstoffe|Sauerstoff ausschließlich|Zucker aus der Luft|Lichtenergie
 e|Wie heißt der grüne Farbstoff in Pflanzen?|Chlorophyll|Melanin|Hämoglobin|Keratin
 e|Welche Blutgefäße transportieren Blut vom Herzen weg?|Arterien|Venen|Lymphgefäße|Gallengänge
-e|Wie viele Kammern hat das menschliche Herz insgesamt?|4|2|3|6
+e|Wie viele Hohlräume hat das menschliche Herz, wenn Vorhöfe und Herzkammern zusammengezählt werden?|4|2|3|6
 e|Was ist der Grundbaustein aller lebenden Organismen?|Zelle|Gewebe|Organ|Chromosom
 m|Welche Zellorganellen stellen den größten Teil des ATP bei aerober Zellatmung her?|Mitochondrien|Ribosomen|Lysosomen|Zentriolen
 m|Welche Rolle haben Ribosomen?|Proteinsynthese|DNA-Speicherung|Lipidabbau|Lichtaufnahme
 m|Was ist das Produkt einer Translation?|Polypeptid|DNA-Doppelstrang|Fettsäure|Glucose
-m|Wie heißt die Zellteilung zur Bildung von Keimzellen?|Meiose|Mitose|Osmose|Transkription
+m|Wie heißt die Zellteilung, bei der der Chromosomensatz für die sexuelle Fortpflanzung halbiert wird?|Meiose|Mitose|Osmose|Transkription
 m|Welche Base kommt in RNA statt Thymin vor?|Uracil|Guanin|Cytosin|Adenin
 m|Welche Zellen produzieren Antikörper?|Plasmazellen|Rote Blutkörperchen|Muskelzellen|Knochenzellen
 m|Wo findet beim Menschen die Aufnahme der meisten Nährstoffe statt?|Dünndarm|Mundhöhle|Speiseröhre|Dickdarm
