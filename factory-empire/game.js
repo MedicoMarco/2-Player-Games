@@ -1121,11 +1121,12 @@ function storeSnapshot(key,value){
 }
 const storeBackup=async(key,value)=>writeLocal(key,value)||await writeDisk(key,value);
 function stillSignedIn(){
- return cloud.ref&&typeof OL!='undefined'&&OL.me===cloud.uid;
+ return cloud.ref&&typeof OL!='undefined'&&OL.me===cloud.uid&&OL.auth?.currentUser?.uid===cloud.uid;
 }
 function cloudFailure(error){
  const code=String(error?.code||'')+' '+String(error?.message||error||'');
  cloud.detail=code.trim().replace(/[\r\n]+/g,' ').slice(0,150);
+ if(/maxretry/i.test(code))return 'Firebase: zu viele Transaktionsversuche. Sicherer HTTPS-Abgleich wird erneut versucht.';
  if(/timeout|network|disconnect|unavailable/i.test(code))return 'Firebase: Verbindung unterbrochen oder Zeitlimit. Erneuter Versuch folgt.';
  if(/permission|denied|unauthor/i.test(code))return 'Firebase: Zugriff verweigert – Datenbank-Regeln prüfen.';
  if(/quota|limit|too.large|size|exceed/i.test(code))return 'Firebase: Speicher-, Transfer- oder Größenlimit erreicht.';
@@ -1318,6 +1319,49 @@ function sv(force){
   if(force||Date.now()-cloud.last>=(cloud.status==='offline'?15000:180000))flushCloud(force);
  }
 }
+// REST compare-and-swap is independent of the SDK's cached transaction hash.
+// Keep the exact existing revision as the precondition; never fall back to an
+// unconditional set(), even when the previous SDK write had an uncertain result.
+async function factoryConditionalWrite(manifest,expected){
+ const uid=cloud.uid,user=OL.auth?.currentUser,db=OL.db;
+ const active=()=>stillSignedIn()&&cloud.uid===uid&&OL.db===db&&OL.auth?.currentUser===user;
+ if(!active()||!user)throw Error('Cloud account changed');
+ const [token,appCheck]=await Promise.all([user.getIdToken(),OL.appCheck?.getToken(false)]);
+ if(!active())throw Error('Cloud account changed');
+ if(!token||!appCheck?.token)throw Error('Firebase authentication or App Check token unavailable');
+ const endpoint=new URL(OL_CONFIG.databaseURL);
+ endpoint.pathname='/users/'+encodeURIComponent(uid)+'/factory.json';
+ endpoint.searchParams.set('auth',token);
+ // Same App Check query parameter as Firebase's own RTDB REST client.
+ endpoint.searchParams.set('ac',appCheck.token);
+ async function request(method,headers,body){
+  if(!active())throw Error('Cloud account changed');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  try{
+   const response=await fetch(endpoint.href,{method,headers,body,signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+   if(!active())throw Error('Cloud account changed');
+   if(!response.ok&&response.status!==412)throw Error('Factory HTTPS '+response.status+(response.status===401||response.status===403?' permission denied':''));
+   const value=await response.json();
+   if(!active())throw Error('Cloud account changed');
+   return {status:response.status,etag:response.headers.get('ETag'),value};
+  }catch(error){
+   // Do not leak credentials or the token-bearing URL into logs/UI.
+   if(error.name==='AbortError')throw Error('Factory HTTPS timeout');
+   if(error instanceof TypeError)throw Error('Factory HTTPS network error');
+   throw error;
+  }finally{clearTimeout(timer)}
+ }
+ const read=await request('GET',{'X-Firebase-ETag':'true'});
+ const rev=cloudRevision(read.value);
+ // A previously acknowledged-or-uncertain request may already have succeeded.
+ if(rev===manifest.rev)return {committed:true,current:read.value,replacedShard:null};
+ if(rev!==expected)return {committed:false,current:read.value,replacedShard:null};
+ if(!read.etag)throw Error('Factory HTTPS ETag unavailable');
+ const written=await request('PUT',{'Content-Type':'application/json','if-match':read.etag},JSON.stringify(manifest));
+ return {committed:written.status!==412&&cloudRevision(written.value)===manifest.rev,current:written.value,
+  replacedShard:written.status!==412&&read.value?.format==='factory-shards-v2'?read.value.rev:null};
+}
+
 async function flushCloud(force=false){
  const data=cloud.pending;
  if(!data||cloud.busy||!stillSignedIn()||cloud.status=='conflict'||cloud.status=='invalid'||!force&&Date.now()<cloud.backoff)return;
@@ -1337,20 +1381,37 @@ async function flushCloud(force=false){
   if(!stillSignedIn())return;
   if(parts)await stageCloudParts(data.rev,parts);
   if(!stillSignedIn())return;
-  let replacedShard=null;
-  const saved=await cloud.ref.transaction(current=>{
-   if(cloudRevision(current)===expected||cloudRevision(current)===data.rev){replacedShard=current?.format==='factory-shards-v2'?current.rev:null;return manifest;}
-   // The SDK may invoke the callback with an empty cache before checking the server.
-   // A null proposal on an empty cache can only commit against an already empty node.
-   if(current==null&&expected!=='')return null;
-   return undefined;
-  },undefined,false);
+  let replacedShard=null,current,committed=false;
+  // Use server-side ETags after a maxretry or an inconclusive SDK result.
+  // Never send a null/delete proposal for an uncached existing factory.
+  if(!cloud.httpsCommit){
+   try{
+    const saved=await cloud.ref.transaction(value=>{
+     const rev=cloudRevision(value);
+     if(rev===data.rev)return value;
+     if(rev!==expected)return undefined;
+     replacedShard=value?.format==='factory-shards-v2'?value.rev:null;
+     return manifest;
+    },undefined,false);
+    current=saved.snapshot.val();committed=!!saved.committed&&cloudRevision(current)===data.rev;
+   }catch(error){
+    if(!/maxretry/i.test(String(error?.code||'')+' '+String(error?.message||'')))throw error;
+    cloud.httpsCommit=true;
+   }
+  }
+  if(!committed){
+   const result=await factoryConditionalWrite(manifest,expected);
+   current=result.current;committed=result.committed;replacedShard=result.replacedShard;
+   if(committed)cloud.httpsCommit=true;
+  }
   if(!stillSignedIn())return;
-  const current=saved.snapshot.val();
-  if(!saved.committed||cloudRevision(current)!==data.rev){
-   if(parts&&cloudRevision(current)!==data.rev)removeCloudParts(data.rev);
-   const remote=await readCloudSave();
-   cloud.remote=remote;cloud.status=validSave(remote)?'conflict':remote==null?'offline':'invalid';return;
+  if(!committed||cloudRevision(current)!==data.rev){
+   // Keep staged blocks: an uncertain response must never delete data referenced
+   // by a concurrent or previously successful manifest.
+   const remote=await decodeCloud(current);
+   cloud.remote=remote;cloud.status=validSave(remote)?'conflict':remote==null?'offline':'invalid';
+   if(remote==null){cloud.error='Cloud-Spielstand wurde zwischenzeitlich entfernt. Lokaler Stand bleibt erhalten.';cloud.detail='revision-conflict';cloud.backoff=Date.now()+15000}
+   return;
   }
   // Commit acknowledged: all immutable parts were uploaded before publishing the manifest.
   if(typeof window!=='undefined')window.GameSaves?.recordFactoryBackup?.(cloud.uid,{...data,base:data.rev})?.catch(()=>{});
