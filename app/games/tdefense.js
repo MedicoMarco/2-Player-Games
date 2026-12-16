@@ -234,9 +234,22 @@ function canBuild(gx,gy){return gx>=0&&gy>=0&&gx<GW&&gy<GH&&grid[gy*GW+gx]==0&&!
 function build(i,gx,gy,free){if(!canBuild(gx,gy))return false;if(!free){if(gold<costOf(i)){say('Nicht genug Seelen',1.6);snd(150,.1,'sawtooth');return false}gold-=costOf(i)}
  const t={i,gx,gy,x:gx*CS+CS/2,y:gy*CS+CS/2,lv:0,cd:.3,tg:0,ang:-1.57,spent:costOf(i),t0:tm,pu:0,tick:0,fl:0};TS.push(t);
  FX.push({k:'ring',x:t.x,y:t.y,r:6,R:28,t:0,life:.4,col:'#ffb36b'});snd(300,.06,'triangle');setTimeout(()=>snd(420,.08,'triangle'),60);return t}
-const fusionCost=t=>Math.ceil(TW[t.i].up[2]/2);
+// Fusion is a late-game space/utility upgrade, not a cheap multiplier.
+const fusionCost=t=>{const tower=TW[t.i],full=tower.cost+tower.up.reduce((sum,n)=>sum+n,0);return Math.ceil(full*1.5/10)*10};
 const fusionPartner=(t,q)=>!!(t&&q&&t!==q&&TS.includes(t)&&TS.includes(q)&&t.i===q.i&&t.lv===3&&q.lv===3);
-const fusionStats=(t,q)=>{const a=st(t,true),b=st(q,true),s={};for(const k of Object.keys(a))s[k]=k==='f'?1/(1/a.f+1/b.f):k==='sl'?Math.min(.8,a.sl+b.sl):a[k]+b[k];return s};
+const fusionStats=(t,q)=>{
+ const a=st(t,true),b=st(q,true),s={},max=k=>Math.max(a[k],b[k]);
+ // Keep both towers' combined firing output with a small premium, rather
+ // than multiplying both damage and fire rate. Never add targeting radii.
+ if(a.f){const rate=1/a.f+1/b.f;s.f=1.04/rate;s.d=Math.round((a.d/a.f+b.d/b.f)/rate*1.10)}
+ s.r=Math.round(max('r')*1.12);
+ if(a.sl)s.sl=Math.min(.68,max('sl')+.08);
+ if(a.s)s.s=Math.round(max('s')*1.12);
+ if(a.c)s.c=Math.min(11,max('c')+2);
+ if(a.p){s.p=max('p')*1.18;s.pt=max('pt')+.5}
+ if(a.g)s.g=(a.g+b.g)*1.05;
+ return s
+};
 function beginFusion(t){if(!t||t.lv!==3||res||paused||guide)return;if(fusing){fusing=false;return}if(!TS.some(q=>fusionPartner(t,q))){say('Zwei gleiche Türme auf Stufe 4 erforderlich',3);return}if(gold<fusionCost(t)){say('Nicht genug Seelen',2);return}sel=t;shop=-1;spellMode=false;fusing=true;say('Markierten Partnerturm antippen',4)}
 function fuse(t,q){if(res||paused||guide||!fusionPartner(t,q)||gold<fusionCost(t))return false;
  const price=fusionCost(t),s=fusionStats(t,q);gold-=price;t.spent+=q.spent+price;t.fused=s;t.lv=4;t.branch=t.branch==='master'||q.branch==='master'?'master':'power';t.tick=(t.tick||0)+(q.tick||0);t.cd=Math.min(t.cd,q.cd);t.fcd=0;t.allies=[];t.zone=null;TS=TS.filter(x=>x!==q);sel=t;fusing=false;shop=-1;
