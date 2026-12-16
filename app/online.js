@@ -229,7 +229,7 @@ async function olInit(){
 // Keep failed profile reads distinct from a genuinely empty account.
 let olProfileTask=null,olProfileRetry=null,olProfileAttempts=0,olProfileEpoch=0;
 let olDiag=null,olDisconnectedFailures=0;
-const olDiagLabels={sdk:'Firebase SDK',browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände',session:'Sitzungserneuerung'};
+const olDiagLabels={sdk:'Firebase SDK',browser:'Browser-Netzwerk',websocket:'WebSocket-Unterstützung',connection:'Firebase-Verbindung',appCheck:'App-Check-Token',name:'Benutzername',stats:'Statistik',ad:'Bot-Anpassung',progress:'Kontofortschritt',blocked:'Blockierliste',saves:'Cloud-Spielstände',session:'Sitzungserneuerung',policy:'Browser-Sicherheitsrichtlinie'};
 function olDiagCode(error){
   const code=String(error?.code||error?.name||'unknown');
   return /^[a-z0-9_./-]{1,100}$/i.test(code)?code:'unknown';
@@ -283,7 +283,7 @@ function olSwitchTransport(){
 // RTDB remembers redirected hosts and transport failures independently of HTTP cache.
 // Never reset account storage or reload an active game. The automatic marker must
 // survive navigation; if sessionStorage is unavailable, only manual repair is allowed.
-const OL_AUTO_REPAIR_KEY='2pg-firebase-auto-repair-v1';
+const OL_AUTO_REPAIR_KEY='2pg-firebase-auto-repair-v2';
 function olRepairUsed(){
   try{return sessionStorage.getItem(OL_AUTO_REPAIR_KEY)==='1'}catch(_){return true}
 }
@@ -301,7 +301,8 @@ function olResetConnectionMetadata(automatic=false){
     const host=new URL(OL_CONFIG.databaseURL).hostname.toLowerCase();
     const keys=['firebase:host:'+host,'firebase:previous_websocket_failure'];
     for(const storage of [localStorage,sessionStorage])for(const key of keys)storage.removeItem(key);
-    sessionStorage.removeItem('2pg-db-transport');
+    if(automatic)sessionStorage.setItem('2pg-db-transport','polling');
+    else sessionStorage.removeItem('2pg-db-transport');
     const url=new URL(location.href);
     url.searchParams.delete('firebase-recovery');
     location.replace(url.href);
@@ -314,7 +315,7 @@ function olMaybeAutoRepair(error,diag){
     ['name','stats','ad','progress','blocked'].every(k=>diag.rows[k]?.startsWith('Zeitüberschreitung'));
   if(!failed){olDisconnectedFailures=0;return false}
   olDisconnectedFailures=Math.min(2,olDisconnectedFailures+1);
-  if(olDisconnectedFailures<2||olRepairUsed()||document.hidden||OL_SDK!==OL_BASE_SDK||OL.transport==='polling')return false;
+  if(olDisconnectedFailures<1||olRepairUsed()||document.hidden||OL_SDK!==OL_BASE_SDK||OL.transport==='polling')return false;
   return olResetConnectionMetadata(true);
 }
 let olSessionRepairBusy=false,olSessionRepairStatus='';
@@ -360,8 +361,17 @@ function olDiagStart(){
   olDiagSet(diag,'session',olSessionRepairStatus||'nicht angefordert');
   olDiagSet(diag,'browser',navigator.onLine===false?'offline':'online (Browser-Angabe)');
   olDiagSet(diag,'websocket',OL.transport==='polling'?'HTTPS-Long-Polling gewählt':OL.transport==='polling-unsupported'?'Long-Polling nicht verfügbar':typeof WebSocket==='function'?'verfügbar (Transport nicht bestätigt)':'nicht verfügbar');
+  olDiagSet(diag,'policy','kein Firebase-Skript blockiert (bisher)');
+  const policy=e=>{
+    try{
+      const url=new URL(e.blockedURI);
+      if(url.hostname.endsWith('.firebasedatabase.app')||url.hostname.endsWith('.firebaseio.com'))olDiagSet(diag,'policy','Firebase-Verbindung durch Browser-Richtlinie blockiert');
+    }catch(_){}
+  };
+  document.addEventListener('securitypolicyviolation',policy);
+  diag.stops.add(()=>document.removeEventListener('securitypolicyviolation',policy));
   const ref=OL.db.ref('.info/connected');
-  const changed=s=>olDiagSet(diag,'connection',s.val()===true?'verbunden':'nicht verbunden');
+  const changed=s=>{olDiagSet(diag,'connection',s.val()===true?'verbunden':'nicht verbunden');if(s.val()===true)olDisconnectedFailures=0};
   const denied=e=>olDiagSet(diag,'connection','Fehler ('+olDiagCode(e)+')');
   diag.stops.add(()=>ref.off('value',changed));
   try{ref.on('value',changed,denied)}catch(e){denied(e)}
@@ -823,7 +833,7 @@ ${lg?'':'<p>Merke dir das Passwort gut – es gibt keine Zurücksetzen-Funktion.
     h='<p><b>'+olEsc(name||'Konto')+'</b> · Anmeldung bestätigt, Profil noch nicht geladen.</p><p role="status">'+olEsc(loading?'Kontodaten werden geladen …':OL.profileError)+'</p>'+
       '<p>Online-Kontakte und Cloud-Abgleich warten auf einen erfolgreichen, sicheren Profilabruf.</p><details open><summary>Verbindungsdiagnose</summary><pre id="ol-diagnostic" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.55">'+olEsc(olDiagText())+'</pre></details>'+
       (loading?'':'<p>Automatischer Wiederholungsversuch folgt.</p><button class=btn data-o=profile-retry>Erneut versuchen</button>')+
-      '<p style="font-size:13px">'+(olRepairUsed()?'Automatische Verbindungsreparatur in diesem Tab nicht erneut verfügbar.':'Bei zwei vollständigen Verbindungs-Zeitüberschreitungen wird der Verbindungsspeicher automatisch einmal zurückgesetzt.')+'</p>'+
+      '<p style="font-size:13px">'+(olRepairUsed()?'Automatische Verbindungsreparatur in diesem Tab nicht erneut verfügbar.':'Bei einer vollständigen Verbindungs-Zeitüberschreitung wird einmal automatisch die alternative HTTPS-Verbindung getestet.')+'</p>'+
       '<button class="btn g" data-o=profile-reset-connection>Firebase-Verbindungsspeicher zurücksetzen</button><details><summary>Weitere Reparaturoptionen</summary>'+
       '<button class="btn g" data-o=profile-repair '+(olRepairBusy?'disabled':'')+'>'+(olRepairBusy?'App-Cache wird repariert …':'App-Cache reparieren')+'</button>'+
       '<button class="btn g" data-o=profile-transport>'+(OL.transport==='polling'||OL.transport==='polling-unsupported'?'Standardverbindung verwenden':'Alternative HTTPS-Verbindung testen')+'</button>'+
