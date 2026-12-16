@@ -12,7 +12,7 @@ e|Welches Instrument hat meist 88 Tasten?|Klavier|Akkordeon|Orgel|Cembalo
 e|Wie heißt der höchste Berg Deutschlands?|Zugspitze|Watzmann|Brocken|Feldberg
 e|Wofür steht die Abkürzung EU?|Europäische Union|Europäische Universität|Einheitlicher Umweltrat|Europäische Unternehmen
 e|Wie viele Felder hat ein klassisches Schachbrett?|64|81|100|49
-e|Welches Material wird traditionell aus dem Saft des Kautschukbaums gewonnen?|Naturkautschuk|Seide|Glas|Wachs
+e|Welches Material wird traditionell aus dem Milchsaft des Kautschukbaums gewonnen?|Naturkautschuk|Seide|Glas|Wachs
 m|Welches Element macht nach Masse den größten Anteil des menschlichen Körpers aus?|Sauerstoff|Kohlenstoff|Wasserstoff|Stickstoff
 m|Welcher Ozean ist der flächenmäßig kleinste?|Arktischer Ozean|Indischer Ozean|Atlantischer Ozean|Pazifischer Ozean
 m|Was misst ein Barometer?|Luftdruck|Luftfeuchte|Windgeschwindigkeit|Temperatur
@@ -123,7 +123,7 @@ m|Was bezeichnet die Renaissance?|Kulturelle Wiederbelebung antiker Ideale|Erste
 m|Welche Stadt war bei der deutschen Nationalversammlung 1848 von zentraler Bedeutung?|Frankfurt am Main|Bonn|Potsdam|München
 m|Welches Reich endete 1806 mit der Niederlegung der Kaiserkrone durch Franz II.?|Heiliges Römisches Reich|Osmanisches Reich|Byzantinisches Reich|Spanisches Kolonialreich
 m|Welches Land war der wichtigste Ausgangspunkt der frühen industriellen Revolution?|Großbritannien|Griechenland|Norwegen|Portugal
-m|In welchem Jahr wurde der Eiserne Vorhang durch die deutsche Wiedervereinigung endgültig überwunden?|1990|1985|1972|2004
+m|In welchem Jahr trat die deutsche Wiedervereinigung in Kraft?|1990|1985|1972|2004
 m|Welche Organisation wurde 1945 gegründet, um internationale Zusammenarbeit zu fördern?|Vereinte Nationen|Europäische Union|Warschauer Pakt|Völkerbund
 m|Welche historische Epoche folgt in Europa üblicherweise auf die Antike?|Mittelalter|Neuzeit|Bronzezeit|Renaissance
 h|Welcher Vertrag von 1494 teilte außereuropäische Interessensphären zwischen Spanien und Portugal?|Vertrag von Tordesillas|Vertrag von Utrecht|Frieden von Augsburg|Frieden von Wien
@@ -166,7 +166,7 @@ m|Wie nennt man die Messgröße für Energie pro Zeit?|Leistung|Impuls|Druck|Kra
 m|Was ist ein Fossil?|Überrest oder Spur vergangenen Lebens|Ein künstlicher Kristall|Ein frisch entstandenes Mineral|Eine bestimmte Wolkenform
 m|Welche Aussage über Schall im Vakuum stimmt?|Schall kann sich nicht ausbreiten|Schall breitet sich schneller aus|Schall wird zu sichtbarem Licht|Schall bleibt gleich laut
 m|Welcher Prozess liefert dem Erdinneren langfristig einen Teil seiner Wärme?|Radioaktiver Zerfall|Fotosynthese|Meeresverdunstung|Atmosphärische Ionisation
-m|Was ist eine Kontrollgruppe im Experiment?|Vergleichsgruppe ohne die untersuchte Veränderung|Gruppe mit allen möglichen Veränderungen|Gruppe, die immer das beste Ergebnis erzielt|Gruppe ohne Messung
+m|Welche Funktion hat eine Kontrollgruppe in einem Experiment?|Vergleichsgruppe ohne die untersuchte Veränderung|Gruppe mit allen möglichen Veränderungen|Gruppe, die immer das beste Ergebnis erzielt|Gruppe ohne Messung
 m|Wozu dient ein Elektronenmikroskop?|Sehr kleine Strukturen hochauflösend abbilden|Große Entfernungen per Satellit messen|Schallwellen verstärken|Temperaturen ohne Sensor speichern
 m|Was ist der wichtigste Bestandteil trockener Erdatmosphäre?|Stickstoff|Sauerstoff|Argon|Kohlenstoffdioxid
 m|Welches Phänomen erklärt die scheinbare Ablenkung großräumiger Luftströmungen durch Erdrotation?|Corioliseffekt|Dopplereffekt|Hall-Effekt|Tunneleffekt
@@ -180,7 +180,7 @@ h|Was bedeutet eine negative Rückkopplung in einem Regelkreis?|Abweichungen wer
 h|Wozu dient die PCR im Labor?|Bestimmte DNA-Abschnitte vervielfältigen|Proteine durch ein Magnetfeld trennen|Gase in feste Stoffe umwandeln|Zellkerne optisch vergrößern
 h|Warum steigt der Siedepunkt von Wasser im geschlossenen Schnellkochtopf?|Höherer Druck|Geringere Dichte des Deckels|Niedrigerer Sauerstoffanteil|Stärkere Verdunstung bei konstantem Druck
 h|Was beschreibt der Begriff emergent?|Eine Systemeigenschaft, die aus dem Zusammenwirken vieler Teile entsteht|Eine Eigenschaft, die jedes Teil einzeln vollständig besitzt|Eine unveränderliche Maßeinheit|Eine rein zufällige Messabweichung
-h|Welcher Stofftransport kann ohne Nettobewegung des Mediums durch einen Festkörper erfolgen?|Wärmeleitung|Konvektion|Sedimentation|Advektion
+h|Welche Form der Wärmeübertragung kann ohne makroskopische Stoffbewegung in einem Festkörper erfolgen?|Wärmeleitung|Konvektion|Sedimentation|Advektion
 h|Was kennzeichnet einen Doppelblindversuch?|Weder Teilnehmende noch zuständige Untersuchende kennen die Gruppenzuteilung|Die Versuchsdaten werden zweimal gelöscht|Zwei Gruppen erhalten immer denselben Wirkstoff|Nur die Teilnehmenden messen die Ergebnisse
 x|Welche SI-Basiseinheit misst die Stoffmenge?|Mol|Kilogramm|Candela|Kelvin
 x|Welche dimensionslose Zahl vergleicht Trägheits- mit Zähigkeitskräften einer Strömung?|Reynolds-Zahl|Mach-Zahl|Avogadro-Konstante|Froude-Zahl
