@@ -32,7 +32,7 @@ m|Welche Antriebsanordnung hat ein klassischer Porsche 911?|Heckmotor|Frontmotor
 h|Was bewirkt ein größerer positiver Nachlauf typischerweise?|Stärkeres selbsttätiges Rückstellmoment der Lenkung|Automatisch geringeren Kraftstoffverbrauch|Immer weichere Federung|Geringere Motordrehzahl bei gleicher Geschwindigkeit
 h|Wie verändert sich die aerodynamische Widerstandskraft bei doppelter Geschwindigkeit unter sonst gleichen Bedingungen?|Sie vervierfacht sich|Sie verdoppelt sich|Sie bleibt konstant|Sie verachtfacht sich
 h|Warum kann ein Sperrdifferential die Traktion verbessern?|Es begrenzt den Drehzahlausgleich zwischen den Antriebsrädern|Es reduziert jede Reibung auf null|Es erhöht den Kraftstoffdruck|Es erhöht automatisch die Radmasse
-h|Welche Größe ist das Verhältnis von Verdichtungs-Endvolumen zum Hubraum nicht, sondern von Gesamtvolumen zu Restvolumen?|Verdichtungsverhältnis|Hub-Bohrungs-Verhältnis|Achsübersetzung|Sturz
+h|Wie heißt das Verhältnis des maximalen zum minimalen Zylindervolumen beim Hubkolbenmotor?|Verdichtungsverhältnis|Hub-Bohrungs-Verhältnis|Achsübersetzung|Sturz
 h|Welches Merkmal kennzeichnet einen Boxer-Sechszylinder?|Gegenüberliegende Kolben arbeiten in zwei Zylinderbänken|Sechs Zylinder stehen ausschließlich in einer Reihe|Zylinder bilden einen einzigen Kreis|Er besitzt keine Kurbelwelle
 h|Welche Funktion hat ein Stabilisator in der Radaufhängung?|Wankbewegung des Aufbaus begrenzen|Motorlauf glätten|Reifen bei Stillstand aufpumpen|Das Lenkrad arretieren
 h|Welches Fahrzeug war das erste Serienmodell der Marke Pagani?|Zonda|Huayra|Utopia|Regera
@@ -56,7 +56,7 @@ m|Wie viele Disziplinen gehören zum Zehnkampf?|10|7|8|12
 m|Was ist ein Birdie beim Golf?|Ein Schlag unter Par|Ein Schlag über Par|Zwei Schläge unter Par|Genauso viele Schläge wie Par
 m|Was bedeutet ein Strike beim Bowling?|Alle zehn Pins mit dem ersten Wurf eines Frames umwerfen|Alle Pins mit zwei Würfen umwerfen|Keinen Pin treffen|Nur den mittleren Pin treffen
 m|Wie lange dauert ein reguläres Fußballspiel ohne Verlängerung und Nachspielzeit?|90 Minuten|80 Minuten|100 Minuten|120 Minuten
-m|Welche Schachfigur darf sich auf freien Bahnen diagonal beliebig weit bewegen?|Läufer|Springer|Bauer|König
+m|Welche Schachfigur darf sich auf freien Bahnen ausschließlich diagonal beliebig weit bewegen?|Läufer|Springer|Bauer|König
 m|In welcher Sportart gibt es die Position des Pitchers?|Baseball|Volleyball|Rugby|Handball
 m|Wie viele Spieler einer Basketballmannschaft befinden sich regulär gleichzeitig auf dem Feld?|5|6|7|4
 m|Wie nennt man den Bereich, aus dem beim Handball der Torwart besonders geschützt ist?|Torraum|Mittelkreis|Auswechselzone|Freie Zone
@@ -75,7 +75,7 @@ h|Wie viele Frames hat ein reguläres Tenpin-Bowlingspiel?|10|9|12|15
 h|Wie lange dauert ein FIBA-Basketballspiel regulär ohne Verlängerung?|40 Minuten|48 Minuten|60 Minuten|32 Minuten
 h|Welche Disziplin gehört nicht zum klassischen Männer-Zehnkampf?|3000-m-Hindernislauf|Stabhochsprung|Speerwurf|1500-m-Lauf
 h|Wie nennt man im Tennis einen direkt nicht berührten gültigen Aufschlag, der den Punkt gewinnt?|Ass|Break|Let|Doppelfehler
-h|Wie viele Kugeln jeder Farbe besitzt ein Spieler im klassischen Boccia-Einzel bei vier Kugeln pro Spieler?|4|2|6|8
+h|Welche Disziplin kombiniert Skilanglauf und Schießsport?|Biathlon|Nordische Kombination|Skiathlon|Skispringen
 h|Was ist beim Schach ein Patt?|Keine legalen Züge, aber der König steht nicht im Schach|König steht im Schach und kann nicht entkommen|Dreimaliges Schachgebot|Sofortiger Sieg des weißen Spielers
 h|Wie viele Punkte erhält man beim Snooker für die schwarze Kugel?|7|6|5|8
 h|Welcher Begriff bezeichnet beim Fechten eine gleichzeitige Trefferwertung, die je nach Waffe unterschiedlich behandelt wird?|Doppeltreffer|Abwurf|Einstand|Aufschlag
@@ -111,7 +111,7 @@ m|Welche Tiergruppe hat ein Außenskelett aus Chitin als typisches Merkmal?|Glie
 m|Welche großen Katzen sind für besonders ausgeprägtes Sozialleben in Rudeln bekannt?|Löwen|Tiger|Leoparden|Jaguare
 m|Welches Tier ist eine Seekuhart?|Dugong|Narwal|Beluga|Schwertwal
 m|Was unterscheidet Geweihe von typischen Hörnern der Rinder?|Geweihe werden regelmäßig abgeworfen und neu gebildet|Geweihe bestehen ausschließlich aus Haaren|Hörner wachsen nur an Vögeln|Geweihe besitzen keine Knochensubstanz
-h|Welches heute lebende Säugetier besitzt die meisten Halswirbel typischerweise nicht mehr als die meisten anderen Säugetiere trotz langem Hals?|Giraffe|Dreifingerfaultier|Seekuh|Zweifingerfaultier
+h|Welches Tier besitzt trotz seines besonders langen Halses wie die meisten Säugetiere nur sieben Halswirbel?|Giraffe|Dreifingerfaultier|Seekuh|Zweifingerfaultier
 h|Welcher Vogel ist für den schnellsten Sturzflug bekannt?|Wanderfalke|Steinadler|Mauersegler|Kolibri
 h|Was bedeutet ovipar?|Eierlegend|Lebendgebärend|Ausschließlich pflanzenfressend|Nachtaktiv
 h|Welche Tiergruppe besitzt ein Wassergefäßsystem zur Bewegung?|Stachelhäuter|Säugetiere|Vögel|Ringelwürmer
