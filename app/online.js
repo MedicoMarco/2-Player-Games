@@ -794,8 +794,7 @@ function olOpenGame(id){
  if(olRoomGame(id)){
   olClose();const highlight=()=>{const ov=$('#ov'),create=ov.querySelector('[data-lu="create"],[data-lu="bj-create"],[data-nr="create"]');
   if(create){const section=create.closest('.luon')||create.parentElement;section?.classList.add('online-entry-highlight');create.focus({preventScroll:true});section?.scrollIntoView?.({block:'nearest',behavior:'instant'})}};
-  const opened=start(id);if(opened?.then)return opened.then(ok=>{if(ok&&gdef?.id===id)highlight()});if(opened!==false)highlight();
-  return
+  return olStartRoomGame(id).then(ok=>{if(ok)highlight();return ok})
  }
  OL.quickGame=id;OL.t=S.t;OL.tab='fr';OL.view='main';olOpen()
 }
@@ -1157,19 +1156,45 @@ async function olAcceptOnce(u){
   }catch(e){toast(olMsg(e))}
 }
 
+/* Shared room startup for creating, accepting invitations, and entering codes. */
+async function olStartRoomGame(gid){
+ const race=gid==='driftrace',game=race?'driftduell':gid;
+ const account=OL.me,db=OL.db,previous=cur,ticket=++window.LazyGames.ticket;
+ try{
+  await olPrepareGameAssets(game);
+ }catch(error){
+  if(ticket===window.LazyGames.ticket){console.error('Room asset download failed:',game,error);toast('Spieldateien konnten nicht geladen werden. Bitte erneut versuchen.')}
+  return false
+ }
+ if(ticket!==window.LazyGames.ticket||cur!==previous||OL.me!==account||OL.db!==db||ON||OL.sess||OL.out||LUN.ref)return false;
+ try{
+  const opened=await start(game,0,race?{mode:'race'}:undefined);
+  if(opened!==true||gdef?.id!==game||typeof cur?.joinCode!=='function'||typeof cur?.canJoin!=='function')return false;
+  return true
+ }catch(error){
+  console.error('Room initialization failed:',game,error);
+  if(OL.me===account&&!ON&&!OL.sess&&!LUN.ref){
+   try{toMenu()}catch(cleanupError){console.warn('Room startup cleanup failed:',cleanupError)}
+   toast('Spiel konnte nicht gestartet werden. Bitte erneut versuchen.');
+  }
+  return false
+ }
+}
 /* Einladung in einen Online-Raum annehmen */
 async function olJoinRoom(code,gid,resume=null){
-  if(!olRoomGame(gid))return false;
-  if(ON||OL.sess){toast('Beende zuerst dein aktuelles Online-Spiel.');return}
-  const race=gid==='driftrace', game=race?'driftduell':gid;
-  if(cur&&gdef?.id===game&&cur.canJoin){
-    if(!cur.canJoin()){toast('Öffne zuerst das Spielmenü oder verlasse den aktuellen Raum.');return}
-  }else{
-    if(cur&&cur.leave)cur.leave();
-    cup=null;const opened=await start(game,0,race?{mode:'race'}:undefined);if(opened===false)return false;
-  }
-  if(resume&&(!olLobbyAccount()||OL.me!==resume.uid||!luResumeGame(gid)||resume.code!==code))return false;
-  if(cur&&cur.joinCode)return resume?cur.joinCode(code,resume):cur.joinCode(code)
+ if(!olRoomGame(gid))return false;
+ if(ON||OL.sess||OL.out||LUN.ref){toast('Beende zuerst dein aktuelles Online-Spiel.');return false}
+ const account=OL.me,db=OL.db,game=gid==='driftrace'?'driftduell':gid;
+ if(cur&&gdef?.id===game&&cur.canJoin&&gid!=='driftrace'){
+  if(!cur.canJoin()){toast('Öffne zuerst das Spielmenü oder verlasse den aktuellen Raum.');return false}
+ }else{
+  if(cur)toMenu();
+  cup=null;if(!await olStartRoomGame(gid))return false;
+ }
+ if(OL.me!==account||OL.db!==db||ON||OL.sess||OL.out||LUN.ref||gdef?.id!==game||!cur?.canJoin?.()||typeof cur.joinCode!=='function')return false;
+ if(resume&&(!olLobbyAccount()||OL.me!==resume.uid||!luResumeGame(gid)||resume.code!==code))return false;
+ try{return (await (resume?cur.joinCode(code,resume):cur.joinCode(code)))===true}
+ catch(error){console.warn('Room join failed:',gid,error);toast(olMsg(error));return false}
 }
 
 /* Central lobby entry: keep existing game-specific room ownership and rules. */
@@ -1192,7 +1217,7 @@ function olLobbyAccount(){return OL.me&&OL.auth?.currentUser?.uid===OL.me&&OL.db
 function olLobbyOpen(id){
  if(!olLobbyGames().some(g=>g.id===id)||olLobbyBlocked())return false;
  if(!olLobbyAccount()){olOpen();toast('Bitte anmelden und das Profil vollständig laden.');return false}
- if(id==='driftrace'){olClose();if(cur)toMenu();cup=null;return start('driftduell',0,{mode:'race'})}
+ if(id==='driftrace'){olClose();if(cur)toMenu();cup=null;return olStartRoomGame(id)}
  return olOpenGame(id)
 }
 let olLobbyJoining=false;
@@ -1427,7 +1452,7 @@ function olRoomLobbyHTML(room,seats,colors,ready,extra=''){
 // live in one compact options menu; all existing authorization checks remain.
 function olInlineLobbyTools(){
  const ov=document.getElementById('ov'),room=typeof LUN!=='undefined'?LUN:null;
- const panel=ov?.querySelector('.p2g-room-lobby,.nr-lobby,.luwrap:has(#luroomcode)');
+ const panel=ov?.querySelector('.p2g-room-lobby,.nr-lobby')||Array.from(ov?.querySelectorAll('.luwrap')||[]).find(el=>el.querySelector('#luroomcode'));
  const visible=!!(panel&&room?.ref&&room.room?.status==='lobby'&&ov.style.display!=='none'&&document.body.classList.contains('playing'));
  document.body.classList.toggle('p2g-clean-room-lobby',visible);
  if(!visible)return;
