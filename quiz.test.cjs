@@ -1,8 +1,23 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const context=vm.createContext({});for(const name of ['quiz-bank-builder','quiz-bank-knowledge','quiz-bank-stem','quiz-bank-life','quiz-bank-culture','quiz-bank-everyday','quiz-bank-world','quiz-bank-math','quiz-bank-logic','quiz-questions','quiz-bank-variety-1','quiz-bank-variety-2','quiz-bank-variety-3','quiz-bank-variety-4','quiz-bank-variety-flags','quiz-questions-v2','quiz-bank-expansion-v3','quiz-bank-expansion-v4','quiz-bank-expansion-v5','quiz-bank-expansion-v6','quiz-model','quiz'])vm.runInContext(fs.readFileSync('new-games/'+name+'.js','utf8'),context);
+const context=vm.createContext({});for(const name of ['quiz-bank-builder','quiz-bank-knowledge','quiz-bank-stem','quiz-bank-life','quiz-bank-culture','quiz-bank-everyday','quiz-bank-world','quiz-bank-math','quiz-bank-logic','quiz-questions','quiz-bank-variety-1','quiz-bank-variety-2','quiz-bank-variety-3','quiz-bank-variety-4','quiz-bank-variety-flags','quiz-questions-v2','quiz-bank-expansion-v3','quiz-bank-expansion-v4','quiz-bank-expansion-v5','quiz-bank-expansion-v6','quiz-model','quiz-flags-01','quiz-flags-02','quiz-flags-03','quiz-flags-04','quiz-flags-05','quiz-flags-06','quiz-flags-07','quiz-flags-08','quiz-flags-09','quiz-flags-10','quiz-flags-11','quiz-flags-12','quiz-flag-render','quiz'])vm.runInContext(fs.readFileSync('new-games/'+name+'.js','utf8'),context);
 const M=context.QuizModel;
 assert.equal(M.THEMES.length,24);assert.equal(M.VERSION,6);assert.equal(M.bank(1).length,3156);assert.equal(M.bank(2).length,3730);assert.equal(M.bank(3).length,4053);assert.equal(M.bank(4).length,4101);assert.equal(M.bank(5).length,4357);assert.equal(M.bank().length,4599);
+const F=context.QuizFlags;assert.equal(F.count,171);
+for(const [code,svg] of Object.entries(context.QuizFlagImages)){
+ assert.ok(svg.startsWith('<svg')&&svg.endsWith('</svg>'));
+ assert.ok(!/<script\b|<foreignObject\b|\son\w+\s*=/i.test(svg));
+ assert.ok(F.src(code).startsWith('data:image/svg+xml;charset=utf-8,'));
+}
+for(const v of [1,2,3,4,5,6]){
+ for(const q of M.bank(v).filter(q=>q.theme==='flags')){
+  const dec=F.decoration(q),codes=F.codes(q.text).concat(q.options.flatMap(F.codes),dec.prompt?[dec.prompt]:[],dec.answers);
+  assert.ok(codes.length>0,'Missing illustration: '+q.id);
+  for(const code of codes)assert.ok(F.available(code),'Missing flag artwork: '+code);
+  if(F.hasFlag(q.text))assert.equal(dec.answers.length,0);
+ }
+}
+assert.equal(F.decoration({theme:'flags',text:'Welche dieser Nationalflaggen besteht aus zwei übereinanderliegenden Wimpeln?',options:['Nepal','Deutschland','Dänemark','Japan']}).answers.join(','),'np,de,dk,jp');
 const bank=M.bank(),counts=M.counts();assert.equal(counts.math,1024);assert.equal(counts.logic,1024);assert.equal(counts.flags,370);
 assert.ok(M.THEMES.every(t=>counts[t.id]>=94));assert.equal(new Set(bank.map(q=>M.questionType(q))).size,13);assert.equal(new Set(bank.map(q=>q.id)).size,bank.length);
 assert.equal(new Set(bank.map(q=>q.text.normalize('NFKC').toLowerCase().trim())).size,bank.length);
