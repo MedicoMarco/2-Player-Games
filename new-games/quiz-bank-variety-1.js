@@ -33,7 +33,7 @@ B.varied('history',`
 estimate|e|Wie viele Jahre lagen ungefähr zwischen dem Mauerfall 1989 und der Wiedervereinigung 1990?|Ein Jahr|Fünf Jahre|Zehn Jahre|Zwanzig Jahre
 estimate|m|Wie viele Jahre lagen ungefähr zwischen der Französischen Revolution 1789 und der deutschen Reichsgründung 1871?|82|42|122|182
 compare|m|Welches Ereignis liegt zeitlich am weitesten zurück?|Krönung Karls des Großen zum Kaiser|Beginn der Reformation|Entstehung des Buchdrucks mit beweglichen Metalllettern in Europa|Wiener Kongress
-order|m|Welche Abfolge ist chronologisch richtig?|Renaissance → Reformation → Aufklärung → Industrielle Revolution|Reformation → Renaissance → Industrielle Revolution → Aufklärung|Aufklärung → Renaissance → Reformation → Industrielle Revolution|Industrielle Revolution → Aufklärung → Renaissance → Reformation
+order|m|Welche Abfolge ist nach dem ungefähren Beginn der Epochen richtig?|Renaissance → Reformation → Aufklärung → Industrielle Revolution|Reformation → Renaissance → Industrielle Revolution → Aufklärung|Aufklärung → Renaissance → Reformation → Industrielle Revolution|Industrielle Revolution → Aufklärung → Renaissance → Reformation
 match|m|Welche historische Person und Zeit passen zusammen?|Otto von Bismarck – 19. Jahrhundert|Karl der Große – 15. Jahrhundert|Martin Luther – 18. Jahrhundert|Napoleon Bonaparte – 14. Jahrhundert
 odd|m|Welcher Name gehört nicht zu den drei anderen, die römische Kaiser waren?|Perikles|Augustus|Trajan|Hadrian
 scenario|m|Ein europäischer Handwerker kann Mitte des 15. Jahrhunderts Texte in großer Zahl vervielfältigen. Welche Neuerung passt dazu?|Buchdruck mit beweglichen Metalllettern|Fotokopie|Telegraf|Dampfmaschine
@@ -95,7 +95,7 @@ odd|m|Welche Struktur ist nicht typisch für eine gewöhnliche menschliche Körp
 scenario|m|Eine Pflanzenzelle kommt in stark konzentrierte Salzlösung. Was geschieht tendenziell mit dem Zellwasser?|Es tritt aus der Zelle aus|Es wird in Zucker umgewandelt|Es tritt ausschließlich in die Zelle ein|Seine Menge verdoppelt sich
 deduce|h|Zwei Eltern mit Genotyp Aa werden in einem einfachen monohybriden Erbgang gekreuzt. Wie wahrscheinlich ist aa?|25 %|50 %|75 %|100 %
 statement|h|Welche Aussage über Enzyme stimmt?|Sie können durch extreme pH-Werte ihre Funktion verlieren|Sie funktionieren bei jeder Temperatur gleich|Sie werden bei jeder Reaktion vollständig aufgebraucht|Sie bestehen immer aus DNA
-estimate|m|Wie groß ist der Blutvolumenanteil eines durchschnittlichen Erwachsenen ungefähr?|Mehrere Liter|Wenige Milliliter|Etwa 50 Liter|Weniger als ein Deziliter
+estimate|m|Wie groß ist das Blutvolumen eines durchschnittlichen Erwachsenen ungefähr?|Mehrere Liter|Wenige Milliliter|Etwa 50 Liter|Weniger als ein Deziliter
 compare|h|Welche Zelle besitzt bei einem gesunden erwachsenen Menschen normalerweise keinen Zellkern?|Reifes rotes Blutkörperchen|Leberzelle|Hautzelle der Basalschicht|Nervenzelle
 scenario|h|Eine Veränderung des Genoms entsteht in einer Hautzelle. Was folgt daraus normalerweise?|Sie wird nicht an Nachkommen vererbt|Sie verändert zwangsläufig alle Körperzellen|Sie wird immer an alle Kinder vererbt|Sie muss sofort das gesamte Genom löschen
 `);
@@ -105,7 +105,7 @@ estimate|m|Wie weit ist der Mond im Mittel von der Erde entfernt?|384.000 km|38.
 compare|e|Welcher Planet hat den größten Durchmesser?|Jupiter|Mars|Merkur|Erde
 order|m|Welche Planetenfolge ist nach zunehmender Entfernung von der Sonne korrekt?|Erde → Mars → Jupiter → Saturn|Mars → Erde → Saturn → Jupiter|Jupiter → Erde → Mars → Saturn|Saturn → Jupiter → Mars → Erde
 match|m|Welche Zuordnung von Mond und Planet stimmt?|Europa – Jupiter|Titan – Mars|Phobos – Saturn|Triton – Erde
-odd|e|Welcher Himmelskörper gehört nicht zu den vier anderen terrestrischen Planeten im Vergleich dieser Auswahl?|Saturn|Merkur|Venus|Mars
+odd|e|Welcher dieser Planeten ist kein Gesteinsplanet?|Saturn|Merkur|Venus|Mars
 scenario|m|Ein Astronaut schwebt in einer Raumstation im Erdorbit. Was erklärt das am besten?|Raumstation und Astronaut befinden sich im gemeinsamen freien Fall|Dort wirkt überhaupt keine Gravitation|Sein Körper verliert seine Masse|Luftdruck hebt die Gravitation auf
 deduce|h|Ein Lichtsignal benötigt 10 Sekunden für den Weg zu einer Sonde und zurück. Wie weit ist die Sonde ungefähr entfernt?|1,5 Millionen km|3 Millionen km|300.000 km|150.000 km
 statement|h|Welche Aussage über die Sonne stimmt?|Sie besteht überwiegend aus Wasserstoff und Helium|Sie ist ein Planet|Sie gewinnt ihre Energie überwiegend durch Kohleverbrennung|Sie ist kleiner als die Erde
