@@ -216,3 +216,103 @@ scenario|h|In einem Online-Spiel wird ein alter Zustand durch ein neueres Netzwe
 statement|h|Welche Aussage über Texturatlanten stimmt?|Mehrere kleinere Texturen können in einem gemeinsamen Bild zusammengefasst werden|Sie ersetzen grundsätzlich alle 3D-Modelle|Sie speichern ausschließlich Sprachdateien|Sie sind eine Form der Spielphysik
 `);
 })(globalThis.QuizBankBuilder);
+
+(function(B){
+'use strict';
+B.pack('art',`
+m|Wer malte die berühmte Deckenmalerei der Sixtinischen Kapelle?|Michelangelo|Rembrandt|Monet|Velázquez
+m|Wer schrieb den Roman Die Verwandlung?|Franz Kafka|Thomas Mann|Friedrich Schiller|Hermann Hesse
+m|Welche Kunstform verwendet bewegliche Figuren hinter einer beleuchteten Fläche zur Erzeugung von Schattenbildern?|Schattentheater|Aquarell|Kupferstich|Mosaik
+h|Wer malte das Gemälde Die Freiheit führt das Volk?|Eugène Delacroix|Claude Monet|Paul Cézanne|Gustav Klimt
+h|Welches Werk ist besonders mit dem Architekten Antoni Gaudí verbunden?|Park Güell|Fallingwater|Villa Savoye|Sydney Opera House
+`);
+B.varied('art',`
+match|m|Welche architektonische Struktur und Funktion passen?|Kuppel – gewölbte Überdeckung eines Raums|Säule – ausschließlich Beleuchtung|Giebel – Fensterverglasung|Treppe – Dachabdichtung
+compare|h|Welches der Werke entstand im 19. Jahrhundert?|Der Wanderer über dem Nebelmeer|Mona Lisa|Guernica|Die Geburt der Venus
+scenario|m|Ein Künstler ritzt ein Motiv in eine Linoleumplatte, färbt die erhabenen Stellen ein und druckt es ab. Welche Technik nutzt er?|Linolschnitt|Lithografie|Aquarell|Fresko
+statement|h|Welche Aussage über Komplementärfarben im klassischen RYB-Farbmodell ist richtig?|Rot und Grün bilden ein komplementäres Paar|Rot und Orange bilden stets das einzige komplementäre Paar|Blau und Violett sind identisch|Gelb ist grundsätzlich keine Farbe
+odd|m|Welches dieser Werke ist eine Skulptur statt eines Gemäldes?|Venus von Milo|Die Geburt der Venus|Das Mädchen mit dem Perlenohrring|Die Nachtwache
+`);
+B.pack('food',`
+m|Welche Zutat ist der Hauptbestandteil von klassischem Couscous?|Hartweizengrieß|Kartoffelstärke|Hafermilch|Kakaopulver
+m|Aus welcher Pflanze werden Kapern gewonnen?|Kapernstrauch|Olivenbaum|Weinrebe|Kakaobaum
+m|Welche Frucht enthält in der Mitte einen großen einzelnen Stein?|Pfirsich|Erdbeere|Himbeere|Blaubeere
+h|Wie nennt man das traditionelle japanische Würzmittel aus fermentierten Sojabohnen in Pastenform?|Miso|Wasabi|Tempura|Nori
+h|Welche Zuckerart findet sich vor allem in Milch?|Lactose|Cellulose|Fructose ausschließlich|Maltose ausschließlich
+`);
+B.varied('food',`
+estimate|m|Für eine Portion Suppe werden 180 ml Brühe benötigt. Wie viel Brühe benötigt man für fünf Portionen?|900 ml|360 ml|540 ml|1.800 ml
+match|m|Welche Zutat und Pflanzenteil passen?|Ingwer – Rhizom|Zimt – Fruchtfleisch|Safran – Wurzel|Sesam – Blütenblatt
+compare|m|Welches dieser Lebensmittel wird üblicherweise aus einer Zitrusfrucht gewonnen?|Orangenmarmelade|Erdbeerkompott|Pflaumenmus|Apfelmark
+scenario|h|Eine Sauce soll mit einer Mischung aus Mehl und Fett gebunden werden. Wie heißt diese Grundlage?|Mehlschwitze|Meringue|Biskuit|Marinade
+statement|h|Welche Aussage über pasteurisierte Milch stimmt?|Kontrollierte Erhitzung reduziert die Zahl vieler Mikroorganismen|Sie enthält garantiert keinerlei Mikroorganismen|Sie ist immer laktosefrei|Sie wird ausschließlich durch Einfrieren haltbar gemacht
+`);
+B.pack('language',`
+m|Was bedeutet das englische Wort receipt auf Deutsch?|Quittung|Rezept|Empfangsgerät|Rabatt
+m|Wie heißt der Plural von Museum?|Museen|Museums|Museume|Musea im üblichen Standarddeutsch
+m|Welches Satzzeichen trennt in einer einfachen Aufzählung gewöhnlich einzelne Elemente?|Komma|Ausrufezeichen|Bindestrich|Fragezeichen
+h|Welcher Begriff bezeichnet die bewusste Wiederholung eines Wortes am Ende aufeinanderfolgender Sätze oder Verse?|Epipher|Anapher|Ellipse|Hyperbel
+h|Was bedeutet das lateinische Wort terra?|Erde|Feuer|Wasser|Stern
+`);
+B.varied('language',`
+match|m|Welche Wortart und Beispiel passen zusammen?|Interjektion – ach|Verb – gestern|Präposition – Freude|Adjektiv – und
+compare|m|Welches Wort enthält einen Diphthong in seiner üblichen deutschen Aussprache?|Haus|Hut|Hof|Heft
+odd|m|Welches dieser Wörter ist keine Konjunktion?|unter|und|oder|aber
+scenario|h|Eine Aussage wird durch eine Frage ausgedrückt, auf die keine Antwort erwartet wird. Wie nennt man dieses Stilmittel?|Rhetorische Frage|Anagramm|Onomatopoesie|Enjambement
+statement|h|Welche Aussage über Homophone stimmt?|Sie können gleich ausgesprochen werden, obwohl sie unterschiedlich geschrieben werden|Sie müssen immer dasselbe bedeuten|Sie enthalten zwingend genau zwei Silben|Sie werden immer unterschiedlich ausgesprochen
+`);
+B.pack('economy',`
+m|Was bezeichnet ein Haushaltsbudget?|Eine Planung von Einnahmen und Ausgaben|Eine Währungseinheit|Eine Form von Mehrwertsteuer|Eine Bankfiliale
+m|Wie nennt man eine Person oder Organisation, die eine Forderung gegenüber einem Schuldner hat?|Gläubiger|Käufer zwingend|Produzent zwingend|Empfänger einer Dividende zwingend
+m|Was ist ein Girokonto?|Ein Konto für den alltäglichen Zahlungsverkehr|Ein ausschließlich physisches Sparschwein|Eine Form von Steuerbescheid|Ein Warenlager
+h|Was bezeichnet eine Subvention?|Eine öffentliche finanzielle Förderung|Eine private Rechnung|Eine Form von Währungsumrechnung|Eine verpflichtende Preiserhöhung
+h|Was ist eine Handelsbilanz im engeren außenwirtschaftlichen Sinn?|Differenz zwischen Warenexporten und Warenimporten|Summe der gesamten Inlandsproduktion|Anzahl der Bankkonten|Differenz zwischen Lohn und Miete
+`);
+B.varied('economy',`
+estimate|m|Ein Geschäft verkauft 250 Artikel für je 4 €. Wie hoch sind seine Erlöse?|1.000 €|250 €|500 €|2.500 €
+match|m|Welche wirtschaftliche Größe und typische Einheit passen?|Inflationsrate – Prozent pro Zeitraum|Stückzahl – Euro pro Kilogramm|Gesamtumsatz – Meter pro Sekunde|Arbeitszeit – Quadratmeter
+compare|m|Welcher Betrieb hat bei 100 Stück Absatz und jeweils gleichen Kosten die höchsten Erlöse?|Stückpreis 15 €|Stückpreis 12 €|Stückpreis 10 €|Stückpreis 8 €
+scenario|h|Ein Unternehmen erzielt bei steigender Produktionsmenge niedrigere durchschnittliche Gesamtkosten. Wie nennt man diesen möglichen Effekt?|Skaleneffekte|Deflation zwingend|Importüberschuss|Wechselkursverlust
+statement|h|Welche Aussage zur Umsatzsteuer ist richtig?|Sie ist eine Steuer auf bestimmte wirtschaftliche Umsätze|Sie ist ein Synonym für den Unternehmensgewinn|Sie bezeichnet ausschließlich die Monatsmiete|Sie ist in allen Staaten immer gleich hoch
+`);
+B.pack('inventions',`
+m|Mit welcher Erfindung ist Johannes Gutenberg besonders verbunden?|Buchdruck mit beweglichen Metalllettern in Europa|Fotokamera|Morsecode|Dampflokomotive
+m|Wer entwickelte den Phonographen 1877?|Thomas Edison|Alexander Fleming|James Watt|Alessandro Volta
+m|Welche Entwicklung ist mit Louis Pasteur besonders verbunden?|Pasteurisierung|Transistor|Taschenrechner|Teleskop
+h|Wer entwickelte die Programmiersprache C?|Dennis Ritchie|Guido van Rossum|Tim Berners-Lee|Alan Turing
+h|Welcher Wissenschaftler formulierte die Grundlagen der klassischen Informationstheorie in einer Arbeit von 1948?|Claude Shannon|James Watt|Louis Braille|Gregor Mendel
+`);
+B.varied('inventions',`
+match|m|Welche technische Entwicklung und Anwendung passen?|Druckluftbremse – Bremsen von Eisenbahnzügen|Phonograph – Wasserreinigung|Sonnenuhr – Funkübertragung|Fotoplatte – Luftdruckregelung
+compare|m|Welche dieser technischen Entwicklungen entstand im 20. Jahrhundert?|Integrierter Schaltkreis|Dampfmaschine|Mechanischer Buchdruck|Magnetkompass
+scenario|h|Ein Messgerät erzeugt mit Licht eine Aufnahme, die innere Strukturen eines Materials sichtbar macht, indem besonders durchdringende Strahlung verwendet wird. Welche medizinisch-technische Entdeckung ist damit verbunden?|Röntgenstrahlung|Morsecode|Voltasche Säule|Pasteurisierung
+order|h|Ordne die Kommunikationsmedien nach ihrer ungefähren historischen Entstehung.|Handschrift → Buchdruck → elektrischer Telegraf → World Wide Web|Telegraf → Handschrift → Web → Buchdruck|Web → Buchdruck → Telegraf → Handschrift|Buchdruck → Web → Handschrift → Telegraf
+statement|h|Welche Aussage über den integrierten Schaltkreis stimmt?|Er kann viele elektronische Komponenten auf einem gemeinsamen Halbleitersubstrat vereinen|Er benötigt für jeden Transistor eine eigene Vakuumröhre|Er ist ausschließlich eine mechanische Uhr|Er dient nur zur Messung von Luftdruck
+`);
+B.pack('geography',`
+m|Welches Land liegt zwischen Frankreich und Spanien in den Pyrenäen?|Andorra|San Marino|Monaco|Liechtenstein
+m|Welcher Fluss durchfließt die Stadt Prag?|Moldau|Donau|Rhein|Elbe
+m|Welches Meer liegt östlich von Italien?|Adria|Nordsee|Rotes Meer|Kaspisches Meer
+h|Welches Gebirge liegt zwischen dem Schwarzen und dem Kaspischen Meer?|Kaukasus|Atlas|Alpen|Pyrenäen
+h|Welcher Staat besitzt die Halbinsel Peloponnes?|Griechenland|Italien|Portugal|Albanien
+`);
+B.varied('geography',`
+estimate|m|Wie groß ist die Fläche des europäischen Kontinents ungefähr?|10 Millionen km²|1 Million km²|100 Millionen km²|100.000 km²
+match|m|Welche Stadt und welcher Kontinent stimmen überein?|Melbourne – Australien|Kairo – Südamerika|Lima – Asien|Toronto – Europa
+compare|m|Welcher dieser Staaten liegt sowohl in Europa als auch in Asien?|Türkei|Portugal|Irland|Japan
+scenario|h|Auf einer Karte liegen zwei Orte genau auf demselben Meridian. Welche geografische Koordinate ist gleich?|Geografische Länge|Geografische Breite zwingend|Höhenlage zwingend|Entfernung vom Äquator zwingend
+statement|h|Welche Aussage über das Mittelmeer stimmt?|Es ist durch die Straße von Gibraltar mit dem Atlantik verbunden|Es grenzt direkt an Japan|Es enthält ausschließlich Süßwasser|Es liegt vollständig auf der Südhalbkugel
+`);
+B.varied('flags',`
+match|m|Welche Nationalflagge und Symbol passen?|🇦🇱 – doppelköpfiger Adler|🇯🇵 – Ahornblatt|🇩🇰 – Halbmond|🇨🇦 – Zeder
+match|h|Welche Flagge und geometrische Form passen?|🇧🇷 – gelbe Raute|🇦🇹 – blauer Kreis|🇸🇪 – rotes Dreieck|🇯🇵 – grünes Quadrat
+odd|m|Welche dieser Flaggen zeigt keine Sterne?|🇫🇷|🇨🇳|🇦🇺|🇺🇸
+compare|h|Welche Nationalflagge zeigt einen grünen fünfzackigen Stern auf rotem Grund?|🇲🇦|🇹🇳|🇹🇷|🇩🇿
+statement|h|Welche Aussage über die Nationalflagge der Niederlande stimmt?|Sie hat waagerechte Streifen in Rot, Weiß und Blau|Sie zeigt ein gelbes Kreuz auf Blau|Sie hat einen roten Kreis auf Weiß|Sie ist vollständig grün
+visual|m|Welche Flagge zeigt ein weißes Kreuz, das zur Stangenseite verschoben ist, auf rotem Grund?|🇩🇰|🇨🇭|🇵🇱|🇯🇵
+visual|m|Welche dieser Flaggen hat einen Union Jack im oberen linken Viertel?|🇦🇺|🇨🇦|🇺🇸|🇮🇪
+visual|h|Welche dieser Flaggen enthält eine Sonne mit Gesicht und waagerechte hellblaue und weiße Streifen?|🇦🇷|🇯🇵|🇧🇩|🇵🇼
+match|m|Welche Flagge und Grundfarben sind korrekt zugeordnet?|🇳🇬 – Grün, Weiß, Grün|🇫🇷 – Schwarz, Rot, Gold|🇮🇹 – Blau, Gelb, Rot|🇵🇱 – Grün und Gelb
+odd|h|Welche dieser Flaggen besitzt kein zentrales Emblem oder Wappen?|🇦🇹|🇲🇽|🇪🇸|🇵🇹
+`);
+})(globalThis.QuizBankBuilder);
