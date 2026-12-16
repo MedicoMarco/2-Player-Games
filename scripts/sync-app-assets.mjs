@@ -7,7 +7,7 @@ const read=p=>readFileSync(resolve(root,p));
 const gitBlobHash=local=>{const bytes=read(local);return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')};
 const originalHtml=read('index.html').toString('utf8');
 // Keep central multiplayer and lazy game URLs tied to the actual release.
-const pinned=["app/core.js","app/online.js","app/lazy-games.js","app/games/ludorules.js","app/games/ludo.js","app/games/tdefense.js","notifications.js"];
+const pinned=["app/core.js","app/online.js","app/lazy-games.js","app/games/ludorules.js","app/games/ludo.js","app/games/tdefense.js","notifications.js","app/storage.js","app/storage-boot.js","game-saves.js","pulse-circuit/game.js","factory-empire/game.js","new-games/quiz.js","app/save-conflicts.js"];
 let html=originalHtml;
 for(const path of pinned){
  const base='./'+path, revision=gitBlobHash(path).slice(0,12);
