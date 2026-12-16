@@ -69,7 +69,7 @@
         if(typeof cur!=='undefined'&&cur||typeof OL!=='undefined'&&(OL.sess||OL.out||OL.deleting)||typeof LUN!=='undefined'&&LUN.ref){
           toast('Beende zuerst dein aktuelles Spiel, dann aktualisiere.');return
         }
-        try{await window.GameSaves?.flush()}catch(_){}
+        try{await window.GameSaves?.flush();if(window.P2GStorage&&!await P2GStorage.flush()){toast('Aktuelle Spielstände konnten noch nicht gespeichert werden.');return}}catch(_){toast('Aktuelle Spielstände konnten noch nicht gespeichert werden.');return}
         location.reload();
       });
       document.body.append(updateButton);
