@@ -4,12 +4,12 @@
 B.varied('general',`
 estimate|m|Wie viele Wochen hat ein gewöhnliches Kalenderjahr ungefähr?|52|40|60|72
 match|m|Welche Kombination aus Beruf und Arbeitsgegenstand stimmt?|Restaurator – Erhaltung von Kulturgütern|Meteorologe – Herstellung von Schuhen|Kartograf – Reparatur von Musikinstrumenten|Geologe – Übersetzung von Romanen
-odd|m|Welches dieser Wörter bezeichnet keinen Raum oder Ort?|Agenda|Atrium|Foyer|Auditorium
+odd|m|Welches dieser Wörter bezeichnet eine Tagesordnung statt eines Raums?|Agenda|Atrium|Foyer|Auditorium
 compare|m|Welche der folgenden Einheiten entspricht der größten Länge?|Eine Seemeile|Ein Kilometer|100 Meter|500 Meter
 scenario|m|Ein Brief soll einen Empfänger möglichst eindeutig erreichen. Welche Angabe gehört zur postalischen Adresse?|Postleitzahl|Blutgruppe|Bildschirmauflösung|Bankleitzahl
 deduce|m|Ein Zug fährt um 14:45 Uhr los und braucht 95 Minuten. Wann erreicht er planmäßig sein Ziel?|16:20 Uhr|16:00 Uhr|15:40 Uhr|16:40 Uhr
 statement|h|Welche Aussage über das metrische System ist richtig?|Einheiten können durch Zehnerpotenz-Vorsätze skaliert werden|Ein Meter ist überall anders definiert|Alle Maßeinheiten beziehen sich auf Masse|Ein Liter ist eine Zeiteinheit
-order|m|Welche Reihenfolge entspricht dem üblichen Ablauf einer Buchausleihe?|Buch auswählen → ausleihen → lesen → zurückgeben|Zurückgeben → lesen → ausleihen → auswählen|Lesen → zurückgeben → ausleihen → auswählen|Ausleihen → zurückgeben → auswählen → lesen
+order|m|Welche Reihenfolge beschreibt eine gewöhnliche Buchausleihe mit anschließender Nutzung?|Buch auswählen → ausleihen → lesen → zurückgeben|Zurückgeben → lesen → ausleihen → auswählen|Lesen → zurückgeben → ausleihen → auswählen|Ausleihen → zurückgeben → auswählen → lesen
 compare|h|Welche dieser Flächen ist am größten?|Ein Quadratkilometer|Ein Hektar|Ein Ar|100 Quadratmeter
 estimate|m|Wie viele Tage haben drei gewöhnliche Jahre ohne Schalttag zusammen?|1.095|365|730|1.500
 match|m|Welches Zeichen und seine Bedeutung im üblichen Zahlensystem stimmen?|% – Hundertstelanteil|‰ – Millionstelanteil|€ – Längeneinheit|°C – Zeiteinheit
@@ -60,7 +60,7 @@ estimate|m|Ein Messzylinder enthält 0,025 Liter Flüssigkeit. Welches Volumen s
 B.varied('physics',`
 estimate|m|Wie groß ist der Druck, wenn eine Kraft von 100 N gleichmäßig auf 0,5 m² wirkt?|200 Pa|50 Pa|100 Pa|500 Pa
 match|m|Welche physikalische Größe und Formel passen zusammen?|Frequenz – Kehrwert der Periodendauer|Leistung – Kraft mal Zeit|Dichte – Masse mal Volumen|Impuls – Masse mal Beschleunigung
-compare|m|Welche Anordnung erzeugt bei gleicher Kraft den größten Druck?|Kleinste Auflagefläche|Größte Auflagefläche|Doppelte Auflagefläche|Die Fläche hat keinen Einfluss
+compare|m|Welche Auflagefläche erzeugt bei gleicher senkrechter Kraft den größten Druck?|1 cm²|2 cm²|5 cm²|10 cm²
 odd|m|Welche dieser Größen ist keine SI-Basisgröße?|Kraft|Länge|Zeit|Masse
 scenario|m|Eine Schraubenfeder wird innerhalb ihres elastischen Bereichs doppelt so weit gedehnt. Wie ändert sich nach Hooke die Rückstellkraft?|Sie verdoppelt sich|Sie halbiert sich|Sie vervierfacht sich|Sie bleibt konstant
 deduce|h|Zwei Widerstände von jeweils 6 Ω sind parallel geschaltet. Wie groß ist ihr Gesamtwiderstand?|3 Ω|12 Ω|6 Ω|36 Ω
@@ -197,7 +197,7 @@ deduce|m|Eine Serie hat drei Staffeln mit jeweils zehn Folgen. Wie viele Folgen 
 statement|h|Welche Aussage über animierte Filme stimmt?|Die Bewegungsillusion entsteht aus aufeinanderfolgenden Bildern|Sie benötigen zwingend gezeichnete Papierbilder|Sie können keine Tonspur enthalten|Sie müssen ausschließlich für Kinder bestimmt sein
 order|m|Ordne die üblichen Arbeitsschritte einer Filmszene.|Szene planen → aufnehmen → schneiden → Ton und Bild finalisieren|Schneiden → aufnehmen → planen → finalisieren|Finalisieren → schneiden → planen → aufnehmen|Aufnehmen → finalisieren → planen → schneiden
 match|h|Welche Filmschaffenden und Aufgabe passen?|Kameraleute – visuelle Aufnahmegestaltung|Komponisten – ausschließlich Schauspieler auswählen|Schnittmeister – ausschließlich Kulissen bemalen|Maskenbildner – ausschließlich Tonmischung
-compare|h|Welcher dieser Filme erschien zuerst?|E.T. – Der Außerirdische (1982)|Titanic (1997)|Matrix (1999)|Avatar (2009)
+compare|h|Welcher dieser Science-Fiction- oder Abenteuerfilme kam zuerst ins Kino?|E.T. – Der Außerirdische|Jurassic Park|Matrix|Avatar
 scenario|h|Der Ton einer kommenden Szene ist bereits hörbar, bevor das Bild dorthin wechselt. Welches Schnittprinzip bezeichnet das?|J-Cut|Standbild|Harte Abblende ins Stumme|Zeitlupe
 statement|x|Welche Aussage über Seitenverhältnisse eines Films stimmt?|Sie beschreiben das Verhältnis der Bildbreite zur Bildhöhe|Sie bezeichnen die Zahl der Darsteller|Sie entsprechen zwingend der Auflösung in Pixeln|Sie verändern immer die Abspielgeschwindigkeit
 `);
@@ -293,7 +293,7 @@ B.varied('geography',`
 estimate|m|Wie lang ist der Rhein ungefähr?|1.230 km|123 km|12.300 km|400 km
 match|m|Welche europäische Hauptstadt und welches Land passen zusammen?|Ljubljana – Slowenien|Bratislava – Kroatien|Zagreb – Slowakei|Tallinn – Litauen
 odd|m|Welches dieser Länder liegt nicht in Südostasien?|Mongolei|Thailand|Vietnam|Laos
-compare|m|Welche Stadt liegt am weitesten südlich?|Kapstadt|Kairo|Rom|Berlin
+compare|m|Welche dieser Städte liegt auf der Südhalbkugel?|Kapstadt|Kairo|Rom|Berlin
 scenario|m|Du überquerst die Alpen von Österreich in Richtung Süden über den Brenner. Welches Land erreichst du?|Italien|Dänemark|Polen|Belgien
 statement|h|Welche Aussage über Flussdeltas stimmt?|Sie können entstehen, wenn sich Sedimente im Mündungsbereich ablagern|Sie entstehen immer am höchsten Punkt eines Gebirges|Sie bestehen ausschließlich aus Eis|Sie sind immer kreisrunde Seen
 order|m|Ordne die vier europäischen Städte von Westen nach Osten.|Dublin → London → Amsterdam → Warschau|London → Dublin → Warschau → Amsterdam|Warschau → Amsterdam → Dublin → London|Amsterdam → Warschau → London → Dublin
@@ -306,7 +306,13 @@ match|m|Welche Nationalflagge und Farbe passen zusammen?|🇺🇦 – Blau und G
 odd|m|Welche Flagge gehört nicht zu einem Land Südamerikas?|🇰🇪|🇧🇷|🇨🇱|🇵🇪
 compare|h|Welche Nationalflagge zeigt einen gelben Stern auf rotem Grund?|🇻🇳|🇮🇩|🇵🇱|🇯🇵
 statement|h|Welche Aussage über die Nationalflagge Brasiliens stimmt?|Sie enthält eine gelbe Raute und einen blauen Kreis|Sie zeigt ein rotes Ahornblatt|Sie besteht nur aus weißen und blauen Streifen|Sie enthält ein skandinavisches Kreuz
-match|h|Welches Land und Flaggenmotiv passen zusammen?|Bhutan – Drache|Australien – Zeder|Marokko – Ahornblatt|Nepal – Union Jack
+match|h|Welcher Staat besitzt das genannte Tier als auffälliges Motiv seiner Flagge?|Bhutan – Drache|Australien – Zeder|Marokko – Ahornblatt|Nepal – Union Jack
 odd|m|Welche Flagge gehört nicht zu einem europäischen Staat?|🇲🇽|🇵🇹|🇦🇹|🇬🇷
 `);
 })(globalThis.QuizBankBuilder);
+(function(root){
+'use strict';
+const previous=root.QuizQuestions,v5=root.QuizBankBuilder.finish(),entries=new Set(v5);
+if(previous[4].length!==4101||v5.length!==4357||!previous[4].every(q=>entries.has(q)))throw Error('Quiz catalog version 5 incomplete');
+root.QuizQuestions=Object.freeze({...previous,5:v5});
+})(globalThis);
