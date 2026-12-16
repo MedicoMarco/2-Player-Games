@@ -103,7 +103,7 @@ E-Mail: <a href="mailto:projektinfo.kontakt@gmail.com">projektinfo.kontakt@gmail
 <p>Wenn dein Browser solche Inhalte direkt von den externen Servern lädt, erhalten die jeweiligen Anbieter technisch bedingt deine IP-Adresse und Informationen zur Anfrage. Diese Abrufe erfolgen, wenn die entsprechende Bildfunktion verwendet wird.</p>
 
 <h2>9. Speicherung auf deinem Gerät</h2>
-<p>Play2Gether verwendet den lokalen Browserspeicher (<code>localStorage</code>), damit Einstellungen und Spielinformationen bei einem späteren Besuch wieder verfügbar sind. In der aktuellen Website-Version werden insbesondere folgende Einträge verwendet:</p>
+<p>Play2Gether verwendet den lokalen Browserspeicher (IndexedDB für Spielstände, <code>localStorage</code> für kleine Einstellungen), damit Spielinformationen bei einem späteren Besuch wieder verfügbar sind. Bestehende Spielstände werden bei der Umstellung erst nach erfolgreicher Speicherung in IndexedDB aus dem alten Speicher entfernt. In der aktuellen Website-Version werden insbesondere folgende Einträge verwendet:</p>
 <ul>
 <li><code>2pg</code>: Spieleinstellungen, Fortschritt, Erfolge, Statistiken, Favoriten und zuletzt gespielte Spiele.</li>
 <li><code>2pg_fe_guest</code> für Gäste und <code>2pg_fe_</code> mit angehängter Nutzerkennung für Konten: der Factory-Empire-Spielstand einschließlich Verkaufsstatistiken. Der Browser kann zusätzlich lokale Sicherungen des Spielstands führen.</li>
@@ -273,8 +273,8 @@ Deutschland</p>
 
 
 
-<script src="./factory-empire/yard.js?v=1" defer></script>
-<script src="./factory-empire/runtime.js?v=7" defer></script>
+<script type="application/x-p2g-script" src="./factory-empire/yard.js?v=1"></script>
+<script type="application/x-p2g-script" src="./factory-empire/runtime.js?v=7"></script>
 
 
 
@@ -285,12 +285,12 @@ Deutschland</p>
 
 
 
-<link rel="stylesheet" href="./friend-ranks.css?v=1"><script src="./friend-ranks.js?v=4" defer></script>
+<link rel="stylesheet" href="./friend-ranks.css?v=1"><script type="application/x-p2g-script" src="./friend-ranks.js?v=4"></script>
 
 
 
 
-<script src="./app/lazy-games.js?rev=af8141144a31" defer></script>
+<script type="application/x-p2g-script" src="./app/lazy-games.js?rev=af8141144a31"></script>
 <script type="application/json" id="lazy-game-assets">{
   "quiz": [
     "./new-games/quiz.css?v=5",
@@ -329,7 +329,7 @@ Deutschland</p>
     "./new-games/quiz-flags-12.js?v=1",
     "./new-games/quiz-flag-render.js?v=1",
     "./new-games/quiz-specials.js?v=1",
-    "./new-games/quiz.js?v=7"
+    "./new-games/quiz.js?rev=4a2d3d4dc87c"
   ],
   "superbowling": [
     "./super-bowling/game.js?v=4"
@@ -340,7 +340,7 @@ Deutschland</p>
     "./pulse-circuit/verified-layouts.js?v=6",
     "./pulse-circuit/authored-campaign.js?v=12",
     "./pulse-circuit/campaign.js?v=8",
-    "./pulse-circuit/game.js?v=15"
+    "./pulse-circuit/game.js?rev=f0baccccee9d"
   ],
   "trafficcontrol": [
     "./new-games/traffic-network.js?v=1",
@@ -372,7 +372,7 @@ Deutschland</p>
     "./factory-empire/layout.js?v=18",
     "./factory-empire/terrain.js?v=13",
     "./factory-empire/world.js?v=7",
-    "./factory-empire/game.js?v=40"
+    "./factory-empire/game.js?rev=99165e7b0b52"
   ],
   "nereid": [
     "./nereid/game.css?v=7",
@@ -514,7 +514,7 @@ Deutschland</p>
     "./blackjack-table.js?v=2"
   ]
 }</script>
-<script src="./new-games/drawing.js?v=1" defer></script>
+<script type="application/x-p2g-script" src="./new-games/drawing.js?v=1"></script>
 
 
 
@@ -532,7 +532,7 @@ Deutschland</p>
 
 
 
-<script src="./new-games/garage-republic-model.js?v=17" defer></script>
+<script type="application/x-p2g-script" src="./new-games/garage-republic-model.js?v=17"></script>
 
 
 
@@ -549,25 +549,27 @@ Deutschland</p>
 
 
 
-<script src="./card-chip-picker.js" defer></script>
+<script type="application/x-p2g-script" src="./card-chip-picker.js"></script>
 
 
 
 
 <link rel="stylesheet" href="./app/save-conflicts.css">
-<script src="./app/save-conflicts.js" defer></script>
-<script src="./game-saves.js?v=8" defer></script>
-<script src="./app/core.js?rev=9315f3b38e5e" defer></script>
-<script src="./app/online.js?rev=dea3a7f7e0c8" defer></script>
-<script src="./app/legal.js" defer></script>
-<script src="./group-chat.js?v=2" defer></script>
-<script src="./direct-chat.js?v=3" defer></script>
-<script src="./game-chat.js?v=2" defer></script>
-<script src="./chat-moderation.js" defer></script>
-<script src="./notifications.js?rev=cd15ddaf11e4" defer></script>
-<script src="./app/factory-preview.js" defer></script>
-<script src="./updates.js" defer></script>
-<script src="./app/recent-playtime.js" defer></script>
-<script src="./app/dashboard.js" defer></script>
-<script src="./app/dashboard-boot.js" defer></script>
+<script type="application/x-p2g-script" src="./app/save-conflicts.js?rev=5414f27eb86d"></script>
+<script type="application/x-p2g-script" src="./game-saves.js?rev=fe8f84a6ff8e"></script>
+<script type="application/x-p2g-script" src="./app/core.js?rev=4ddc5f7811a1"></script>
+<script type="application/x-p2g-script" src="./app/online.js?rev=201924a9be42"></script>
+<script type="application/x-p2g-script" src="./app/legal.js"></script>
+<script type="application/x-p2g-script" src="./group-chat.js?v=2"></script>
+<script type="application/x-p2g-script" src="./direct-chat.js?v=3"></script>
+<script type="application/x-p2g-script" src="./game-chat.js?v=2"></script>
+<script type="application/x-p2g-script" src="./chat-moderation.js"></script>
+<script type="application/x-p2g-script" src="./notifications.js?rev=999e5c4e3aef"></script>
+<script type="application/x-p2g-script" src="./app/factory-preview.js"></script>
+<script type="application/x-p2g-script" src="./updates.js"></script>
+<script type="application/x-p2g-script" src="./app/recent-playtime.js"></script>
+<script type="application/x-p2g-script" src="./app/dashboard.js"></script>
+<script type="application/x-p2g-script" src="./app/dashboard-boot.js"></script>
+<script src="./app/storage.js?rev=b0763ca1a4ef" defer></script>
+<script src="./app/storage-boot.js?rev=91b877d15d04" defer></script>
 </body></html>
