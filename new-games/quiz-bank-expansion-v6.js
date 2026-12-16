@@ -20,7 +20,7 @@ estimate|h|Wie viele Sekunden dauert die Übertragung von 4 GB bei idealen 1 Gbi
 match|m|Welche Dateiendung bezeichnet typischerweise eine komprimierte Archivdatei?|.zip|.wav|.bmp|.txt
 scenario|m|Eine Lampe soll bei Bewegung automatisch einschalten. Welches Sensorkonzept ist hierfür verbreitet?|Passiver Infrarotsensor|Luftfeuchtesensor|Mikrofon zur Musikwiedergabe|Lichtsensor allein
 compare|h|Welche Logikoperation liefert bei zwei wahren Eingaben und sonst nie den Wert wahr?|AND|OR|XOR|NOR
-odd|m|Welcher Begriff gehört nicht zu Programmiersprachen?|HTML|Python|Rust|Java
+odd|m|Welche dieser Sprachen ist primär eine Auszeichnungssprache für Webseiten?|HTML|Python|Rust|Java
 statement|h|Welche Aussage über optische Datenträger stimmt?|Daten können anhand unterschiedlicher Reflexionseigenschaften gelesen werden|Jede DVD verwendet ausschließlich magnetische Köpfe|Blu-rays besitzen keine optisch lesbare Struktur|Eine CD speichert Daten nur im Arbeitsspeicher
 `);
 B.pack('technology',`
@@ -68,7 +68,7 @@ statement|h|Welche Aussage über den Impulserhaltungssatz stimmt?|Ohne resultier
 B.pack('physics',`
 m|Was ist das Formelzeichen für die magnetische Flussdichte?|B|R|U|Q
 m|Wie heißt der Übergang eines Lichts durch einen Polarisationsfilter in eine bevorzugte Schwingungsrichtung?|Polarisation|Resonanz|Diffusion|Konvektion
-h|Wie heißt die Frequenz, bei der ein schwingungsfähiges System besonders stark auf eine periodische Anregung reagiert?|Resonanzfrequenz|Grenztemperatur|Lichtgeschwindigkeit|Halbwertszeit
+h|Wie heißt die Anregungsfrequenz, bei der ein gedämpfter Oszillator seine größte stationäre Auslenkungsamplitude erreicht?|Resonanzfrequenz|Grenztemperatur|Lichtgeschwindigkeit|Halbwertszeit
 x|Welche Beziehung gilt für die Energie eines Photons der Frequenz f?|E = hf|E = h/f|E = f/h|E = hf²
 `);
 B.varied('chemistry',`
@@ -82,7 +82,7 @@ statement|h|Welche Aussage über Elektronegativität trifft zu?|Sie beschreibt d
 B.pack('chemistry',`
 m|Wie lautet das Elementsymbol von Zinn?|Sn|Zn|Si|Ti
 m|Welcher Stoff gehört zu den Kohlenhydraten?|Glucose|Natriumchlorid|Ethan|Helium
-h|Welche Strukturform beschreibt die Bindungswinkel eines ideal tetraedrischen Moleküls?|Etwa 109,5°|90°|120°|180°
+h|Wie groß ist der Winkel zwischen zwei Bindungen bei ideal tetraedrischer Anordnung?|Etwa 109,5°|90°|120°|180°
 x|Welche Größe beschreibt die bei konstantem Druck aufgenommene oder abgegebene Reaktionswärme unter üblichen thermodynamischen Voraussetzungen?|Reaktionsenthalpie|Aktivitätskoeffizient|Elektronegativität|Molare Leitfähigkeit
 `);
 B.varied('biology',`
@@ -95,7 +95,7 @@ statement|h|Welche Aussage über Antigene stimmt?|Sie können von Komponenten de
 `);
 B.pack('biology',`
 m|Welche Struktur im Auge reguliert die Weite der Pupille?|Iris|Netzhaut|Linse|Hornhaut
-m|Was verbindet die beiden Hälften eines verdoppelten Chromosoms im Bereich des Centromers?|Schwesterchromatiden|Zwei Ribosomen|Zwei Mitochondrien|Zwei Zellkerne
+m|Wie heißen die beiden genetisch weitgehend identischen Kopien eines verdoppelten Chromosoms?|Schwesterchromatiden|Zwei Ribosomen|Zwei Mitochondrien|Zwei Zellkerne
 h|Welches Enzym synthetisiert RNA anhand einer DNA-Vorlage?|RNA-Polymerase|DNA-Ligase|Amylase|Lipase
 h|Was ist ein Phänotyp?|Die beobachtbaren Merkmale eines Organismus|Nur seine DNA-Sequenz|Ausschließlich seine Chromosomenzahl|Ein einzelnes Gen
 `);
@@ -133,51 +133,51 @@ statement|h|Welche Aussage über das Antiblockiersystem stimmt?|Es regelt den Br
 `);
 B.pack('sport',`
 m|Wie viele Ringe enthält das olympische Symbol insgesamt?|5|4|6|7
-m|Welche Sportart benutzt einen Puck?|Eishockey|Handball|Volleyball|Basketball
+m|Welche Sportart nutzt ein sogenanntes Scrum?|Rugby|Handball|Tennis|Volleyball
 m|Was bezeichnet ein Ass beim Tennis?|Einen gültigen Aufschlag, den der Gegner nicht berührt|Einen Wechsel des Schlägers|Einen Fehler beim Seitenwechsel|Einen Schlag ins eigene Feld
 h|Welche Disziplin bildet den Abschluss eines klassischen Zehnkampfs?|1.500-m-Lauf|100-m-Lauf|Stabhochsprung|Speerwurf
-h|Wie viele Punkte ist ein Touchdown im American Football wert, ohne Zusatzversuch?|6|3|7|2
+h|Wie viele Punkte zählt ein Field Goal im American Football?|3|6|1|5
 `);
 B.varied('sport',`
 estimate|m|Wie lang ist ein Marathon bis auf wenige Meter gerundet?|42,2 km|21,1 km|50 km|30 km
-compare|m|Bei welcher dieser Sportarten erfolgt die Fortbewegung im Wettkampf überwiegend durch Ruderschläge?|Kanu-Rennsport|Skispringen|Fechten|Bahnradfahren
+compare|m|Bei welcher dieser Sportarten erfolgt die Fortbewegung im Wettkampf überwiegend durch Paddelschläge?|Kanu-Rennsport|Skispringen|Fechten|Bahnradfahren
 match|m|Welche Sportart und Fachbegriff passen zusammen?|Golf – Birdie|Basketball – Elfmeter|Schwimmen – Rochade|Tennis – Abseits
 scenario|h|Im Fußball steht ein Angreifer beim Zuspiel in einer Abseitsposition, greift aber nicht ins Spiel ein. Was gilt?|Allein die Abseitsposition ist noch kein Vergehen|Das Spiel muss stets sofort unterbrochen werden|Die Mannschaft erhält automatisch ein Tor|Der Spieler wird grundsätzlich des Feldes verwiesen
 statement|h|Welche Aussage über eine Rochade stimmt?|Sie ist nur unter bestimmten Voraussetzungen möglich|Sie ist ein regulärer Zug einer Dame|Sie ist immer erlaubt, wenn der König im Schach steht|Sie bewegt ausschließlich einen Bauern
 `);
 B.pack('animals',`
 m|Welches Säugetier besitzt den längsten Hals unter den heute lebenden Landtieren?|Giraffe|Elefant|Nashorn|Kamel
-m|Welches Tier ist ein Kopffüßer?|Krake|Seestern|Qualle|Seeigel
+m|Welches Tier besitzt eine äußere spiralig gewundene Schale und gehört zu den Kopffüßern?|Nautilus|Seestern|Qualle|Seeigel
 m|Welches Tier trägt typischerweise sein Junges in einem Beutel?|Känguru|Dachs|Fuchs|Otter
 h|Welcher Vogel ist als besonders großer flugfähiger Seevogel mit sehr großer Flügelspannweite bekannt?|Wanderalbatros|Amsel|Buntspecht|Eisvogel
-h|Welche Tiere verfügen über ein Wassergefäßsystem mit Röhrenfüßchen?|Stachelhäuter|Säugetiere|Vögel|Schmetterlinge
+h|Welche Tiergruppe umfasst die Seepferdchen?|Knochenfische|Knorpelfische|Krebstiere|Weichtiere
 `);
 B.varied('animals',`
 estimate|m|Wie viele Arme besitzen gewöhnliche Seesterne häufig?|5|2|3|12
-compare|m|Welches Tier gehört zu den Kloakentieren?|Ameisenigel|Wombat|Koala|Känguru
+compare|m|Welches Tier besitzt einen knöchernen Panzer, der mit seinen Rippen verbunden ist?|Schildkröte|Krokodil|Leguan|Gürteltier
 match|m|Welche Tierart und Nahrung passen besonders gut zusammen?|Großer Panda – Bambus|Gepard – Algen|Kolibri – Baumrinde ausschließlich|Seehund – Eicheln
 scenario|h|Ein Vogel besitzt einen kräftigen, kurzen Schnabel zum Knacken harter Samen. Welche Nahrung ist besonders wahrscheinlich?|Körner und Samen|Ausschließlich Fisch|Ausschließlich Nektar|Nur große Säugetiere
 statement|h|Welche Aussage über Fledermäuse stimmt?|Viele Arten orientieren sich mithilfe von Echoortung|Alle Fledermäuse ernähren sich ausschließlich von Blut|Sie sind Vögel|Sie besitzen keine Flügelmembran
 `);
 B.pack('nature',`
-m|Wie nennt man den Bereich, in dem ein Fluss in einen See oder ein Meer mündet?|Mündung|Quelle|Wasserscheide|Gipfel
-m|Welche Wolkenart ist typisch für kräftige Gewitter?|Cumulonimbus|Cirrus|Stratus|Altocumulus ausschließlich
+m|Wie nennt man die Stelle, an der ein Fluss entspringt?|Quelle|Quelle|Wasserscheide|Gipfel
+m|Welche Wolkenart erscheint typischerweise als dünne, faserartige Schleier oder Federn in großer Höhe?|Cirrus|Cumulus|Stratus|Stratocumulus
 m|Wie nennt man ein großes Gebiet mit überwiegend Grasvegetation und wenigen Bäumen in den Tropen?|Savanne|Taiga|Tundra|Mangrovenwald
 h|Welcher Begriff bezeichnet die Anreicherung bestimmter Schadstoffe entlang einer Nahrungskette?|Biomagnifikation|Kondensation|Sublimation|Erosion
-h|Was bezeichnet Permafrost?|Boden, der mindestens zwei aufeinanderfolgende Jahre gefroren bleibt|Eine Schicht kurzzeitigen Morgenreifs|Ein Gewässer mit stets flüssigem Oberflächenwasser|Einen tropischen Bodentyp
+h|Was bezeichnet eine Doline?|Eine trichter- oder muldenförmige Senke in Karstgebieten|Eine Wolkenformation über Wüsten|Eine Meeresströmung am Äquator|Eine vegetationsfreie Bergspitze
 `);
 B.varied('nature',`
 estimate|m|Wie viel Wasser entspricht einem Niederschlag von 5 mm auf 10 m²?|50 Liter|5 Liter|500 Liter|0,5 Liter
 compare|m|Welches dieser Ökosysteme wird häufig durch besonders hohe Niederschläge und ganzjährig warme Temperaturen geprägt?|Tropischer Regenwald|Kältewüste|Tundra|Trockensteppe
-match|m|Welche erneuerbare Energiequelle nutzt die Wärme aus dem Erdinneren?|Geothermie|Photovoltaik|Windenergie|Gezeitenenergie
-scenario|h|Ein See erhält über längere Zeit große Mengen pflanzenverfügbarer Nährstoffe. Welche Folge ist möglich?|Starkes Algenwachstum|Dauerhafte vollständige Beseitigung aller Algen|Sofortige Abkühlung auf null Kelvin|Eine Veränderung des Erdmagnetfelds
+match|m|Welche Energiegewinnung nutzt unmittelbar den Höhenunterschied zwischen Ober- und Unterwasser?|Wasserkraft|Photovoltaik|Windenergie|Geothermie
+scenario|h|Ein Gletscher zieht sich über Jahrzehnte zurück. Welche Landform kann nach seinem Abschmelzen zurückbleiben?|Moränenwall|Korallenriff|Mangroveninsel|Vulkankrater
 statement|h|Welche Aussage über die Ozonschicht ist richtig?|Sie absorbiert einen erheblichen Teil der schädlichen ultravioletten Sonnenstrahlung|Sie besteht ausschließlich aus Stickstoff|Sie liegt vollständig im Erdkern|Sie verhindert jede sichtbare Strahlung
 `);
 B.pack('music',`
-m|Wie heißt der höchste reguläre weibliche Stimmumfang in der klassischen Einteilung?|Sopran|Alt|Tenor|Bass
+m|Wie heißt die männliche Stimmlage zwischen Tenor und Bass?|Bariton|Sopran|Mezzosopran|Alt
 m|Wer komponierte die Oper Carmen?|Georges Bizet|Antonio Vivaldi|Johann Strauss Sohn|Richard Wagner
-m|Wie viele Saiten hat eine klassische Violine normalerweise?|4|5|6|8
-h|Welcher Komponist schrieb den Zyklus Das wohltemperierte Klavier?|Johann Sebastian Bach|Franz Liszt|Gustav Mahler|Claude Debussy
+m|Wie viele Saiten hat eine gewöhnliche klassische Gitarre?|6|4|8|12
+h|Welcher Komponist schrieb die Klaviersuite Bilder einer Ausstellung?|Modest Mussorgski|Franz Liszt|Gustav Mahler|Claude Debussy
 h|Was bezeichnet eine Modulation in der Musiktheorie?|Einen Wechsel der Tonart|Ein vollständiges Verstummen des Orchesters|Die Materialwahl eines Instruments|Die Anzahl der Musiker
 `);
 B.varied('music',`
@@ -189,27 +189,27 @@ statement|h|Welche Aussage über die Tonhöhe eines schwingenden Tons stimmt?|Ei
 `);
 B.pack('film',`
 m|Wie heißt die fiktive Stadt, in der die Serie Die Simpsons hauptsächlich spielt?|Springfield|Gotham City|Hill Valley|Hawkins
-m|Wer führte Regie bei der Filmtrilogie Der Herr der Ringe von 2001 bis 2003?|Peter Jackson|Christopher Nolan|Steven Spielberg|Ridley Scott
-m|Welche Filmfigur ist ein grüner Oger?|Shrek|Sully|Nemo|Buzz Lightyear
+m|Wer führte Regie beim Film 2001: Odyssee im Weltraum?|Stanley Kubrick|Christopher Nolan|Steven Spielberg|Ridley Scott
+m|Welche Filmfigur ist ein Mammut aus der Ice-Age-Reihe?|Manny|Sid|Scrat|Diego
 h|Welcher Film von Alfred Hitchcock handelt von einem Fotografen, der seine Nachbarn beobachtet?|Das Fenster zum Hof|Vertigo|Die Vögel|Psycho
 h|Wie nennt man eine Aufnahme ohne sichtbaren Schnitt über einen längeren Zeitraum?|Plansequenz|Standbild|Abspann|Storyboard
 `);
 B.varied('film',`
-estimate|m|Wie viele Einzelbilder umfasst eine zehn Sekunden lange Filmsequenz mit 24 Bildern pro Sekunde?|240|24|120|2.400
-compare|m|Welches dieser Werke ist ein japanischer Animationsfilm von Studio Ghibli?|Chihiros Reise ins Zauberland|Toy Story|Shrek|Cars
+estimate|m|Wie viele Minuten Film passen bei einer Datenrate von 100 MB pro Minute ungefähr in 1 GB Speicher (dezimal)?|10|100|60|1
+compare|m|Welches dieser Werke ist ein Stop-Motion-Film von Aardman Animations?|Chicken Run|Toy Story|Shrek|Cars
 match|m|Welche Filmfigur und Filmreihe passen?|Ellen Ripley – Alien|Neo – Indiana Jones|Marty McFly – Jurassic Park|Harry Potter – Star Wars
 scenario|h|Eine Filmfigur blickt aus dem Bild, danach sieht man das Objekt aus ihrer Blickrichtung. Welche Technik wird hier genutzt?|Blickanschluss|Abspann|Stop-Motion|Farbfilter ausschließlich
 statement|h|Welche Aussage über Spezialeffekte und visuelle Effekte trifft zu?|Visuelle Effekte können nach dem Dreh digital in Aufnahmen eingefügt werden|Alle visuellen Effekte müssen live am Set entstehen|Spezialeffekte sind immer Musik|Schnittprogramme können keine Bilder bearbeiten
 `);
 B.pack('gaming',`
 m|Wie heißt der Klempner mit grüner Mütze aus der Mario-Reihe?|Luigi|Wario|Bowser|Yoshi
-m|Welches Spiel verwendet Würfelblöcke als zentralen Bestandteil seiner Welt?|Minecraft|Rocket League|Pong|FIFA 14
-m|Welches Spielstudio entwickelte die Half-Life-Reihe?|Valve|Nintendo|Supercell|Mojang
-h|Welche Firma entwickelte die Unreal Engine ursprünglich?|Epic Games|Valve|Sony|Mojang
-h|Was bezeichnet ein Shader in der Computergrafik?|Ein Programm zur Berechnung bestimmter Grafikdaten oder Effekte|Eine analoge Spielsteuerung|Ein Speichermedium|Eine Netzwerkadresse
+m|Welches Spiel wurde durch das Labyrinth und vier farbige Geister bekannt?|Pac-Man|Rocket League|Pong|Tetris
+m|Welches Unternehmen veröffentlichte die ursprüngliche Heimkonsole Game Boy?|Nintendo|Valve|Supercell|Mojang
+h|Welche Firma entwickelte die CryEngine ursprünglich?|Crytek|Valve|Sony|Mojang
+h|Was bezeichnet ein Vertex in einem 3D-Mesh?|Einen Eckpunkt der Geometrie|Eine Audiospur|Einen Serverstandort|Einen Spielmodus
 `);
 B.varied('gaming',`
-estimate|m|Wie lang dauert eine einzelne Bildperiode bei 50 FPS ungefähr?|20 ms|50 ms|5 ms|100 ms
+estimate|m|Wie viele Simulationsschritte werden bei einer festen Tickrate von 60 Hz in 2,5 Sekunden ausgeführt?|150|60|24|240
 compare|m|Welches dieser Spiele ist hauptsächlich ein Puzzlespiel mit Portalen und physikalischen Rätseln?|Portal 2|Forza Horizon 5|Civilization V|Farming Simulator
 match|m|Welche Konsole und Hersteller stimmen überein?|Dreamcast – Sega|GameCube – Sony|Xbox – Nintendo|PlayStation – Atari
 scenario|h|In einem Online-Spiel wird ein alter Zustand durch ein neueres Netzwerkpaket ersetzt. Welche Information hilft, die zeitliche Reihenfolge zu erkennen?|Sequenznummer oder Zeitstempel|Farbe des Charaktermodells|Lautstärke des Menüs|Anzahl installierter Schriftarten
@@ -221,7 +221,7 @@ statement|h|Welche Aussage über Texturatlanten stimmt?|Mehrere kleinere Texture
 'use strict';
 B.pack('art',`
 m|Wer malte die berühmte Deckenmalerei der Sixtinischen Kapelle?|Michelangelo|Rembrandt|Monet|Velázquez
-m|Wer schrieb den Roman Die Verwandlung?|Franz Kafka|Thomas Mann|Friedrich Schiller|Hermann Hesse
+m|Wer schrieb die Erzählung Die Verwandlung?|Franz Kafka|Thomas Mann|Friedrich Schiller|Hermann Hesse
 m|Welche Kunstform verwendet bewegliche Figuren hinter einer beleuchteten Fläche zur Erzeugung von Schattenbildern?|Schattentheater|Aquarell|Kupferstich|Mosaik
 h|Wer malte das Gemälde Die Freiheit führt das Volk?|Eugène Delacroix|Claude Monet|Paul Cézanne|Gustav Klimt
 h|Welches Werk ist besonders mit dem Architekten Antoni Gaudí verbunden?|Park Güell|Fallingwater|Villa Savoye|Sydney Opera House
@@ -255,7 +255,7 @@ h|Welcher Begriff bezeichnet die bewusste Wiederholung eines Wortes am Ende aufe
 h|Was bedeutet das lateinische Wort terra?|Erde|Feuer|Wasser|Stern
 `);
 B.varied('language',`
-match|m|Welche Wortart und Beispiel passen zusammen?|Interjektion – ach|Verb – gestern|Präposition – Freude|Adjektiv – und
+match|m|Welche Kombination enthält einen Ausruf als Interjektion?|Interjektion – ach|Verb – gestern|Präposition – Freude|Adjektiv – und
 compare|m|Welches Wort enthält einen Diphthong in seiner üblichen deutschen Aussprache?|Haus|Hut|Hof|Heft
 odd|m|Welches dieser Wörter ist keine Konjunktion?|unter|und|oder|aber
 scenario|h|Eine Aussage wird durch eine Frage ausgedrückt, auf die keine Antwort erwartet wird. Wie nennt man dieses Stilmittel?|Rhetorische Frage|Anagramm|Onomatopoesie|Enjambement
@@ -285,14 +285,14 @@ h|Welcher Wissenschaftler formulierte die Grundlagen der klassischen Information
 B.varied('inventions',`
 match|m|Welche technische Entwicklung und Anwendung passen?|Druckluftbremse – Bremsen von Eisenbahnzügen|Phonograph – Wasserreinigung|Sonnenuhr – Funkübertragung|Fotoplatte – Luftdruckregelung
 compare|m|Welche dieser technischen Entwicklungen entstand im 20. Jahrhundert?|Integrierter Schaltkreis|Dampfmaschine|Mechanischer Buchdruck|Magnetkompass
-scenario|h|Ein Messgerät erzeugt mit Licht eine Aufnahme, die innere Strukturen eines Materials sichtbar macht, indem besonders durchdringende Strahlung verwendet wird. Welche medizinisch-technische Entdeckung ist damit verbunden?|Röntgenstrahlung|Morsecode|Voltasche Säule|Pasteurisierung
+scenario|h|Eine Aufnahme zeigt die innere Struktur eines Gegenstands, weil verschiedene Materialien durchdringende elektromagnetische Strahlung unterschiedlich stark abschwächen. Welche Entdeckung bildet die Grundlage?|Röntgenstrahlung|Morsecode|Voltasche Säule|Pasteurisierung
 order|h|Ordne die Kommunikationsmedien nach ihrer ungefähren historischen Entstehung.|Handschrift → Buchdruck → elektrischer Telegraf → World Wide Web|Telegraf → Handschrift → Web → Buchdruck|Web → Buchdruck → Telegraf → Handschrift|Buchdruck → Web → Handschrift → Telegraf
 statement|h|Welche Aussage über den integrierten Schaltkreis stimmt?|Er kann viele elektronische Komponenten auf einem gemeinsamen Halbleitersubstrat vereinen|Er benötigt für jeden Transistor eine eigene Vakuumröhre|Er ist ausschließlich eine mechanische Uhr|Er dient nur zur Messung von Luftdruck
 `);
 B.pack('geography',`
 m|Welches Land liegt zwischen Frankreich und Spanien in den Pyrenäen?|Andorra|San Marino|Monaco|Liechtenstein
 m|Welcher Fluss durchfließt die Stadt Prag?|Moldau|Donau|Rhein|Elbe
-m|Welches Meer liegt östlich von Italien?|Adria|Nordsee|Rotes Meer|Kaspisches Meer
+m|Welches Meer liegt zwischen der italienischen Ostküste und der kroatischen Küste?|Adria|Nordsee|Rotes Meer|Kaspisches Meer
 h|Welches Gebirge liegt zwischen dem Schwarzen und dem Kaspischen Meer?|Kaukasus|Atlas|Alpen|Pyrenäen
 h|Welcher Staat besitzt die Halbinsel Peloponnes?|Griechenland|Italien|Portugal|Albanien
 `);
@@ -315,4 +315,32 @@ visual|h|Welche dieser Flaggen enthält eine Sonne mit Gesicht und waagerechte h
 match|m|Welche Flagge und Grundfarben sind korrekt zugeordnet?|🇳🇬 – Grün, Weiß, Grün|🇫🇷 – Schwarz, Rot, Gold|🇮🇹 – Blau, Gelb, Rot|🇵🇱 – Grün und Gelb
 odd|h|Welche dieser Flaggen besitzt kein zentrales Emblem oder Wappen?|🇦🇹|🇲🇽|🇪🇸|🇵🇹
 `);
+})(globalThis.QuizBankBuilder);
+
+(function(B){
+'use strict';
+const rows=[
+['general','m','Gesucht ist eine Maßeinheit: Sie entspricht 1.852 Metern und wird in der Navigation verwendet.','Seemeile','Landmeile','Kilometer','Furlong'],
+['technology','h','Gesucht ist ein Protokoll: Es ordnet IP-Adressen im lokalen IPv4-Netz den zugehörigen MAC-Adressen zu.','ARP','SMTP','FTP','NTP'],
+['history','m','Gesucht ist eine antike Stadt: Sie lag nahe dem heutigen Tunis und war Roms Gegnerin in den Punischen Kriegen.','Karthago','Alexandria','Athen','Sparta'],
+['science','m','Gesucht ist ein Effekt: Eine Flüssigkeit steigt in einem engen Röhrchen durch Oberflächenspannung und Benetzung.','Kapillarwirkung','Radioaktiver Zerfall','Lichtbrechung','Sublimation'],
+['physics','h','Gesucht ist eine Größe: Ihr Betrag ergibt sich aus der zeitlichen Änderung des Impulses.','Kraft','Arbeit','Leistung','Dichte'],
+['chemistry','m','Gesucht ist ein Element: Sein Symbol lautet W, es besitzt einen besonders hohen Schmelzpunkt und wurde für Glühfäden verwendet.','Wolfram','Wismut','Zink','Zinn'],
+['biology','m','Gesucht ist eine Zellstruktur: Sie besitzt bei Eukaryoten eine Doppelmembran, erzeugt viel ATP und enthält eigene DNA.','Mitochondrium','Ribosom','Lysosom','Golgi-Apparat'],
+['space','m','Gesucht ist ein Himmelskörper: Er besitzt eine stark elliptische Bahn und kann nahe der Sonne eine Koma und einen Schweif entwickeln.','Komet','Neutronenstern','Exoplanet','Galaxie'],
+['cars','m','Gesucht ist ein Fahrzeug: Es erschien 2013, besitzt einen Hybridantrieb mit V8 und gehört zu den Supersportwagen von Porsche.','918 Spyder','Carrera GT','959','Cayman GT4'],
+['sport','m','Gesucht ist eine Leichtathletikdisziplin: Anlauf, Absprung und Landung in einer Sandgrube folgen auf die Schrittfolge Hop, Step, Jump.','Dreisprung','Hochsprung','Stabhochsprung','Hürdenlauf'],
+['animals','m','Gesucht ist ein Säugetier: Es lebt in Südamerika, ist ein Nagetier und hält sich oft in Gewässernähe auf.','Capybara','Koala','Erdmännchen','Lemur'],
+['nature','m','Gesucht ist ein Bodentyp: Er besteht zu einem großen Teil aus unvollständig zersetztem Pflanzenmaterial und speichert viel Kohlenstoff.','Torf','Kies','Basalt','Quarzsand'],
+['music','h','Gesucht ist eine Form: Ein Soloinstrument steht einem Orchester gegenüber, häufig in drei Sätzen.','Solokonzert','Fuge','Choral','Etüde'],
+['film','m','Gesucht ist ein Film: Ein Junge freundet sich mit einem Außerirdischen an, der nach Hause zurückkehren möchte.','E.T. – Der Außerirdische','Wall-E','Apollo 13','Ratatouille'],
+['gaming','m','Gesucht ist ein Spiel: Du steuerst ein kleines Fahrzeug auf Strecken, fährst gegen die Zeit und kannst eigene Strecken bauen.','Trackmania','Portal','Tetris','Stardew Valley'],
+['art','m','Gesucht ist ein Gebäude: Es steht in Indien, besteht überwiegend aus weißem Marmor und wurde als Mausoleum errichtet.','Taj Mahal','Kolosseum','Pantheon','Parthenon'],
+['food','m','Gesucht ist ein Gewürz: Es stammt aus den getrockneten Früchten einer Kletterpflanze und wird häufig in einer Mühle gemahlen.','Pfeffer','Safran','Vanille','Zimt'],
+['language','h','Gesucht ist eine Wortbildung: Die Anfangsbuchstaben mehrerer Wörter werden zu einem neuen Kurzwort verbunden.','Akronym','Palindrome','Metapher','Hyperbel'],
+['economy','m','Gesucht ist ein Begriff: Er bezeichnet den Geldbetrag, den ein Haushalt nach Abzug der direkten Steuern und Sozialabgaben zur Verfügung hat.','Verfügbares Einkommen','Bruttoinlandsprodukt','Umsatz eines Betriebs','Importvolumen'],
+['inventions','m','Gesucht ist ein Gerät: Es verwendet ein Bimetall, einen Flüssigkeitsausdehnungseffekt oder einen elektronischen Sensor zur Messung einer physikalischen Größe.','Thermometer','Kompass','Oszilloskop','Sextant'],
+['geography','m','Gesucht ist ein See: Er liegt zwischen der Schweiz, Deutschland und Österreich und wird vom Rhein durchflossen.','Bodensee','Genfersee','Gardasee','Plattensee'],
+['flags','m','Gesucht ist eine Flagge: Ein schwarzer Doppeladler befindet sich auf einem einfarbig roten Grund.','🇦🇱','🇲🇦','🇹🇷','🇻🇳']
+];for(const [t,d,q,a,b,c,e] of rows)B.add(t,d,q,a,[b,c,e],'','clue');
 })(globalThis.QuizBankBuilder);
