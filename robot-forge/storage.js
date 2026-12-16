@@ -55,15 +55,17 @@ export function restoreBook(raw) {
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(KEY, 1);
+    let expired = false;
+    const timeout = setTimeout(() => { expired = true; reject(Error('IndexedDB timeout')); }, 5000);
     request.onupgradeneeded = () => request.result.createObjectStore('garage');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('IndexedDB ist blockiert.'));
+    request.onsuccess = () => { clearTimeout(timeout); if (expired) request.result.close(); else resolve(request.result); };
+    request.onerror = () => { clearTimeout(timeout); reject(request.error); };
+    request.onblocked = () => { clearTimeout(timeout); expired = true; reject(new Error('IndexedDB ist blockiert.')); };
   });
 }
 
-function readLocal() {
-  try { return JSON.parse(localStorage.getItem(scopedKey(KEY))); } catch { return null; }
+function readLocal(key) {
+  try { return JSON.parse((globalThis.P2GStorage||localStorage).getItem(key)); } catch { return null; }
 }
 
 export function openStorage() {
@@ -76,19 +78,20 @@ export function openStorage() {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(null);
     })).catch(() => null);
-    const [disk, local] = [await read, readLocal()];
+    const [disk, local] = [await read, readLocal(key)];
     const revision = raw => raw?.version === 1 && Number.isSafeInteger(raw.revision) ? raw.revision : -1;
-    return restoreBook(revision(disk) >= revision(local) ? disk : local);
+    const selected = revision(disk) >= revision(local) ? disk : local;
+    if (selected && globalThis.P2GStorage?.status().mode === 'indexeddb' && revision(selected)>revision(local)) await P2GStorage.write(key,JSON.stringify(selected));
+    return restoreBook(selected);
   }
 
   async function save(book) {
     book.revision = Math.max(Date.now(), book.revision + 1);
     const record = JSON.parse(JSON.stringify(book));
-    let localSaved = false;
-    try {
-      if ((readLocal()?.revision ?? 0) <= record.revision) localStorage.setItem(key, JSON.stringify(record));
-      localSaved = true;
-    } catch { /* IndexedDB is still attempted. */ }
+    const shared = globalThis.P2GStorage;
+    const localWrite = shared?.status().mode === 'indexeddb'
+      ? ((readLocal(key)?.revision ?? 0) <= record.revision ? shared.write(key,JSON.stringify(record)) : Promise.resolve(true))
+      : Promise.resolve(false);
     const diskSaved = await database.then(db => db && new Promise(resolve => {
       const tx = db.transaction('garage', 'readwrite');
       const store = tx.objectStore('garage');
@@ -99,7 +102,10 @@ export function openStorage() {
       tx.oncomplete = () => resolve(true);
       tx.onabort = tx.onerror = () => resolve(false);
     })).catch(() => false);
-    return localSaved || diskSaved;
+    const localSaved = await localWrite.catch(()=>false);
+    if (diskSaved || localSaved) return true;
+    if (shared?.status().mode === 'indexeddb') return false;
+    try { if ((readLocal(key)?.revision ?? 0) <= record.revision) localStorage.setItem(key,JSON.stringify(record)); return true; } catch { return false; }
   }
 
   return { load, save };
