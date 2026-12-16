@@ -35,7 +35,7 @@ try{
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1280,height:900},colorScheme:'dark'});
  page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{window.__testPad=null;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.__testPad?[window.__testPad]:[]});Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});Object.defineProperty(Element.prototype,'requestFullscreen',{configurable:true,value:()=>Promise.resolve()});localStorage.setItem('2pg',JSON.stringify({cpu:0,d:1,t:5,rec:['fabrik','tdefense','pulsecircuit'],high:{'fr-fabrik-units':250,'td-prog':3,'fr-pulse-0':80},fav:[]}))});
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.route('**/*',r=>new URL(r.request().url()).searchParams.get('trend')==='1'?r.fulfill({json:{game:'fabrik',updatedAt:Date.now(),measured:true},headers:{'Access-Control-Allow-Origin':'*'}}):new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto('http://127.0.0.1:8765/');
  await page.waitForFunction(()=>!!window.PlatformDashboard);
  const updates=page.getByRole('button',{name:'Alles gelesen'});if(await updates.isVisible())await updates.click();
@@ -57,7 +57,8 @@ try{
  });
  assert.match(await page.locator('.pd-hero').first().innerText(),/Pulse Circuit/);
  assert.equal(await page.locator('.pd-focus-grid .pd-hero').count(),2);
- assert.match(await page.locator('.pd-hero-trend').innerText(),/Pulse Circuit/);
+ await page.waitForFunction(()=>document.querySelector('.pd-hero-trend')?.textContent.includes('TREND')&&document.querySelector('.pd-hero-trend h2')?.textContent===GAMES.find(g=>g.id==='fabrik')?.n);
+ assert.equal(await page.locator('.pd-hero-trend h2').textContent(),await page.evaluate(()=>GAMES.find(g=>g.id==='fabrik').n));
  assert.equal(await page.locator('.pd-focus-grid .pd-hero-copy p').count(),0,'recommendations contain no justification text');
  assert.equal(await page.locator('.pd-subtitle').count(),0);
  assert.equal(await page.locator('.pd-nav svg').count(),7);

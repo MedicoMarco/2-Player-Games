@@ -1,4 +1,5 @@
 import { encryptNotification, vapidHeaders } from '@block65/webcrypto-web-push';
+import {trendResponse} from './trend.js';
 
 const project = 'play2gether-c4e05';
 const firebaseWebKey = 'AIzaSyAxc-cOxcn5cz18KVpnmby3znZgkTGQ8oc';
@@ -260,6 +261,7 @@ async function chatReceipts(db, uid, {chat,kind,received,read}) {
 }
 
 export async function onRequest({request,env,waitUntil}) {
+  if(request.method==='GET'&&new URL(request.url).searchParams.get('trend')==='1')return trendResponse(()=>databaseToken(env).then(databaseClient));
   const fromOrigin = request.headers.get('Origin');
   const allowed = !fromOrigin || fromOrigin===origin || fromOrigin===pages || fromOrigin===new URL(request.url).origin;
   const headers = {'Cache-Control':'no-store','Content-Type':'application/json','Vary':'Origin',

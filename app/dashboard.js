@@ -260,10 +260,25 @@ detail.addEventListener('close',()=>{detailGame=null;try{previousFocus?.isConnec
 const prefKey=()=> 'play2gether.dashboard.options.'+(OL.me||'guest');
 function readPrefs(){try{const v=JSON.parse(localStorage.getItem(prefKey())||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
 function writePref(id,value){try{const prefs=readPrefs();if(value)prefs[id]=value;else delete prefs[id];localStorage.setItem(prefKey(),JSON.stringify(prefs))}catch(_){toast('Einstellung konnte nicht lokal gespeichert werden.')}}
-// Focus and friend trend use measured seconds rather than launch counts or presence.
+// Personal focus is local/account-scoped. The community trend is a shared server snapshot.
 const playtime=root.RecentPlaytime;
 const activityOwner=()=>OL.me||'guest';
-let timeOwner='',ownRemote={},friendRows={},timeDb=null;
+let timeOwner='',ownRemote={},timeDb=null;
+const trendKey='play2gether.communityTrend.v1';
+const trendEndpoint='https://2-player-games.pages.dev/api/push?trend=1';
+function validTrend(value){return value&&Number.isSafeInteger(value.updatedAt)&&value.updatedAt>0&&value.updatedAt<=Date.now()+60000&&(value.game===null||!!game(value.game))&&typeof value.measured==='boolean'}
+let globalTrend=null,trendRequest=false,nextTrendFetch=0;
+try{const cached=JSON.parse(localStorage.getItem(trendKey)||'null');if(validTrend(cached))globalTrend=cached}catch(_){}
+async function refreshGlobalTrend(){
+ if(trendRequest||Date.now()<nextTrendFetch)return;
+ trendRequest=true;nextTrendFetch=Date.now()+30000;
+ try{
+  const response=await fetch(trendEndpoint,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined});
+  if(!response.ok)throw Error('Trend unavailable');
+  const snapshot=await response.json();if(!validTrend(snapshot))throw Error('Invalid trend');
+  if(!globalTrend||snapshot.updatedAt>=globalTrend.updatedAt){globalTrend=snapshot;try{localStorage.setItem(trendKey,JSON.stringify(snapshot))}catch(_){}}
+ }catch(_){nextTrendFetch=Date.now()+10000}finally{trendRequest=false;refreshTimeCards()}
+}
 const timeWatches=new Map(),timeRetry=new Map();
 playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>root.QuizArena?.isOpen()?root.QuizArena.activeGame():document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
 function recordLaunch(){/* launch count is intentionally no longer recorded */}
@@ -271,28 +286,10 @@ const timeLabel=n=>n>=3600?Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min'
 function topTime(totals){const top=Object.entries(totals).filter(([id,n])=>game(id)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return {game:top?game(top[0]):null,seconds:top?.[1]||0}}
 function focusGame(){return topTime(playtime?.totals(playtime.merge(playtime.ownRows(activityOwner()),timeOwner===activityOwner()?ownRemote:{}))||{})}
 function liveFocus(){
- const totals={},days={};
- if(playtime&&timeOwner===activityOwner()&&OL.blocksReady){
-  for(const [uid,rows] of Object.entries(friendRows)){
-   if(!OL.F[uid]||!olAllowed(uid))continue;
-   for(const [date,entries] of Object.entries(playtime.clean(rows))){
-    for(const [id,n] of Object.entries(entries)){
-     totals[id]=(totals[id]||0)+n;
-     (days[id]??=new Set()).add(date);
-    }
-   }
-  }
- }
- const top=topTime(totals);
- if(top.game)return {...top,source:'friends',days:days[top.game.id]?.size||1};
- // Seven days is a maximum window, not a required sample size.
- const own=focusGame();
- if(own.game)return {...own,source:'own'};
- const last=S.rec.map(game).find(Boolean);
- if(last)return {game:last,seconds:0,source:'recent'};
- // Never represent a recommendation as measured popularity.
- const featured=game('robotforge')||GAMES[0];
- return {game:featured,seconds:0,source:'recommendation'};
+ const g=game(globalTrend?.game);
+ if(g)return {game:g,source:globalTrend.measured&&Date.now()-globalTrend.updatedAt<=120000?'global':'cached'};
+ // Same deterministic recommendation for every device until real data exists.
+ return {game:game('robotforge')||GAMES[0],source:'recommendation'};
 }
 function stopTimeWatch(uid){
  const watch=timeWatches.get(uid);
@@ -306,12 +303,12 @@ function refreshPlaytime(){
  const uid=activityOwner(),db=OL.db;
  if(timeOwner!==uid||timeDb!==db){
   for(const id of timeWatches.keys())stopTimeWatch(id);
-  timeOwner=uid;timeDb=db;ownRemote={};friendRows={};timeRetry.clear();
+  timeOwner=uid;timeDb=db;ownRemote={};timeRetry.clear();
  }
  const visible=route==='home'&&!document.hidden&&!document.body.classList.contains('playing');
- const wanted=new Set(visible&&uid!=='guest'&&db?[uid,...(OL.blocksReady?Object.keys(OL.F).filter(olAllowed).slice(0,100):[])]:[]);
+ if(visible)void refreshGlobalTrend();
+ const wanted=new Set(visible&&uid!=='guest'&&db?[uid]:[]);
  for(const id of timeWatches.keys())if(!wanted.has(id))stopTimeWatch(id);
- if(OL.blocksReady)for(const id of Object.keys(friendRows))if(!OL.F[id]||!olAllowed(id))delete friendRows[id];
  if(visible)for(const id of wanted){
   if(timeWatches.has(id)||(timeRetry.get(id)||0)>Date.now())continue;
   const ref=db.ref('users/'+id+'/recentPlaytime');
@@ -324,13 +321,12 @@ function refreshPlaytime(){
     const cutoff=Math.floor(Date.now()/86400000)-6;
     const expired=Object.keys(data).filter(day=>/^\d{5}$/.test(day)&&+day<cutoff);
     if(expired.length)void ref.update(Object.fromEntries(expired.map(day=>[day,null]))).catch(()=>{});
-   }else if(OL.blocksReady&&OL.F[id]&&olAllowed(id))friendRows[id]=data;
+   }
    refreshTimeCards();
   };
   const failed=()=>{
    if(!current())return;
    stopTimeWatch(id);timeRetry.set(id,Date.now()+10000);
-   if(id!==uid)delete friendRows[id];
    refreshTimeCards();
   };
   timeWatches.set(id,{ref,receive});
@@ -405,8 +401,8 @@ function paintFocus(target,g,label){
  else {const art=el('div','pd-hero-art pd-trend-empty');art.append(icon('trend'));target.replaceChildren(copy,art)}
 }
 function renderTrend(force=false){
- const trend=liveFocus(),label=trend.source==='friends'?'TREND':'EMPFOHLEN';
- const signature=JSON.stringify([activityOwner(),label,trend.game?.id]);
+ const trend=liveFocus(),label=trend.source==='global'?'TREND':trend.source==='cached'?'LETZTER TREND':'EMPFOHLEN';
+ const signature=JSON.stringify([label,trend.game?.id]);
  if(!force&&trendHero.dataset.signature===signature)return;trendHero.dataset.signature=signature;
  paintFocus(trendHero,trend.game,label);
 }

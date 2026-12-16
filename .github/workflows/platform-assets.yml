@@ -31,7 +31,7 @@ jobs:
       - run: node --check robot-forge/game.js && node --test robot-forge/*.test.js
       - run: npm ci --prefix robot-forge/server && npm test --prefix robot-forge/server
       - run: node --test basketball.test.cjs kicker.test.cjs penalty-shootout.test.cjs hollenwacht.test.cjs maumau.test.cjs online-entry.test.cjs online-join.test.cjs online-sports.test.cjs save-progress.test.cjs
-      - run: node updates.test.cjs
+      - run: node updates.test.cjs && node --test scripts/community-trend.test.mjs
       - run: node --test scripts/platform-assets.test.mjs
       - run: npm run sync:assets && cp service-worker.js /tmp/sw-first.js && npm run sync:assets && cmp /tmp/sw-first.js service-worker.js
   browser:
