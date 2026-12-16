@@ -1,11 +1,11 @@
 
 const $=s=>document.querySelector(s),W=800,H=480,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),now=()=>performance.now();
 let S={vm:'auto',cpu:0,d:1,t:5,snd:1,anim:1,menuAnim:1,theme:'auto',ori:'a',side:0,st:{},fav:[],rec:[],cat:'all',ach:{},pl:0,sk:[0,0]},B='#3b82f6',R='#ef4444';
-try{Object.assign(S,JSON.parse(localStorage.getItem('2pg')||'{}'))}catch(e){}
+try{Object.assign(S,JSON.parse((globalThis.P2GStorage||localStorage).getItem('2pg')||'{}'))}catch(e){}
 const catalogIds=ids=>Array.isArray(ids)?[...new Set(ids.map(id=>id==='driftrace'?'driftduell':id))]:[];
 S.rec=catalogIds(S.rec);S.fav=catalogIds(S.fav);
 if(!S.oriM){S.ori='a';S.oriM=1}/* einmalig: Ausrichtung auf Automatisch */
-let ON=null;const save=()=>{try{localStorage.setItem('2pg',JSON.stringify({...S,...(ON&&ON.s0?ON.s0:{}),...(globalThis.PlatformDashboard?.globalPrefs?.()||{})}))}catch(e){}try{progPush()}catch(e){}window.GameSaves?.schedule()};
+let ON=null;const save=()=>{try{(globalThis.P2GStorage||localStorage).setItem('2pg',JSON.stringify({...S,...(ON&&ON.s0?ON.s0:{}),...(globalThis.PlatformDashboard?.globalPrefs?.()||{})}))}catch(e){}try{progPush()}catch(e){}window.GameSaves?.schedule()};
 const cv=$('#cv');let c=cv.getContext('2d');
 /* Ansicht (Ping Pong, Air Hockey): Hochkant und Seitenwahl – das Spiel rechnet weiter quer, nur die Darstellung wird gedreht/gespiegelt */
 const V={on:0,por:0,fl:0};let KS=1;
@@ -1228,11 +1228,11 @@ window.connectForgeHome=(source)=>{
     invitation(hash){const url=new URL(location.href);url.hash='robotforge&'+hash;return url.href}
   };
 };
-if(typeof location!=='undefined'&&location.hash.startsWith('#robotforge&'))window.addEventListener('load',()=>{
+if(typeof location!=='undefined'&&location.hash.startsWith('#robotforge&'))(window.P2GAfterBoot||=[]).push(()=>{
   const hash='#'+location.hash.slice('#robotforge&'.length);
   history.replaceState(null,'',location.pathname+location.search);
   startLocalRobotForge('online',hash);
-},{once:true});
+});
 // Keep the Play2Gether WebRTC session alive while the same 3D view is mounted.
 function startOnlineRobotForge(ss){
   if(ss.forgeFrame||ss!==OL.sess)return;
