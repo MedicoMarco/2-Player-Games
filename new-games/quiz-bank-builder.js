@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const rows=[],seen=new Set();
-function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function hash(s){let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function mix(a,seed){a=[...a];let n=hash(seed)||1;for(let i=a.length-1;i>0;i--){n^=n<<13;n^=n>>>17;n^=n<<5;const j=(n>>>0)%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function norm(s){return String(s).normalize('NFKC').trim().toLocaleLowerCase('de').replace(/\s+/g,' ')}
 function add(theme,difficulty,text,correct,distractors,tag=''){
