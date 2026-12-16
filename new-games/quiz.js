@@ -3,7 +3,7 @@
 'use strict';
 const M=root.QuizModel,el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const btn=(label,action,cls='qa-btn')=>{const b=el('button',cls,label);b.type='button';b.onclick=action;return b};
-const difficultyNames={e:'Einfach',m:'Mittel',h:'Schwer',x:'Experte'},typeNames={classic:'Wissen',calculation:'Rechnen',estimate:'Schätzung',compare:'Vergleich',order:'Reihenfolge',match:'Zuordnung',odd:'Was passt nicht?',scenario:'Anwendung',deduce:'Logik',visual:'Bilder & Muster',statement:'Richtige Aussage'};
+const difficultyNames={e:'Einfach',m:'Mittel',h:'Schwer',x:'Experte'},typeNames={classic:'Wissen',calculation:'Rechnen',estimate:'Schätzung',compare:'Vergleich',order:'Reihenfolge',match:'Zuordnung',odd:'Was passt nicht?',scenario:'Anwendung',deduce:'Logik',visual:'Bilder & Muster',statement:'Richtige Aussage',clue:'Hinweisrätsel',error:'Fehlersuche'};
 let dialog,body,header,config,view='home',selected=new Set(['general']),solo=null,feedback=null,active=null,watch=null,busy=false,epoch=0,notice='',scopeOwner='guest',listGeneration=0,accountTimer=null;
 const state=()=>config?.state?.()||{},owner=()=>state().uid||'guest',storageKey=()=> 'play2gether:quiz:v1:'+scopeOwner;
 const ownBest=()=>{const h=state().high||{};return Math.max(0,...Object.entries(h).filter(([k,v])=>k.startsWith('quiz-')&&Number.isSafeInteger(v)).map(([,v])=>v))};
