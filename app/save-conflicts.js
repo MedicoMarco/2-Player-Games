@@ -160,6 +160,15 @@
       if(!Object.keys(parsed).length)incoming.append(el('p','Die Datei enthält keine Spielstände.'));
     });
     if(!host)controls.append(sync);controls.append(exportButton,importButton,file);
+    if(root.P2GStorage?.status().mode==='indexeddb'){
+      const archiveButton=button('Lokale Migrationssicherungen exportieren',()=>handle(async()=>{
+        if(!root.confirm('Die Datei enthält möglicherweise auch ältere Spielstände anderer Konten auf diesem Gerät. Nur lokal sichern?'))return;
+        const archive=await root.P2GStorage.exportArchives();
+        if(!archive.records.length){report('Keine abweichenden Migrations- oder Tab-Sicherungen vorhanden.');return;}
+        download(archive,'play2gether-indexeddb-sicherungen');report(archive.records.length+' lokale Sicherungen exportiert.');
+      }));
+      controls.append(archiveButton);
+    }
     box.append(h,note,status,controls,el('h3','Älteren Spielstand wiederherstellen'),select,list,incoming);
     if(!host)box.append(button('Schließen',()=>box.close()));
     if(!initial.signedIn||initial.loading){for(const b of [sync,exportButton,importButton,select])b.disabled=true;report('Bitte zuerst anmelden und die Spielstände laden.')}
