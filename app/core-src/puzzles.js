@@ -14,4 +14,4 @@ GAMES.push({id:'sudoku',solo:true,soloRules:'Löse das Sudoku allein und möglic
 const api_=0;
 /* @deferred:chess */
 RULES.chess='Vollst\u00e4ndiges Schach: Rochade, en passant, Umwandlung, Schach, Schachmatt, Patt sowie Remis bei zu wenig Material, f\u00fcnfmaliger Wiederholung und 75 Z\u00fcgen; 50-Z\u00fcge-Regel und dreifache Wiederholung kannst du mit \u201eRemis beanspruchen\u201c verlangen. Eigene Figuren stehen unten (Einstellung \u201eMeine Seite\u201c: Oben dreht das Brett). Figur antippen, dann ein markiertes Zielfeld antippen. Wei\u00df (Spieler 1) beginnt.';
-GAMES.push({id:'chess',n:'Schach',ic:'\u265f\uFE0F',d:'Klassisches Schach mit allen Regeln.',cat:'Puzzle',mk:()=>chess(),h:'Figur antippen/anklicken, dann Zielfeld \u2013 Wei\u00df (Spieler 1) und Schwarz (Spieler 2) wechseln sich ab \u00b7 Gegen den Computer spielst du Wei\u00df'});
+GAMES.push({id:'chess',n:'Schach',ic:'\u265f\uFE0F',d:'Klassisches Schach mit allen Regeln.',cat:'Puzzle',mk:()=>chess(),h:'Figur antippen/anklicken, dann Zielfeld \u2013 Wei\u00df (Spieler 1) und Schwarz (Spieler 2) wechseln sich ab \u00b7 Gegen den Computer wählst du deine Farbe vor Spielbeginn'});
