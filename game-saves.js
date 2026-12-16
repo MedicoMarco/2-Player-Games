@@ -37,17 +37,18 @@ const disk=()=>storagePromise||=(typeof FactoryRuntime!=='undefined'?Promise.res
 async function get(key){
  const db=await disk();
  if(db){try{const found=await db.read([key]);if(found.has(key))return found.get(key)}catch(_){}}
- try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}
+ try{return JSON.parse((root.P2GStorage||localStorage).getItem(key)||'null')}catch(_){return null}
 }
 async function put(key,value){
  const db=await disk();
  if(db){try{await db.write(key,value);return}catch(_){}}
- localStorage.setItem(key,JSON.stringify(value));
+ if(root.P2GStorage){if(!await root.P2GStorage.write(key,JSON.stringify(value)))throw Error('Local backup could not be committed');}
+ else localStorage.setItem(key,JSON.stringify(value));
 }
 const key=(uid,id)=>'gs:v1:'+uid+':'+id;
 function capture(s,id,uid){
  if(fields[id])return JSON.stringify(Object.fromEntries(fields[id].filter(k=>s[k]!==undefined).map(k=>[k,s[k]])));
- const raw=localStorage.getItem(pulse[id]+uid);
+ const raw=(root.P2GStorage||localStorage).getItem(pulse[id]+uid);
  return raw===null?'{}':JSON.stringify({value:JSON.parse(raw)});
 }
 function apply(s,id,uid,raw){
@@ -55,11 +56,11 @@ function apply(s,id,uid,raw){
  if(fields[id]){
   for(const k of fields[id]){if(Object.hasOwn(v,k))s[k]=v[k];else delete s[k]}
  }else{
-  if(Object.hasOwn(v,'value'))localStorage.setItem(pulse[id]+uid,JSON.stringify(v.value));
-  else localStorage.removeItem(pulse[id]+uid);
+  if(Object.hasOwn(v,'value'))(root.P2GStorage||localStorage).setItem(pulse[id]+uid,JSON.stringify(v.value));
+  else (root.P2GStorage||localStorage).removeItem(pulse[id]+uid);
  }
 }
-function persistHub(s){try{localStorage.setItem('2pg',JSON.stringify(s))}catch(_){/* IndexedDB retains the per-game snapshot. */}}
+function persistHub(s){try{(root.P2GStorage||localStorage).setItem('2pg',JSON.stringify(s))}catch(_){/* IndexedDB retains the per-game snapshot. */}}
 const alive=q=>session===q&&q.active();
 function warning(q,id,message){if(!q.warned.has(id)){q.warned.add(id);q.notify(message)}}
 const bounded=(p,ms=7000)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Save request timed out')),ms);p.then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)})});
@@ -136,7 +137,7 @@ async function recover(q,id){
  if(typeof v!=='string')return;
  const old=await unpack(v),raw=capture(q.s,id,q.uid);
  // A browser snapshot may be newer than the asynchronous backup. Never replace it silently.
- if(alive(q)&&raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:localStorage.getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
+ if(alive(q)&&raw==='{}'&&old!=='{}'&&(fields[id]?q.recoverHub:(root.P2GStorage||localStorage).getItem(pulse[id]+q.uid)===null))apply(q.s,id,q.uid,old);
 }
 function showPending(q){const button=root.document?.getElementById('save-conflicts');if(button){button.hidden=!q||!q.pending.size;button.textContent='Spielstände klären'+(q?.pending.size?' ('+q.pending.size+')':'')}}
 async function conflict(q,id,local,remote,r){
@@ -298,7 +299,7 @@ async function leaveAccount(){
 }
 async function attach({s,uid,db,active,notify,canApply=()=>true,coopFriends=()=>[],chooseConflict=options=>root.GameSaveConflictUI?.choose(options)??Promise.resolve(null)}){
  detach();loading=true;
- const q={s,uid,active,notify,canApply,coopFriends,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),snapshotJobs:new Map(),snapshotLast:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:localStorage.getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
+ const q={s,uid,active,notify,canApply,coopFriends,chooseConflict,controller:typeof root.AbortController==='function'?new root.AbortController():null,pending:new Set(),backupDays:new Map(),snapshotJobs:new Map(),snapshotLast:new Map(),cloudBackupDays:new Map(),cloudBackupRetry:new Map(),cloudBackupBusy:new Set(),cloudBackupLarge:new Set(),cloudBackupDisabled:false,resolving:false,recoverHub:(root.P2GStorage||localStorage).getItem('2pg')===null,ownerReady:false,ref:db.ref('users/'+uid+'/gameSaves'),backupRef:db.ref('users/'+uid+'/gameSaveBackups'),db,meta:new Map(),baseline:new Map(),last:new Map(),ready:new Set(),blocked:new Set(),retry:new Set(),warned:new Set(),busy:null,again:false};
  session=q;
  try{
   const owner=s.gameSaveOwner||s.puid;
@@ -311,7 +312,7 @@ async function attach({s,uid,db,active,notify,canApply=()=>true,coopFriends=()=>
    for(const [id,raw] of restored)apply(s,id,uid,raw);
   }
   // Initial guest drafts are copied, not moved; existing account slots take precedence.
-  if(!owner)for(const id of Object.keys(pulse)){if(id==='robotforge')continue;const guest=localStorage.getItem(pulse[id]+'guest');if(guest!==null&&localStorage.getItem(pulse[id]+uid)===null)localStorage.setItem(pulse[id]+uid,guest)}
+  if(!owner)for(const id of Object.keys(pulse)){if(id==='robotforge')continue;const guest=(root.P2GStorage||localStorage).getItem(pulse[id]+'guest');if(guest!==null&&(root.P2GStorage||localStorage).getItem(pulse[id]+uid)===null)(root.P2GStorage||localStorage).setItem(pulse[id]+uid,guest)}
   s.gameSaveOwner=uid;persistHub(s);q.ownerReady=true;
   await Promise.all(ids.map(async id=>{if(!alive(q))return;try{await load(q,id)}catch(e){q.retry.add(id);warning(q,id,'Cloud-Speicher nicht erreichbar ('+id+'); lokaler Stand bleibt erhalten.')}}));
  }catch(e){if(alive(q)){q.blocked=new Set(ids);notify('Kontowechsel konnte nicht sicher gespeichert werden. Spielstände bleiben unverändert.');throw e}}
@@ -424,7 +425,7 @@ function factoryRuntime(){
 async function factoryRead(q,suffix=''){
  const k=factoryKey(q.uid)+suffix,runtime=factoryRuntime();
  let browser=null,indexed=null;
- try{browser=JSON.parse(localStorage.getItem(k)||'null')}catch(_){}
+ try{browser=JSON.parse((root.P2GStorage?root.P2GStorage.getCommittedItem(k):localStorage.getItem(k))||'null')}catch(_){}
  const db=await disk();
  if(db)try{indexed=(await db.read([k])).get(k)||null}catch(_){}
  if(!alive(q))throw Error('Konto wurde gewechselt.');
