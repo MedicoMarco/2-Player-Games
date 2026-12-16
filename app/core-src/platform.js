@@ -23,7 +23,7 @@ async function startQuizArena(mode){
   return opened;
  }catch(error){console.error(error);toast('Quiz Arena konnte nicht geladen werden.');return false}
 }
-function start(id,sk,{preview=false,mode}={}){if(id==='quiz')return preview?false:startQuizArena(mode);if(id==='robotforge'){if(ON||OL.sess||OL.out||LUN.ref){toast('Beende zuerst dein aktuelles Online-Spiel.');return false}if(preview)return false;S.rec=[id,...S.rec.filter(x=>x!==id)].slice(0,12);save();window.PlatformDashboard?.recordLaunch(id);location.assign('./robot-forge/index.html?v=206'+(mode==='online'?'#modus=online':''));return true}if(window.LazyGames.has(id)&&!window.LazyGames.ready(id)){const ticket=++window.LazyGames.ticket,previous=cur,session=ON;toast('Spiel wird geladen …');return window.LazyGames.load(id).then(()=>{if(ticket===window.LazyGames.ticket&&cur===previous&&ON===session&&(!preview||factoryPreviewEnabled))return start(id,sk,{preview,mode});return false}).catch(()=>{toast('Spiel konnte nicht geladen werden. Bitte erneut versuchen.');return false})}window.LazyGames.ticket++;if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit','robotforge'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,12);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
+function start(id,sk,{preview=false,mode}={}){if(id==='quiz')return preview?false:startQuizArena(mode);if(id==='robotforge')return preview?false:startLocalRobotForge(mode);if(localForge){toast('Beende zuerst Robot Forge.');return false}if(window.LazyGames.has(id)&&!window.LazyGames.ready(id)){const ticket=++window.LazyGames.ticket,previous=cur,session=ON;toast('Spiel wird geladen …');return window.LazyGames.load(id).then(()=>{if(ticket===window.LazyGames.ticket&&cur===previous&&ON===session&&(!preview||factoryPreviewEnabled))return start(id,sk,{preview,mode});return false}).catch(()=>{toast('Spiel konnte nicht geladen werden. Bitte erneut versuchen.');return false})}window.LazyGames.ticket++;if(!preview&&['trafficcontrol','precisionparking','puzzleatlas','driftduell','driftrace','garagerepublic','spot','pulsecircuit','robotforge'].includes(id)&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird geladen oder Kontowechsel ist noch nicht sicher abgeschlossen.');return}gdef=GAMES.find(g=>g.id==id);AD.lo=0;if(gdef.soloOnly&&!ON&&!cup){if(S.cpu!==2&&soloBack===null)soloBack=S.cpu;S.cpu=2}if(S.cpu===2&&(!gdef.solo||cup))S.cpu=1;clearInput();if(!ON)n1=S.cpu===1&&typeof OL!='undefined'&&OL.name?OL.name:'Spieler 1';S.rec=[id,...S.rec.filter(x=>x!=id)].slice(0,12);save();window.RX='';over=0;PA=[];TBw=-1;if(!ON)$('#ov').style.display='none';setView();
 cur=id==='driftduell'&&mode==='race'?makeDriftRace():id==='fabrik'&&preview&&factoryPreviewEnabled?gdef.mk({preview:true}):gdef.mk();
 $('#menu').style.display='none';$('#game').style.display='block';fsOn();setView();$('#gt').textContent=gdef.n;$('#fr-game-btn').hidden=!!ON||!window.FriendRanks?.eligible(id)||id==='fabrik';$('#hint').textContent=gdef.h+(isSolo()?' · Solo: spiele auf Highscore':S.cpu?' (gegen Computer: du bist Spieler 1)':'');cs();if(id==='robotforge'){idle=0;$('#ov').style.display='none'}else{intro();if(sk)go()}olUpdateGame();if(!preview&&!window.NOFIN)window.PlatformDashboard?.recordLaunch(id);return true}
 function showOv(h){const o=$('#ov');o.innerHTML=h;o.style.display='flex';ON&&ON.role==0&&ON.send&&ON.send({o:h})}
@@ -50,17 +50,65 @@ let MENUY=0;
 addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=document.getElementById('game');if(!document.body.classList.contains('playing')&&m&&m.style.display!='none'&&(!g||g.style.display=='none'))MENUY=window.scrollY||0},{passive:true});
 function toMenu(){window.LazyGames.ticket++;window.FriendRanks?.close();clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;window.GameSaves?.schedule();olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
 GAMES.push({id:'quiz',n:'Quiz Arena',ic:'<svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="12" width="126" height="86" rx="14" fill="#284a47"/><rect x="27" y="22" width="49" height="34" rx="6" fill="#d4a348"/><rect x="84" y="22" width="49" height="34" rx="6" fill="#6b9fbb"/><rect x="27" y="64" width="49" height="24" rx="6" fill="#d16c5b"/><rect x="84" y="64" width="49" height="24" rx="6" fill="#6aa88e"/><g text-anchor="middle" fill="#fff8e9" font-family="system-ui,sans-serif" font-weight="800"><text x="51" y="48" font-size="29">?</text><text x="109" y="46" font-size="22">⚙</text><text x="51" y="82" font-size="18">⚑</text><text x="109" y="82" font-size="18">★</text></g></svg>',th:'./previews/quiz.svg',cat:'Puzzle',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'Solo · Online-Duelle · 24 Themen',d:'Teste dein Wissen mit drei Herzen oder fordere Freunde zu einem rundenbasierten Quiz heraus. Gespeicherte Duelle lassen sich jederzeit fortsetzen.',h:'Themen auswählen und eine von vier Antworten antippen.',soloRules:'Solo: drei falsche Antworten beenden den Lauf. Online: sechs Runden mit je drei Fragen pro Spieler. Die Fragenbank wird separat ergänzt.',search:'quiz wissen technik flaggen allgemeinwissen fragen trivia',mk:()=>null});
-GAMES.push({id:'robotforge',n:'Robot Forge',ic:'⚙️',cat:'Strategie',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'3D · Karriere · Werkstatt · Freundesduelle',d:'Baue individuelle 3D-Roboter, erforsche Module und spiele Karriere, Training und Turniere.',h:'Eigenständige 3D-Werkstatt und Arena',soloRules:'Erforsche Bauteile und verbessere deinen Roboter.',mk:()=>null});
-// Keep the Play2Gether WebRTC session alive while the 3D game runs in its own document.
+GAMES.push({id:'robotforge',n:'Robot Forge',ic:'⚙️',cat:'Strategie',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'3D · Karriere · Werkstatt · Freundesduelle',d:'Baue individuelle 3D-Roboter, erforsche Module und spiele Karriere, Training und Turniere.',h:'3D-Werkstatt und Arena',soloRules:'Erforsche Bauteile und verbessere deinen Roboter.',mk:()=>null});
+// Mount the same-origin 3D view without leaving the platform.
+let localForge=null;
+function makeForgeFrame(title,hash){
+  const frame=document.createElement('iframe');
+  frame.title=title;frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#101b46';
+  frame.src='./robot-forge/index.html?v=207'+hash;
+  return frame;
+}
+function startLocalRobotForge(mode,invitation=''){
+  if(localForge)return false;
+  if(cur||ON||OL.sess||OL.out||LUN.ref){toast('Beende zuerst dein aktuelles Spiel.');return false}
+  if(window.GameSaves?.loading||window.GameSaves?.ownerReady===false){toast('Spielstand wird noch geladen.');return false}
+  window.LazyGames.ticket++;clearInput();window.FriendRanks?.close();
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+  const menu=$('#menu'),focus=document.activeElement,overflow=document.body.style.overflow;
+  const frame=makeForgeFrame('Robot Forge',invitation|| (mode==='online'?'#modus=online':''));
+  const back=document.createElement('button');back.type='button';back.textContent='Zurück zum Menü';
+  back.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:2147483601;padding:12px 16px;border:1px solid #71829a;border-radius:8px;background:#172238;color:#fff;font:inherit';
+  localForge={frame,back,focus,overflow,inert:menu.inert,closing:false};
+  menu.inert=true;document.body.style.overflow='hidden';document.body.append(frame,back);
+  back.onclick=()=>closeLocalRobotForge(frame.contentWindow);
+  S.rec=['robotforge',...S.rec.filter(x=>x!=='robotforge')].slice(0,12);save();
+  window.PlatformDashboard?.recordLaunch('robotforge');
+  return true;
+}
+async function closeLocalRobotForge(source,prepare,friends=false){
+  const entry=localForge;if(!entry||entry.closing||source!==entry.frame.contentWindow)return;
+  entry.closing=true;
+  try{if(prepare)await Promise.race([Promise.resolve().then(prepare),new Promise(resolve=>setTimeout(resolve,2000))])}catch(_){}
+  if(localForge!==entry)return;
+  entry.frame.remove();entry.back.remove();localForge=null;
+  document.body.style.overflow=entry.overflow;$('#menu').inert=entry.inert;
+  clearInput();window.GameSaves?.schedule();menu();
+  window.dispatchEvent(new Event('p2g-playtime-changed'));
+  if(entry.focus?.isConnected)entry.focus.focus({preventScroll:true});
+  if(friends)olOpenGame('robotforge');
+}
+window.connectForgeHome=(source)=>{
+  if(!localForge||source!==localForge.frame.contentWindow)return null;
+  return {
+    ready(){if(localForge?.frame.contentWindow===source){localForge.back.hidden=true;localForge.frame.focus()}},
+    leave:prepare=>closeLocalRobotForge(source,prepare),
+    friends:prepare=>closeLocalRobotForge(source,prepare,true),
+    invitation(hash){const url=new URL(location.href);url.hash='robotforge&'+hash;return url.href}
+  };
+};
+if(typeof location!=='undefined'&&location.hash.startsWith('#robotforge&'))window.addEventListener('load',()=>{
+  const hash='#'+location.hash.slice('#robotforge&'.length);
+  history.replaceState(null,'',location.pathname+location.search);
+  startLocalRobotForge('online',hash);
+},{once:true});
+// Keep the Play2Gether WebRTC session alive while the same 3D view is mounted.
 function startOnlineRobotForge(ss){
   if(ss.forgeFrame||ss!==OL.sess)return;
   ss.cur='robotforge';
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
-  const frame=ss.forgeFrame=document.createElement('iframe');
-  frame.title='Robot Forge · Freundesduell';
-  frame.allow='fullscreen; autoplay';
-  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#101b46';
-  frame.src='./robot-forge/index.html?v=206#modus=freund';
+  const frame=ss.forgeFrame=makeForgeFrame('Robot Forge · Freundesduell','#modus=freund');
   document.body.append(frame);
   ss.forgeTimeout=setTimeout(()=>{if(OL.sess===ss)olLeave('Robot Forge konnte das Duell nicht starten.')},45000);
 }

@@ -243,7 +243,7 @@ export function createCloudBackup({ current, replace, update }) {
   }
 
   return {
-    start, save: () => save(false), load, changed, report,
+    start, save: () => save(false), flushAuto: () => save(true), load, changed, report,
     autoEnabled: () => !!binding?.auto,
     setAuto(value) {
       if (!user || ownerConflict() || !binding || conflict) return;

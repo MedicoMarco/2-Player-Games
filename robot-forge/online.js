@@ -297,7 +297,10 @@ export function createOnlineClient(callbacks) {
     invitation() {
       if (!room) return '';
       const link = new URL(location.href);
-      link.hash = new URLSearchParams({ raum: room.code, server: endpoint }).toString();
+      const hash = new URLSearchParams({ raum: room.code, server: endpoint }).toString();
+      const home = parent!==window && typeof parent.connectForgeHome==='function' ? parent.connectForgeHome(window) : null;
+      if(home)return home.invitation(hash);
+      link.hash = hash;
       return link.href;
     },
     refresh: () => report(state),

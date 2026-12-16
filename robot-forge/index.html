@@ -13,6 +13,7 @@
   <script type="importmap">
     {
       "imports": {
+        "./cloud.js": "./cloud.js?v=207",
         "./peer-host.js": "./peer-host.js?v=206",
         "./camera.js": "./camera.js?v=183",
         "./career.js": "./career.js?v=209-roster",
@@ -30,7 +31,7 @@
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=206",
         "./online-state.js": "./online-state.js?v=206",
-        "./online.js": "./online.js?v=205-p2g4"
+        "./online.js": "./online.js?v=207"
       }
     }
   </script>
@@ -530,7 +531,7 @@
   </script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js?v=3"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=206"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=207"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.hash === '#modus=freund' && window !== parent) {

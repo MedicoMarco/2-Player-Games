@@ -33,10 +33,11 @@ document.addEventListener('wheel', e => { if (e.ctrlKey) { stopBrowserZoom(e); e
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (['+','-','=','0','Add','Subtract'].includes(e.key) || ['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code))) stopBrowserZoom(e);
 }, { capture: true });
+const platformHome = parent!==window && typeof parent.connectForgeHome==='function' ? parent.connectForgeHome(window) : null;
 await initializeForgeAccount();
 const storage = openStorage();
 let friendMatch;
-$('friend-duel').onclick=()=>location.assign('../index.html#robotforge-friends');
+$('friend-duel').onclick=()=>platformHome ? void leavePlatform(true) : location.assign('../index.html#robotforge-friends');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const labels = ['Orange', 'Silber', 'Blau', 'Rot', 'Oliv', 'Anthrazit', 'Cyan', 'Kobaltblau', 'Violett', 'Pink', 'Gelb', 'Mint', 'Weiß', 'Nachtblau'];
 const playModes = ['practice', 'arena'];
@@ -124,6 +125,18 @@ function save() {
   cloud.changed();
 }
 
+async function leavePlatform(friends){
+  if(!platformHome)return;
+  if(session&&!session.result&&!confirm('Aktuelles Spiel verlassen?'))return;
+  const prepare=async()=>{
+    online.leave();
+    stopSession();
+    if(book)await storage.save(book);
+    window.RecentPlaytime?.sample();
+    await Promise.allSettled([window.RecentPlaytime?.flush(),cloud.flushAuto()]);
+  };
+  return friends?platformHome.friends(prepare):platformHome.leave(prepare);
+}
 function applyGraphics() {
   const { quality } = book.settings;
   const automatic = automaticQuality({
@@ -2411,6 +2424,10 @@ save();
 if (storageOwner() !== 'guest') void cloud.start();
 window.RecentPlaytime?.start(()=>({uid:storageOwner()==='guest'?null:storageOwner(),db:window.firebase?.apps?.length?window.firebase.database():null}),()=>mode==='workshop'||(playModes.includes(mode)&&session&&!paused&&!session.result&&!playback&&!session.spectator)?'robotforge':null);
 requestAnimationFrame(frame);
+if(platformHome){
+  document.querySelector('.brand').onclick=event=>{event.preventDefault();void leavePlatform(false)};
+  platformHome.ready();
+}
 if (!invitation && requestedMode === 'probefahrt') void navigate('practice');
 if(requestedMode==='freund'&&parent!==window&&typeof parent.connectForgeDuel==='function'){
   changeMode('online');
