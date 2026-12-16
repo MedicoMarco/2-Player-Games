@@ -21,5 +21,6 @@
   }
   for(const callback of window.P2GAfterBoot||[])try{callback()}catch(error){console.warn('Post-start route failed',error)}
   window.P2GAfterBoot=[];
+  if(P2GStorage.status().conflicts&&typeof toast==='function')toast('Abweichende alte Spielstände wurden gesichert. Migrationssicherungen findest du in der Spielstandverwaltung.');
  }catch(error){fail(error)}
 })();
