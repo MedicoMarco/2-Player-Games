@@ -16,7 +16,8 @@ function mmOK(st,hand,c,drc){
 }
 function mmNew(sp,nm,cfg,seq0,rn){
   const act=MMS.filter(s=>sp[s]!='x'),nd=act.length<=4?1:act.length<=7?2:3,deck=mmDeck(nd),H=MMS.map(()=>[]);
-  const topAt=deck.findLastIndex(card=>[7,8,10,11].includes(cdR(card)));
+  let topAt=deck.length-1;
+  while(topAt>=0&&![7,8,10,11].includes(cdR(deck[topAt])))topAt--;
   const [top]=deck.splice(topAt,1);
   for(let k=0;k<MM_HAND_SIZE;k++)for(const s of act)H[s].push(deck.pop());
   const st={seq:seq0|0,rn:rn|0,sp:sp.slice(),nm:nm.slice(),hu:sp.map(x=>x=='h'||x=='o'?1:0),n:H.map(h=>h.length),t:act[Math.random()*act.length|0],top,suit:cdS(top),pend:0,dr:0,nd,mau:MMS.map(()=>0),mm:MMS.map(()=>0),fin:[],gu:MMS.map(()=>0),lf:MMS.map(()=>0),ab:0,aft:0,dir:1,cw:-1,ck:0,tl:-1,cwl:-1,dk:deck.length,dcn:0,ph:'play',msg:'',rk:[],rm:MMS.map(()=>0),cfg:{d:cfg.d|0,mau:cfg.mau?1:0}};
@@ -246,6 +247,10 @@ function mmHostMake(G,emit,hooks){
 }
 
 function mmMk(){
+  // Normalize older or incomplete cloud settings before rendering or creating a room.
+  const prefs=S.mm&&typeof S.mm==='object'?S.mm:{};
+  const count=Number(prefs.n);
+  S.mm={...prefs,n:Number.isInteger(count)&&count>=1&&count<=9?count:3,mau:prefs.mau===0||prefs.mau===false?0:1};
   let ulS=0,ulV=0,ulBolts=[],ulBurst=[],ulP=[],ulShk=0,ulLast=0,st=null,mode='setup',host=null,my=0,myH=[],myDr=-1,ani=[],pile=[],dTop=0,endShown=0,rmSig='',lastTurn=-1,flash={},shake={},wishFor=-1,lastPlay=null,dlT=0,cwT=0,hsent={};
   const DXc=340,PXc=430,PYc=176,PW=78,HW=84,HY=352;
   let dealStart=0,handRound=null;
