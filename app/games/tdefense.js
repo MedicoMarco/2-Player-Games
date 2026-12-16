@@ -613,7 +613,7 @@ function drawSelect(l){
   const s0=stars(i);if(selectEndless){tx('Rekord: '+endlessBest(i)+' Wellen',por?tx0:x+w/2,por?y+h-12:y+h-21,por?12:11,GOLD,'800',por?'left':'center',0,por?W2-tx0-20:w-12)}else for(let k=0;k<3;k++){const sx=por?tx0+10+k*22:x+w/2-22+k*22,sy=por?y+h-18:y+h-24;c.fillStyle=k<s0?GOLD:'#3a2a2a';c.beginPath();for(let q=0;q<10;q++){const a=-1.57+q*Math.PI/5,r=q%2?4:9;c.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}c.closePath();c.fill()}
   if(lock){c.fillStyle='rgba(8,2,4,.55)';c.beginPath();c.roundRect(x,y,w,h,14);c.fill();const ly=por?y+h-30:y+h-62;tx('Gesperrt',por?x+w-70:x+w/2,ly,15,'#a8877c','800','center');tx('Level '+i+' abschließen',por?x+w-70:x+w/2,ly+17,11,'#7d6a6a','600','center',0,por?120:w-12)}
   else ui.push({x,y,w,h,fn:()=>startLevel(i,selectEndless)})});
- const navY=por?700:400,pages=Math.ceil(LEVELS.length/5);btn(W2/2-170,navY,115,34,'‹ Zurück',{col:'#443745',dis:selectPage===0},()=>selectPage=Math.max(0,selectPage-1));tx((selectPage+1)+'/'+pages,W2/2,navY+22,14,GOLD,'800');btn(W2/2+55,navY,115,34,'Weiter ›',{col:'#443745',dis:selectPage===pages-1},()=>selectPage=Math.min(pages-1,selectPage+1));
+ const navY=por?700:400,pages=Math.ceil(LEVELS.length/5);btn(W2/2-170,navY,115,34,'‹ Zurück',{col:'#443745',dis:selectPage===0},()=>selectPage=Math.max(0,selectPage-1));tx((selectPage+1)+'/'+pages,W2/2,navY+12,14,GOLD,'800');tx(LEVELS.length+' Karten',W2/2,navY+27,10,'#c98a7a','700');btn(W2/2+55,navY,115,34,'Weiter ›',{col:'#443745',dis:selectPage===pages-1},()=>selectPage=Math.min(pages-1,selectPage+1));
  tx('Schwierigkeit: '+['Einfach','Normal','Schwer','Adaptiv'][S.d]+' · im Menü änderbar',W2/2,l.PH-(por?22:20),12,'#8f6a60','700','center')}
 
 function draw(){
