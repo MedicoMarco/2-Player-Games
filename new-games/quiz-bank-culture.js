@@ -7,7 +7,7 @@ e|Was bedeutet das italienische Wort forte in der Musik?|Laut|Leise|Langsam|Schn
 e|Welches Instrument gehört zu den Blechblasinstrumenten?|Posaune|Flöte|Oboe|Fagott
 e|Wie viele Saiten hat eine gewöhnliche Konzertgitarre?|6|4|5|7
 e|Was hält ein Metronom regelmäßig fest?|Tempo|Tonhöhe|Lautstärke|Tonart
-e|Welches Instrument besitzt ein Pedal, mit dem sich Töne länger halten lassen?|Klavier|Violine|Blockflöte|Trompete
+e|Welches dieser Instrumente besitzt üblicherweise ein Haltepedal für länger klingende Töne?|Klavier|Violine|Blockflöte|Trompete
 e|Welche Musikformation besteht aus vier Personen?|Quartett|Trio|Quintett|Duett
 m|Wer komponierte die Oper Die Zauberflöte?|Wolfgang Amadeus Mozart|Ludwig van Beethoven|Richard Wagner|Johann Sebastian Bach
 m|Welches Zeichen erhöht einen Ton in der westlichen Notenschrift um einen Halbton?|Kreuz|Auflösungszeichen|Pausenzeichen|B
@@ -51,7 +51,7 @@ e|Was bezeichnet eine Fortsetzung eines Films?|Sequel|Remake|Trailer|Making-of
 e|Welche Figur trägt in Star Wars eine schwarze Maske und Rüstung?|Darth Vader|Han Solo|Obi-Wan Kenobi|Lando Calrissian
 m|Wer führte Regie bei Titanic von 1997?|James Cameron|Steven Spielberg|Christopher Nolan|Ridley Scott
 m|Welche Filmreihe enthält die Figur Gandalf?|Der Herr der Ringe|Star Wars|Fluch der Karibik|Matrix
-m|Wie heißt der Räuberhauptmann in der Serie One Piece, der einen Strohhut trägt?|Monkey D. Ruffy|Roronoa Zoro|Sanji|Trafalgar Law
+m|Wie heißt der Kapitän der Strohhutpiraten in One Piece?|Monkey D. Ruffy|Roronoa Zoro|Sanji|Trafalgar Law
 m|Wer führte Regie bei Inception?|Christopher Nolan|Denis Villeneuve|Peter Jackson|David Fincher
 m|Welche Animationstechnik bewegt reale Figuren Bild für Bild?|Stop-Motion|Motion Blur|Live-Action|Zeitlupe
 m|In welcher Stadt spielt Ratatouille überwiegend?|Paris|Rom|London|Wien
