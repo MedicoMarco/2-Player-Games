@@ -12,3 +12,6 @@
 @media(max-width:350px){.qa-mode-grid{grid-template-columns:1fr}.qa-new-match{grid-template-columns:1fr}.qa-topic-grid{grid-template-columns:1fr}}
 
 .qa-topic-label{display:grid;gap:3px;min-width:0}.qa-topic-label small{font-size:10px;font-weight:600;color:var(--qa-muted)}
+
+/* Question format cues and large visual options. */
+.qa-type{justify-self:start;display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--qa-border);border-radius:8px;color:var(--qa-accent);background:var(--qa-bg);font-size:12px;font-weight:800;letter-spacing:.02em}.qa-type[data-type=estimate]{border-color:#d4a348}.qa-type[data-type=visual]{border-color:#6b9fbb}.qa-type[data-type=order],.qa-type[data-type=match]{border-color:#83a75f}.qa-flag-option{font-size:clamp(35px,6vw,58px);line-height:1.2;flex:1;text-align:center}.qa-visual-heading{line-height:1.65!important;letter-spacing:.015em}.qa-answer:has(.qa-flag-option){min-height:84px}
