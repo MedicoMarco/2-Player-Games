@@ -9,14 +9,14 @@ const gradient={addColorStop(){}},noop=()=>{};
 const canvas=new Proxy({createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,measureText:t=>({width:String(t).length*7})},{get:(t,k)=>k in t?t[k]:noop,set:(t,k,v)=>(t[k]=v,true)});
 const S={d:1,high:{'td-prog':8,'td-s-0-1':3},anim:false},V={por:false};
 const rt=new Function('window','document','c','LV','S','V','ON','snd','setTimeout','rnd','spark','ach','save','gdef','highScore','LS','L',source+'\nreturn tdefense();')({}, {createElement:()=>({getContext:()=>canvas})},canvas,a=>a[1],S,V,false,noop,noop,(a,b)=>(a+b)/2,noop,noop,noop,{id:'tdefense'},()=>0,[],{x:NaN,y:NaN});
-const names=['Aschepfad','Lavafluss','Knochenkathedrale','Seelenmoor','Thron des Fürsten','Frostgruft','Sternenbruch','Ewige Zitadelle','Jadegarten','Dünenarchiv','Mondhafen','Uhrwerkbastion'];
+const names=['Aschepfad','Lavafluss','Knochenkathedrale','Seelenmoor','Thron des Fürsten','Frostgruft','Sternenbruch','Ewige Zitadelle','Jadegarten','Dünenarchiv','Mondhafen','Uhrwerkbastion',"Dornenwald","Korallenriff","Vulkanring","Messingstadt","Schneepass","Pilzkatakomben","Sonnentempel","Nexus der Leere"];
 assert.deepEqual(rt.LEVELS.map(l=>l.n),names);
 let count=0;
-for(let i=8;i<12;i++){
+for(let i=8;i<rt.LEVELS.length;i++){
  const l=rt.LEVELS[i];rt.api.dbg.start(i,false);
  const m=l._m;assert.equal(m.grid.length,260);assert.equal(m.P.length,l.paths.length);assert.ok(l.runes.length>=7);
  assert.ok(m.grid.filter(k=>k===0).length>=150);
- for(const p of l.paths){assert.ok(p[0][0]===-1||p[0][1]===-1||p[0][1]===13);assert.deepEqual(p.at(-1),l.paths[0].at(-1));for(let j=1;j<p.length;j++)assert.ok(p[j][0]===p[j-1][0]||p[j][1]===p[j-1][1]);}
+ for(const p of l.paths){assert.ok(p[0][0]===-1||p[0][0]===20||p[0][1]===-1||p[0][1]===13);assert.deepEqual(p.at(-1),l.paths[0].at(-1));for(let j=1;j<p.length;j++)assert.ok(p[j][0]===p[j-1][0]||p[j][1]===p[j-1][1]);}
  const free=rt.api.dbg.free();for(const [x,y] of l.runes){assert.equal(m.grid[y*20+x],0);assert.ok(free.some(q=>q[0]===x&&q[1]===y))}
  for(const [x,y] of l.decor)assert.equal(m.grid[y*20+x],2);
  assert.equal(rt.tdTerrain(l),rt.tdTerrain(l));for(const [x,y,k] of l.decor)if(!['water','lotus'].includes(k))rt.tdDecor(x*40+20,y*40+20,k);
@@ -26,10 +26,11 @@ for(let i=8;i<12;i++){
  rt.api.dbg.start(i,false);rt.api.dbg.end(true);assert.equal(S.high['td-prog'],i+1);assert.equal(S.high['td-s-'+i+'-1'],3);
 }
 assert.equal(S.high['td-s-0-1'],3);
-for(const por of [false,true]){V.por=por;rt.select(2);rt.mode(true);rt.drawSelect({por,PW:por?480:800,PH:por?800:480});assert.equal(rt.page(),2);assert.ok(rt.buttons().length>=4);}
+assert.equal(rt.LEVELS.length,20);assert.equal(new Set(rt.LEVELS.slice(12).map(l=>l.biome)).size,8);assert.ok(rt.LEVELS.slice(12).some(l=>l.paths.length===4));
+for(const por of [false,true]){V.por=por;rt.select(3);rt.mode(true);rt.drawSelect({por,PW:por?480:800,PH:por?800:480});assert.equal(rt.page(),3);assert.ok(rt.buttons().length>=4);}
 const ranks=fs.readFileSync('friend-ranks.js','utf8'),rules=fs.readFileSync('firebase/database.rules.json','utf8');
-assert.ok(ranks.includes("td-(endless|s)-([0-9]|1[01])-[0-3]"));assert.ok(rules.includes("td-(endless|s)-([0-9]|1[01])-[0-3]"));
-console.log('Höllenwacht: '+count+' campaign wave plans, 16 endless boss plans, 4 boss phase checks, map render calls, progression and score keys passed.');
+assert.ok(ranks.includes("td-(endless|s)-([0-9]|1[0-9])-[0-3]"));assert.ok(rules.includes("td-(endless|s)-([0-9]|1[0-9])-[0-3]"));
+console.log('Höllenwacht: '+count+' campaign wave plans, 48 endless boss plans, 12 boss phase checks, map render calls, progression and score keys passed.');
 
 for(let i=0;i<7;i++){const f=rt.fusionTest(i);if(i===0||i===6)assert.equal(f.allies,3);if(i===1||i===4)assert.ok(f.hp<f.mx);if(i===2)assert.equal(f.zone,true);if(i===3)assert.ok(f.freeze>0);if(i===5)assert.ok(f.poison>0);}
 console.log('Höllenwacht: all seven tower fusions, ability effects, invalid combinations, costs, refunds, and freed tiles passed.');
