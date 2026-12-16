@@ -25,10 +25,23 @@
   }).catch(error=>{assets.delete(url.href);throw error});
   assets.set(url.href,task);return task;
  }
+ // Quiz's immutable catalog has explicit version barriers; independent packs
+ // may download and execute in parallel without changing question IDs or order.
+ function loadQuiz(paths){
+  const filename=p=>p.split('?')[0].split('/').pop();
+  const index=name=>paths.findIndex(p=>filename(p)===name);
+  const a=index('quiz-bank-builder.js'),b=index('quiz-questions.js'),c=index('quiz-questions-v2.js'),d=index('quiz-model.js'),e=index('quiz.js');
+  const serial=list=>list.reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve());
+  if(!(a>=0&&a<b&&b<c&&c<d&&d<e))return serial(paths);
+  const parallel=list=>Promise.all(list.map(asset));
+  const catalog=asset(paths[a]).then(()=>parallel(paths.slice(a+1,b))).then(()=>asset(paths[b])).then(()=>parallel(paths.slice(b+1,c))).then(()=>serial(paths.slice(c,d+1)));
+  const independent=parallel([...paths.slice(0,a),...paths.slice(d+1,e)]);
+  return Promise.all([catalog,independent]).then(()=>serial(paths.slice(e)));
+ }
  function load(id){
   if(games.has(id))return games.get(id);
   const config=manifest();if(!owns(config,id))return Promise.reject(Error('Unknown game'));
-  const task=config[id].reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve()).then(()=>{complete.add(id)}).catch(error=>{games.delete(id);throw error});
+  const task=(id==='quiz'?loadQuiz(config[id]):config[id].reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve())).then(()=>{complete.add(id)}).catch(error=>{games.delete(id);throw error});
   games.set(id,task);return task;
  }
  root.LazyGames={load,has,ready,ticket:0};

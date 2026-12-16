@@ -45,3 +45,12 @@
 @media(max-width:760px){.qa-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.qa-library-card{padding:10px;gap:8px}.qa-library-icon{width:32px;height:32px;font-size:19px}.qa-library-copy strong{font-size:13px}.qa-library-copy small{font-size:11px}}
 @media(max-width:340px){.qa-library-grid{grid-template-columns:1fr}}
+
+/* Full-world recognition test */
+.qa-world-progress{width:100%;height:12px;accent-color:var(--qa-accent)}
+.qa-world-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.qa-world-form input{width:100%;font-size:16px}
+.qa-world-missed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:320px;overflow:auto}
+.qa-world-missed-row{display:grid;gap:3px;padding:10px;border:1px solid var(--qa-border);border-radius:8px;overflow-wrap:anywhere}
+.qa-world-missed-row small{color:var(--qa-muted)}
+@media(max-width:620px){.qa-world-form{grid-template-columns:1fr 1fr}.qa-world-form input{grid-column:1/-1}.qa-world-missed{grid-template-columns:1fr}}

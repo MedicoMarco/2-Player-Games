@@ -121,6 +121,7 @@ const pools=new Map();
 function pool(id,v){
  const p=get(id),M=root.QuizModel;if(!p||!M)return [];
  if(id==='football')return football;
+ if(id==='flags')return root.QuizWorldFlags.pool;
  const key=id+':'+v;if(!pools.has(key))pools.set(key,M.bank(v).filter(q=>q.theme===p.topic&&(id!=='capitals'||q.tag?.startsWith('capital-'))));
  return pools.get(key);
 }
