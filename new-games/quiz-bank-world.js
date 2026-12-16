@@ -196,7 +196,7 @@ KI|Kiribati|South Tarawa|x
 const all=groups.flat();
 const emoji=code=>[...code].map(c=>String.fromCodePoint(0x1f1e6+c.charCodeAt(0)-65)).join('');
 for(const group of groups)for(const [code,country,capital,difficulty] of group){
- const peers=B.mix(group.filter(p=>p[0]!==code),'flag-'+code);
+ const similar={RO:['TD'],TD:['RO'],MC:['ID'],ID:['MC'],NL:['LU'],LU:['NL'],IE:['CI'],CI:['IE']};const peers=B.mix(group.filter(p=>p[0]!==code&&!similar[code]?.includes(p[0])),'flag-'+code);
  B.add('flags',difficulty,'Zu welchem Land gehört diese Flagge? '+emoji(code),country,peers.slice(0,3).map(p=>p[1]),'country-'+code);
  if(capital){
  const candidates=group.filter(p=>p[0]!==code&&p[2]&&p[2]!==capital);
@@ -206,9 +206,9 @@ for(const group of groups)for(const [code,country,capital,difficulty] of group){
  }
 }
 B.pack('geography',`
-e|Welcher Kontinent liegt vollständig auf der Südhalbkugel?|Antarktika|Europa|Nordamerika|Asien
-e|Welches Land hat keine gemeinsame Landgrenze mit Deutschland?|Slowenien|Luxemburg|Belgien|Tschechien
-e|Welches Meer liegt nördlich von Deutschland zwischen Dänemark und Schweden?|Ostsee|Mittelmeer|Schwarzes Meer|Rotes Meer
+e|Welcher Kontinent ist flächenmäßig der zweitgrößte?|Afrika|Europa|Südamerika|Nordamerika
+e|Welches Land grenzt direkt östlich an Deutschland?|Polen|Frankreich|Niederlande|Belgien
+e|Welches Meer liegt zwischen der deutschen Ostseeküste und Finnland?|Ostsee|Mittelmeer|Schwarzes Meer|Rotes Meer
 e|Welcher Fluss fließt durch Paris?|Seine|Rhein|Themse|Donau
 m|Welches Gebirge trennt Spanien und Frankreich?|Pyrenäen|Alpen|Karpaten|Apennin
 m|Welches Land umschließt den Staat Lesotho vollständig?|Südafrika|Botswana|Namibia|Mosambik
