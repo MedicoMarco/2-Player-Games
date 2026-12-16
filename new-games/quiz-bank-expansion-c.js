@@ -17,7 +17,7 @@ statement|x|Welche Aussage über eine Lithografie stimmt?|Sie beruht traditionel
 B.varied('food',`
 estimate|m|Ein Rezept benötigt 250 ml Milch. Du stellst die doppelte Menge her. Wie viel Milch brauchst du?|500 ml|125 ml|750 ml|1.000 ml
 match|m|Welche Speise und ihr typischer Bestandteil passen zusammen?|Baba Ghanoush – Aubergine|Pesto alla genovese – Kartoffel als Hauptzutat|Miso – Rindfleisch|Kimchi – Schokolade
-odd|m|Welches dieser Lebensmittel ist ein Pilz?|Champignon|Lauch|Zucchini|Blumenkohl
+odd|m|Welches Lebensmittel unterscheidet sich als Pilz von den anderen pflanzlichen Lebensmitteln?|Champignon|Lauch|Zucchini|Blumenkohl
 scenario|m|Ein Apfel wird aufgeschnitten und die Schnittfläche wird mit der Zeit braun. Welcher Prozess trägt dazu bei?|Enzymatische Oxidation|Magnetisierung|Gefrieren|Kristallisation von Salz
 compare|m|Welches dieser Produkte entsteht typischerweise durch Fermentation von Teig?|Sauerteigbrot|Ungekochter Reis|Frischer Apfel|Rohes Maismehl
 statement|h|Welche Aussage über Wasser und Speiseöl stimmt?|Sie bilden ohne geeignete Stabilisierung meist getrennte Phasen|Sie mischen sich in jedem Verhältnis dauerhaft homogen|Öl besteht vollständig aus Wasser|Wasser löst jedes Fett vollständig
@@ -86,7 +86,7 @@ statement|x|Welche Aussage über Kartenprojektionen stimmt?|Eine ebene Weltkarte
 `);
 B.varied('flags',`
 visual|m|Welche Flagge gehört zu Südafrika?|🇿🇦|🇰🇪|🇿🇼|🇿🇲
-visual|m|Welche Flagge gehört zu Kuba?|🇨🇺|🇵🇦|🇵🇷|🇨🇱
+visual|m|Welche dieser Flaggen zeigt ein weißes Sternmotiv in einem roten Dreieck?|🇨🇺|🇨🇱|🇵🇦|🇵🇷
 match|m|Welches Land und Flaggenmotiv passen zusammen?|Libanon – Zeder|Kanada – Drache|Japan – fünf Sterne|Schweden – Sichelmond
 match|h|Welches Land und die Grundfarben seiner Flagge passen zusammen?|Estland – Blau, Schwarz, Weiß|Italien – Schwarz, Rot, Gold|Finnland – Grün, Weiß, Rot|Ukraine – Orange, Schwarz, Weiß
 odd|m|Welche dieser Flaggen zeigt kein Kreuz?|🇫🇷|🇸🇪|🇩🇰|🇳🇴
@@ -109,7 +109,7 @@ visual|e|Welches Zeichen vervollständigt das Muster: ◆ ◆ ○ ◆ ◆ ○ �
 visual|m|Ein Pfeil wechselt abwechselnd um 90° nach rechts und um 180°. ↑ → ← ↑ ?. Welcher Pfeil folgt?|↓|→|↑|←
 deduce|m|Ein Karton enthält nur weiße und schwarze Kugeln. Drei sind weiß, insgesamt sind es acht. Welche Aussage muss stimmen?|Fünf sind schwarz|Fünf sind weiß|Keine ist schwarz|Es gibt neun Kugeln
 odd|m|Welche Zeichenfolge hat eine andere Struktur als die übrigen?|ABCD|AABB|CCDD|EEFF
-scenario|m|Du hast zwei Behälter. Auf einem steht Zucker, auf dem anderen Salz. Beide Etiketten sind falsch. Was enthält der mit Zucker beschriftete?|Salz|Zucker|Beides|Keines von beiden
+scenario|m|Du hast zwei Behälter, einer enthält nur Zucker, einer nur Salz. Auf einem steht Zucker, auf dem anderen Salz. Beide Etiketten sind falsch. Was enthält der mit Zucker beschriftete?|Salz|Zucker|Beides|Keines von beiden
 statement|h|Was ist die Verneinung von Mindestens eine Tür ist offen?|Keine Tür ist offen|Mindestens zwei Türen sind offen|Alle Türen sind offen|Genau eine Tür ist geschlossen
 compare|m|Welche Zahlenfolge ist streng fallend?|9, 6, 3, 1|1, 3, 6, 9|9, 3, 6, 1|9, 6, 6, 1
 match|h|Welche Analogie passt: Uhr verhält sich zu Zeit wie Thermometer zu …?|Temperatur|Länge|Masse|Geschwindigkeit
