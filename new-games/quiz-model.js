@@ -1,8 +1,8 @@
 /* Quiz Arena: versioned questions and deterministic, resumable turn logic. */
 (function(root){
 'use strict';
-const VERSION=5,ROUNDS=6,PER_TURN=3;
-const supportedVersion=v=>v===1||v===2||v===3||v===4||v===5;
+const VERSION=6,ROUNDS=6,PER_TURN=3;
+const supportedVersion=v=>v===1||v===2||v===3||v===4||v===5||v===6;
 const THEMES=Object.freeze([
  ['general','Allgemeinwissen','✦','#d4a348'],['technology','Technik','⚙','#6b9fbb'],['flags','Flaggen','⚑','#d16c5b'],['geography','Geografie','◎','#6aa88e'],['history','Geschichte','⌛','#b28e61'],['science','Naturwissenschaft','⚛','#529b9d'],['physics','Physik','∿','#6b95cb'],['chemistry','Chemie','◇','#83a75f'],['biology','Biologie','❧','#83a65d'],['math','Mathematik','π','#c28e5a'],['cars','Autos & Motorsport','◈','#d47751'],['sport','Sport','★','#dc9a45'],['space','Weltraum','☾','#667fa6'],['animals','Tiere','♧','#8eaa6c'],['music','Musik','♫','#cc8068'],['film','Film & Serien','▣','#bd8b69'],['gaming','Gaming','✚','#64a6ac'],['art','Kunst & Kultur','✎','#c88a87'],['food','Essen & Trinken','◉','#ce9d55'],['language','Sprache','Aa','#829db3'],['economy','Wirtschaft','↗','#789b77'],['logic','Logik','▦','#a5aa70'],['inventions','Erfindungen','⚡','#d2aa4f'],['nature','Natur & Umwelt','♻','#629c79']
 ].map(([id,name,icon,color])=>Object.freeze({id,name,icon,color})));
