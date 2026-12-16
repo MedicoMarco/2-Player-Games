@@ -142,6 +142,9 @@ function showPending(q){const button=root.document?.getElementById('save-conflic
 async function conflict(q,id,local,remote,r){
  q.blocked.add(id);q.pending.add(id);showPending(q);
  warning(q,id,'Spielstand-Konflikt ('+id+'): lokaler und Cloud-Stand bleiben erhalten.');
+ // Never make account initialization wait for a human decision. Both versions
+ // remain protected; the existing conflict button opens the chooser after login.
+ if(loading)return;
  // Explicit choice only; retain a recoverable copy of the displaced state before changing either.
  const choice=await q.chooseConflict({id,local,remote,isActive:()=>alive(q),signal:q.controller?.signal});
  if(!alive(q)||!['1','2'].includes(choice)||!q.canApply()||capture(q.s,id,q.uid)!==local)return;
