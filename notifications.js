@@ -48,10 +48,37 @@
       else localStorage.removeItem(storageKey);
     } catch {}
   };
-  const register = () => registration ||= navigator.serviceWorker.register('./service-worker.js')
+  const register = () => registration ||= navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'})
     .then(() => navigator.serviceWorker.ready)
     .catch(error => { registration = null; throw error; });
-  if ('serviceWorker' in navigator) register().catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // Check on returning to the site, even when an installed PWA was left open.
+    let lastCheck=0,checking=false,controlled=!!navigator.serviceWorker.controller,updateButton=null;
+    const checkUpdate=async()=>{
+      if(document.hidden||checking||Date.now()-lastCheck<60000)return;
+      checking=true;lastCheck=Date.now();
+      try{const reg=await register();await reg.update()}catch(_){}finally{checking=false}
+    };
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(!controlled){controlled=true;return}
+      if(updateButton)return;
+      updateButton=document.createElement('button');updateButton.type='button';
+      updateButton.className='btn';updateButton.textContent='Neue Version verfügbar – aktualisieren';
+      updateButton.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10000;max-width:calc(100% - 24px);font-size:13px';
+      updateButton.addEventListener('click',async()=>{
+        if(typeof cur!=='undefined'&&cur||typeof OL!=='undefined'&&(OL.sess||OL.out||OL.deleting)||typeof LUN!=='undefined'&&LUN.ref){
+          toast('Beende zuerst dein aktuelles Spiel, dann aktualisiere.');return
+        }
+        try{await window.GameSaves?.flush()}catch(_){}
+        location.reload();
+      });
+      document.body.append(updateButton);
+    });
+    document.addEventListener('visibilitychange',checkUpdate);
+    window.addEventListener('pageshow',checkUpdate);
+    window.addEventListener('focus',checkUpdate);
+    checkUpdate();
+  }
 
   function render() {
     const button = document.querySelector('[data-o=push]');
