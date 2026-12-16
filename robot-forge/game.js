@@ -34,6 +34,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (['+','-','=','0','Add','Subtract'].includes(e.key) || ['NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code))) stopBrowserZoom(e);
 }, { capture: true });
 const platformHome = parent!==window && typeof parent.connectForgeHome==='function' ? parent.connectForgeHome(window) : null;
+await window.P2GStorage?.ready;
 await initializeForgeAccount();
 const storage = openStorage();
 let friendMatch;
@@ -90,7 +91,7 @@ let galleryState = { plans: [], busy: false };
 let gallerySelection = '';
 let rankSelected = false;
 const online = createOnlineClient({ update: renderOnline, begin: openOnlineMatch, board: showBoard });
-const cloud = createCloudBackup({ current: () => book, replace: replaceBook, update: renderCloud });
+const cloud = createCloudBackup({ current: () => book, replace: replaceBook, update: renderCloud, persist:()=>storage.save(book) });
 const gallery = createGallery(renderGallery);
 
 const active = () => book.builds.find(build => build.id === book.active);
@@ -131,7 +132,7 @@ async function leavePlatform(friends){
   const prepare=async()=>{
     online.leave();
     stopSession();
-    if(book)await storage.save(book);
+    if(book&&!await storage.save(book))throw Error('Robot Forge: Spielstand konnte nicht gespeichert werden.');
     window.RecentPlaytime?.sample();
     await Promise.allSettled([window.RecentPlaytime?.flush(),cloud.flushAuto()]);
   };
