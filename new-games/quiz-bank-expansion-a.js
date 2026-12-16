@@ -91,7 +91,7 @@ match|m|Welche Zellstruktur und Aufgabe passen zusammen?|Golgi-Apparat – Modif
 odd|m|Welche dieser Basen kommt in gewöhnlicher DNA nicht vor?|Uracil|Adenin|Guanin|Cytosin
 scenario|m|Ein Blatt besitzt viele Spaltöffnungen. Welche Funktion erfüllen diese?|Regulation von Gasaustausch und Wasserverlust|Produktion von Wurzeln|Speicherung sämtlicher DNA|Bildung von Blütenpollen ausschließlich
 statement|h|Welche Aussage über die Evolution stimmt?|Erbliche Varianten können unterschiedlichen Fortpflanzungserfolg haben|Individuen passen ihre Gene immer zielgerichtet an|Alle Arten entwickeln sich zur gleichen Körperform|Mutationen entstehen nur bei Bedarf
-deduce|m|Bei einer einfachen Kreuzung AA × aa: Welche Genotypen haben alle Nachkommen?|Aa|AA|aa|Aaa
+deduce|m|Bei einer einfachen Kreuzung AA × aa: Welche Genotypen haben alle Nachkommen?|Heterozygot Aa|Homozygot dominant AA|Homozygot rezessiv aa|Drei Allele Aaa
 estimate|m|Wie viele Nukleotide umfasst ein Abschnitt aus zehn vollständigen Codons?|30|10|20|60
 match|h|Welche Funktion und Blutbestandteil passen zusammen?|Leukozyten – Immunabwehr|Erythrozyten – Produktion von Galle|Thrombozyten – Sauerstoffaufnahme in der Lunge|Blutplasma – Muskelkontraktion
 compare|h|Welche dieser Zellarten entsteht üblicherweise durch Meiose oder nach ihr im Zuge der Keimzellbildung?|Spermium|Hautzelle|Leberzelle|Muskelzelle
