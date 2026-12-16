@@ -4,7 +4,7 @@
 const DB='play2gether-storage-v1',MARKER='2pg-idb-v1';
 const managed=key=>key==='2pg'||/^(?:pulse-(?:drafts|structures|icons)-v1:|robot-forge:v1:|play2gether:quiz:v1:|gs:v1:|2pg_fe_|play2gether-robot-forge-(?:v1|cloud-v1|cloud-undo-v1)(?::|$))/.test(key);
 const cache=new Map(),committed=new Map(),pending=new Set(),failed=new Map(),latest=new Map(),jobs=new Map();
-let db=null,initialized=false,mode='loading',sequence=0,reported=false,conflicts=0;
+let db=null,channel=null,initialized=false,mode='loading',sequence=0,reported=false,conflicts=0;
 const native=()=>root.localStorage;
 const archiveKey=key=>[key,Date.now(),root.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)];
 function warn(error){
@@ -92,6 +92,22 @@ async function init(){
  db.onversionchange=()=>{db.close();warn(Error('IndexedDB version changed'))};
  await migrate();
  mode='indexeddb';initialized=true;
+ try{
+  channel=new root.BroadcastChannel('play2gether-storage-v1');
+  channel.onmessage=event=>{
+   const key=event.data?.key;
+   if(typeof key!=='string'||!managed(key)||jobs.has(key)||failed.has(key))return;
+   const version=latest.get(key);
+   try{
+    const tx=db.transaction('values','readonly'),req=tx.objectStore('values').get(key);
+    req.onsuccess=()=>{
+     if(jobs.has(key)||failed.has(key)||latest.get(key)!==version)return;
+     const value=req.result?.value??null;
+     if(value===null){cache.delete(key);committed.delete(key)}else{cache.set(key,value);committed.set(key,value)}
+    };
+   }catch(_){}
+  };
+ }catch(_){}
  if(conflicts)console.warn('Play2Gether preserved '+conflicts+' differing legacy saves in IndexedDB archive.');
  return mode;
 }
@@ -115,6 +131,7 @@ function persist(op){
  }).then(()=>{
   if(op.value===null)committed.delete(op.key);else committed.set(op.key,op.value);
   if(latest.get(op.key)===op.id)failed.delete(op.key);
+  try{channel?.postMessage({key:op.key})}catch(_){}
   return true;
  },error=>{
   if(latest.get(op.key)===op.id)failed.set(op.key,op);
@@ -144,8 +161,19 @@ async function flush(){
  return !failed.size;
 }
 function status(){return {mode,pending:pending.size,failed:failed.size,conflicts,keys:cache.size}}
+async function exportArchives(){
+ await ready;
+ const records=[];
+ if(!db)return {format:'play2gether-indexeddb-archive-v1',records};
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('archive','readonly'),req=tx.objectStore('archive').openCursor();
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('Archive read failed'));
+  req.onsuccess=()=>{const cursor=req.result;if(cursor){records.push({key:cursor.key[0],...cursor.value});cursor.continue()}};
+ });
+ return {format:'play2gether-indexeddb-archive-v1',records};
+}
 const ready=init();
-root.P2GStorage={getItem,getCommittedItem,setItem,removeItem,write:(k,v)=>change(k,String(v)),delete:(k)=>change(k,null),flush,status,ready,managed};
+root.P2GStorage={getItem,getCommittedItem,setItem,removeItem,write:(k,v)=>change(k,String(v)),delete:(k)=>change(k,null),flush,status,ready,managed,exportArchives};
 root.addEventListener?.('beforeunload',event=>{
  if(mode==='indexeddb'&&(pending.size||failed.size)){event.preventDefault();event.returnValue=''}
 });
