@@ -19,5 +19,7 @@
     document.head.append(script);
    });
   }
+  for(const callback of window.P2GAfterBoot||[])try{callback()}catch(error){console.warn('Post-start route failed',error)}
+  window.P2GAfterBoot=[];
  }catch(error){fail(error)}
 })();
