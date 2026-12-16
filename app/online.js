@@ -783,7 +783,7 @@ if(typeof location!=='undefined'&&location.hash==='#robotforge-friends')window.a
 },{once:true});
 function olOpenGame(id){
  if(!olOnlineGame(id)||!GAMES.some(g=>g.id===id))return;
- if(OL.sess||OL.out){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return}
+ if(ON||OL.sess||OL.out||LUN.ref||OL.deleting){toast('Beende zuerst das laufende Online-Match oder die Einladung.');return false}
 
  if(id==='puzzleatlas'){if(!OL.me){toast('Melde dich zuerst an.');olOpen();return}if(cur)toMenu();cup=null;olClose();start(id);return}
  if(id==='garagerepublic'){
@@ -1169,7 +1169,8 @@ async function olStartRoomGame(gid){
  if(ticket!==window.LazyGames.ticket||cur!==previous||OL.me!==account||OL.db!==db||ON||OL.sess||OL.out||LUN.ref)return false;
  try{
   const opened=await start(game,0,race?{mode:'race'}:undefined);
-  if(opened!==true||gdef?.id!==game||typeof cur?.joinCode!=='function'||typeof cur?.canJoin!=='function')return false;
+  if(opened!==true)return false;
+  if(gdef?.id!==game||typeof cur?.joinCode!=='function'||typeof cur?.canJoin!=='function')throw Error('Room game API missing');
   return true
  }catch(error){
   console.error('Room initialization failed:',game,error);
