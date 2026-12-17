@@ -307,7 +307,7 @@ async function refreshGlobalTrend(){
  }catch(_){nextTrendFetch=Date.now()+10000}finally{trendRequest=false;refreshTimeCards()}
 }
 const timeWatches=new Map(),timeRetry=new Map();
-playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>root.QuizArena?.isOpen()?root.QuizArena.activeGame():document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
+playtime?.start(()=>({uid:OL.me,db:OL.db}),()=>root.WerwolfView?.isOpen()?root.WerwolfView.activeGame():root.QuizArena?.isOpen()?root.QuizArena.activeGame():document.body.classList.contains('playing')&&!window.NOFIN&&!over&&!idle&&!window.FriendRanks?.isOpen()&&!OL.sess?.reconnecting?(OL.sess?.cur||OL.sess?.gid||gdef?.id):null);
 function recordLaunch(){/* launch count is intentionally no longer recorded */}
 const timeLabel=n=>n>=3600?Math.floor(n/3600)+' h '+Math.floor(n%3600/60)+' min':n>=60?Math.floor(n/60)+' min':n+' s';
 function topTime(totals){const top=Object.entries(totals).filter(([id,n])=>game(id)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];return {game:top?game(top[0]):null,seconds:top?.[1]||0}}
@@ -365,6 +365,7 @@ function globalPrefs(){return launchPrefs?.owner===(OL.me||null)?launchPrefs.def
 function restoreLaunchPrefs(){if(!launchPrefs)return;const previous=launchPrefs;launchPrefs=null;if(previous.owner===(OL.me||null))Object.assign(S,previous.defaults)}
 function personal(g){
  const h=S.high||{},w=S.st?.[g.id],m=modes(g);
+ if(g.id==='werwolf')return {label:'Solo-Beta · 6–12 Bewohner'};
  if(g.id==='quiz'){const best=Math.max(0,...Object.entries(h).filter(([k,v])=>k.startsWith('quiz-')&&Number.isFinite(v)).map(([,v])=>v));return {label:best?'Bestleistung: '+fmt.format(best)+' richtige Antworten':'24 Themen · 3 Herzen'}}
  if(g.id==='tdefense'){const total=Number(g.sub?.match(/(\d+)\s+Level\b/)?.[1]);const progress=count(h['td-prog']);if(!(total>0))return {label:progress+' Karten abgeschlossen'};const cleared=Math.min(total,progress);return {label:cleared+' / '+total+' Karten abgeschlossen',pct:cleared/total*100}}
  if(g.id==='trafficcontrol'||g.id==='precisionparking'){
@@ -936,7 +937,7 @@ function selectField(label,values,current){
 }
 function startGoal(id,value){if(id==='mini'&&root.LazyGames?.has(id)&&!root.LazyGames.ready(id))return value+' Bahnen';return goalOf(id,value)}
 function buildStartOptions(g,saved=readPrefs()[g.id]||{}){
- const id=g.id,caps=modes(g),options=el('div','pd-detail-options'),internalSetup=ROOMG.includes(id)&&id!=='fabrik',fixedDifficulty=!!g.campaign||internalSetup||['fabrik','pulsecircuit'].includes(id),choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
+ const id=g.id,caps=modes(g),options=el('div','pd-detail-options'),internalSetup=id==='werwolf'||(ROOMG.includes(id)&&id!=='fabrik'),fixedDifficulty=!!g.campaign||internalSetup||['fabrik','pulsecircuit'].includes(id),choices=(g.soloOnly||id==='fabrik'||id==='garagerepublic')?[[2,'Solo']]:[[0,'2 Spieler'],[1,'Computer'],...(caps.solo?[[2,'Solo']]:[])];
  const [mRow,mSelect]=selectField('Spielmodus',choices,saved.cpu??S.cpu);
  const [dRow,dSelect]=selectField('Schwierigkeit',[[0,'Einfach'],[1,'Normal'],[2,'Schwer'],[3,'Adaptiv']],saved.d??S.d);
  const [tRow,tSelect]=selectField('Spielziel',[[3,'Ziel 3'],[5,'Ziel 5'],[7,'Ziel 7']].map(([v,n])=>[v,startGoal(id,v)||n]),saved.t??S.t);
@@ -957,7 +958,7 @@ function openDetail(id){
  const {options,prefs,driftSelect}=buildStartOptions(g);if(options.children.length)detailShell.append(el('h3','','Startoptionen'),options);
  const launch=async()=>{if(launchPending||OL.sess||OL.out){toast('Beende zuerst die laufende Aktion.');return}
   if(root.GameSaves?.loading||root.GameSaves?.ownerReady===false){toast('Spielstand wird noch geladen.');return}
-  detail.close();cup=null;if(caps.coop){olOpenGame(id);return}
+  detail.close();cup=null;if(id==='werwolf'){start(id,1);return}if(caps.coop){olOpenGame(id);return}
   const choice=prefs(),owner=OL.me||null;restoreLaunchPrefs();launchPrefs={owner,defaults:{cpu:S.cpu,d:S.d,t:S.t}};launchPending=true;Object.assign(S,choice);writePref(id,id==='driftduell'?{...choice,variant:driftSelect.value}:choice);
   try{const opened=await start(id,1,{mode:id==='driftduell'?driftSelect.value:undefined});if(opened!==true||!cur||gdef?.id!==id)restoreLaunchPrefs()}
   catch(error){restoreLaunchPrefs();toast('Spiel konnte nicht gestartet werden.');console.error(error)}

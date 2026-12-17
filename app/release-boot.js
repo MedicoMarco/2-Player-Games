@@ -4,7 +4,7 @@
  const root=document.documentElement,worker=navigator.serviceWorker,release=root.dataset.p2gRelease;
  let checking=false,last=0,button=null,latest=null,refreshing=false,repairing=false;
  const url=()=>new URL(location.href);
- function safe(){return root.dataset.pdBoot!=='ready'||!(typeof cur!=='undefined'&&cur||typeof OL!=='undefined'&&(OL.sess||OL.out||OL.deleting)||typeof LUN!=='undefined'&&LUN.ref||window.QuizArena?.isOpen()||document.body.classList.contains('playing'))}
+ function safe(){return root.dataset.pdBoot!=='ready'||!(typeof cur!=='undefined'&&cur||typeof OL!=='undefined'&&(OL.sess||OL.out||OL.deleting)||typeof LUN!=='undefined'&&LUN.ref||window.QuizArena?.isOpen()||window.WerwolfView?.isOpen()||document.body.classList.contains('playing'))}
  async function refresh(next){
   if(refreshing||repairing||!safe()||navigator.onLine===false)return false;
   const target=url(),key=next||release||'manual';
