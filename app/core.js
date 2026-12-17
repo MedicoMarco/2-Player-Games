@@ -899,7 +899,13 @@ function luCreate(code,data){
   });
 }
 function luObserveRoom(room){
+  const previous=LUN.room;
   LUN.room=room;
+  if(room?.status==='play'){
+    const peers=r=>Object.values(r?.seats||{}).filter(p=>p?.k==='p'&&p.uid).map(p=>p.uid).sort();
+    const ids=peers(room);
+    if(ids.includes(OL.me)&&(previous?.status!=='play'||JSON.stringify(peers(previous))!==JSON.stringify(ids)))olRememberPeers(ids);
+  }
   luRememberGuest(room);
   if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   let snap=null;
@@ -1145,7 +1151,8 @@ async function startQuizArena(mode){
   if(ticket!==window.LazyGames.ticket||cur||ON||OL.sess||OL.out||LUN.ref)return false;
   void olInit();
   const opened=window.QuizArena.open({
-   state:()=>({uid:OL.auth?.currentUser?.uid===OL.me?OL.me:null,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady&&!OL.deleting,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{}}),
+   state:()=>({uid:OL.auth?.currentUser?.uid===OL.me?OL.me:null,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady&&!OL.deleting,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{},presence:olStatus,recentPeers:olRecentPeers()}),
+   rememberPeer:(uid,at)=>olRememberPeers([uid],OL.me,at),
    login:()=>olOpen(),
    recordBest:(topic,value)=>{const key='quiz-'+topic;if(!Number.isSafeInteger(value)||value<1||value<=(S.high?.[key]||0))return;S.high=S.high||{};S.high[key]=value;save()}
   },mode);
@@ -1293,7 +1300,7 @@ GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
   d:'Erkundet gemeinsam 384 unterschiedliche Rätselräume pro Expedition. Findet Hinweise und versteckte Gegenstände für euren Partner.',
   cover:()=>window.PuzzleAtlas?.cover(),sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
   solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
-  mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
+  mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:olPeerOrder(Object.keys(OL.F).filter(olAllowed)).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
 for(const game of [
   {id:'trafficcontrol',engine:()=>TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
@@ -1377,8 +1384,8 @@ function makeDriftRace(){
   return DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
     modeNav:()=>driftModeNav('race'),
     notify:toast,escape:value=>olEsc(value),error:luErr,now:()=>performance.now(),login:luLogin,user:()=>({uid:OL.me,name:OL.name}),
-    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,createRoom:luCreate,copy:luCopyCode,
-    blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite});
+    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,observeRoom:luObserveRoom,createRoom:luCreate,copy:luCopyCode,
+    blocked:uid=>!!OL.BL[uid],friends:()=>olPeerOrder(Object.keys(OL.F).filter(uid=>olAllowed(uid))).map(uid=>({uid,name:olNameOf(uid),status:olStat(uid),recent:!!olStatus(uid)&&Object.hasOwn(olRecentPeers(),uid)})),invite:olWriteInvite});
 }
 
 const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};

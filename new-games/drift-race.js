@@ -51,7 +51,7 @@ const DriftRace = (() => {
       const count = drivers.length;
       const list = drivers.map(driver => `<li class="rl-friend"><span class="rl-avatar">${escape(driver.name.slice(0,2).toUpperCase())}</span><div class="rl-person"><strong>${escape(driver.name)}</strong><small>${driver.uid===room.host?'Host':'Verbunden'}</small></div></li>`).join('');
       const options = COURSES.map((c, i) => btn(`course:${i}`, c.name, !host || i === course, i === course ? 'drace-selected' : 'g')).join('');
-      const invite = host ? env.friends().filter(friend=>!drivers.some(driver=>driver.uid===friend.uid)).map(friend => `<div class="rl-friend"><span class="rl-avatar">${escape(friend.name.slice(0,2).toUpperCase())}</span><div class="rl-person"><strong>${escape(friend.name)}</strong></div>${btn(`invite:${friend.uid}`,env.session.inv[friend.uid]?'Eingeladen':'Einladen',!!env.session.inv[friend.uid],'g')}</div>`).join('') : '';
+      const invite = host ? env.friends().filter(friend=>!drivers.some(driver=>driver.uid===friend.uid)).map(friend => `<div class="rl-friend"><span class="rl-avatar">${escape(friend.name.slice(0,2).toUpperCase())}</span><div class="rl-person"><strong>${escape(friend.name)}</strong><small>${escape(friend.recent?'Zuletzt gespielt · '+(friend.status||'Online'):friend.status||'')}</small></div>${btn(`invite:${friend.uid}`,env.session.inv[friend.uid]?'Eingeladen':'Einladen',!!env.session.inv[friend.uid],'g')}</div>`).join('') : '';
       show(`<main class="p2g-room-lobby drace rl-race"><header class="rl-header"><div class="rl-heading"><small>ONLINE-LOBBY</small><h2>Drift Duell</h2><span>${count} / 10 Fahrer</span></div><div class="rl-code"><label for="luroomcode">Raumcode</label><div><input id=luroomcode value="${escape(code)}" readonly aria-label="Einladungscode">${btn('copy','Kopieren',false,'g')}</div></div></header><div class="rl-grid${host?'':' rl-single'}"><section class="rl-panel"><div class="rl-section-head"><h3>Fahrer</h3><span>${count} / 10</span></div><ul class="rl-friends">${list}</ul><h4>Strecke</h4><div class="drace-actions">${options}</div></section>${host?`<aside class="rl-panel rl-invite-panel"><h3>Einladen</h3><button type="button" class="btn rl-group-btn" data-room-group-invite>Chatgruppe einladen <span>›</span></button><h4>Freunde</h4><div class="rl-friends">${invite||'<p class="rl-empty">Keine weiteren Freunde.</p>'}</div></aside>`:''}</div><footer class="rl-footer">${btn('leave','Verlassen',false,'g')}${host?btn('start','Rennen starten',busy||count<2,'rl-start'):'<span>Warte auf den Host</span>'}</footer></main>`);
     }
 
@@ -183,7 +183,7 @@ const DriftRace = (() => {
         if (!active || ref !== current) return;
         const value = snap.val();
         if (!value) { leaveOnline('Die Rennlobby wurde geschlossen.'); return; }
-        room = value; env.session.room = value; env.remember?.(value);
+        room = value; if(env.observeRoom)env.observeRoom(value);else{env.session.room=value;env.remember?.(value)}
         if(typeof olLobbyShareButton==='function')olLobbyShareButton();
         const own = members(value).some(driver => driver.uid === uid);
         if (!own || members(value).some(driver => driver.uid !== uid && env.blocked(driver.uid))) { leaveOnline('Der Raum ist nicht mehr verfügbar.'); return; }

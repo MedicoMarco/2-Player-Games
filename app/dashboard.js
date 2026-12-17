@@ -59,9 +59,9 @@ let recentExpanded=false;const recentToggle=button('Gesamter Spielverlauf',()=>{
 const friendsSection=el('section','pd-section'),friendHead=el('div','pd-section-head'),friendGameGrid=el('div','pd-home-grid');
 friendHead.append(el('h2','','Mit Freunden spielen'),button('Multiplayer',()=>navigate('multi'),'pd-link'));friendsSection.append(friendHead,friendGameGrid);
 focusGrid.append(homeHero,trendHero);focusPanel.append(focusHeading,focusGrid);const onlineHome=el('div','pd-home-presence');home.append(focusPanel,recentSection,friendsSection,onlineHome);
-const toolbar=el('div','pd-toolbar'),filters=el('div','pd-filters'),modeBar=el('div','pd-modes'),genres=el('select','pd-select'),genreLabel=el('label','pd-field','Genre');
-genres.setAttribute('aria-label','Genre');for(const [v,t] of [['all','Alle Genres'],...Object.keys(KC).sort((a,b)=>a.localeCompare(b,'de')).map(v=>[v,v])]){const op=el('option','',t);op.value=v;genres.append(op)}
-genres.onchange=()=>{genre=genres.value;renderCatalog()};genreLabel.append(genres);
+const toolbar=el('div','pd-toolbar'),filters=el('div','pd-filters'),modeBar=el('div','pd-modes');
+const [genreLabel,genres]=selectField('Genre',[['all','Alle Genres'],...Object.keys(KC).sort((a,b)=>a.localeCompare(b,'de')).map(v=>[v,v])],'all');
+genreLabel.classList.add('pd-genre-picker');genres.onchange=()=>{genre=genres.value;renderCatalog()};
 const favFilter=button('☆ Favoriten',()=>{favoriteOnly=!favoriteOnly;renderCatalog()},'pd-filter');
 const cupToggle=button('Cup-Auswahl',()=>{cupEdit=!cupEdit;renderCatalog()},'pd-filter');
 const modeButtons={};for(const [id,label] of [['all','Alle Modi'],...Object.entries(modeLabels)]){const b=button(label,()=>{mode=id;renderCatalog()},'pd-filter');b.dataset.pdMode=id;modeButtons[id]=b;modeBar.append(b)}
@@ -73,17 +73,33 @@ const empty=el('div','pd-empty');empty.hidden=true;all.append(empty);
 const openFriends=()=>{OL.tab=Object.keys(OL.RQ||{}).some(olAllowed)?'rq':'fr';OL.view='main';olOpen()};
 const multiGrid=el('div','pd-grid'),lobbyPanel=el('section','pd-lobby-panel'),lobbyActions=el('div','pd-lobby-actions');
 lobbyPanel.setAttribute('aria-label','Online-Lobbys');
-const lobbyGame=el('select','pd-select'),lobbyGameLabel=el('label','pd-field','Online-Spiel');
-lobbyGame.setAttribute('aria-label','Online-Spiel auswählen');
-for(const g of olLobbyGames()){const o=el('option','',g.name);o.value=g.id;lobbyGame.append(o)}
-lobbyGameLabel.append(lobbyGame);
-const lobbyOpen=button('Lobby einrichten',()=>{if(olLobbyBlocked()){lobbyStatus.textContent='Beende zuerst die laufende Partie oder Einladung.';return}olLobbyOpen(lobbyGame.value)},'pd-primary');
+let lobbySelected=olLobbyGames()[0]?.id||'';
+const lobbyPreview=el('div','pd-lobby-choice-preview');
+const lobbyGameButton=button('Online-Spiel auswählen',()=>openLobbyPicker(),'pd-button pd-lobby-choose');
+const lobbyOpen=button('Lobby einrichten',()=>{if(olLobbyBlocked()){lobbyStatus.textContent='Beende zuerst die laufende Partie oder Einladung.';return}if(lobbySelected)olLobbyOpen(lobbySelected)},'pd-primary');
 const describeLobby=()=>{
- const g=olLobbyGames().find(g=>g.id===lobbyGame.value);
- lobbyOpen.textContent=g?.kind==='room'?'Lobby einrichten':g?.kind==='coop'?'Koop-Expedition öffnen':g?.id==='garagerepublic'?'Online-Garagen öffnen':'Freund einladen';
+ const g=olLobbyGames().find(g=>g.id===lobbySelected);
+ const game=GAMES.find(x=>x.id===(g?.id==='driftrace'?'driftduell':g?.id));
+ lobbyPreview.replaceChildren();
+ if(game)lobbyPreview.append(cover(game,'pd-lobby-mini-cover'));
+ const copy=el('div','pd-lobby-choice-copy');copy.append(el('strong','',g?.name||'Spiel auswählen'),el('small','pd-muted',g?.kind==='room'?'Gruppen-Lobby':g?.kind==='coop'?'Koop':'1 gegen 1'));lobbyPreview.append(copy);
+ lobbyOpen.disabled=!g;lobbyOpen.textContent=g?.kind==='room'?'Lobby einrichten':g?.kind==='coop'?'Koop-Expedition öffnen':g?.id==='garagerepublic'?'Online-Garagen öffnen':'Freund einladen';
 };
-lobbyGame.onchange=describeLobby;describeLobby();
-const createBlock=el('div','pd-lobby-block');createBlock.append(el('h3','','Online-Partie starten'),lobbyGameLabel,lobbyOpen);
+function openLobbyPicker(){
+ if(document.querySelector('.pd-lobby-picker[open]'))return;
+ const dialog=el('dialog','pd-detail pd-lobby-picker');dialog.setAttribute('aria-label','Online-Spiel auswählen');
+ const shell=el('div','pd-detail-shell'),head=el('div','pd-section-head');head.append(el('h2','','Online-Spiel auswählen'),button('Schließen',()=>dialog.close(),'pd-button'));
+ const query=el('input','pd-select pd-lobby-search');query.type='search';query.placeholder='Spiel suchen …';query.setAttribute('aria-label','Online-Spiel suchen');
+ const choices=el('div','pd-lobby-choice-grid');
+ const paint=()=>{choices.replaceChildren();const term=query.value.trim().toLocaleLowerCase('de');for(const g of olLobbyGames().filter(g=>g.name.toLocaleLowerCase('de').includes(term))){
+  const game=GAMES.find(x=>x.id===(g.id==='driftrace'?'driftduell':g.id));
+  const b=button('',()=>{lobbySelected=g.id;describeLobby();dialog.close()},'pd-lobby-choice');b.setAttribute('aria-pressed',String(lobbySelected===g.id));b.setAttribute('aria-label',g.name);
+  if(game)b.append(cover(game,'pd-lobby-choice-cover'));b.append(el('strong','',g.name),el('small','pd-muted',g.kind==='room'?'Gruppe':g.kind==='coop'?'Koop':'1 gegen 1'));choices.append(b)
+ }if(!choices.children.length)choices.append(el('p','pd-muted','Keine passenden Spiele.'))};
+ query.oninput=paint;shell.append(head,query,choices);dialog.append(shell);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);paint();dialog.showModal();
+}
+describeLobby();
+const createBlock=el('div','pd-lobby-block');createBlock.append(el('h3','','Online-Partie starten'),lobbyPreview,lobbyGameButton,lobbyOpen);
 const joinBlock=el('form','pd-lobby-block'),joinLabel=el('label','pd-field','Raumcode'),joinInput=el('input','pd-select');
 joinInput.type='text';joinInput.maxLength=20;joinInput.autocomplete='off';joinInput.spellcheck=false;joinInput.setAttribute('autocapitalize','characters');joinInput.placeholder='20-stelliger Raumcode';joinLabel.append(joinInput);
 const joinButton=el('button','pd-primary','Beitreten');joinButton.type='submit';
@@ -895,8 +911,17 @@ function navigate(id,{keepSearch=false,focus=false,friend=null}={}){
 search.oninput=()=>{if(route!=='all'){mode='all';genre='all';genres.value='all';favoriteOnly=false;navigate('all',{keepSearch:true})}else renderCatalog()};
 search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';renderCatalog()}});
 function selectField(label,values,current){
- const wrap=el('label','pd-field',label),s=el('select','pd-select');s.setAttribute('aria-label',label);
- for(const [value,name] of values){const o=el('option','',name);o.value=String(value);s.append(o)}if([...s.options].some(o=>o.value===String(current)))s.value=String(current);wrap.append(s);return [wrap,s]
+ const wrap=el('div','pd-field pd-choice-field'),heading=el('span','pd-choice-label',label),s=el('select','pd-select');s.setAttribute('aria-label',label);s.hidden=true;s.tabIndex=-1;
+ for(const [value,name] of values){const o=el('option','',name);o.value=String(value);s.append(o)}if([...s.options].some(o=>o.value===String(current)))s.value=String(current);
+ const choices=el('div','pd-choice-grid');choices.setAttribute('role','group');choices.setAttribute('aria-label',label+' auswählen');
+ const expanded=values.length<=8,disclosure=el('details','pd-choice-disclosure'),summary=el('summary','pd-choice-summary'),query=el('input','pd-select pd-choice-search');query.type='search';query.placeholder='Suchen …';query.setAttribute('aria-label',label+' suchen');
+ const tiles=values.map(([value,name])=>{const b=button(name,()=>{if(s.disabled)return;s.value=String(value);s.dispatchEvent(new Event('change',{bubbles:true}));if(!expanded)disclosure.open=false},'pd-choice-tile');return {b,value:String(value),name:String(name)}});
+ function sync(){summary.textContent=(tiles.find(t=>t.value===s.value)?.name||'Auswählen')+'  ·  Ändern';for(const t of tiles){t.b.setAttribute('aria-pressed',String(t.value===s.value));t.b.disabled=s.disabled}}
+ const valueProp=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'),disabledProp=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'disabled');
+ for(const [key,prop] of [['value',valueProp],['disabled',disabledProp]])if(prop?.get&&prop?.set)Object.defineProperty(s,key,{configurable:true,get(){return prop.get.call(s)},set(v){prop.set.call(s,v);sync()}});
+ s.addEventListener('change',sync);choices.append(...tiles.map(t=>t.b));sync();wrap.append(heading,s);
+ if(expanded)wrap.append(choices);else{query.oninput=()=>{const term=query.value.trim().toLocaleLowerCase('de');for(const t of tiles)t.b.hidden=!t.name.toLocaleLowerCase('de').includes(term)};disclosure.append(summary,query,choices);wrap.append(disclosure)}
+ return [wrap,s]
 }
 function startGoal(id,value){if(id==='mini'&&root.LazyGames?.has(id)&&!root.LazyGames.ready(id))return value+' Bahnen';return goalOf(id,value)}
 function buildStartOptions(g,saved=readPrefs()[g.id]||{}){

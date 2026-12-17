@@ -99,13 +99,13 @@ try{
  await page.getByRole('button',{name:'Details schließen'}).click();
  for(const [query,id] of [['Factory Empire','fabrik'],['Pulse Circuit','pulsecircuit']]){
   await page.locator('#q').fill(query);await page.locator('#grid [data-id="'+id+'"] .pd-card-main').click();
-  assert.equal(await page.locator('.pd-detail[open]:not(.pd-replay) label').filter({hasText:'Schwierigkeit'}).count(),0);
+  assert.equal(await page.locator('.pd-detail[open]:not(.pd-replay) .pd-choice-field').filter({hasText:'Schwierigkeit'}).count(),0);
   await page.getByRole('button',{name:'Details schließen'}).click();
  }
  await page.locator('#q').fill('Pong');
  await page.locator('#grid [data-id="pong"] .pd-card-main').click();
- const difficulty=page.locator('.pd-detail[open]:not(.pd-replay) label').filter({hasText:'Schwierigkeit'}).locator('select');
- await difficulty.selectOption('2');
+ const difficulty=page.locator('.pd-detail[open]:not(.pd-replay) .pd-choice-field').filter({hasText:'Schwierigkeit'});
+ await difficulty.getByRole('button',{name:'Schwer',exact:true}).click();
  assert.equal(await page.getByRole('button',{name:'Startwerte speichern'}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Standardwerte',exact:true}).count(),0);
  assert.equal(await page.evaluate(()=>S.d),1);
@@ -163,7 +163,7 @@ try{
  const pongSettings=page.locator('.pd-game-setting[data-id="pong"]');
  assert.match(await pongSettings.locator('summary').innerText(),/Schwer/);
  await pongSettings.locator('summary').click();
- await pongSettings.getByLabel('Schwierigkeit').selectOption('0');
+ await pongSettings.getByRole('group',{name:'Schwierigkeit auswählen'}).getByRole('button',{name:'Einfach',exact:true}).click();
  assert.match(await pongSettings.locator('summary').innerText(),/Einfach/);
  assert.equal(await page.evaluate(()=>S.d),1);
  await pongSettings.getByRole('button',{name:'Allgemeine Werte verwenden'}).click();
@@ -251,8 +251,9 @@ try{
   PlatformDashboard.navigate('profile');
  });
  await page.getByRole('button',{name:'Profil bearbeiten',exact:true}).click();
- await page.getByLabel('Profilbild',{exact:true}).selectOption('star');
- await page.getByLabel('Farbe',{exact:true}).selectOption('teal');
+ const iconChoices=page.locator('.pd-choice-field').filter({has:page.locator('.pd-choice-label',{hasText:/^Profilbild$/})});
+ await iconChoices.locator('summary').click();await iconChoices.getByRole('button',{name:'★',exact:true}).click();
+ await page.getByRole('group',{name:'Farbe auswählen'}).getByRole('button',{name:'Petrol',exact:true}).click();
  await page.getByRole('button',{name:'Profil speichern',exact:true}).click();
  await page.waitForFunction(()=>window.__profileValues['users/profile-test/profileCard']?.icon==='star');
  assert.equal(await page.evaluate(()=>window.__profileValues['users/profile-test/profileCard'].stats),undefined);
@@ -317,7 +318,8 @@ try{
  assert.match(await historyPanel.innerText(),/Melde dich an/);
  assert.equal(await publicLobby.getByRole('button',{name:'Aktualisieren'}).isDisabled(),true);
  assert.match(await publicLobby.innerText(),/Melde dich an/);
- await lobby.getByLabel('Online-Spiel auswählen').selectOption('driftrace');
+ await lobby.getByRole('button',{name:'Online-Spiel auswählen'}).click();
+ await page.getByRole('dialog',{name:'Online-Spiel auswählen'}).getByRole('button',{name:'Drift Duell · Race',exact:true}).click();
  assert.equal(await lobby.getByRole('button',{name:'Lobby einrichten'}).isVisible(),true);
  await lobby.getByLabel('Raumcode').fill('bad');await lobby.getByRole('button',{name:'Beitreten',exact:true}).click();
  await lobby.getByText('Bitte einen gültigen 20-stelligen Raumcode eingeben.').waitFor();

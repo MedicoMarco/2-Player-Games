@@ -848,6 +848,38 @@ function olOpenGame(id){
 }
 function olClose(){if(OL.deleting)return;OL.open=0;OL.quickGame=null;OL.view='main';$('#olp').classList.remove('on')}
 const olStatus=u=>OL.P[u]||OL.directory?.[u];
+// Recent teammates are account-scoped on this device. Only actual games, not invites.
+const OL_RECENT_PEERS_LIMIT=100;
+const olRecentPeerKey=uid=>'p2g:recent-peers:v1:'+uid;
+function olRecentPeers(uid=OL.me){
+ if(!uid||uid!==OL.me)return {};
+ try{const rows=JSON.parse(localStorage.getItem(olRecentPeerKey(uid))||'{}');
+  return Object.fromEntries(Object.entries(rows||{}).filter(([id,at])=>id!==uid&&id.length<=128&&Number.isFinite(at)&&at>0&&at<=Date.now()+60000));
+ }catch(_){return {}}
+}
+function olRememberPeers(peers,uid=OL.me,at=Date.now()){
+ if(!uid||uid!==OL.me||OL.auth?.currentUser?.uid!==uid||OL.deleting||!Number.isFinite(at)||at<=0)return;
+ const recent=olRecentPeers(uid);let changed=false;
+ for(const id of new Set(peers||[])){
+  if(typeof id!=='string'||!id||id===uid||id.length>128||!olAllowed(id))continue;
+  if(at>(Object.hasOwn(recent,id)?recent[id]:0)){Object.defineProperty(recent,id,{value:at,enumerable:true,writable:true,configurable:true});changed=true}
+ }
+ if(!changed)return;
+ const bounded=Object.fromEntries(Object.entries(recent).sort((a,b)=>b[1]-a[1]).slice(0,OL_RECENT_PEERS_LIMIT));
+ try{localStorage.setItem(olRecentPeerKey(uid),JSON.stringify(bounded))}catch(_){}
+}
+function olPeerOrder(ids){
+ const recent=olRecentPeers(),presence=u=>olStatus(u),priority=u=>presence(u)?(Object.hasOwn(recent,u)?3:presence(u).g?1:2):0;
+ return [...ids].sort((a,b)=>priority(b)-priority(a)||(priority(a)===3?(recent[b]||0)-(recent[a]||0):0)||olNameOf(a).localeCompare(olNameOf(b),'de')||a.localeCompare(b));
+}
+function olPeerSection(u,recent){
+ const p=olStatus(u);return p?(Object.hasOwn(recent,u)?'Zuletzt gespielt':p.g?'Gerade im Spiel':'Online'):'Offline';
+}
+function olPeerCards(ids,render,headingClass='oi-peer-heading'){
+ const recent=olRecentPeers(),result=[];let previous='';
+ for(const u of olPeerOrder(ids)){const title=olPeerSection(u,recent);if(title!==previous){result.push('<h4 class="'+headingClass+'">'+title+'</h4>');previous=title}result.push(render(u))}
+ return result.join('');
+}
 const olDot=u=>olStatus(u)?(olStatus(u).g?'busy':'on'):'';
 const olStat=u=>olStatus(u)?(olStatus(u).g?'Spielt gerade: '+olGameName(olStatus(u).g):OL.F[u]?'Frei zum Spielen':'Online'):'Offline';
 
@@ -919,24 +951,26 @@ function olUpd(syncChat=true){
   const me=OL.me,online=[...new Set([...Object.keys(OL.P),...Object.keys(OL.directory||{})])].filter(u=>u!=me&&olAllowed(u)),fr=Object.keys(OL.F).filter(olAllowed),rq=Object.keys(OL.RQ).filter(olAllowed);
   const nOn=online.length,nFr=fr.length;
   tb.innerHTML=[['on','Online ('+nOn+')'],['fr','Freunde ('+nFr+')'],['rq','Anfragen ('+rq.length+')'],['bl','Blockiert ('+Object.keys(OL.BL).length+')']].map(([k,l])=>`<button data-o=tab data-v=${k} class="${OL.tab==k?'on':''}${k==='rq'&&rq.length?' pd-has-notice':''}">${l}</button>`).join('');
+  const picking=OL.tab==='fr'||OL.tab==='on';box.classList.toggle('oi-player-grid',picking);
   const row=(u,btns,sub)=>{
     const clickable=(OL.tab==='fr'||OL.tab==='on')&&OL.F[u]===true&&olAllowed(u);
     const name=olEsc(olNameOf(u)),uid=olEsc(u);
     const identity=clickable
-      ?`<button type="button" class="nm ol-profile-link" data-o="friend-profile" data-u="${uid}" aria-label="Profil von ${name} öffnen"><span class="dot ${olDot(u)}" aria-hidden="true"></span><span class="ol-profile-name">${name}<small>${sub}</small></span><span class="ol-profile-chevron" aria-hidden="true">›</span></button>`
+      ?`<button type="button" class="nm ol-profile-link" data-o="friend-profile" data-u="${uid}" aria-label="Profil von ${name} öffnen"><span class="oi-player-avatar" aria-hidden="true">${olEsc(olNameOf(u).slice(0,2).toUpperCase())}<i class="dot ${olDot(u)}"></i></span><span class="ol-profile-name">${name}<small>${sub}</small></span><span class="ol-profile-chevron" aria-hidden="true">›</span></button>`
       :`<span class="dot ${olDot(u)}"></span><div class="nm">${name}<small>${sub}</small></div>`;
-    return `<div class="olrow${clickable?' ol-profile-row':''}"${clickable?' data-profile-uid="'+uid+'"':''}>${identity}<div class="acts">${btns}${OL.tab!='bl'?`<button class="btn g" data-o=block data-u="${uid}" title="Spieler blockieren">Blockieren</button>`:''}</div></div>`;
+    const more=OL.tab==='bl'?'':picking?'<details class="oi-player-more"><summary aria-label="Weitere Optionen">⋯</summary><button type="button" class="btn g" data-o="block" data-u="'+uid+'">Blockieren</button></details>':'<button class="btn g" data-o="block" data-u="'+uid+'">Blockieren</button>';
+    return `<div class="olrow${clickable?' ol-profile-row':''}"${clickable?' data-profile-uid="'+uid+'"':''}>${identity}<div class="acts">${btns}${more}</div></div>`;
   };
   const ch=u=>OL.F[u]&&!OL.P[u]?.g&&!OL.sess&&!OL.out?`<button class="btn oi-primary" data-o="ch" data-u="${olEsc(u)}">Einladen</button>`:`<button class="btn g" disabled>${OL.P[u]?.g?'Beschäftigt':'Nicht verfügbar'}</button>`;
   let h='';
   if(OL.tab=='on'){
-    const l=online.sort((a,b)=>(!!OL.F[b]-!!OL.F[a])||olNameOf(a).localeCompare(olNameOf(b)));
-    h=l.map(u=>row(u,OL.F[u]?ch(u)+'<span title="Freund" style="font-size:18px">★</span>':OL.sent[u]?'<button class="btn g" data-o=req data-u="'+olEsc(u)+'">Angefragt</button>':`<button class="btn g" data-o=req data-u="${olEsc(u)}">＋ Freund</button>`,olEsc(olStat(u)))).join('')
+    const l=online;
+    h=olPeerCards(l,u=>row(u,OL.F[u]?ch(u):OL.sent[u]?'<button class="btn g" data-o=req data-u="'+olEsc(u)+'">Angefragt</button>':`<button class="btn g" data-o=req data-u="${olEsc(u)}">＋ Freund</button>`,olEsc(olStat(u))))
       ||'<div class=olempty>Gerade ist niemand sonst online.</div>';
     if(!OL.directoryReady)h+='<div class=olempty>Die vollständige Online-Liste ist momentan nicht verfügbar.</div>';
   }else if(OL.tab=='fr'){
-    const l=fr.sort((a,b)=>(!!OL.P[b]-!!OL.P[a])||olNameOf(a).localeCompare(olNameOf(b)));
-    h=l.map(u=>row(u,ch(u)+`<button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g" data-o=rm data-u=${u} title="Entfernen">✕</button>`,olEsc(olStat(u)))).join('')
+    const l=fr;
+    h=olPeerCards(l,u=>row(u,ch(u)+`<button class="btn g" data-o=dm data-u="${olEsc(u)}">Chat</button><button class="btn g oi-remove-friend" data-o=rm data-u="${olEsc(u)}" title="Entfernen" aria-label="Freund entfernen">×</button>`,olEsc(olStat(u))))
       ||'<div class=olempty>Noch keine Freunde. Füge unten jemanden per Benutzername hinzu oder klicke bei „Online“ auf „＋ Freund“.</div>';
   }else if(OL.tab=='bl'){
     h=Object.keys(OL.BL).map(u=>row(u,`<button class=btn data-o=unblock data-u="${olEsc(u)}">Entblockieren</button>`,'Blockiert')).join('')||'<div class=olempty>Keine blockierten Spieler.</div>';
@@ -1023,7 +1057,7 @@ async function olDeleteAccount(){
     if(low)ownRemoval['names/'+low]=null;
     await db.ref().update(ownRemoval); /* bei Fehler kein Auth-Konto löschen */
     await user.delete();
-    try{localStorage.removeItem('2pg_ol')}catch(e){}
+    try{localStorage.removeItem('2pg_ol');localStorage.removeItem(olRecentPeerKey(uid))}catch(e){}
     try{await OL.auth.signOut()}catch(_){}
     OL.deleting=false;olGone();toast('Dein Anmeldekonto wurde gelöscht.');
   }catch(e){
@@ -1431,10 +1465,10 @@ function olLobbyGroupInvite(){
    if(!visible.length)list.append(node('p','oi-empty',term?'Keine passenden Gruppen.':'Keine Chatgruppen.'));
   }
   const group=groups.find(g=>g.id===selected);
-  const pSig=JSON.stringify([group?.id,group?.members?.map(m=>[m.uid,m.name,state(m.uid)])]);
+  const pSig=JSON.stringify([group?.id,group?.members?.map(m=>[m.uid,m.name,state(m.uid)]),group&&olPeerOrder(group.members.map(m=>m.uid))]);
   if(pSig!==lastPreview){
    lastPreview=pSig;preview.replaceChildren();preview.hidden=!group;
-   if(group){preview.append(node('h4','','Mitglieder'));for(const m of group.members){const line=node('div','oi-member-row');line.append(node('span','oi-member-name',m.name),node('small','oi-member-status',state(m.uid)));preview.append(line)}}
+   if(group){preview.append(node('h4','','Mitglieder'));for(const uid of olPeerOrder(group.members.map(m=>m.uid))){const m=group.members.find(x=>x.uid===uid);const line=node('div','oi-member-row');line.append(node('span','oi-member-name',m.name),node('small','oi-member-status',state(m.uid)));preview.append(line)}}
   }
   const n=group?.members.filter(eligible).length||0;
   send.textContent=n?'Einladen ('+n+')':'Alle einladen';send.disabled=!n||OL.firebaseConnected===false;
@@ -1477,13 +1511,11 @@ function olLobbyGroupInvite(){
 function olRoomFriendCards(room){
  const occupied=new Set(Object.values(room.seats||{}).filter(p=>p.k==='p').map(p=>p.uid));
  const friends=Object.keys(OL.F||{}).filter(u=>!occupied.has(u)&&olAllowed(u));
- const rank=u=>OL.P[u]?.g?1:OL.P[u]?2:0;
- friends.sort((a,b)=>rank(b)-rank(a)||olNameOf(a).localeCompare(olNameOf(b),'de'));
- return friends.map(u=>{
+ return olPeerCards(friends,u=>{
   const name=olNameOf(u),busy=!!OL.P[u]?.g,sent=Number(LUN.inv[u])>olNow()-45000;
   const status=sent?'Eingeladen':busy?'Im Spiel':OL.P[u]?'Online':'Offline';
   return '<div class="rl-friend"><span class="rl-avatar">'+olEsc(name.slice(0,2).toUpperCase())+'</span><div class="rl-person"><strong>'+olEsc(name)+'</strong><small><i class="rl-dot '+(OL.P[u]&&!busy?'online':busy?'busy':'')+'"></i>'+status+'</small></div><button type="button" class="btn rl-invite" data-lu="inv" data-u="'+olEsc(u)+'" '+(busy||sent?'disabled':'')+'>'+(sent?'✓':busy?'–':'Einladen')+'</button></div>';
- }).join('')||'<p class="rl-empty">'+(Object.keys(OL.F||{}).length?'Keine weiteren Freunde.':'Keine Freunde.')+'</p>'+(Object.keys(OL.F||{}).length?'':'<button type="button" class="btn g" data-lu="frs">Freunde hinzufügen</button>');
+ })||'<p class="rl-empty">'+(Object.keys(OL.F||{}).length?'Keine weiteren Freunde.':'Keine Freunde.')+'</p>'+(Object.keys(OL.F||{}).length?'':'<button type="button" class="btn g" data-lu="frs">Freunde hinzufügen</button>');
 }
 function olRoomLobbyHTML(room,seats,colors,ready,extra=''){
  const host=LUN.role==='host',players=seats.filter(p=>p.k==='p').length,open=seats.filter(p=>p.k==='open').length;
@@ -2113,7 +2145,7 @@ async function olHost(o,m){
 }
 function olLive(){
   const ss=OL.sess;if(!ss||ss.live)return;
-  ss.live=1;clearTimeout(ss.to);olConnectionPaint(ss);olConnectionMonitor(ss);
+  ss.live=1;olRememberPeers([ss.peer],ss.accountUid);clearTimeout(ss.to);olConnectionPaint(ss);olConnectionMonitor(ss);
   const keepReportContext=()=>{
     if(OL.sess!==ss||ss.dead||ss.ctl?.readyState!=='open')return;
     OL.db.ref().update({['matches/'+ss.mid+'/ts']:olTS(),['expiry/matches/'+ss.mid]:olTS()}).catch(()=>{});
@@ -2226,7 +2258,7 @@ async function olHistoryClear(uid=OL.me){
    req.onsuccess=()=>{const cur=req.result;if(cur){s.delete(cur.primaryKey);cur.continue()}}
   }
   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
- });olHistoryVersion++
+ });if(uid===OL.me)try{localStorage.removeItem(olRecentPeerKey(uid))}catch(_){}olHistoryVersion++
 }
 function olHistoryWrite(row,replay){
  return olHistoryOpen().then(db=>new Promise((resolve,reject)=>{
@@ -2276,6 +2308,7 @@ function olReplaySample(frames,time,game){
 function olMatchRecord(ss,w){
  if(!ss||!ss.accountUid||ss.accountUid!==OL.me||![0,1,2].includes(w))return;
  const uid=ss.accountUid,gid=ss.cur||ss.gid,id=ss.mid+':'+(ss.historyIndex=(ss.historyIndex||0)+1),key=olHistoryKey(uid,id);
+ olRememberPeers([ss.peer],uid);
  const log=ss.replayLog;ss.replayLog=null;
  const replay=log?.frames.length>=2&&olStateGame(gid)&&gid===ss.gid?{key,uid,id,gid,t:ss.t,names:ss.names.map(n=>String(n).slice(0,80)),frames:log.frames,truncated:log.truncated,view:ss.role?'guest':'host'}:null;
  const row={key,uid,id,gid,at:Date.now(),opponent:String(ss.names?.[ss.role?0:1]||'Mitspieler').slice(0,80),result:w===0?'d':w===ss.role+1?'w':'l',replay:!!replay,duration:replay?replay.frames.at(-1).at:0,truncated:!!replay?.truncated};
@@ -2322,7 +2355,7 @@ async function olGuest(mid,m){
 }
 function olGuestOpen(){
   const ss=OL.sess;if(!ss||ss.live)return;
-  ss.live=1;clearTimeout(ss.to);ss.cur=ss.gid;olConnectionPaint(ss);olConnectionMonitor(ss);
+  ss.live=1;olRememberPeers([ss.peer],ss.accountUid);clearTimeout(ss.to);ss.cur=ss.gid;olConnectionPaint(ss);olConnectionMonitor(ss);
   if(ss.robotForge){startOnlineRobotForge(ss);olCards();window.gameChat?.peer(ss);return}
   if(ss.garage){startOnlineGarage(ss);olCards();window.gameChat?.peer(ss);return}
   if(ss.boardDuel||ss.drift||olStateGame(ss.gid)){clearInput();cur?.leave?.();cur=null}

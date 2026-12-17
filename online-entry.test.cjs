@@ -581,3 +581,18 @@ test('Replay interpolation never bridges an extended network interruption',()=>{
  assert.equal(h.api.olReplaySample([a,b],700,'pong')[0],400);
  assert.equal(h.api.olReplaySample([a,b],1000,'pong')[0],500);
 });
+
+test('recent online peers precede free and busy peers; offline and accounts stay isolated',()=>{
+ const source=fs.readFileSync('app/online.js','utf8');
+ const block=source.slice(source.indexOf('const olStatus=u=>'),source.indexOf('const olDot=u=>'));
+ const cache=new Map(),storage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v)};
+ const now=Date.now(),OL={me:'a',auth:{currentUser:{uid:'a'}},P:{old:{},newer:{g:'pong'},free:{},busy:{g:'pong'}},directory:{},BL:{blocked:1}};
+ const api=new Function('OL','localStorage','olAllowed','olNameOf',block+'\nreturn {olRememberPeers,olPeerOrder,olRecentPeers,olPeerCards};')(OL,storage,u=>!OL.BL[u],u=>u);
+ api.olRememberPeers(['old','offline','blocked'],'a',now-2000);
+ api.olRememberPeers(['newer','a'],'a',now-1000);
+ assert.deepEqual(api.olPeerOrder(['busy','free','old','newer','offline']),['newer','old','free','busy','offline']);
+ assert.equal(api.olRecentPeers().blocked,undefined);assert.equal(api.olRecentPeers().a,undefined);
+ const html=api.olPeerCards(['free','newer','offline'],u=>'['+u+']');assert.ok(html.indexOf('Zuletzt gespielt')<html.indexOf('[newer]'));assert.ok(html.indexOf('[newer]')<html.indexOf('[free]'));assert.ok(html.indexOf('Offline')<html.indexOf('[offline]'));
+ delete OL.P.newer;assert.deepEqual(api.olPeerOrder(['newer','old','free']),['old','free','newer']);
+ OL.me='b';OL.auth.currentUser.uid='b';assert.deepEqual(api.olRecentPeers(),{});api.olRememberPeers(['old'],'a',now);assert.deepEqual(api.olRecentPeers(),{});
+});
