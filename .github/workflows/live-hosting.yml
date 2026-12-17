@@ -10,10 +10,15 @@ on:
       - scripts/live-hosting-check.mjs
       - scripts/live-github-browser.test.mjs
   workflow_dispatch:
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 jobs:
   live:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

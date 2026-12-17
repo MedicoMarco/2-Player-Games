@@ -13,7 +13,8 @@ async function fetchFile(base,path,bust=true){
 }
 async function check(base){
  let last;
- for(let attempt=0;attempt<5;attempt++){
+ const deadline=Date.now()+180000;
+ for(let attempt=0;Date.now()<deadline;attempt++){
   try{
    const actual=(await fetchFile(base,'index.html')).toString('utf8').match(/data-p2g-release="([^"]+)"/)?.[1];
    for(const path of ['./','index.html']){
@@ -31,7 +32,7 @@ async function check(base){
    }catch(e){failures.push(p+' '+e.message)}}));
    if(failures.length)throw Error(failures.join('\n'));
    console.log(base,files.length,'executable/style assets verified');return;
-  }catch(e){last=e;console.error(base,e.message);if(attempt<4)await new Promise(r=>setTimeout(r,5000))}
+  }catch(e){last=e;console.error(base,e.message);if(Date.now()<deadline)await new Promise(r=>setTimeout(r,10000))}
  }
  throw last;
 }
