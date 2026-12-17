@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test scripts/game-loader.test.cjs && node updates.test.cjs
       - run: npm run check:core && npm run check:assets
       - run: node --check service-worker.js && node --check app/lazy-games.js && node --check app/save-conflicts.js && node --check app/legal.js && node --check app/core.js && node --check app/online.js && node --check app/factory-preview.js && node --check app/dashboard.js
       - run: node --test game-saves.test.cjs scripts/group-invitations.test.cjs friend-ranks.test.cjs scripts/profile-stats.test.cjs

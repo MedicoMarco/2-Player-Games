@@ -14,7 +14,7 @@
    const css=target.pathname.endsWith('.css'),node=document.createElement(css?'link':'script');
    if(css){node.rel='stylesheet';node.href=target.href}else node.src=target.href;
    node.onload=()=>resolve();
-   node.onerror=()=>{node.remove();reject(Error('Game download failed: '+url.pathname));};
+   node.onerror=()=>{node.remove();const error=Error('Game download failed: '+url.pathname);error.code='P2G-ASSET';error.asset=url.pathname.split('/').pop();reject(error);};
    document.head.append(node);
   });
   // Only retry a failed resource request, never a game initialization.
@@ -44,5 +44,6 @@
   const task=(id==='quiz'?loadQuiz(config[id]):config[id].reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve())).then(()=>{complete.add(id)}).catch(error=>{games.delete(id);throw error});
   games.set(id,task);return task;
  }
- root.LazyGames={load,has,ready,ticket:0};
+ function describeError(error){return error?.code==='P2G-ASSET'&&/^[\w.-]+$/.test(error.asset||'')?'Datei: '+error.asset:'Startfehler'}
+ root.LazyGames={load,has,ready,describeError,ticket:0};
 })(globalThis);

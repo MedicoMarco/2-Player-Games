@@ -150,7 +150,8 @@ const entries=[
  {id:'hollenwacht-menu-count-v1',title:'Höllenwacht · Kartenfortschritt',body:'Das Spielmenü zeigt jetzt den Fortschritt über alle 20 Karten an.'},
  {id:'hollenwacht-monsterpfade-v1',title:'Höllenwacht · Sechs neue Monster',body:'Frostwölfe sprinten zum Höllenherz, Sporenbrüter teilen sich und Leererochen schützen sich mit einem Schleier. Das Feldhandbuch erklärt alle sechs Monster. Die Karten haben neue Wege und Runensymbole, die späten Wellen und Bosse sind neu abgestimmt.'},
  {id:'hollenwacht-turmpfade-v1',title:'Höllenwacht · Turmausbau',body:'Alle sieben Türme haben neue Modelle. Vergleiche Kraft und Meister direkt beim Ausbau. Eine gestrichelte Linie zeigt die neue Reichweite, ein Balken die Ladezeit der Fusion.'},
- {id:'hollenwacht-formationen-v1',title:'Höllenwacht · Neue Formationen',body:'Die Gegner kommen in Gruppen mit wechselnden Abständen. Neue Laufbewegungen und Flügelschläge zeigen ihr Tempo. Bosse entfalten in jeder Phase weitere Flügel. Kraft, Meister und Fusion geben jedem Turm eine eigene Gestalt.'}
+ {id:'hollenwacht-formationen-v1',title:'Höllenwacht · Neue Formationen',body:'Die Gegner kommen in Gruppen mit wechselnden Abständen. Neue Laufbewegungen und Flügelschläge zeigen ihr Tempo. Bosse entfalten in jeder Phase weitere Flügel. Kraft, Meister und Fusion geben jedem Turm eine eigene Gestalt.'},
+ {id:'game-loader-recovery-v1',title:'Play2Gether · Spielstart',body:'Spieldateien können auch bei einem nicht verfügbaren Browser-Cache direkt geladen werden. Fehlermeldungen unterscheiden Dateiprobleme vom Spielstart.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

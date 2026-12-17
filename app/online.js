@@ -1166,7 +1166,7 @@ async function olInvite(u,gid,t,{garage=false}={}){
   if(!olDuelGame(gid)&&gid!=='cup'){toast('Dieses Spiel unterstützt keine direkte Online-Herausforderung.');return}
   if(!olCanContact(u))return;
   if(gid==='robotforge'&&(window.GameSaves?.loading||window.GameSaves?.ownerReady===false)){toast('Spielstand wird noch geladen.');return}
-  const account=OL.me;try{await olPrepareGameAssets(gid)}catch{toast('Spiel konnte nicht geladen werden.');return}if(OL.me!==account||!olCanContact(u))return;
+  const account=OL.me;try{await olPrepareGameAssets(gid)}catch(error){console.error('Play2Gether Online-Spielstart:',gid,error);toast('Spiel konnte nicht geladen werden ('+(window.LazyGames.describeError?.(error)||'Startfehler')+').');return}if(OL.me!==account||!olCanContact(u))return;
   if(typeof RTCPeerConnection!=='function'||!['garagerepublic','robotforge'].includes(gid)&&typeof cv.captureStream!=='function'){toast('Dieser Browser kann keine Online-Spiele hosten. Versuche es mit einem anderen Browser.');return}
   t=gid==='garagerepublic'&&!garage?3:[3,5,7].includes(Number(t))?Number(t):5;
   if(OL.out||OL.sess)return;
