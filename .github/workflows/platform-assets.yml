@@ -56,6 +56,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/platform-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           status=0
+          node scripts/browser-release.test.mjs || status=1
           node scripts/robot-forge-browser.test.mjs || status=1
           node scripts/robot-forge-online-browser.test.mjs || status=1
           node scripts/dashboard-browser.test.mjs || status=1
