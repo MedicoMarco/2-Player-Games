@@ -118,7 +118,13 @@ function luCreate(code,data){
   });
 }
 function luObserveRoom(room){
+  const previous=LUN.room;
   LUN.room=room;
+  if(room?.status==='play'){
+    const peers=r=>Object.values(r?.seats||{}).filter(p=>p?.k==='p'&&p.uid).map(p=>p.uid).sort();
+    const ids=peers(room);
+    if(ids.includes(OL.me)&&(previous?.status!=='play'||JSON.stringify(peers(previous))!==JSON.stringify(ids)))olRememberPeers(ids);
+  }
   luRememberGuest(room);
   if(typeof olLobbyShareButton==='function')olLobbyShareButton();
   let snap=null;

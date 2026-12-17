@@ -15,7 +15,8 @@ async function startQuizArena(mode){
   if(ticket!==window.LazyGames.ticket||cur||ON||OL.sess||OL.out||LUN.ref)return false;
   void olInit();
   const opened=window.QuizArena.open({
-   state:()=>({uid:OL.auth?.currentUser?.uid===OL.me?OL.me:null,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady&&!OL.deleting,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{}}),
+   state:()=>({uid:OL.auth?.currentUser?.uid===OL.me?OL.me:null,name:OL.name,db:OL.db,ready:OL.pready&&OL.blocksReady&&!OL.deleting,friends:OL.F,allowed:olAllowed,nameOf:olNameOf,high:S.high||{},presence:olStatus,recentPeers:olRecentPeers()}),
+   rememberPeer:(uid,at)=>olRememberPeers([uid],OL.me,at),
    login:()=>olOpen(),
    recordBest:(topic,value)=>{const key='quiz-'+topic;if(!Number.isSafeInteger(value)||value<1||value<=(S.high?.[key]||0))return;S.high=S.high||{};S.high[key]=value;save()}
   },mode);
@@ -49,7 +50,7 @@ function cupEnd(){const a=cup.w;showOv(`<div class=kick>Cup beendet</div><h2>${a
 let MENUY=0;
 addEventListener('scroll',()=>{const m=document.getElementById('menu'),g=document.getElementById('game');if(!document.body.classList.contains('playing')&&m&&m.style.display!='none'&&(!g||g.style.display=='none'))MENUY=window.scrollY||0},{passive:true});
 function toMenu(){window.LazyGames.ticket++;window.FriendRanks?.close();clearInput();if(ON&&ON.leave){ON.leave();return}$('#ov').style.display='none';fsOff();if(cur&&cur.leave)cur.leave();cur=null;window.GameSaves?.schedule();olUpdateGame();TBw=9;pageTurn(9);setView(1);cup=null;$('#game').style.display='none';$('#menu').style.display='block';if(soloBack!==null){S.cpu=soloBack;soloBack=null;save()}menu();const y=MENUY,go=()=>{try{window.scrollTo(0,y)}catch(e){}};go();requestAnimationFrame(go);setTimeout(go,120)}
-GAMES.push({id:'quiz',n:'Quiz Arena',ic:'<svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="12" width="126" height="86" rx="14" fill="#284a47"/><rect x="27" y="22" width="49" height="34" rx="6" fill="#d4a348"/><rect x="84" y="22" width="49" height="34" rx="6" fill="#6b9fbb"/><rect x="27" y="64" width="49" height="24" rx="6" fill="#d16c5b"/><rect x="84" y="64" width="49" height="24" rx="6" fill="#6aa88e"/><g text-anchor="middle" fill="#fff8e9" font-family="system-ui,sans-serif" font-weight="800"><text x="51" y="48" font-size="29">?</text><text x="109" y="46" font-size="22">⚙</text><text x="51" y="82" font-size="18">⚑</text><text x="109" y="82" font-size="18">★</text></g></svg>',th:'./previews/quiz.svg',cat:'Puzzle',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'Solo · Online-Duelle · 24 Themen',d:'Teste dein Wissen mit drei Herzen oder fordere Freunde zu einem rundenbasierten Quiz heraus. Gespeicherte Duelle lassen sich jederzeit fortsetzen.',h:'Themen auswählen und eine von vier Antworten antippen.',soloRules:'Solo: drei falsche Antworten beenden den Lauf. Online: sechs Runden mit je drei Fragen pro Spieler. Die Fragenbank wird separat ergänzt.',search:'quiz wissen technik flaggen allgemeinwissen fragen trivia',mk:()=>null});
+GAMES.push({id:'quiz',n:'Quiz Arena',ic:'<svg viewBox="0 0 160 110" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="12" width="126" height="86" rx="14" fill="#284a47"/><rect x="27" y="22" width="49" height="34" rx="6" fill="#d4a348"/><rect x="84" y="22" width="49" height="34" rx="6" fill="#6b9fbb"/><rect x="27" y="64" width="49" height="24" rx="6" fill="#d16c5b"/><rect x="84" y="64" width="49" height="24" rx="6" fill="#6aa88e"/><g text-anchor="middle" fill="#fff8e9" font-family="system-ui,sans-serif" font-weight="800"><text x="51" y="48" font-size="29">?</text><text x="109" y="46" font-size="22">⚙</text><text x="51" y="82" font-size="18">⚑</text><text x="109" y="82" font-size="18">★</text></g></svg>',th:'./previews/quiz.webp',cat:'Puzzle',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'Solo · Online-Duelle · 24 Themen',d:'Teste dein Wissen mit drei Herzen oder fordere Freunde zu einem rundenbasierten Quiz heraus. Gespeicherte Duelle lassen sich jederzeit fortsetzen.',h:'Themen auswählen und eine von vier Antworten antippen.',soloRules:'Solo: drei falsche Antworten beenden den Lauf. Online: sechs Runden mit je drei Fragen pro Spieler. Die Fragenbank wird separat ergänzt.',search:'quiz wissen technik flaggen allgemeinwissen fragen trivia',mk:()=>null});
 GAMES.push({id:'robotforge',n:'Robot Forge',ic:'⚙️',cat:'Strategie',solo:true,soloOnly:true,localOnly:true,campaign:true,endless:true,sub:'3D · Karriere · Werkstatt · Freundesduelle',d:'Baue individuelle 3D-Roboter, erforsche Module und spiele Karriere, Training und Turniere.',h:'3D-Werkstatt und Arena',soloRules:'Erforsche Bauteile und verbessere deinen Roboter.',mk:()=>null});
 // Mount the same-origin 3D view without leaving the platform.
 let localForge=null;
@@ -163,7 +164,7 @@ GAMES.push({id:'puzzleatlas',n:'Puzzle Atlas',ic:'✷',cat:'Puzzle',
   d:'Erkundet gemeinsam 384 unterschiedliche Rätselräume pro Expedition. Findet Hinweise und versteckte Gegenstände für euren Partner.',
   cover:()=>window.PuzzleAtlas?.cover(),sub:'Online-Koop · 2 Spieler · 12 Gebiete',search:'karte rätsel hinweise logik escape room koop',
   solo:false,localOnly:true,campaign:true,h:'Wähle einen Freund und eine gemeinsame Expedition. Hinweise tauscht ihr im Partnerchat aus.',
-  mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:Object.keys(OL.F).filter(olAllowed).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
+  mk:()=>AtlasCoop.create({stage:document.querySelector('#game .stage'),sound:snd,account:()=>OL.me&&OL.db&&OL.auth?.currentUser?.uid===OL.me?{uid:OL.me,db:OL.db,friends:olPeerOrder(Object.keys(OL.F).filter(olAllowed)).map(uid=>({uid,name:olNameOf(uid)}))}:null,openChat:uid=>window.directChat?.open(uid),login:()=>olOpen()})});
 
 for(const game of [
   {id:'trafficcontrol',engine:()=>TrafficControl,n:'Traffic Control',ic:'🚦',cat:'Strategie',
@@ -247,8 +248,8 @@ function makeDriftRace(){
   return DriftRace.create({ctx:c,settings:S,show:showOv,hide:()=>{$('#ov').style.display='none'},keys:()=>K,pointerActive:id=>!!PT[id],save,
     modeNav:()=>driftModeNav('race'),
     notify:toast,escape:value=>olEsc(value),error:luErr,now:()=>performance.now(),login:luLogin,user:()=>({uid:OL.me,name:OL.name}),
-    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,createRoom:luCreate,copy:luCopyCode,
-    blocked:uid=>!!OL.BL[uid],friends:()=>Object.keys(OL.F).filter(uid=>olAllowed(uid)).map(uid=>({uid,name:olNameOf(uid)})),invite:olWriteInvite});
+    db:()=>OL.db,session:LUN,cleanup:luCleanup,code:luCode,time:()=>olTS(),reserve:luReserve,resume:luResumeGuest,remember:luRememberGuest,observeRoom:luObserveRoom,createRoom:luCreate,copy:luCopyCode,
+    blocked:uid=>!!OL.BL[uid],friends:()=>olPeerOrder(Object.keys(OL.F).filter(uid=>olAllowed(uid))).map(uid=>({uid,name:olNameOf(uid),status:olStat(uid),recent:!!olStatus(uid)&&Object.hasOwn(olRecentPeers(),uid)})),invite:olWriteInvite});
 }
 
 const sel=new Set(cupAll());S.lu=S.lu||{sp:['h','c','c','c'],force:1,all:1,np:4};S.mm=S.mm||{n:3,mau:1};
