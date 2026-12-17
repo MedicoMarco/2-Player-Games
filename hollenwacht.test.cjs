@@ -57,6 +57,14 @@ for(const loop of [false,true])for(const [i,level] of rt.LEVELS.entries()){
   const plan=d.wavePlan(w);
   assert.deepEqual(plan,d.wavePlan(w));
   for(const [ty,first] of Object.entries(pool))if(w<=first)assert.equal(plan.some(q=>q.ty===ty),first===w);
+  // Check wave cadence independently of the mix of enemy types.
+  const regular=plan.filter(q=>q.ty!=='boss');
+  assert.ok(regular[0].t>=0&&regular[0].t<1.3&&regular.at(-1).t<=34);
+  assert.ok(regular.every(q=>Number.isFinite(q.lane)&&Math.abs(q.lane)<=4));
+  const gaps=regular.slice(1).map((q,j)=>q.t-regular[j].t);
+  assert.ok(gaps.every(dt=>dt>0));
+  if(gaps.length>2)assert.ok(new Set(gaps.map(v=>v.toFixed(3))).size>1);
+  if(plan.at(-1).ty==='boss')assert.equal(plan.at(-1).t,regular.at(-1).t+3);
   let cost=0;
   for(const q of plan){
    assert.ok(Number.isFinite(q.t)&&q.p>=0&&q.p<level.paths.length);
