@@ -155,7 +155,8 @@ const entries=[
  {id:'browser-release-recovery-v2',title:'Play2Gether · Browser-Updates',body:'Dateien erhalten eindeutige Versionsnummern. Die Seite prüft Updates schon vor dem Spielstart und kann eine fehlerhafte Browser-Version neu laden, ohne Spielstände zu löschen.'},
  {id:'browser-cache-repair-v3',title:'Play2Gether · Browser-Reparatur',body:'Die Reparaturseite überprüft zuerst die aktuelle Website und kann anschließend ausschließlich den Anwendungscache zurücksetzen. Spielstände bleiben erhalten.'},
  {id:'inline-browser-repair-v1',title:'Play2Gether · Browser',body:'Bei Ladeproblemen lässt sich der Anwendungscache direkt unter Einstellungen → Browser & Speicher erneuern. Spielstände bleiben erhalten.'},
- {id:'werwolf-solo-beta-v037-integration',title:'Werwolf · Solo-Beta',body:'Werwolf ist in der Spielbibliothek verfügbar. Erlebe geheime Rollen, Nachtphasen und Dorfabstimmungen gegen Bots. Online-Partien mit Freunden folgen erst nach der Serverfreigabe.'}
+ {id:'werwolf-solo-beta-v037-integration',title:'Werwolf · Solo-Beta',body:'Werwolf ist in der Spielbibliothek verfügbar. Erlebe geheime Rollen, Nachtphasen und Dorfabstimmungen gegen Bots. Online-Partien mit Freunden folgen erst nach der Serverfreigabe.'},
+ {id:'werwolf-online-v038',title:'Werwolf · Online mit Freunden',body:'Eröffne einen privaten Raum für 6–12 echte Spieler, teile den Einladungslink und spiele mit geheimen Rollenkarten, Nachtaktionen, Textchat und gemeinsamen Abstimmungen. Bots bleiben optional. Der Spielserver prüft alle Aktionen und speichert laufende Räume; bei Serverproblemen bleibt der Solomodus verfügbar.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}

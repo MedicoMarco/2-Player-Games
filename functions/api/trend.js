@@ -1,6 +1,6 @@
 // Shared, server-only community trend. Never return individual play histories.
 const TREND_DAY=86400000, TREND_TTL=60000;
-const TREND_GAMES=new Set('tennis pong hockey snakes sumo ttt react tug curling blocks target spot spinner clash memory sudoku chess pool mini micro ice racing bball elf kicker volley fabrik ludo nereid maumau poker blackjack kristall tdefense solitaire quiz robotforge pulsecircuit superbowling viergewinnt schiffeversenken driftduell garagerepublic precisionparking puzzleatlas trafficcontrol'.split(' '));
+const TREND_GAMES=new Set('tennis pong hockey snakes sumo ttt react tug curling blocks target spot spinner clash memory sudoku chess pool mini micro ice racing bball elf kicker volley fabrik ludo nereid maumau poker blackjack kristall tdefense solitaire quiz robotforge pulsecircuit superbowling viergewinnt schiffeversenken driftduell garagerepublic precisionparking puzzleatlas trafficcontrol werwolf'.split(' '));
 export function scoreTrend(users,now){
  const today=Math.floor(now/TREND_DAY),scores=new Map();
  for(const user of Object.values(users||{})){

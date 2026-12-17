@@ -326,3 +326,6 @@ export async function onRequest({request,env,waitUntil}) {
     return reply({error:code,...(databaseError&&error.upstream?{upstream:error.upstream}:{})},503);
   }
 }
+
+// Shared server-only Firebase transport and verified account identity.
+export {databaseToken, databaseClient, authenticate};
