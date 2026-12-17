@@ -12,4 +12,5 @@
  const message=document.getElementById('pd-startup-message'),retry=document.getElementById('pd-startup-retry');
  if(message)message.textContent='Play2Gether konnte nicht vollständig geladen werden.';
  if(retry)retry.hidden=false;
+ window.P2GRelease?.recover();
 })();

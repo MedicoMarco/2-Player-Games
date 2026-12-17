@@ -41,7 +41,7 @@
  function load(id){
   if(games.has(id))return games.get(id);
   const config=manifest();if(!owns(config,id))return Promise.reject(Error('Unknown game'));
-  const task=(id==='quiz'?loadQuiz(config[id]):config[id].reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve())).then(()=>{complete.add(id)}).catch(error=>{games.delete(id);throw error});
+  const task=(id==='quiz'?loadQuiz(config[id]):config[id].reduce((chain,path)=>chain.then(()=>asset(path)),Promise.resolve())).then(()=>{complete.add(id)}).catch(error=>{games.delete(id);root.P2GRelease?.recover();throw error});
   games.set(id,task);return task;
  }
  function describeError(error){return error?.code==='P2G-ASSET'&&/^[\w.-]+$/.test(error.asset||'')?'Datei: '+error.asset:'Startfehler'}

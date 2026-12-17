@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - index.html
+      - repair.html
+      - _headers
       - app/**
       - robot-forge/**
       - robot-forge.test.cjs

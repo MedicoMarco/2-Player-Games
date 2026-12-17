@@ -7,16 +7,20 @@
   const message=document.getElementById('pd-startup-message'),retry=document.getElementById('pd-startup-retry');
   if(message)message.textContent='Lokaler Speicher oder App-Dateien konnten nicht geladen werden. Spielstände bleiben unverändert.';
   if(retry)retry.hidden=false;
+  window.P2GRelease?.recover();
  };
  try{
   if(!globalThis.P2GStorage)throw Error('Storage module unavailable');
   await P2GStorage.ready;
   for(const entry of document.querySelectorAll('script[type="application/x-p2g-script"][src]')){
    await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src=entry.getAttribute('src');script.async=false;
-    script.onload=resolve;script.onerror=()=>reject(Error('Failed to load '+script.src));
-    document.head.append(script);
+    const original=new URL(entry.getAttribute('src'),document.baseURI);
+    function load(url,retry){
+     const script=document.createElement('script');script.src=url.href;script.async=false;
+     script.onload=resolve;script.onerror=()=>{script.remove();if(retry){const fresh=new URL(original);fresh.searchParams.set('p2g-retry',Date.now().toString());load(fresh,false)}else reject(Error('Failed to load '+original.pathname))};
+     document.head.append(script);
+    }
+    load(original,true);
    });
   }
   for(const callback of window.P2GAfterBoot||[])try{callback()}catch(error){console.warn('Post-start route failed',error)}

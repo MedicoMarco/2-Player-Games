@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 test('Pages routes both Robot Forge URLs to the same-origin friend duel view',async()=>{
  const routes=JSON.parse(readFileSync('_routes.json','utf8'));
  const worker=(await import('../_worker.js')).default;
@@ -32,23 +33,24 @@ test('large embedded WebP map is replaced by original separate previews',()=>{
 test('lazy game script is absent from startup script tags and startup cache',()=>{
  assert.doesNotMatch(html,/<script\s+src="\.\/super-bowling\/game\.js/);
  const m=html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/);
- assert.deepEqual(JSON.parse(m[1]).superbowling,['./super-bowling/game.js?v=4']);
+ assert.match(JSON.parse(m[1]).superbowling[0],/^\.\/super-bowling\/game\.js\?v=4&rev=[a-f0-9]{12}$/);
  assert.doesNotMatch(sw.match(/const APP_ASSETS = .*?;\n/)[0],/super-bowling/);
  assert.match(sw.match(/const LAZY_ASSETS = .*?;\n/)[0],/super-bowling/);
 });
 test('service worker caches lazy assets only after requests; shell and asset URLs remain exact offline',async()=>{
  const app='https://example.test/games/',listeners={},map=new Map();let offline=false,job,network=0;
  const cache={add:async r=>map.set(r.url,new Response('precache '+r.url)),put:async(k,v)=>map.set(typeof k==='string'?k:k.url,v),match:async k=>map.get(typeof k==='string'?k:k.url)?.clone()};
- vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,caches:{keys:async()=>[],open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');return new Response('network '+r.url)}});
+ vm.runInNewContext(sw,{self:{registration:{scope:app},location:{origin:new URL(app).origin},addEventListener:(n,f)=>listeners[n]=f,skipWaiting:async()=>{}},URL,Request,Response,TextEncoder,crypto:webcrypto,caches:{keys:async()=>[],open:async()=>cache},fetch:async r=>{network++;if(offline)throw Error('offline');const u=new URL(typeof r==='string'?r:r.url),path=u.pathname.slice(new URL(app).pathname.length)||'index.html';return new Response(readFileSync(path),{headers:{'Content-Type':path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript'}})}});
  listeners.install({waitUntil:v=>job=v});await job;
- const game=app+'super-bowling/game.js?v=4',preview=app+'previews/blocks.webp';
- assert.ok(map.has(app));const config=JSON.parse(html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]);for(const urls of Object.values(config))for(const url of urls)assert.ok(!map.has(new URL(url,app).href),url+' not precached');assert.ok(map.has(app+'factory-empire/runtime.js?v=7'));assert.ok(!map.has(game));assert.ok(!map.has(preview));
+ const config=JSON.parse(html.match(/<script type="application\/json" id="lazy-game-assets">([\s\S]*?)<\/script>/)[1]);
+ const game=new URL(config.superbowling[0],app).href,preview=app+'previews/blocks.webp';
+ assert.ok(map.has(app));for(const urls of Object.values(config))for(const url of urls)assert.ok(!map.has(new URL(url,app).href),url+' not precached');assert.ok([...map.keys()].some(k=>k.startsWith(app+'factory-empire/runtime.js?v=7&rev=')));assert.ok(!map.has(game));assert.ok(!map.has(preview));
  const get=async url=>{job=undefined;listeners.fetch({request:new Request(url),respondWith:v=>job=v});return job?await job:null};
- assert.equal(await (await get(game)).text(),'network '+game);
- assert.equal(await (await get(preview)).text(),'network '+preview);
+ assert.equal(await (await get(game)).text(),readFileSync('super-bowling/game.js','utf8'));
+ assert.deepEqual(Buffer.from(await (await get(preview)).arrayBuffer()),readFileSync('previews/blocks.webp'));
  offline=true;
- assert.equal(await (await get(game)).text(),'network '+game);
- assert.equal(await (await get(preview)).text(),'network '+preview);
+ assert.equal(await (await get(game)).text(),readFileSync('super-bowling/game.js','utf8'));
+ assert.deepEqual(Buffer.from(await (await get(preview)).arrayBuffer()),readFileSync('previews/blocks.webp'));
  assert.equal(await get(app+'api/push'),null);
 });
 

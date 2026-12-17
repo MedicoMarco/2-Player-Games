@@ -16,3 +16,12 @@
   Cache-Control: no-cache, must-revalidate
 /*.css
   Cache-Control: no-cache, must-revalidate
+
+/repair.html
+  Cache-Control: no-store
+/new-games/*
+  Cache-Control: no-cache, must-revalidate
+/factory-empire/*
+  Cache-Control: no-cache, must-revalidate
+/pulse-circuit/*
+  Cache-Control: no-cache, must-revalidate
