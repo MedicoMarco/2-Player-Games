@@ -152,7 +152,8 @@ const entries=[
  {id:'hollenwacht-turmpfade-v1',title:'Höllenwacht · Turmausbau',body:'Alle sieben Türme haben neue Modelle. Vergleiche Kraft und Meister direkt beim Ausbau. Eine gestrichelte Linie zeigt die neue Reichweite, ein Balken die Ladezeit der Fusion.'},
  {id:'hollenwacht-formationen-v1',title:'Höllenwacht · Neue Formationen',body:'Die Gegner kommen in Gruppen mit wechselnden Abständen. Neue Laufbewegungen und Flügelschläge zeigen ihr Tempo. Bosse entfalten in jeder Phase weitere Flügel. Kraft, Meister und Fusion geben jedem Turm eine eigene Gestalt.'},
  {id:'game-loader-recovery-v1',title:'Play2Gether · Spielstart',body:'Spieldateien können auch bei einem nicht verfügbaren Browser-Cache direkt geladen werden. Fehlermeldungen unterscheiden Dateiprobleme vom Spielstart.'},
- {id:'browser-release-recovery-v2',title:'Play2Gether · Browser-Updates',body:'Dateien erhalten eindeutige Versionsnummern. Die Seite prüft Updates schon vor dem Spielstart und kann eine fehlerhafte Browser-Version neu laden, ohne Spielstände zu löschen.'}
+ {id:'browser-release-recovery-v2',title:'Play2Gether · Browser-Updates',body:'Dateien erhalten eindeutige Versionsnummern. Die Seite prüft Updates schon vor dem Spielstart und kann eine fehlerhafte Browser-Version neu laden, ohne Spielstände zu löschen.'},
+ {id:'browser-cache-repair-v3',title:'Play2Gether · Browser-Reparatur',body:'Die Reparaturseite überprüft zuerst die aktuelle Website und kann anschließend ausschließlich den Anwendungscache zurücksetzen. Spielstände bleiben erhalten.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
