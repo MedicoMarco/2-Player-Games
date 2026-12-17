@@ -12,7 +12,7 @@ export default {
     const response = await env.ASSETS.fetch(request);
     // Allow only trusted same-origin game views to be embedded.
     // The global anti-clickjacking policy remains unchanged everywhere else.
-    if (['/new-games/nordschleife-development/', '/new-games/nordschleife-development/index.html', '/robot-forge/', '/robot-forge/index.html', '/werwolf/', '/werwolf/index.html', '/werwolf/online.html'].includes(path)
+    if (['/new-games/nordschleife-development/', '/new-games/nordschleife-development/index.html', '/robot-forge/', '/robot-forge/index.html', '/werwolf/', '/werwolf/index.html', '/werwolf/online.html','/werwolf/online'].includes(path)
         && response.ok && response.headers.get('content-type')?.includes('text/html')) {
       const headers = new Headers(response.headers);
       headers.set('X-Frame-Options', 'SAMEORIGIN');
