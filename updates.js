@@ -148,7 +148,8 @@ const entries=[
  {id:'profile-xp-prestige-v1',title:'Profil · XP und Banner',body:'Bestehende und neue Erfolge bringen jeweils 100 XP. Dein Level steigt automatisch; 20 individuelle Profilbanner lassen sich durch Erfolge freischalten.'},
  {id:'community-trend-v1',title:'Startseite · Globaler Trend',body:'Der Trend basiert jetzt auf der gemessenen Spielzeit aller synchronisierten Konten. Neuere Spielzeit und die Zahl der aktiven Spieler werden stärker gewichtet. Dein persönlicher Fokus bleibt unabhängig.'},
  {id:'hollenwacht-menu-count-v1',title:'Höllenwacht · Kartenfortschritt',body:'Das Spielmenü zeigt jetzt den Fortschritt über alle 20 Karten an.'},
- {id:'hollenwacht-monsterpfade-v1',title:'Höllenwacht · Sechs neue Monster',body:'Frostwölfe sprinten zum Höllenherz, Sporenbrüter teilen sich und Leererochen schützen sich mit einem Schleier. Das Feldhandbuch erklärt alle sechs Monster. Die Karten haben neue Wege und Runensymbole, die späten Wellen und Bosse sind neu abgestimmt.'}
+ {id:'hollenwacht-monsterpfade-v1',title:'Höllenwacht · Sechs neue Monster',body:'Frostwölfe sprinten zum Höllenherz, Sporenbrüter teilen sich und Leererochen schützen sich mit einem Schleier. Das Feldhandbuch erklärt alle sechs Monster. Die Karten haben neue Wege und Runensymbole, die späten Wellen und Bosse sind neu abgestimmt.'},
+ {id:'hollenwacht-turmpfade-v1',title:'Höllenwacht · Turmausbau',body:'Alle sieben Türme haben neue Modelle. Vergleiche Kraft und Meister direkt beim Ausbau. Eine gestrichelte Linie zeigt die neue Reichweite, ein Balken die Ladezeit der Fusion.'}
 ];
 const KEY='play2gether.seenUpdates.v1';
 function parse(raw){try{const a=JSON.parse(raw||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(_){return new Set()}}
