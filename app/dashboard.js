@@ -265,7 +265,18 @@ const cloudDetails=el('details','pd-settings-accordion'),cloudHost=el('div','pd-
 cloudSummary.append(el('strong','','Spielstände verwalten'));
 cloudDetails.append(cloudSummary,cloudHost);cloudPanel.append(el('h2','','Cloud-Spielstände'),cloudStatus,cloudExplain,cloudAction,cloudLogin,cloudDetails);
 cloudDetails.addEventListener('toggle',()=>{if(cloudDetails.open)refreshCloud(true);else root.GameSaveConflictUI?.closeInline?.(cloudHost)});
-sections.settings.append(cloudPanel,settingsPanel,settingsDetails);
+const browserDetails=el('details','pd-settings-accordion'),browserSummary=el('summary','pd-settings-summary');
+browserSummary.append(el('strong','','Browser & Speicher'));
+const repairStatus=el('p','pd-muted');repairStatus.setAttribute('role','status');
+const repairButton=button('Anwendungscache erneuern',async()=>{
+ if(repairButton.disabled)return;
+ if(!root.P2GRelease?.repair){repairStatus.textContent='Bitte lade die Seite neu.';return}
+ repairButton.disabled=true;
+ try{await root.P2GRelease.repair(message=>{repairStatus.textContent=message})}
+ finally{repairButton.disabled=false}
+},'pd-button');
+browserDetails.append(browserSummary,el('p','pd-muted','Bei Ladeproblemen: Nur die zwischengespeicherten App-Dateien erneuern. Spielstände, Konto und Einstellungen bleiben erhalten.'),repairButton,repairStatus);
+sections.settings.append(cloudPanel,settingsPanel,settingsDetails,browserDetails);
 const updateList=el('div','pd-update-list');sections.updates.append(updateList);
 main.append(head,conflicts,...Object.values(sections),footer);layout.append(sidebar,main);
 for(const node of oldChildren){if(node===footer||node===grid||node===conflicts)continue;legacy.append(node)}

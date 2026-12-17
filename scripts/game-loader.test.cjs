@@ -42,3 +42,29 @@ test('service worker rejects mixed-version executable bytes rather than running 
  listeners.fetch({request:new Request(new URL(config.pong[0],origin+'/')),respondWith:p=>result=p});
  assert.ok(result);assert.equal((await result).status,503);assert.equal(network,1);
 });
+
+test('inline repair only clears this app cache entries, preserves saves and reloads the same URL',async()=>{
+ const removed=[],navigations=[],notices=[],calls=[],scope='https://example.test/games/';
+ const own={url:scope+'app/core.js'},other={url:'https://example.test/other/app.js'};
+ const root={dataset:{p2gRelease:'aaaaaaaaaaaaaaaaaaaa',pdBoot:'ready'}};
+ const target={document:{documentElement:root,baseURI:scope,hidden:false,body:{classList:{contains:()=>false}},addEventListener(){}},navigator:{onLine:true,serviceWorker:{register:async()=>({update:async()=>{}}),addEventListener(){}}},location:{href:scope+'?room=ABC',replace:v=>navigations.push(v)},sessionStorage:{getItem:()=>null,setItem(){},removeItem:k=>calls.push(k)},URL,AbortSignal,fetch:async()=>new Response('<html data-p2g-release="aaaaaaaaaaaaaaaaaaaa">'),setTimeout:()=>0,addEventListener(){},Date,
+  caches:{keys:async()=>['play2gether-pwa-old','unrelated-cache'],open:async name=>{assert.equal(name,'play2gether-pwa-old');return {keys:async()=>[own,other],delete:async request=>{removed.push(request.url);return true}}}},
+  P2GStorage:{status:()=>({mode:'indexeddb'}),flush:async()=>{calls.push('save');return true}},GameSaves:{flush:async()=>calls.push('cloud')}
+ };
+ target.window=target;
+ vm.runInNewContext(fs.readFileSync('app/release-boot.js','utf8'),target);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(await target.P2GRelease.repair(message=>notices.push(message)),true);
+ assert.deepEqual(removed,[own.url]);assert.deepEqual(calls,['cloud','save','p2g-release-repair']);assert.equal(navigations.length,1);
+ assert.equal(new URL(navigations[0]).searchParams.get('room'),'ABC');
+});
+test('inline repair refuses to clear cache during a game or after failed save flush',async()=>{
+ const root={dataset:{p2gRelease:'aaaaaaaaaaaaaaaaaaaa',pdBoot:'ready'}},notices=[];
+ const target={document:{documentElement:root,baseURI:'https://example.test/',hidden:false,body:{classList:{contains:()=>false}},addEventListener(){}},navigator:{onLine:true},location:{href:'https://example.test/',replace:()=>assert.fail('unexpected reload')},sessionStorage:{getItem:()=>null},URL,AbortSignal,fetch:async()=>new Response('<html data-p2g-release="aaaaaaaaaaaaaaaaaaaa">'),setTimeout:()=>0,addEventListener(){},Date,caches:{keys:async()=>assert.fail('unexpected cache cleanup')},P2GStorage:{status:()=>({mode:'indexeddb'}),flush:async()=>false},cur:{}};
+ target.window=target;
+ vm.runInNewContext(fs.readFileSync('app/release-boot.js','utf8'),target);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(await target.P2GRelease.repair(x=>notices.push(x)),false);assert.match(notices.at(-1),/Spiel/);
+ target.cur=null;
+ assert.equal(await target.P2GRelease.repair(x=>notices.push(x)),false);assert.match(notices.at(-1),/gespeichert/);
+});
