@@ -1,4 +1,4 @@
-import { CORE, PARTS, PAINTS, validate, arenaBuild } from './workshop.js';
+import { CORE, PARTS, PAINTS, SERIES, validate, arenaBuild } from './workshop.js';
 import { ALL_ARENAS as VENUES, LEAGUE_TRACKS } from './venues.js';
 
 const STARTER_PARTS = ['core', 'deck', 'wheel', 'buffer', 'pulse', 'stabilizer', 'light', 'lightframe', 'skid',
@@ -374,6 +374,16 @@ export function trainingRivals(budget,count) {
   return rivals;
 }
 
+// A damage target is an extra route to victory only on the first three fixtures.
+// Replays for missing stars and cup matches use the standard arena rules.
+export function rookieTarget(career, bot) {
+  if (!bot || career.wins.includes(bot.id)) return 0;
+  const target = [85, 95, 130][OPPONENTS.indexOf(bot)];
+  if (!target) return 0;
+  const defeats = career.results.filter(row => row.bot === bot.id && row.winner === 1).length;
+  return target - 15 * Math.min(2, defeats);
+}
+
 export function matchOptions(bot, career, tournament = false) {
   const opponent = opponentDesign(bot);
   const event = !tournament && rivalEvent(career, bot);
@@ -393,6 +403,7 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
+    rookieTarget: tournament ? 0 : rookieTarget(career, bot),
     opponentArmor: 1 - .30*novice + .16*elite,
     ai: {
       ...style, tactic: event?.style ?? bot.style,
@@ -446,7 +457,7 @@ export function restoreCareer(raw, builds) {
   const claimed = previous && Array.isArray(raw.claimed) ? raw.claimed : [];
   const highest = LEAGUES.findLast(item => leagueStatus({ wins }, item.id).reached).id;
   const division = previous && Number.isInteger(raw.division) ? bounded(raw.division, highest) : highest;
-  return {
+  const career = {
     version: 1, fixedSeason: true, credits: previous ? bounded(raw.credits) : 360, points: previous ? bounded(raw.points) : 3,
     division, losses: division ? bounded(raw.losses, 2) : 0,
     claimed: [...new Set(claimed.filter(id => typeof id === 'string' && /^[0-4]-(tour|style|rival|trial)$/.test(id)))],
@@ -460,6 +471,11 @@ export function restoreCareer(raw, builds) {
     training: previous ? bounded(raw.training, LESSONS.length) : 0,
     total: Math.max(history.length, bounded(raw?.total)),
   };
+  career.pilot = null;
+  if (previous && raw.pilot) selectPilot(career, raw.pilot);
+  career.teamPart = previous && TEAM_PARTS.includes(raw.teamPart) && career.owned.includes(raw.teamPart)
+    ? raw.teamPart : null;
+  return career;
 }
 
 export function leagueStatus(career, tier) {
@@ -525,6 +541,54 @@ export function totalStars(career) {
   return OPPONENTS.reduce((n,bot)=>n+starCount(career,bot),0);
 }
 
+// Career loaners give a taste of different weapons without granting
+// workshop parts or using a garage bay. Existing medals count retroactively.
+const TEAM = [
+  ['punch', 0], ['vault', null], ['drum', 4], ['spiral', 8], ['claw', 14],
+  ['pendulum', 22], ['twins', 34], ['tandem', 50], ['trio', 72],
+];
+
+// Each chassis has a free upper socket and at least 10 BP to spare in league 1.
+const TEAM_PARTS = ['armor', 'beacon', 'reverse', 'thermal', 'honeycomb', 'keel', 'launch', 'boostcooler', 'bracecooler'];
+
+export function teamParts(career) {
+  return TEAM_PARTS.map(type => TECH.get(type)).filter(item => blueprint(career, item.id).unlocked);
+}
+
+export function fitTeamPart(career, type, price = 0) {
+  if (type !== null && !TEAM_PARTS.includes(type)) return false;
+  if (type && !career.owned.includes(type)) {
+    const item = TECH.get(type);
+    if (price !== item.points || !researchTech(career, item)) return false;
+  } else if (price) return false;
+  career.teamPart = type;
+  return true;
+}
+
+export function teamRoster(career) {
+  const stars = totalStars(career);
+  return TEAM.map(([type, target]) => ({
+    type, name: SERIES[type].name, weapon: SERIES[type].label ?? PARTS[type].name, target,
+    unlocked: target === null ? career.total > 0 || stars > 0 : stars >= target,
+  }));
+}
+
+export function selectPilot(career, type) {
+  if (type !== null && !teamRoster(career).some(item => item.type === type && item.unlocked)) return false;
+  career.pilot = type;
+  return true;
+}
+
+export function teamBuild(career, type = career.pilot) {
+  if (!type || !teamRoster(career).some(item => item.type === type && item.unlocked)) return null;
+  const build = arenaBuild(type);
+  const part = career.teamPart;
+  if (TEAM_PARTS.includes(part) && career.owned.includes(part)) {
+    build.parts.push({ ...CORE, type: part, level: 1, paint: SERIES[type].accent });
+  }
+  return build;
+}
+
 export const TROPHY_PAINTS = [
   ['Aurora','#151452','#36ffce','slash',3],
   ['Sonnenwind','#6b112d','#ffcb59','rally',12],
@@ -544,7 +608,7 @@ export function nextPaint(career){
 export function duelStats(session) {
   const p=session.player;
   return {rush:p.rushHits||0, score:Math.floor(p.points),
-    parts:session.opponent.modules.filter(m=>m.detached).length, combo:p.bestChain||0};
+    parts:session.opponent.modules.filter(m=>m.part?.type!=='core' && (m.detached || m.hp<=0)).length, combo:p.bestChain||0};
 }
 
 export function winReward(bot, first) {
@@ -565,6 +629,7 @@ export function recordResult(career, bot, matchId, winner, own, other, stats = {
   if (!canPlay(career, bot) || career.results.some(record => record.id === matchId) || ![-1, 0, 1].includes(winner)) return null;
   const won = winner === 0;
   const first = won && !career.wins.includes(bot.id);
+  const previousTeam = teamRoster(career);
   const paint=nextPaint(career);
   const reward = winReward(bot, first);
   const credits = won ? reward.credits
@@ -613,7 +678,8 @@ export function recordResult(career, bot, matchId, winner, own, other, stats = {
   career.points = bounded(career.points + result.points);
   career.results = [result, ...career.results].slice(0, MAX_RESULTS);
   career.total = bounded(career.total + 1);
-  return result;
+  const recruit = teamRoster(career).find((item, index) => item.unlocked && !previousTeam[index].unlocked);
+  return recruit ? { ...result, recruit: recruit.type } : result;
 }
 
 // Walk the prerequisite branches once, in the order they can be researched.

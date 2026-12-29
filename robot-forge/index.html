@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#14182d">
-  <meta name="description" content="Baue deinen eigenen 3D-Roboter und tritt in der Forge Hall an.">
+  <meta name="description" content="Schleudere Rivalen in die Bande, sammle Sterne und schalte neun Kampfroboter für dein Werksteam frei.">
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=210">
+  <link rel="stylesheet" href="./lobby.css?v=211">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
@@ -16,7 +16,7 @@
         "./cloud.js": "./cloud.js?v=208-idb",
         "./peer-host.js": "./peer-host.js?v=206",
         "./camera.js": "./camera.js?v=210",
-        "./career.js": "./career.js?v=210",
+        "./career.js": "./career.js?v=211",
         "./replay.js": "./replay.js?v=205-p2g17",
         "./venues.js": "./venues.js?v=207",
         "./bodywork.js": "./bodywork.js?v=199",
@@ -25,12 +25,12 @@
         "./graphics.js": "./graphics.js?v=185",
         "./stadium.js": "./stadium.js?v=206",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
-        "./storage.js": "./storage.js?v=208-idb",
-        "./arena.js": "./arena.js?v=210",
+        "./storage.js": "./storage.js?v=211",
+        "./arena.js": "./arena.js?v=211",
         "./view.js": "./view.js?v=210",
         "./sound.js": "./sound.js?v=210",
         "./ui.js": "./ui.js?v=197",
-        "./progress-view.js": "./progress-view.js?v=206",
+        "./progress-view.js": "./progress-view.js?v=211",
         "./online-state.js": "./online-state.js?v=210",
         "./online.js": "./online.js?v=207"
       }
@@ -198,8 +198,11 @@
             <span id="gear-icons"></span>
           </button>
           <div class="play-stack">
-            <button type="button" id="quick-test"><i data-icon="drive"></i>Testfahrt</button>
-            <button type="button" id="play-key" data-open="play-dialog"><i data-icon="play"></i>Spielen</button>
+            <div id="career-launch"></div>
+            <div class="other-modes">
+              <button type="button" id="quick-test"><i data-icon="drive"></i>Testfahrt</button>
+              <button type="button" id="play-key" data-open="play-dialog"><i data-icon="grid"></i>Alle Modi</button>
+            </div>
           </div>
         </div>
       </div>
@@ -283,6 +286,7 @@
           <p id="match-copy"></p>
           <div class="ffa-board" id="ffa-results" hidden></div>
           <p id="match-reward" hidden></p>
+          <div id="career-encore" hidden></div>
           <button type="button" id="rank-confirm" hidden>Ergebnis bestätigen</button>
           <div class="actions">
             <button id="resume" class="primary" type="button">Fortsetzen</button>
@@ -407,6 +411,7 @@
   </dialog>
   <dialog id="loadout-dialog" class="sheet" aria-labelledby="load-heading">
     <div class="sheet-title"><h2 id="load-heading">Ausrüstung</h2><button class="icon-key" aria-label="Schließen" data-close><i data-icon="close"></i></button></div>
+    <p id="team-loadout" hidden></p>
     <label id="garage-shell" class="module-select">Karosserie<select id="shell-preview" aria-label="Karosserie in der Garage"></select></label>
     <button id="open-paint" type="button" class="wide"><i data-icon="paint"></i> Lackierung</button>
     <div id="series-bindings" class="binding-list"></div>
@@ -416,6 +421,8 @@
     <div class="sheet-title"><h2 id="bots-heading">Bot wechseln</h2><button class="icon-key" aria-label="Schließen" data-close><i data-icon="close"></i></button></div>
     <div id="garage">
       <div id="owned">
+        <span class="eyebrow">Werksteam · Liga &amp; Testfahrt</span>
+        <div id="garage-team"></div>
         <span class="eyebrow" id="garage-capacity"></span>
         <div id="builds" class="builds"></div>
         <div class="toolbar"><button id="new-build" class="primary" type="button">+ Neuer Bot</button><button id="duplicate-build" type="button">Duplizieren</button></div>
@@ -535,7 +542,7 @@
   <script src="../app/storage.js?rev=1450a9dd3d36"></script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js?v=3"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=210"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=211"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.hash === '#modus=freund' && window !== parent) {

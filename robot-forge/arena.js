@@ -188,7 +188,7 @@ export function createSession(parts, practice, name, options = {}) {
   const pairsByKey = new Map(enemyPairs.map(pair => [pairKey(pair.a, pair.b), pair]));
   const alive = robot => robot.modules[0].hp > 0 && robot.outAt == null;
   const session = { player, teammate, opponent, robots, coop, ffa, effects, fragments, venue: venueId, arena: venue.name,
-    elapsed: 0, result: null, step, dispose };
+    rookieTarget: options.rookieTarget || 0, elapsed: 0, result: null, step, dispose };
 
   // Only free practice can stage a hit. Never change the saved design or award points.
   if (practice) session.testHit = index => {
@@ -1125,6 +1125,9 @@ export function createSession(parts, practice, name, options = {}) {
       const reason = mobilityKO ? (playerDown&&opponentDown?'Doppel-K. o.':'K. o. durch Bewegungsunfähigkeit') : !coop ? 'Kern deaktiviert' : playerDown && opponentDown ? 'Alle Kerne deaktiviert'
         : playerDown ? 'Beide Teamkerne deaktiviert' : 'Bosskern deaktiviert';
       session.result = { winner: playerDown === opponentDown ? -1 : playerDown ? 1 : 0, reason };
+    }
+    else if (session.rookieTarget && Math.round(player.points) >= session.rookieTarget) {
+      session.result = { winner: 0, reason: 'Punkteziel erreicht' };
     }
     else if (session.elapsed >= DURATION - DT / 2) {
       const delta = Math.round(player.points) - Math.round(opponent.points);

@@ -44,10 +44,17 @@ export function restoreBook(raw) {
   for (const key of ['sound', 'commentator', 'invertOrbit']) {
     if (typeof data.settings?.[key] === 'boolean') settings[key] = data.settings[key];
   }
+  const career = restoreCareer(data.career, builds);
+  // Previous installs saved an empty garage on first launch, before any duel.
+  if (!Object.hasOwn(data.career ?? {}, 'pilot') && !career.total && !career.wins.length) {
+    const untouched = builds.length === 1 && builds[0].id === 'starter' && builds[0].name === 'Funke'
+      && JSON.stringify(normalizeParts(builds[0].parts)) === JSON.stringify(normalizeParts(base));
+    career.pilot = untouched ? 'punch' : null;
+  }
   return {
     version: 1, revision: Number.isSafeInteger(data.revision) && data.revision > 0 ? data.revision : 0,
     builds, active: builds.some(build => build.id === data.active) ? data.active : builds[0].id, settings,
-    career: restoreCareer(data.career, builds),
+    career,
     tournaments: restoreTournaments(data.tournaments),
   };
 }

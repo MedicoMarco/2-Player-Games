@@ -59,6 +59,8 @@ let recentExpanded=false;const recentToggle=button('Gesamter Spielverlauf',()=>{
 const friendsSection=el('section','pd-section'),friendHead=el('div','pd-section-head'),friendGameGrid=el('div','pd-home-grid');
 friendHead.append(el('h2','','Mit Freunden spielen'),button('Multiplayer',()=>navigate('multi'),'pd-link'));friendsSection.append(friendHead,friendGameGrid);
 focusGrid.append(homeHero,trendHero);focusPanel.append(focusHeading,focusGrid);const onlineHome=el('div','pd-home-presence');home.append(focusPanel,recentSection,friendsSection,onlineHome);
+const forgeSpot=el('aside','pd-forge-spot');
+forgeSpot.hidden=true;focusPanel.append(forgeSpot);
 const toolbar=el('div','pd-toolbar'),filters=el('div','pd-filters'),modeBar=el('div','pd-modes');
 const [genreLabel,genres]=selectField('Genre',[['all','Alle Genres'],...Object.keys(KC).sort((a,b)=>a.localeCompare(b,'de')).map(v=>[v,v])],'all');
 genreLabel.classList.add('pd-genre-picker');genres.onchange=()=>{genre=genres.value;renderCatalog()};
@@ -422,9 +424,23 @@ function renderCatalog(){
  resultCount.textContent=filtered.length+' von '+GAMES.length+' Spielen';
  for(const [id,b] of Object.entries(modeButtons))b.setAttribute('aria-pressed',String(mode===id));favFilter.setAttribute('aria-pressed',String(favoriteOnly));cupToggle.setAttribute('aria-pressed',String(cupEdit));cupControls.hidden=!cupEdit;
 }
+// Keep measured trends and personal picks intact. Never show the feature twice.
+function showForgeSpot(){
+ const forge=game('robotforge');
+ forgeSpot.hidden=!forge||[trendHero,homeHero].some(hero=>hero.dataset.focusGame==='robotforge')||!!readPrefs().hideForgeTeam;
+ if(forgeSpot.hidden||forgeSpot.childElementCount)return;
+ const copy=el('div','pd-forge-copy');
+ copy.append(el('strong','','Neu in Robot Forge'),el('span','','Nach deinem ersten Duell gehört Komet mit seiner Hebegabel zum Team.'));
+ const hide=button('×',()=>{forgeSpot.hidden=true;writePref('hideForgeTeam',true)},'pd-link');
+ hide.setAttribute('aria-label','Hinweis zu Robot Forge ausblenden');
+ forgeSpot.append(cover(forge,'pd-forge-cover'),copy,button('Zur Arena',()=>openDetail(forge.id),'pd-primary'),hide);
+}
 function paintFocus(target,g,label){
+ target.dataset.focusGame=g?.id||'';
+ showForgeSpot();
  target.style.setProperty('--focus-accent',g?gameAccent(g):target===trendHero?'#db924e':'#76ad80');
  const copy=el('div','pd-hero-copy');copy.append(el('span','pd-eyebrow',label),el('h2','',g?g.n:'Spiele entdecken'));
+ if(g?.id==='robotforge')copy.append(el('p','pd-forge-intro','Hol dir Komet nach dem ersten Duell. Sammle Sterne für dein Werksteam.'));
  if(g){const play=button('Jetzt spielen',()=>openDetail(g.id),'pd-primary');play.prepend(icon('play'));copy.append(play);target.replaceChildren(copy,cover(g,'pd-hero-art'))}
  else {const art=el('div','pd-hero-art pd-trend-empty');art.append(icon('trend'));target.replaceChildren(copy,art)}
 }

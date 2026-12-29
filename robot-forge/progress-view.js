@@ -1,5 +1,6 @@
-import { PARTS, partHealth } from './workshop.js';
+import { PARTS, arenaBuild, partHealth, validate } from './workshop.js';
 import { LEAGUES, LESSONS, RESEARCH, bayOffer, designIssues, leagueStatus, opponentById, opponentDesign,
+  teamRoster, teamBuild, teamParts, rookieTarget,
   nextPaint, totalStars, starCount, duelChallenge, blueprint, moduleName, nextBlueprints, rivalDesign, rivalEvent, leagueJobs, leagueTitle, scheduledOpponent, researchBlock, researchPlan, upgradeOffer, winReward } from './career.js';
 import { ALL_ARENAS as VENUES } from './venues.js';
 import { bracket, PLAYER, ROUND_NAMES } from './tournament.js';
@@ -60,6 +61,96 @@ function leaguePicker(career, selected, actions) {
   return pick;
 }
 
+function teamProgress(career) {
+  const team = teamRoster(career), next = team.find(item => !item.unlocked);
+  const row = el('div', '', 'team-progress');
+  if (!next) {
+    row.append(el('strong', 'Werksteam komplett · 9/9'));
+    return row;
+  }
+  const bar = el('progress');
+  bar.max = next.target ?? 1;
+  bar.value = next.target ? totalStars(career) : 0;
+  const goal = next.target ? '★ ' + bar.value + ' / ' + next.target : '1 Duell abschließen';
+  bar.setAttribute('aria-label', 'Fortschritt für ' + next.name);
+  row.append(el('span', goal), el('strong', next.name + ' · ' + next.weapon), bar);
+  return row;
+}
+
+export function updateCareerLaunch(target, career, pilot, actions) {
+  const bot = scheduledOpponent(career, career.division);
+  target.replaceChildren();
+  if (!bot) return;
+  const change = command('', () => actions.navigate('career'), 'launch-pilot');
+  const image = actions.previewBot(bot.id, opponentDesign(bot));
+  if (image) change.append(image);
+  const info = el('span');
+  const goal = rookieTarget(career, bot);
+  info.append(el('small', !career.total ? 'Karriere · Dein Debüt' : LEAGUES[bot.tier].name),
+    el('b', VENUES[rivalEvent(career, bot)?.venue ?? bot.venue].name));
+  change.append(info, el('strong', '›'));
+  change.setAttribute('aria-label', 'Karriere öffnen und Bot wählen · ' + pilot.name);
+  const play = command('', () => actions.duel(bot), 'launch-fight');
+  play.append(el('b', (bot.boss ? 'Finale' : 'Duell') + ' gegen ' + bot.name),
+    el('small', goal ? goal + ' Punkte oder K. o.' : '★ ' + duelChallenge(bot).count + ' ' + duelChallenge(bot).label));
+  target.append(change, play, teamProgress(career));
+}
+
+function teamPanel(career, active, actions) {
+  const section = el('section', '', 'panel team-panel');
+  const team = teamRoster(career);
+  const heading = el('div', '', 'team-heading');
+  heading.append(el('h3', 'Werksteam · ' + team.filter(item => item.unlocked).length + '/9'), teamProgress(career));
+  const grid = el('div', '', 'team-grid');
+  const own = { type: null, name: active.name, unlocked: true, weapon: 'Eigener Bot' };
+  for (const item of [own, ...team]) {
+    const pick = command('', () => actions.pickPilot(item.type), 'team-pick', !item.unlocked);
+    const preview = item.type ? (teamBuild(career, item.type) || arenaBuild(item.type)) : active;
+    const image = actions.previewBot(item.type ? 'team-' + item.type + '-' + (item.unlocked ? career.teamPart : null) : 'garage', preview.parts);
+    if (image) pick.append(image);
+    pick.dataset.pilot = item.type ?? 'garage';
+    pick.setAttribute('aria-pressed', String(career.pilot === item.type));
+    const lock = item.target ? '★ ' + item.target : '1 Duell';
+    pick.append(el('b', item.name), el('small', item.unlocked ? item.weapon : lock));
+    grid.append(pick);
+  }
+  section.append(heading, grid);
+  const options = teamParts(career);
+  if (options.length) {
+    const slot = el('div', '', 'team-slot');
+    const select = el('select');
+    select.id = 'team-part';
+    select.setAttribute('aria-label', 'Zusatz für alle Teambots');
+    select.append(new Option('Kein Zusatz', ''));
+    for (const item of options) {
+      const cost = career.owned.includes(item.type) ? '' : ' · ' + item.points + ' FP';
+      select.append(new Option(moduleName(item) + cost, item.type));
+    }
+    select.value = career.teamPart ?? '';
+    const hint = el('small');
+    const apply = command('', () => {
+      const item = options.find(row => row.type === select.value);
+      actions.fitTeam(select.value || null, item && !career.owned.includes(item.type) ? item.points : 0);
+    }, 'primary');
+    function updateSlot() {
+      const type = select.value || null;
+      const item = options.find(row => row.type === type);
+      const installed = type === career.teamPart;
+      const purchase = type && !career.owned.includes(type);
+      const block = purchase && researchBlock(career, item);
+      apply.disabled = installed || !!block;
+      apply.textContent = installed ? 'Aktiv' : purchase ? 'Erforschen & montieren · ' + item.points + ' FP' : type ? 'Montieren' : 'Abnehmen';
+      hint.textContent = block || (type ? PARTS[type].info : 'Ein Zusatz gilt für alle Teambots. Wechseln ist kostenlos.');
+    }
+    select.onchange = updateSlot;
+    updateSlot();
+    slot.append(el('b', 'Teamzusatz · ' + career.points + ' FP'), select, hint, apply);
+    section.append(slot);
+  }
+  section.append(el('small', 'Teambots fährst du in der Liga. In der Werkstatt baust du deinen eigenen Bot für alle Modi.'));
+  return section;
+}
+
 function leagueMission(career, league, status, check, actions) {
   const mission = el('section', '', 'league-mission');
   const bot = scheduledOpponent(career, league.id);
@@ -73,7 +164,9 @@ function leagueMission(career, league, status, check, actions) {
     const destination = LEAGUES[league.id + 1];
     const objective = status.completed ? 'Bonusduell · Sterne sammeln' : bot.boss ? destination ? 'Sieg für den Aufstieg in die ' + destination.name : 'Gewinne die Meisterschaft'
       : `Qualifikation · ${status.wins + 1}/${status.required}`;
-    info.append(el('small', objective), el('h3', 'Besiege ' + bot.name), el('p', VENUES[rivalEvent(career, bot)?.venue ?? bot.venue].name), rail,
+    const goal = rookieTarget(career, bot);
+    info.append(el('small', objective), el('h3', 'Besiege ' + bot.name), el('p', VENUES[rivalEvent(career, bot)?.venue ?? bot.venue].name +
+      (goal ? ' · ' + goal + ' Punkte oder K. o.' : '')), rail,
       el('b', `+${reward.points} FP · +${reward.credits} Spielgeld`, 'mission-prize'));
     const task=duelChallenge(bot), mask=career.medals[bot.id];
     const stars=el('div','','duel-stars');
@@ -87,7 +180,7 @@ function leagueMission(career, league, status, check, actions) {
     if (plans.length) info.append(el('p', (plans.length > 1 ? 'Baupläne · ' : 'Bauplan · ') + plans.map(moduleName).join(' + ')));
     if (bot.boss) info.append(el('p', '★ Titel · ' + leagueTitle(league.id).title));
     const rivalBudget=opponentDesign(bot).reduce((sum,p)=>sum+PARTS[p.type].cost,0);
-    info.append(el('p',`Dein Bauplan: ${check.total} / ${league.budget} BP · Gegner: ${rivalBudget} BP`));
+    info.append(el('p',`Dein Bot · ${check.total} / ${league.budget} BP · Gegner · ${rivalBudget} BP`));
     mission.append(info);
     const image = actions.previewBot(bot.id, opponentDesign(bot));
     if (image) mission.append(image);
@@ -148,10 +241,11 @@ function jobBoard(career, tier, check, actions) {
 function careerScreen(career, active, selected, actions) {
   const league = LEAGUES[selected];
   const status = leagueStatus(career, selected);
-  const head = progressHeader(league.name, `${active.name} · ${league.budget} Baupunkte · Liga ${selected + 1}/5`, career);
+  const pilot = teamBuild(career);
+  const head = progressHeader(league.name, `${(pilot || active).name} · ${league.budget} Baupunkte · Liga ${selected + 1}/5`, career);
   const picks = leaguePicker(career, selected, actions);
   const list = el('section', '', 'panel opponent-list');
-  const check = designIssues(career, active.parts, league.budget);
+  const check = pilot ? validate(pilot.parts, league.budget) : designIssues(career, active.parts, league.budget);
   const mission = leagueMission(career, league, status, check, actions);
   const paint=nextPaint(career);
   const trophy=el('div','','trophy-road');
@@ -186,7 +280,7 @@ function careerScreen(career, active, selected, actions) {
   if(paint)list.append(trophy);
   const body = el('div', '', 'career-body');
   body.append(list, records);
-  const sections = [head, picks, mission];
+  const sections = [head, picks, mission, teamPanel(career, active, actions)];
   if (career.division === selected) {
     const rules = el('div', '', 'league-rules');
     const next = LEAGUES[selected + 1];
@@ -435,12 +529,67 @@ function tournamentScreen(state, actions) {
   return [heading, controls, columns];
 }
 
-export function showCareerReward(banner, bot, result, earned) {
+export function showCareerReward(banner, bot, result, earned, career, active, actions, unlocked) {
   const rewards = banner.querySelector('#match-reward');
   const back = banner.querySelector('#return-career');
   const chip = text => rewards.append(el('span', text));
   rewards.replaceChildren();
-  if(result.stars!=null)rewards.append(el('span','★ '+result.stars+'/3'+(result.bonus?' · '+result.bonus+' Bonus':'') ,'medal'));
+  const task = duelChallenge(bot), mask = career.medals[bot.id];
+  const encore = banner.querySelector('#career-encore');
+  const goals = el('div', '', 'earned-stars');
+  for (const [done, label] of [[career.wins.includes(bot.id), 'Sieg'], [mask & 1, task.count + ' ' + task.label], [mask & 2, 'Sieg ≤ ' + task.speed + ' s']]) {
+    const star = el('span', '', done ? 'earned' : '');
+    star.append(el('b', done ? '★' : '☆'), el('small', label));
+    goals.append(star);
+  }
+  encore.replaceChildren(goals);
+  const team = teamRoster(career);
+  const recruit = team.find(item => item.type === result.recruit);
+  const next = scheduledOpponent(career, career.division);
+  const pilot = teamBuild(career) || active;
+  if (result.winner !== 0 && next === bot && rookieTarget(career, bot)) {
+    banner.querySelector('#match-copy').textContent += ' · Revanche ab ' + rookieTarget(career, bot) + ' Punkten';
+  }
+  if (recruit) {
+    const unlock = el('div', '', 'team-unlock');
+    const image = actions.previewBot('team-' + recruit.type + '-' + career.teamPart, teamBuild(career, recruit.type).parts);
+    if (image) unlock.append(image);
+    const intro = el('div');
+    intro.append(el('small', 'Neu im Werksteam'), el('b', recruit.name + ' · ' + recruit.weapon),
+      el('span', actions.pilotHint(recruit.type)));
+    unlock.append(intro);
+    encore.append(unlock);
+  } else if (result.winner !== 0) {
+    const tip = career.pilot ? actions.pilotHint(career.pilot) : 'Triff die Seite mit Boost. Weiche dann rückwärts aus und nimm erneut Anlauf.';
+    encore.append(el('p', tip, 'rematch-tip'));
+  }
+  encore.append(teamProgress(career));
+  const part = teamParts(career).find(item => unlocked.includes(item) && !researchBlock(career, item));
+  if (career.pilot && part) {
+    const fit = command(moduleName(part) + ' fürs Team erforschen & montieren · ' + part.points + ' FP', () => {
+      if (!actions.fitTeam(part.type, part.points)) return;
+      fit.disabled = true;
+      fit.textContent = '✓ ' + moduleName(part) + ' montiert · ' + career.points + ' FP übrig';
+      if (recruit) {
+        const preview = actions.previewBot('team-' + recruit.type + '-' + part.type, teamBuild(career, recruit.type).parts);
+        if (preview) encore.querySelector('.team-unlock img')?.replaceWith(preview);
+      }
+    }, 'reward-fit');
+    fit.title = PARTS[part.type].info;
+    encore.append(fit);
+  }
+  if (next) {
+    const rematch = next === bot && result.winner !== 0;
+    const label = (rematch ? 'Revanche' : next.boss ? 'Finale' : 'Weiter') + ' gegen ' + next.name;
+    const again = command(label + ' · ' + pilot.name, () => actions.duel(next), recruit ? 'keep-pilot' : 'primary');
+    if (recruit) {
+      const tryBot = command((rematch ? 'Revanche mit ' : 'Mit ') + recruit.name + ' gegen ' + next.name, () => actions.pickPilot(recruit.type, next), 'primary');
+      encore.append(tryBot);
+      again.textContent = 'Mit ' + pilot.name + ' fahren';
+    }
+    encore.append(again);
+  }
+  encore.hidden = false;
   if(result.paint)chip('Neuer Lack · '+result.paint);
   if(result.record)chip('Bestzeit '+result.record.toFixed(1)+' s');
   chip('+' + result.credits + ' Spielgeld');
@@ -451,6 +600,7 @@ export function showCareerReward(banner, bot, result, earned) {
   if (earned.length) back.dataset.bonusTier = String(bot.tier);
   else delete back.dataset.bonusTier;
   banner.classList.toggle('career-win', result.winner === 0);
+  banner.classList.add('career-result');
   rewards.hidden = false;
 }
 

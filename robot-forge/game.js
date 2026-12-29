@@ -9,10 +9,11 @@ import { createView } from './view.js';
 import { setupLobby, setPanel, imageTile, actionTile, previewVenue } from './ui.js';
 import { automaticQuality, GRAPHICS } from './graphics.js';
 import { TROPHY_PAINTS, totalStars, duelChallenge, duelStats, LESSONS, RESEARCH, blueprint, moduleName, nextBlueprints, rivalDesign, canPlay, designIssues, expandGarage, matchOptions, recordResult,
-  researchTech, upgradePart, LEAGUES, careerBuildBudget, leagueStatus, leagueJobs, claimJob, leagueTitle, opponentById, scheduledOpponent, trainingRivals } from './career.js';
+  researchTech, upgradePart, LEAGUES, careerBuildBudget, leagueStatus, leagueJobs, claimJob, leagueTitle, opponentById, scheduledOpponent, trainingRivals,
+  teamBuild, teamRoster, selectPilot, fitTeamPart } from './career.js';
 import { FFA_CAPACITY } from './ffa.js';
 import { showStandings, updateFreeForAll } from './ffa-view.js';
-import { showCareerReward, updateGarageProgress, updateProgress } from './progress-view.js';
+import { showCareerReward, updateCareerLaunch, updateGarageProgress, updateProgress } from './progress-view.js';
 import { VENUES, ALL_ARENAS } from './venues.js';
 import { recordRound } from './replay.js';
 import { createOnlineClient, populateRoomControls, readInvitation, probeServer } from './online.js';
@@ -374,6 +375,7 @@ const opponentImages = new Map();
 const progressionActions = {
   previewBot(id, parts) {
     if (!view) return null;
+    if (id === 'garage') return imageTile(view.botIcon(parts));
     if (!opponentImages.has(id)) opponentImages.set(id, view.botIcon(parts));
     return imageTile(opponentImages.get(id));
   },
@@ -395,7 +397,28 @@ const progressionActions = {
     $('progress').querySelector('.optional-jobs').open = true;
     announce('Auftrag erfüllt · ' + job.title);
   },
-  duel: bot => { void navigate('arena', true, bot); },
+  pilotHint: type => pilotHints[type] ?? pilotHints.punch,
+  fitTeam(type, price) {
+    if (!fitTeamPart(book.career, type, price)) return false;
+    save();
+    if (mode === 'career') {
+      renderProgress();
+      $('team-part')?.focus({ preventScroll: true });
+    }
+    return true;
+  },
+  pickPilot(type, next) {
+    if (!selectPilot(book.career, type)) return;
+    save();
+    if (next) return this.duel(next);
+    renderProgress();
+    $('progress').querySelector('.team-pick[aria-pressed=true]')?.focus({ preventScroll: true });
+  },
+  duel: bot => {
+    enableAudio();
+    league = bot.tier;
+    void navigate('arena', true, bot);
+  },
   startCup: tier => {
     if (!startCup(book.tournaments, book.career, tier, newId())) return;
     save();
@@ -456,6 +479,8 @@ const pilotHints = {
   pendulum: 'Hole schon beim Anfahren aus. Der Hammer braucht eine Drittelsekunde.',
   claw: 'Bremse den Gegner im Nahkampf und schiebe ihn von der Seite.',
   pulse: 'Der Impuls trifft schon vor dem Zusammenstoß. Visiere eine ungeschützte Seite an.',
+  tandem: 'Dreh das Duo beim Anfahren hoch. Stoße den Gegner dann mit der Boxfaust weg.',
+  trio: 'Lass das Duo anlaufen und löse beide Boxfäuste kurz vor dem Treffer aus.',
 };
 
 function duelPilot() {
@@ -471,10 +496,14 @@ for (const select of [$('shell-preview'), $('shell-choice')]) {
 }
 
 function renderGarage(direction = 1) {
-  const build = active();
+  const { pilot, teamPart } = book.career;
+  const build = teamBuild(book.career) || active();
+  $('open-paint').hidden = $('garage-shell').hidden = !!pilot;
+  $('team-loadout').hidden = !pilot;
+  $('team-loadout').textContent = pilot ? build.name + ' · ' + pilotHints[pilot] +
+    ' Den Zusatz wechselst du in der Karriere. Für den freien Umbau wähle deinen eigenen Bot.' : '';
   $('shell-preview').value = shellOf(build.parts);
   const status = validate(build.parts,careerBuildBudget(book.career));
-  $('bot-prev').hidden = $('bot-next').hidden = book.builds.length < 2;
   renderBindings($('series-bindings'), build.parts);
   const types = actionTypes(build.parts);
   const keys = bindingsFor(types, book.settings.bindings);
@@ -485,23 +514,25 @@ function renderGarage(direction = 1) {
     if (keys[type]) tile.dataset.key = keys[type];
     return tile;
   }));
-  const bot = book.active;
+  const bot = pilot ? 'team-' + pilot + '-' + teamPart : 'own-' + book.active;
   if ($('series-rival').dataset.bot !== bot) {
     $('series-rival').dataset.bot = bot;
     const choices = () => Object.entries(SERIES).map(([type, design]) =>
       new Option(design.name + ' · ' + seriesAction(type), type));
     $('series-rival').replaceChildren(...choices());
     $('series-pilot').replaceChildren(new Option('Eigener Bot', ''), ...choices());
+    $('series-pilot').value = pilot ?? '';
     $('series-rival').value = SERIES[types[0]]?.rival ?? 'claw';
   }
-  $('series-pilot').options[0].textContent = 'Eigener Bot · ' + build.name;
+  $('series-pilot').options[0].textContent = 'Eigener Bot · ' + active().name;
   const champion = LEAGUES.findLast(item => leagueStatus(book.career, item.id).completed);
   const badge = champion && leagueTitle(champion.id);
   const stars=totalStars(book.career);
-  $('robot-context').textContent = stars ? '★ '+stars+' / 180 · '+(badge?.title || 'Karriere') : 'Mein Bot';
+  $('robot-context').textContent = (pilot ? 'Werksteam' : 'Mein Bot') + (stars ? ' · ★ '+stars+' / 180' : '') + (badge ? ' · '+badge.title : '');
   $('robot-context').style.setProperty('--badge-color', badge?.color ?? '#9bffff');
   $('hero-name').textContent = build.name;
-  $('hero-stats').textContent = `${build.parts.length} Module · ${status.weight.toFixed(1).replace('.', ',')} kg`;
+  $('hero-stats').textContent = (pilot ? seriesAction(pilot) : build.parts.length + ' Module') +
+    (pilot && teamPart ? ' + ' + PARTS[teamPart].name : '') + ' · ' + status.weight.toFixed(1).replace('.', ',') + ' kg';
   if ($('hero-name').dataset.bot !== bot) {
     $('hero-name').dataset.bot = bot;
     if (!reducedMotion.matches) {
@@ -519,7 +550,7 @@ function renderGarage(direction = 1) {
     row.className = 'build-row';
     const name = btn('', () => chooseRobot(build.id));
     name.className = 'build-button';
-    name.setAttribute('aria-pressed', String(book.active === build.id));
+    name.setAttribute('aria-pressed', String(!pilot && book.active === build.id));
     const dot = document.createElement('span');
     dot.className = 'build-dot';
     dot.style.setProperty('--paint', build.parts[0].paint);
@@ -533,9 +564,10 @@ function renderGarage(direction = 1) {
     row.append(name, remove);
     return row;
   }));
-  $('garage-capacity').textContent = `${book.builds.length} / ${book.career.bays} Garagenplätze`;
+  $('garage-capacity').textContent = `Eigene Bots · ${book.builds.length} / ${book.career.bays} Garagenplätze`;
   $('new-build').disabled = $('duplicate-build').disabled = $('blueprint-import').disabled = book.builds.length >= book.career.bays;
   updateGarageProgress($('garage-progress'), book.career, progressionActions);
+  updateCareerLaunch($('career-launch'), book.career, build, progressionActions);
   if ($('bots-dialog').open) roster();
 }
 
@@ -754,6 +786,7 @@ function refreshDesign() {
 function commit(next, picked = []) {
   history = replaceHistory(history, next);
   active().parts = next;
+  if (mode === 'workshop') selectPilot(book.career, null);
   selection.clear();
   for (const part of picked) selection.add(cellKey(part));
   refreshDesign();
@@ -1045,18 +1078,11 @@ function openBuildDialog(action, target = active()) {
 }
 
 // Optional, non-modal onboarding. No forced tasks or recurring prompts.
-const tutorialKey=()=> 'robotforge.quick-tutorial.v1.'+storageOwner();
-let tutorialSeen=false,tutorialActive=false;
-function readTutorial(){try{return localStorage.getItem(tutorialKey())==='done'}catch(_){return false}}
-function endTutorial(){tutorialActive=false;tutorialSeen=true;$('quick-tutorial').hidden=true;try{localStorage.setItem(tutorialKey(),'done')}catch(_){}}
+let tutorialActive=false;
+function endTutorial(){tutorialActive=false;$('quick-tutorial').hidden=true}
 function tutorialCard(next){
  const panel=$('quick-tutorial'),copy=$('quick-tutorial-copy'),button=$('quick-tutorial-next');
  panel.hidden=true;
- if(tutorialSeen&&!tutorialActive)return;
- if(next==='garage'&&!tutorialActive&&!readTutorial()){
-  copy.textContent='Leuchtet der Boost türkis, bist du gut für einen Treffer ausgerichtet. In der Karriere sammelst du Sterne für neue Lackierungen.';
-  button.textContent='Probefahrt';panel.hidden=false;return;
- }
  if(!tutorialActive)return;
  if(next==='practice'){
   copy.textContent='Fahre mit WASD oder dem Joystick. Leertaste bzw. Boost beschleunigt, Q stabilisiert. Die Modultasten stehen im HUD.';
@@ -1067,13 +1093,12 @@ function tutorialCard(next){
  }else{endTutorial()}
 }
 $('quick-tutorial-next').onclick=()=>{
- if(!tutorialActive){tutorialActive=true;void navigate('practice',true);return}
  if(mode==='practice'){void navigate('workshop');return}
  endTutorial();
 };
 $('quick-tutorial-skip').onclick=endTutorial;
 $('quick-tutorial-repeat').onclick=()=>{
- $('preferences').close();tutorialSeen=false;tutorialActive=true;void navigate('practice',true);
+ $('preferences').close();tutorialActive=true;void navigate('practice',true);
 };
 function changeMode(next) {
   if (!$('showcase-tools').hidden) setShowcase(false);
@@ -1189,10 +1214,12 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     return;
   }
   const budget = training ? CLASSES[training.division].budget : bot ? LEAGUES[bot.tier].budget : careerBuildBudget(book.career);
-  // Only free duels can borrow a preset. Garage, progression and online builds stay independent.
-  const loan = next === 'arena' && !bot && !training && !ticket && duelPilot();
+  // Career selection and free duels have independent rosters. Cups use the garage.
+  const teamTest = next === 'practice' && !tutorialActive && (mode === 'garage' || session?.teamTest);
+  const loan = teamTest ? teamBuild(book.career)
+    : next === 'arena' && !training && !ticket && (bot ? teamBuild(book.career) : duelPilot());
   const pilot = loan || { name: active().name, parts: history.parts };
-  const status = loan ? validate(pilot.parts, 65) : designIssues(book.career, pilot.parts, budget);
+  const status = loan ? validate(pilot.parts, bot || teamTest ? budget : 65) : designIssues(book.career, pilot.parts, budget);
   if (status.issues.length) {
     if (mode !== 'workshop') {
       stopSession();
@@ -1213,7 +1240,8 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     if (token !== launching) return;
     stopSession();
     const options = training ? { venue: training.venue, rivals: trainingRivals(budget, FFA_CAPACITY - 1) }
-      : bot ? matchOptions(bot, book.career, !!ticket) : { playerLevels: loan ? {} : book.career.upgrades };
+      : bot ? matchOptions(bot, book.career, !!ticket) : { playerLevels: book.career.upgrades };
+    if (loan && !bot && !teamTest) options.playerLevels = {};
     if (!training && !bot && next === 'arena') {
       options.venue = $('duel-venue').value;
       options.ai = { startDelay: .65, actionDelay: .06, skill: 1.02 };
@@ -1223,6 +1251,8 @@ async function navigate(next, force = false, bot = null, ticket = null, training
       options.opponentName = enemy.name;
     }
     session = createSession(pilot.parts, next === 'practice', pilot.name, options);
+    session.waitForDrive = !!session.rookieTarget;
+    session.teamTest = !!(teamTest && loan);
     session.inspect = next === 'practice' ? inspect : null;
     session.training = training;
     session.career = bot && !ticket ? { bot, task:duelChallenge(bot), id: newId(), budget: status.total } : null;
@@ -1242,6 +1272,7 @@ async function navigate(next, force = false, bot = null, ticket = null, training
 
 function currentParts() {
   if (session) return session.player.modules.map(module => module.part);
+  if (mode === 'garage' && book.career.pilot) return teamBuild(book.career).parts;
   return history.parts;
 }
 
@@ -1437,7 +1468,9 @@ function setupHud() {
   $('return-career').textContent = 'Zur Liga';
   delete $('return-career').dataset.bonusTier;
   $('reward-research').hidden = true;
-  $('match-banner').classList.remove('career-win','finished');
+  $('match-banner').classList.remove('career-win','career-result','finished');
+  $('career-encore').hidden = true;
+  $('career-encore').replaceChildren();
   $('match-home').textContent = 'Lobby';
   $('return-tournament').hidden = !session.tournament;
   $('return-online').hidden = $('room-from-match').hidden = !session.remote;
@@ -1507,6 +1540,19 @@ function updateKoHud(match) {
   panel.hidden=!lines.length||!!match.result;
   panel.textContent=lines.join(' | ');
 }
+function rookieCue() {
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (session.waitForDrive) return touch ? 'Zum Start Joystick nach vorn' : 'Zum Start W oder ↑ halten';
+  if (session.elapsed > 14) return '';
+  const arm = actionRows[0];
+  if (!arm || !arm.modules.some(m => m.hp > 0) || session.player.cooldowns[arm.type] > 0) return '';
+  const p = session.player.body.translation(), other = session.opponent.body.translation();
+  const distance = Math.hypot(p.x - other.x, p.z - other.z);
+  const trigger = touch ? PARTS[arm.type].name : arm.key + ' · ' + PARTS[arm.type].name;
+  const timing = PARTS[arm.type].pulse.spinUp ? 9 : arm.type === 'pendulum' ? 6 : 4.7;
+  return distance <= timing ? trigger + ' jetzt!' : session.elapsed < 2 ? trigger + ' vor Kontakt' : '';
+}
+
 function updateDuelHud(){
   const target=$('duel-target'),flash=$('duel-flash');
   const bot=session.career?.bot;
@@ -1517,8 +1563,11 @@ function updateDuelHud(){
     const value=Math.min(task.count,duelStats(session)[task.key]);
     const done=value>=task.count||(book.career.medals[bot.id]&1);
     const remaining=Math.ceil(task.speed-session.elapsed);
-    const text=done ? remaining>0 && !(book.career.medals[bot.id]&2) ? '★ Schnellsieg · '+remaining+' s' : '★ Ziel erreicht' :
-      '☆ '+task.label+' '+value+'/'+task.count;
+    const cue = session.rookieTarget && rookieCue();
+    const hint=cue || (done ? remaining>0 && !(book.career.medals[bot.id]&2) ? '★ Schnellsieg · '+remaining+' s' : '★ Ziel erreicht' :
+      '☆ '+task.label+' '+value+'/'+task.count);
+    const text = session.rookieTarget && !session.waitForDrive
+      ? Math.round(pilot.points) + '/' + session.rookieTarget + ' Pkt. · ' + hint : hint;
     if(target.textContent!==text)target.textContent=text;
     target.classList.toggle('earned',!!done);
   }
@@ -1692,9 +1741,9 @@ function finish() {
         treeChoice = unlocked[0].id;
         treeTrail = [];
         researchTab = 'tree';
-        $('match-copy').textContent = (unlocked.length > 1 ? 'Baupläne erhalten · ' : 'Bauplan erhalten · ') + unlocked.map(moduleName).join(' + ');
+        $('match-copy').textContent += ' · ' + (unlocked.length > 1 ? 'Baupläne · ' : 'Bauplan · ') + unlocked.map(moduleName).join(' + ');
       } else if (book.career.losses === 2) $('match-copy').textContent += ' · Nächste Niederlage führt zum Abstieg';
-      showCareerReward($('match-banner'), bot, result, earned);
+      showCareerReward($('match-banner'), bot, result, earned, book.career, active(), progressionActions, unlocked);
       if (!advanceTraining(3)) save();
     }
   }
@@ -1713,7 +1762,8 @@ function finish() {
   $('match-banner').hidden = false;
   $('match-banner').classList.add('finished');
   $('match-home').textContent = session.friend?'Zu 2 Player Games':'Zur Lobby';
-  $('match-home').focus();
+  $('match-banner').scrollTop = 0;
+  ($('career-encore').querySelector('.primary') || $('match-home')).focus({ preventScroll: true });
   updateHud();
   beep(won ? 380 : 180, .21, .035);
   say(session.cup || session.coop || session.ffa ? $('match-title').textContent : winner === -1 ? 'Das Duell endet unentschieden.' :
@@ -1852,6 +1902,10 @@ function frame(timestamp) {
   } else if (session && !paused && !session.result) {
     stepBank += realTime;
     const input = readInput();
+    if (session.waitForDrive) {
+      session.waitForDrive = !Object.values(input).some(Boolean);
+      if (session.waitForDrive) stepBank = 0;
+    }
     const initialEffects = session.effects.length;
     while (stepBank >= DT) {
       session.step(input);
@@ -2103,6 +2157,7 @@ $('build-form').addEventListener('submit', event => {
     const build = { id: newId(), name, parts };
     book.builds.push(build);
     book.active = build.id;
+    selectPilot(book.career, null);
   }
   setupDesign();
   refreshDesign();
@@ -2119,25 +2174,33 @@ $('series-play').onclick = () => { enableAudio(); void navigate('arena', true); 
 
 function roster() {
   if (!view) return;
+  $('garage-team').replaceChildren(...teamRoster(book.career).filter(item => item.unlocked).map(item => {
+    const key = btn(item.name, () => chooseRobot(null, 1, item.type));
+    key.setAttribute('aria-pressed', String(item.type === book.career.pilot));
+    key.prepend(progressionActions.previewBot('team-' + item.type + '-' + book.career.teamPart, teamBuild(book.career, item.type).parts));
+    return key;
+  }));
   document.querySelectorAll('.build-button').forEach((card, index) => {
     if (!card.querySelector('img')) card.prepend(imageTile(view.botIcon(book.builds[index].parts)));
   });
 }
 
-function chooseRobot(id, direction = 1) {
+function chooseRobot(id, direction = 1, pilot = null) {
   $('bots-dialog').close();
+  if (!selectPilot(book.career, pilot)) return;
   if (id && book.active !== id) {
     book.active = id;
     setupDesign();
-    save();
   }
+  save();
   renderGarage(direction);
 }
 
 function cycle(step) {
-  if (book.builds.length < 2) return;
-  const index = book.builds.findIndex(bot => bot.id === book.active);
-  chooseRobot(book.builds[(index + step + book.builds.length) % book.builds.length].id, step);
+  const lineup = [...book.builds, ...teamRoster(book.career).filter(item => item.unlocked)];
+  const index = lineup.findIndex(bot => book.career.pilot ? bot.type === book.career.pilot : bot.id === book.active);
+  const next = lineup[(index + step + lineup.length) % lineup.length];
+  chooseRobot(next.id, step, next.type);
 }
 
 $('bot-prev').onclick = () => cycle(-1);
@@ -2202,7 +2265,7 @@ setupLobby(id => {
     $('series-pilot').onchange();
     $('series-rival').onchange();
   }
-  $('pilot-note').textContent = 'Dein Bot · ' + active().name;
+  $('pilot-note').textContent = 'Eigener Bot für Turniere · ' + active().name;
 }, onPanelChange);
 // Use the document root so the full game, menus, dialogs and touch HUD remain visible.
 const fullscreenButtons = [...document.querySelectorAll('[data-fullscreen]')];
@@ -2343,6 +2406,7 @@ function addBlueprint({ name, parts }) {
   const id = newId();
   book.builds.push({ id, name, parts: parts.map(part => ({ ...part })) });
   book.active = id;
+  selectPilot(book.career, null);
   setupDesign();
   changeMode('garage');
   save();
