@@ -16,6 +16,17 @@ In Play2Gether findet man die Spielekarte unter **Geschick**. Der direkte Einsti
 node --test robot-forge/*.test.js
 ```
 
+## Kampfphysik
+
+Im [KI-Duell mit Vulcan und Komet](http://127.0.0.1:8767/robot-forge/index.html#modus=duell) kannst du beide Bots wechseln. Unter **Dein Bot** stehen der eigene Entwurf und neun Arena-Bots zur Wahl. Die geliehenen Bots fahren auf Grundstufe. Garage, Freischaltungen und Rangliste bleiben unverändert.
+
+* **Rammen** – Triff mit dem Prallmodul frontal. Ein Treffer neben dem Schwerpunkt dreht den Gegner weg. Bei einem Streifschuss geht weniger Energie ins getroffene Teil. Schleuderst du den Gegner mit einem kräftigen Treffer direkt gegen die Bande, gibt es dafür zusätzlichen Schaden und Punkte.
+* **Bodenhaftung** – Beschleunigung und Seitenführung teilen sich den verfügbaren Grip. Schiebe eine Keilflanke unter den Gegner, um Räder anzuheben. In der Luft haben die Räder keinen Vortrieb.
+* **Wirbel, Orbit und Duo** – Aktiviere die Waffe schon während der Anfahrt. Ab 75 % leuchtet die Anzeige gelb. Volle Drehzahl bringt den stärksten Stoß. Die Walze hebt an, die Scheibe schleudert zur Seite und die Doppelkreisel verdrehen das Chassis. Nach einem Treffer kostet der nächste Anlauf Zeit. Abstand hilft beim Hochdrehen.
+* **Katapult** – Aktiviere die Gabel kurz vor dem Kontakt. Eine niedrige Anfahrt mit Schwung hebt den Gegner höher. Liegt dein Bot auf dem Rücken, warte bis die Gabel den Boden erreichen kann und löse sie erneut aus. Masseverteilung und Beschädigungen entscheiden mit, ob das Aufrichten gelingt.
+
+**Q** aktiviert das erste funktionsfähige Stützmodul. Beim Duell gegen eine Walze oder ein Katapult hilft es, sich kurz vor dem Einschlag abzustützen.
+
 ## Karriere und Forschung
 
 Für jeden der 60 Gegner gibt es drei dauerhafte Sterne. Einen erhältst du für den Sieg, einen für die angezeigte Aufgabe und einen für einen schnellen Sieg. Die Aufgabe zählt auch bei einer Niederlage. Die beiden Zusatzsterne bringen beim ersten Mal jeweils 60 Spielgeld und einen Forschungspunkt. Unter **Lack** stehen acht neue Vorlagen bereit, die du mit Sternen freischaltest. Nach einer abgeschlossenen Liga bekommst du weitere Duelle für fehlende Sterne.
@@ -72,7 +83,7 @@ Das **Rückfahrgetriebe** erhöht das Tempo beim Zurücksetzen. Die **Anfahrhilf
 
 Mit **Verbaut** siehst du die eingebauten Teile und ihre Anzahl. Die Suche durchsucht alle Kategorien. Türkise Pluszeichen zeigen passende Steckplätze für deine aktuelle Auswahl. Die Anzeige **BP frei** gibt an, wie viele Baupunkte noch übrig sind. [Werkstatt lokal öffnen](http://127.0.0.1:8767/robot-forge/index.html#modus=werkstatt)
 
-Im KI-Duell wählst du einen von neun Gegnern und eine Arena für deinen eigenen Bot. Im [Schleusenwerk](http://127.0.0.1:8767/robot-forge/index.html#arena=gates) bewegen sich zwei Tore in der Mitte und zwei Schlitten auf den Außenbahnen.
+Im KI-Duell wählst du zusätzlich zu den beiden Bots die Arena. Im [Schleusenwerk](http://127.0.0.1:8767/robot-forge/index.html#arena=gates) bewegen sich zwei Tore in der Mitte und zwei Schlitten auf den Außenbahnen.
 
 Unter **Einstellungen → Kamerahöhe beim Fahren** stehen **Tief**, **Mittel** (Standard), **Erhöht** und **Hoch** zur Wahl. Auch beim Rückwärtsfahren an die Bande bleiben Höhe und Abstand zum Bot gleich. Die Kamera blendet verdeckende Arenawände aus. Die Kämpfe laufen ohne Zeitlupe.
 
@@ -84,13 +95,13 @@ Bei einem Eigenbau mit zwei Boxfäusten und einem Duo startet **E** standardmä�
 
 **Wirbel, Orbit und Duo** ziehen bei anhaltendem Kontakt alle 0,2 bis 0,25 Sekunden ein wenig Haltbarkeit ab. Sobald die Bots auseinanderfahren, endet der Schaden. Bei erneutem Kontakt während derselben Drehung geht es weiter.
 
-Eine breite Basis und ein tiefer Schwerpunkt helfen gegen Umkippen. Einseitige Aufbauten und verlorene Seitenteile machen den Bot anfälliger. Nach einem Überschlag kannst du dich nur mit einem funktionsfähigen Kreiselheber auf **Q** gezielt aufrichten.
+Eine breite Basis und ein tiefer Schwerpunkt helfen gegen Umkippen. Einseitige Aufbauten und verlorene Seitenteile machen den Bot anfälliger. Nach einem Überschlag kannst du mit einem Kreiselheber auf **Q** oder einer intakten Katapultgabel versuchen, dich wieder aufzurichten.
 
 Die Leertaste aktiviert den Boost und **Q** die Stabilitätsfunktion. Bei diesen beiden Funktionen hat jeweils das zuerst montierte funktionsfähige Modul Vorrang. Mit einer Haltebremse auf **Q** kannst du eine Zone halten, mit einem Kreiselheber einen gekippten Roboter wieder aufrichten. Das Kühlgebläse beschleunigt das Nachladen aller Gruppen. Mehrere Gebläse erhöhen den Bonus nicht.
 
 Im Kampf zeigen die kleinen Modulbilder den Zustand jedes Teils. Der Balken über einem anderen Bot zeigt die Lebenspunkte seines Kerns. Das Menü links oben enthält die Steuerung und die Arenaregeln. Lokale Runden pausieren im Menü, Online-Runden laufen weiter.
 
-Ein Kern startet ohne Upgrades mit 90 Lebenspunkten. Klemmt dich ein Gegner von hinten ein, halte die gewünschte Lenkrichtung. Wenn dein Bot mit funktionierendem Antrieb kaum vorankommt oder dreht, nimmt er kurz Gas weg und schwenkt seitlich aus. Das funktioniert auch bei gedrückter Vorwärtstaste.
+Ein Kern startet ohne Upgrades und Karosseriebonus mit 70 Lebenspunkten. Klemmt dich ein Gegner von hinten ein, halte die gewünschte Lenkrichtung. Wenn dein Bot mit funktionierendem Antrieb kaum vorankommt oder dreht, nimmt er kurz Gas weg und schwenkt seitlich aus. Das funktioniert auch bei gedrückter Vorwärtstaste.
 
 Mit **Schadensprobe** unter **Ausrüstung** oder auf dem Testgelände kannst du einzelne Bauteile außer dem Kern testen. Wähle das Teil und drehe die Nahansicht durch Ziehen. Jeder Klick auf **Treffer** kostet ein Viertel der maximalen Haltbarkeit. Bei 75 %, 50 % und 25 % nimmt der sichtbare Schaden zu. Bei 0 % löst sich das Teil. **Fahren** übernimmt den Zustand in die laufende Probefahrt. **Zurücksetzen** startet sie mit intaktem Bot neu. Der gespeicherte Entwurf bleibt unverändert.
 

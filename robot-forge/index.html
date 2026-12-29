@@ -8,29 +8,30 @@
   <title>Robot Forge · Play2Gether</title>
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="./style.css?v=205-p2g10">
-  <link rel="stylesheet" href="./lobby.css?v=206">
+  <link rel="stylesheet" href="./lobby.css?v=210">
   <link rel="preload" href="./match-cards.png" as="image" fetchpriority="low">
   <script type="importmap">
     {
       "imports": {
         "./cloud.js": "./cloud.js?v=208-idb",
         "./peer-host.js": "./peer-host.js?v=206",
-        "./camera.js": "./camera.js?v=183",
-        "./career.js": "./career.js?v=209-roster",
+        "./camera.js": "./camera.js?v=210",
+        "./career.js": "./career.js?v=210",
         "./replay.js": "./replay.js?v=205-p2g17",
         "./venues.js": "./venues.js?v=207",
         "./bodywork.js": "./bodywork.js?v=199",
         "./controls.js": "./controls.js?v=190",
-        "./workshop.js": "./workshop.js?v=205-p2g17",
+        "./workshop.js": "./workshop.js?v=210",
         "./graphics.js": "./graphics.js?v=185",
         "./stadium.js": "./stadium.js?v=206",
         "./damage-visuals.js": "./damage-visuals.js?v=185",
         "./storage.js": "./storage.js?v=208-idb",
-        "./arena.js": "./arena.js?v=208",
-        "./view.js": "./view.js?v=209",
+        "./arena.js": "./arena.js?v=210",
+        "./view.js": "./view.js?v=210",
+        "./sound.js": "./sound.js?v=210",
         "./ui.js": "./ui.js?v=197",
         "./progress-view.js": "./progress-view.js?v=206",
-        "./online-state.js": "./online-state.js?v=206",
+        "./online-state.js": "./online-state.js?v=210",
         "./online.js": "./online.js?v=207"
       }
     }
@@ -397,7 +398,9 @@
   <dialog id="duel-dialog" class="sheet" aria-labelledby="duel-heading">
     <div class="sheet-title"><button class="icon-key" data-open="play-dialog" aria-label="Zurück"><i data-icon="left"></i></button><h2 id="duel-heading">KI-Duell</h2><button class="icon-key" aria-label="Schließen" data-close><i data-icon="close"></i></button></div>
     <div class="versus"><div><img id="pilot-image" alt=""><span id="pilot-name"></span></div><b>VS</b><div><img id="rival-image" alt=""><span id="rival-name"></span></div></div>
+    <label class="module-select">Dein Bot<select id="series-pilot"></select></label>
     <label class="module-select">Gegner<select id="series-rival"></select></label>
+    <div class="pilot-tip"><kbd id="pilot-key"></kbd><span id="pilot-tip"></span></div>
     <label class="module-select">Arena<select id="duel-venue"></select></label>
     <div class="venue-preview"><div id="venue-map" aria-hidden="true"></div><p id="venue-tip"></p></div>
     <button type="button" class="primary wide" id="series-play"><i data-icon="play"></i> Duell starten</button>
@@ -532,7 +535,7 @@
   <script src="../app/storage.js?rev=1450a9dd3d36"></script>
   <script src="../play2gether-config.js?v=205-p2g2"></script>
   <script src="../app/recent-playtime.js?v=3"></script>
-  <script type="module" id="forge-entry" src="./game.js?v=208-idb"></script>
+  <script type="module" id="forge-entry" src="./game.js?v=210"></script>
   <script>
     document.getElementById('forge-entry').addEventListener('error', () => {
       if (location.hash === '#modus=freund' && window !== parent) {

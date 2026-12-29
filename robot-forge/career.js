@@ -138,7 +138,7 @@ const CAREER_LOADOUTS = [
     "strider strider - drum armor pulse - - - wedge",
     "track track - drum thermal pulse - reverse - wedge",
     "omni omni - claw ceramic pulse - stabilizer - lightframe",
-    "track track - drum keel stabilizer - reverse - wedge",
+    "track track - drum keel gyro - reverse - wedge",
   ],
   [ // Profi
     "track track - spiral keel pulse - gyro laminate armor",
@@ -166,7 +166,7 @@ const CAREER_LOADOUTS = [
     "pivottrack pivottrack - flame armor pulse repulsor dampener laminate honeycomb - laminate carbon",
     "tripod tripod - pendulum carbon spiral pulse gyro laminate armor - laminate armor",
     "racetrack racetrack - flame armor spiral pulse cooler laminate wedge - laminate armor wedge",
-    "rocktrack rocktrack - pendulum laminate repulsor pulse gyro armor wedge - laminate armor",
+    "rocktrack rocktrack - pendulum laminate repulsor pulse gyro armor wedge - laminate ceramic",
   ],
   [ // Meister
     "vector vector vector twins carbon spiral repulsor gyro laminate - - armor deck laminate laminate",
@@ -180,7 +180,7 @@ const CAREER_LOADOUTS = [
     "crawler rocktrack rocktrack pendulum bracecooler flame repulsor gyro laminate - - armor armor laminate carbon",
     "vector vector vector twins cooler spiral pulse gyro laminate - - armor armor laminate carbon",
     "racetrack racetrack racetrack twins overdrive pendulum repulsor gyro laminate - - armor - laminate laminate",
-    "hexapod hexapod hexapod twins laminate repulsor spiral gyro laminate - - armor armor laminate -",
+    "hexapod hexapod hexapod twins laminate repulsor spiral gyro laminate - - armor laminate laminate -",
   ],
 ];
 const PRACTICE_LOADOUTS = ["wheel - - pulse deck stabilizer","driftwheel - - punch skid quickboost","twinwheel - - vault armor stabilizer","omni - - pulse lightframe skid","sprintwheel - - punch deck reverse","wheel - - drum armor anchor","track - - claw deck skid","wheel - - pulse armor quickboost"];
@@ -393,14 +393,14 @@ export function matchOptions(bot, career, tournament = false) {
     venue: event ? event.venue : bot.venue,
     opponent,
     opponentName: bot.name,
-    opponentArmor: 1 - .06*novice + .16*elite,
+    opponentArmor: 1 - .30*novice + .16*elite,
     ai: {
       ...style, tactic: event?.style ?? bot.style,
       skill: .90 + rank*.0105 + (bot.boss ? .008 : 0) - .04*novice + .12*elite,
       turn: style.turn*(1.08+stage*.105)*(1-.10*novice),
       throttle: Math.min(1, style.throttle + leagueStep*.012 + bot.tier*.025),
-      boost: style.boost && novice<=.85,
-      startDelay: .35*novice,
+      boost: style.boost && novice<=.5,
+      startDelay: .90*novice,
       actionDelay: .25*novice,
       elite,
     },

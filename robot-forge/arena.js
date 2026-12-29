@@ -26,6 +26,29 @@ export function damageStage({ hp, maxHp }) {
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const racerNames = ['Dein Roboter', 'Furnace'];
 
+// Two equal chassis get the nominal kick. A lighter chassis changes speed more.
+function impactMass(a, b) {
+  const m = a.body.mass(), n = b.body.mass();
+  return 2 * m * n / (m + n);
+}
+
+function contactVelocity({ center, velocity, spin }, point, normal) {
+  const x = point.x - center.x, y = point.y - center.y, z = point.z - center.z;
+  return (velocity.x + spin.y*z - spin.z*y) * normal.x
+    + (velocity.y + spin.z*x - spin.x*z) * normal.y
+    + (velocity.z + spin.x*y - spin.y*x) * normal.z;
+}
+
+// Sloped faces match the low leading edge and flat heel of the 3D fairing.
+function wedgeShape(width, height, depth) {
+  const vertices = [];
+  for (const x of [-width / 2, width / 2]) {
+    vertices.push(x,-height/2,-depth/2, x,-height/2,depth/2, x,.072-height/2,depth/2,
+      x,height/2,-depth*.30, x,height/2,-depth/2);
+  }
+  return RAPIER.ColliderDesc.convexHull(new Float32Array(vertices));
+}
+
 export function rotate(vector, q) {
   const { x, y, z } = vector;
   const tx = 2 * (q.y * z - q.z * y);
@@ -67,17 +90,18 @@ export function createSession(parts, practice, name, options = {}) {
   const ffa = !practice && !coop && !!options.rivals?.length;
   const limit = ffa ? FFA_LIMIT : LIMIT;
   const span = 2 * limit + 1.4;
-  const aiSettings = options.ai ?? { turn: 2.45, throttle: 1, attack: 4.6, boost: true, reverse: .75, orbit: .24, skill: 1.15 };
+  const aiSettings = { turn: 2.45, throttle: 1, attack: 4.6, boost: true, reverse: .75, orbit: .24, skill: 1.15, ...options.ai };
 
+  const walls = new Set();
   function block({ x, y, z, w, h, d, tilt = 0 }) {
-    world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
+    return world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
       .setTranslation(x, y, z).setRotation(axisRotation(tilt, 'x')).setFriction(.65));
   }
   block({ x: 0, y: -4, z: 0, w: span, h: 8, d: span });
   for (const side of [-1, 1]) {
     // The boundary also contains robots lifted by a ramp or a moving platform.
-    block({ x: side * (limit + .35), y: 20, z: 0, w: .7, h: 40, d: span });
-    block({ x: 0, y: 20, z: side * (limit + .35), w: span, h: 40, d: .7 });
+    walls.add(block({ x: side * (limit + .35), y: 20, z: 0, w: .7, h: 40, d: span }).handle);
+    walls.add(block({ x: 0, y: 20, z: side * (limit + .35), w: span, h: 40, d: .7 }).handle);
   }
   blocks.forEach(block);
   const drivingRails = rails.map(rail => {
@@ -104,10 +128,12 @@ export function createSession(parts, practice, name, options = {}) {
     const data = PARTS[part.type];
     const [w, h, d] = data.shape;
     const offset = shifted ? mountingOffset(part) : { x: 0, y: 0, z: 0 };
-    return RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
+    const wedge = part.type === 'wedge';
+    const shape = wedge ? wedgeShape(w, h, d) : RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2);
+    return shape
       .setTranslation(offset.x, offset.y + data.y, offset.z)
       .setRotation(axisRotation(part.turn * Math.PI / 2, 'y'))
-      .setMass(data.mass).setFriction(data.drive ? .35 : .52).setRestitution(.12);
+      .setMass(data.mass).setFriction(wedge ? .16 : data.drive ? .35 : .52).setRestitution(.12);
   }
 
   function makeRobot(design, { index, team, label, x, z, heading = team * Math.PI, levels = {}, armor = 1, boss = false }) {
@@ -117,7 +143,7 @@ export function createSession(parts, practice, name, options = {}) {
       .setLinearDamping(.27).setAngularDamping(1.65).setCcdEnabled(true));
     const robot = { shell: SHELL_BONUS[shellOf(design)], index, team, boss, name: label, body, modules: [], tiltTime: 0, immobileTime: 0, koReason: null,
       boost: 0, boostTime: 0, stability: 0, stabilityTime: 0, recovery: 0, hazard: 0, points: 0,
-      types: actionTypes(design), cooldowns: {}, moves: [],
+      types: actionTypes(design), cooldowns: {}, moves: [], gripLossUntil: 0, launchedBy: null,
       get special() { return this.moves[0] ?? null; },
       get pulse() { return this.cooldowns[this.modules[this.actionIndex].part.type] ?? 0; },
       set pulse(value) { this.cooldowns[this.modules[this.actionIndex].part.type] = value; },
@@ -171,7 +197,7 @@ export function createSession(parts, practice, name, options = {}) {
     return damage(player, state, state.maxHp / 4, 'test');
   };
 
-  function damage(target, state, amount, source) {
+  function damage(target, state, amount, source, effect) {
     if (state.hp <= 0) return 0;
     if (source === 'pulse') amount *= 1 - (PARTS[state.part.type].pulseResistance ?? 0);
     if (source === 'impact') amount *= 1 - (PARTS[state.part.type].impactResistance ?? 0);
@@ -183,7 +209,7 @@ export function createSession(parts, practice, name, options = {}) {
     state.hp -= removed;
     const p = moduleTransform(target, state.part);
     effects.push({ kind: 'impact', ...p, broken: state.hp === 0, paint: state.part.paint,
-      color: !state.hp ? '#ffad45' : target.boss ? '#ff8b76' : target.index ? '#78e1ed' : '#ffc16e' });
+      color: !state.hp ? '#ffad45' : target.boss ? '#ff8b76' : target.index ? '#78e1ed' : '#ffc16e', ...effect });
     if (state.hp > 0 || state.part.type === 'core') return removed;
     const q = target.body.rotation();
     const v = target.body.velocityAtPoint(p);
@@ -242,12 +268,37 @@ export function createSession(parts, practice, name, options = {}) {
     }
   }
 
-  function driveStats(robot) {
+  function supported(module, q, position) {
+    const { part, collider } = module;
+    const { shape, y } = PARTS[part.type];
+    const offset = mountingOffset(part);
+    offset.y += y;
+    const centerY = position.y + rotate(offset, q).y;
+    const side = part.turn % 2;
+    const halfHeight = (Math.abs(2*(q.x*q.y + q.w*q.z)) * shape[side ? 2 : 0]
+      + Math.abs(1 - 2*(q.x*q.x + q.z*q.z)) * shape[1]
+      + Math.abs(2*(q.y*q.z - q.w*q.x)) * shape[side ? 0 : 2]) / 2;
+    // Small suspension travel smooths the transition between wheels on uneven ground.
+    if (centerY - halfHeight < .055) return true;
+    let onRamp = false;
+    world.contactPairsWith(collider, other => {
+      if (owners.has(other.handle) || walls.has(other.handle)) return;
+      world.contactPair(collider, other, manifold => {
+        if (manifold.numSolverContacts() && Math.abs(manifold.normal().y) > .6
+          && manifold.solverContactPoint(0).y < centerY - .1) onRamp = true;
+      });
+    });
+    return onRamp;
+  }
+
+  function driveStats(robot, q, position) {
     const result = { speed: 0, turn: 0, grip: 0, strafe: 0, amount: 0, stability: 0, gait: 0, guideGrip: 0, cooling: 0, boostCooling: 0, braceCooling: 0, reverse: 0, launch: 0 };
     // The core supports half a cell in each direction. Recompute the footprint
     // after damage so losing a side of the chassis changes its balance.
     let left = -.5, right = .5, rear = -.5, front = .5;
-    for (const { part, hp, maxHp, level } of robot.modules) {
+    let loaded = 0;
+    for (const module of robot.modules) {
+      const { part, hp, maxHp, level } = module;
       const spec = PARTS[part.type];
       if (hp === 0) continue;
       const strength = moduleFunction({hp,maxHp},spec.drive?'drive':'support');
@@ -268,6 +319,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (spec.reverse) result.reverse = Math.max(result.reverse, spec.reverse * strength);
       if (spec.launch) result.launch = Math.max(result.launch, spec.launch * strength);
       if (!spec.drive) continue;
+      if (supported(module, q, position)) loaded += strength;
       const [speed, turn, grip, strafe] = spec.drive;
       const sideways = part.turn % 2 !== 0;
       result.speed += (sideways ? strafe : speed) * strength * driveUpgrade(level);
@@ -278,6 +330,7 @@ export function createSession(parts, practice, name, options = {}) {
       if (part.type === 'strider') result.gait += strength;
       result.amount += strength;
     }
+    result.contact = loaded / (result.amount || 1);
     const layout = constructionStats(robot.modules);
     result.layout = layout;
     const center = robot.body.localCom();
@@ -292,9 +345,10 @@ export function createSession(parts, practice, name, options = {}) {
 
   function runDrive(robot, input) {
     const { body } = robot;
-    const drive = driveStats(robot);
+    const q = body.rotation(), position = body.translation();
+    const drive = driveStats(robot, q, position);
     robot.motor = { forward: clamp(input.forward || 0, -1, 1), turn: clamp(input.turn || 0, -1, 1), strafe: clamp(input.strafe || 0, -1, 1) };
-    const q = body.rotation();
+    input = { ...input, ...robot.motor };
     const up = rotate({ x: 0, y: 1, z: 0 }, q);
     const nose = rotate({ x: 0, y: 0, z: 1 }, q);
     const flat = Math.hypot(nose.x, nose.z);
@@ -330,11 +384,10 @@ export function createSession(parts, practice, name, options = {}) {
     const activeBrace = robot.stabilityTime && robot.brace?.hp > 0 ? PARTS[robot.brace.part.type].brace : null;
     const lift = activeBrace?.lift && up.y < .45;
     const moving = lift || (drive.amount && (Math.abs(input.forward) + Math.abs(input.turn) + Math.abs(input.strafe)));
-    const position = body.translation();
     const support = Math.min(7, drive.stability);
     const risk = Math.max(drive.sideRisk, drive.endRisk);
     if (lift && !robot.recovery && position.y < 1.8) {
-      // Only a working, active gyro can lift a tipped chassis.
+      // The gyro can rock the chassis even when no drive touches the floor.
       const length = Math.hypot(up.x, up.z);
       const direction = Math.sign(input.turn || input.forward || input.strafe || 1);
       const x = length > .18 ? up.x / length : fz * direction;
@@ -347,16 +400,16 @@ export function createSession(parts, practice, name, options = {}) {
     const bracePower = robot.stabilityTime * (activeBrace?.balance ?? 0) * (robot.brace?moduleFunction(robot.brace,'support'):1);
     const bracePowerNow = (activeBrace?.balance ?? 0) * (robot.brace?moduleFunction(robot.brace,'support'):1);
     const supportPower = support + bracePowerNow * 5;
-    const correction = up.y > .45 ? Math.max(.5, 3.8 - risk * 3.6) + supportPower * 1.65
+    const correction = up.y > .45 ? drive.contact * (Math.max(.5, 3.8 - risk * 3.6) + supportPower * 1.65)
       : lift ? 8 + Math.min(robot.tiltTime, 2) * 2 : 0;
-    const damping = .27 + (up.y > .45 ? supportPower * .48 : 0);
+    const damping = .27 + (up.y > .45 ? supportPower * .48 * drive.contact : 0);
     const roll = up.y < -.9 && lift ? (input.turn || input.forward || input.strafe) * 3 : 0;
     body.applyTorqueImpulse({
       x: (-up.z * correction - a.x * damping) * mass * DT,
       y: 0,
       z: (up.x * correction - a.z * damping + roll) * mass * DT,
     }, moving > 0);
-    if (!drive.amount || up.y <= .45 || position.y > 1.47) {
+    if (!drive.contact || up.y <= .45) {
       robot.blocked = robot.pivotUntil = 0;
       // Motors keep running even when tipped. Only live drive modules touching
       // the arena can transfer traction; no free lift or automatic righting.
@@ -423,11 +476,17 @@ export function createSession(parts, practice, name, options = {}) {
     const forwardTarget = pivot ? Math.min(-1.6, input.forward * speed) : input.forward * speed * boost * reverse;
     const assist = !pivot && (forwardTarget - long) * input.forward > 0
       ? 1 + drive.launch * Math.max(0, 1 - Math.abs(long) / 4) : 1;
-    const thrust = braking ? clamp(-long * 18, -36, 36) : clamp((forwardTarget - long) * 5, -17, 18) * assist * drive.layout.acceleration;
+    const requested = braking ? clamp(-long * 18, -36, 36) : clamp((forwardTarget - long) * 5, -17, 18) * assist * drive.layout.acceleration;
     const targetCross = braking ? 0 : input.strafe * drive.strafe / drive.amount * drivePower;
     const grip = (drive.grip / drive.amount + Math.min(4, drive.guideGrip)) * drive.layout.traction + bracePower * 9;
-    const lateral = pivot ? clamp((pivot * 4 - cross) * 11, -32, 32)
+    const sideForce = pivot ? clamp((pivot * 4 - cross) * 11, -32, 32)
       : braking ? clamp(-cross * 18, -36, 36) : clamp((targetCross - cross) * grip, -19, 19);
+    // Steering and acceleration share the same tire grip. After a big impact
+    // the wheels progressively bite again, with no delay on the pilot's input.
+    const bite = Math.sqrt(drive.contact) * (activeBrace ? 1 :
+      1 - .72 * clamp((robot.gripLossUntil - session.elapsed) / .22, 0, 1));
+    const traction = bite / (braking || pivot ? 1 : Math.max(1, Math.hypot(requested/(19*assist), sideForce/20)));
+    const thrust = requested * traction, lateral = sideForce * traction;
     body.applyImpulse({ x: (thrust * fx + lateral * fz) * mass * DT, y: 0, z: (thrust * fz - lateral * fx) * mass * DT }, moving > 0);
     // Traction below a high or off-centre mass rocks the bot during hard turns and braking.
     if (risk > 0) {
@@ -444,7 +503,7 @@ export function createSession(parts, practice, name, options = {}) {
     const gait = drive.gait && Math.abs(long) > 1 ? Math.sin(session.elapsed * 16) * drive.gait * .22 : 0;
     // At low speed the wheel contacts must first overcome static friction.
     const steering = pivot ? 14 : 4.1 + 4.2 * Math.max(0, 1 - Math.hypot(long, cross) / 3);
-    body.applyTorqueImpulse({ x: gait * mass * DT, y: (targetTurn - a.y) * mass * steering * DT, z: 0 }, moving > 0);
+    body.applyTorqueImpulse({ x: gait * mass * DT, y: (targetTurn - a.y) * mass * steering * bite * DT, z: 0 }, moving > 0);
   }
 
   function activateGroup(robot, type) {
@@ -494,11 +553,13 @@ export function createSession(parts, practice, name, options = {}) {
     const distance = Math.hypot(dx, dz) || .01;
     const hits = hitModules(target, start, facing, range, cone);
     if (!hits.length) return;
-    applyModuleHits(robot, hits, power * strength, 'pulse', 1.25);
     const braced = target.stabilityTime && target.brace?.hp > 0;
-    const impulse = target.body.mass() * strength * push * (braced ? 1.8 / 3.7 : 1);
+    const impulse = impactMass(robot, target) * strength * push * (braced ? 1.8 / 3.7 : 1);
     target.body.applyImpulseAtPoint({ x: dx / distance * impulse, y: impulse * .27, z: dz / distance * impulse },
       hits[0].point, true);
+    robot.body.applyImpulseAtPoint({ x: -dx / distance * impulse * .25, y: 0, z: -dz / distance * impulse * .25 }, start, true);
+    if (impulse / target.body.mass() > 3) launched(target, robot);
+    applyModuleHits(robot, hits, power * strength, 'pulse', 1.25);
   }
 
   function contactMove(robot, move) {
@@ -508,16 +569,45 @@ export function createSession(parts, practice, name, options = {}) {
     if (!alive(robot) || state.hp <= 0 || age > profile.duration) {
       return false;
     }
+    if (profile.spinUp) {
+      const speed = (move.speed ?? 0) + DT / profile.spinUp * moduleFunction(state, 'action');
+      move.speed = Math.min(1, speed, (profile.duration - age) / .16);
+      move.angle = (move.angle ?? 0) + move.speed * DT * 31;
+    }
     const delay = profile.delay ?? .07;
     const end = profile.end ?? profile.duration;
     if (move.spent || age < delay || age > end || session.elapsed + 1e-8 < (move.nextHit ?? 0)) return;
     const start = moduleTransform(robot, state.part);
     const direction = state.part.turn * Math.PI / 2;
     const facing = rotate({ x: Math.sin(direction), y: 0, z: Math.cos(direction) }, robot.body.rotation());
+    const fork = state.part.type === 'vault';
+    const up = rotate({ x: 0, y: 1, z: 0 }, robot.body.rotation());
+    if (fork && up.y < .6) {
+      // An inverted fork can push against the floor once during its actual stroke.
+      // Apply at the extended tip: off-centre or top-heavy builds can still fail.
+      const tip = { x: start.x + facing.x * .39, y: start.y + facing.y * .39, z: start.z + facing.z * .39 };
+      if (up.y < -.55 && tip.y < .86 && !robot.recovery && Math.abs(robot.body.linvel().y) < 1) {
+        const push = robot.body.mass() * 5.4 * moduleFunction(state, 'action');
+        robot.body.applyImpulseAtPoint({ x: 0, y: push, z: 0 }, tip, true);
+        robot.recovery = .8;
+        move.spent = true;
+        move.righting = true;
+        effects.push({ kind: 'impact', ...tip, y: .04, color: '#ffcb67', heavy: true });
+      }
+      return;
+    }
     let hits = [];
     for (const other of robots) {
       if (other.team === robot.team || !alive(other)) continue;
       const candidates = hitModules(other, start, facing, profile.range, profile.cone);
+      if (fork) {
+        // The fork must actually reach the underside during its upward stroke.
+        for (let i = candidates.length - 1; i >= 0; i--) {
+          const { point, module } = candidates[i];
+          const bottom = module.collider.translation().y - PARTS[module.part.type].shape[1] / 2;
+          if (bottom < start.y - .59 || bottom > start.y + .05) candidates.splice(i, 1);
+        }
+      }
       if (candidates.length && (!hits.length || candidates[0].distance < hits[0].distance)) hits = candidates;
     }
     if (!hits.length) return;
@@ -527,26 +617,39 @@ export function createSession(parts, practice, name, options = {}) {
     else move.spent = true;
     const { other, point } = hits[0];
     const strength = moduleFunction(state,'action') * actionUpgrade(state.level);
-    applyModuleHits(robot, hits, profile.damage * strength / ticks, profile.heat ? 'flame' : 'impact', profile.spread ?? .95);
-    const power = strength / ticks * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
-    const force = other.body.mass() * profile.push * power;
+    const energy = profile.spinUp ? move.speed ** 2 : 1;
+    const bite = profile.spinUp && move.speed >= .75;
+    const power = strength * (other.stabilityTime && other.brace?.hp > 0 ? .46 : 1);
+    const mass = impactMass(robot, other);
+    const force = mass * power * (profile.push / ticks + (bite ? profile.kick * energy : 0));
+    if (profile.spinUp) move.speed = Math.max(0, move.speed - (bite ? .82 : .48));
     if (profile.slow) {
       other.slowedUntil = Math.max(other.slowedUntil, session.elapsed + profile.slow * Math.min(1, power));
       const velocity = other.body.linvel();
       const factor = 1 - .75 * Math.min(1, power);
       other.body.setLinvel({ x: velocity.x * factor, y: velocity.y, z: velocity.z * factor }, true);
     }
-    if (profile.recoil) {
-      const recoil = -robot.body.mass() * profile.recoil;
-      robot.body.applyImpulse({ x: facing.x * recoil, y: 0, z: facing.z * recoil }, true);
+    const contact = { x: (start.x + point.x) * .5, y: hits[0].module.collider.translation().y,
+      z: (start.z + point.z) * .5 };
+    let lift = profile.lift;
+    if (fork) {
+      const v = robot.body.velocityAtPoint(contact), w = other.body.velocityAtPoint(contact);
+      const run = clamp(((v.x-w.x)*facing.x + (v.z-w.z)*facing.z) / 9, 0, 1);
+      lift *= 1 + .68 * run;
+      contact.y = start.y - .33;
     }
-    if (profile.spin) other.body.applyTorqueImpulse({ x: 0, y: other.body.mass() * profile.spin * power, z: 0 }, true);
-    other.body.applyImpulseAtPoint({
-      x: (facing.x + profile.side * facing.z) * force,
-      y: profile.lift * force,
-      z: (facing.z - profile.side * facing.x) * force,
-    }, point, true);
-    if (!profile.tick) effects.push({ kind: 'impact', ...point, color: profile.slow ? '#5dffe4' : profile.spin ? '#dfff46' : '#ffcb67', heavy: true });
+    const x = (facing.x + profile.side * facing.z) * force;
+    const z = (facing.z - profile.side * facing.x) * force;
+    const y = lift * force;
+    if (profile.spin) other.body.applyTorqueImpulse({ x: 0, y: mass * profile.spin * power * (1/ticks + (bite ? .54*energy : 0)), z: 0 }, true);
+    other.body.applyImpulseAtPoint({ x, y, z }, contact, true);
+    const recoil = profile.recoil ? profile.recoil / profile.push : bite ? .54 : .28;
+    robot.body.applyImpulseAtPoint({ x: -x * recoil, y: -Math.max(0, y) * .32, z: -z * recoil }, start, true);
+    if (Math.hypot(x, y, z) / other.body.mass() > 3) launched(other, robot);
+    applyModuleHits(robot, hits, profile.damage * strength * (.86 + .14 * energy) / ticks,
+      profile.heat ? 'flame' : 'impact', profile.spread ?? .95);
+    if (!profile.tick || bite) effects.push({ kind: 'impact', ...contact,
+      color: profile.slow ? '#5dffe4' : profile.spin ? '#dfff46' : '#ffcb67', heavy: true });
   }
 
   // The gaps beside the rotor are too narrow for a full chassis. Keep the
@@ -613,7 +716,8 @@ export function createSession(parts, practice, name, options = {}) {
       const start=moduleTransform(robot,part);
       const angle=part.turn*Math.PI/2;
       const facing=rotate({x:Math.sin(angle),y:0,z:Math.cos(angle)},q);
-      const delay=profile.contact ? (profile.delay??.07)+.08+skill*.08 : 0;
+      const delay=profile.spinUp ? profile.spinUp * (.8 + .32*skill) :
+        profile.contact ? (profile.delay??.07)+.08+skill*.08 : 0;
       const advanceX=(rivalVelocity.x-velocity.x)*delay;
       const advanceZ=(rivalVelocity.z-velocity.z)*delay;
       // Instant effects must also acquire the rival centre, exactly as in pulse().
@@ -643,7 +747,9 @@ export function createSession(parts, practice, name, options = {}) {
     if (rotate({x:0,y:1,z:0},rotation).y<.45) {
       robot.windup=0;
       const direction=Math.sin(robot.tiltTime*4+robot.index)>=0?1:-1;
-      return {forward:direction,turn:direction,strafe:0,stability:true,boost:false,pulse:false};
+      const useFork = robot.tiltTime > .6 && p.y < .86 && Math.abs(robot.body.linvel().y) < 1
+        && !robot.recovery && liveModule(robot.modules,'brace')?.part.type !== 'gyro';
+      return {forward:direction,turn:direction,strafe:0,stability:true,boost:false,pulse:false,use_vault:useFork};
     }
     const forward=rotate({x:0,y:0,z:1},rotation);
     const rivalForward=rotate({x:0,y:0,z:1},rival.body.rotation());
@@ -708,8 +814,21 @@ export function createSession(parts, practice, name, options = {}) {
     const heading=wrap(desired-current);
     const pulseAngle=Math.abs(wrap(bearing-current-coilAngle));
     const settle=!robot.special && distance<2.4 && robot.pulse>.9 && pulseAngle>.8;
+    // Two bots with damaged drives can orbit nose-to-side indefinitely.
+    // Stagger the breakaway so one backs off while the other can line up.
+    if (robot.lastScore !== robot.points || distance > 3.2 || robot.retreat) {
+      robot.lastScore = robot.points;
+      robot.closeSince = session.elapsed;
+    }
+    if (session.elapsed - robot.closeSince > 2.4 + (robot.index % 3) * .43 && !action && !defend) {
+      robot.retreat = .86;
+      robot.retreatTurn = Math.sign(heading) || 1;
+    }
     const yaw=robot.body.angvel().y;
-    const stalled=!defend && !robot.retreat && Math.hypot(velocity.x,velocity.z)<.68 &&
+    // Let a damaged drivetrain finish a slow approach instead of backing up
+    // just outside weapon range each time it falls below normal driving speed.
+    const creeping = distance > 3 && (dx*velocity.x + dz*velocity.z)/distance > .13;
+    const stalled=!defend && !robot.retreat && !creeping && Math.hypot(velocity.x,velocity.z)<.68 &&
       (Math.abs(heading)<.55 || Math.abs(yaw)<.2);
     robot.stuck=stalled ? robot.stuck+DT : 0;
     if (robot.stuck>.8) {
@@ -795,85 +914,139 @@ export function createSession(parts, practice, name, options = {}) {
     return target;
   }
 
+  function launched(robot, attacker) {
+    robot.gripLossUntil = session.elapsed + .22;
+    robot.launchedBy = { index: attacker.index, until: session.elapsed + .76 };
+  }
+
+  // Rapier has already resolved the collision when we receive the event. Project
+  // the pre-solve point velocities onto its normal, including rotation of long arms.
+  function readContact(left, right, visit) {
+    world.contactPair(left, right, (manifold, flipped) => {
+      const count = manifold.numSolverContacts();
+      if (!count) return;
+      const n = manifold.normal();
+      const normal = flipped ? { x: -n.x, y: -n.y, z: -n.z } : n;
+      const point = { x: 0, y: 0, z: 0 };
+      for (let i = 0; i < count; i++) {
+        const p = manifold.solverContactPoint(i);
+        point.x += p.x / count;
+        point.y += p.y / count;
+        point.z += p.z / count;
+      }
+      visit(point, normal);
+    });
+  }
+
+  function rammer({ robot, state }, normal, sign) {
+    const { type, turn } = state.part;
+    if (type !== 'buffer' && type !== 'spikepad') return 0;
+    const angle = turn * Math.PI / 2;
+    const nose = rotate({ x: Math.sin(angle), y: 0, z: Math.cos(angle) }, robot.body.rotation());
+    return (nose.x * normal.x + nose.z * normal.z) * sign > .62 ? (type === 'spikepad' ? 4.7 : 3.5) : 0;
+  }
+
+  function registerCrash(left, right) {
+    const pair = pairsByKey.get(pairKey(left.robot, right.robot));
+    if (!pair || pair.ready > session.elapsed) return;
+    readContact(left.state.collider, right.state.collider, (point, normal) => {
+      const a = contactVelocity(left.robot.before, point, normal);
+      const b = -contactVelocity(right.robot.before, point, normal);
+      const closing = a + b;
+      if (closing < 1.65) return;
+      const pads = [rammer(left, normal, 1), rammer(right, normal, -1)];
+      const priority = closing * (pads.some(Boolean) ? 1.12 : 1);
+      if (priority <= (pair.hit?.priority ?? 0)) return;
+      pair.hit = { entries: [left, right], approach: [a, b], normal, point, pads, closing, priority };
+    });
+  }
+
+  function scoreCrash({ entries, approach, normal, point, pads, closing }) {
+    const mass = impactMass(entries[0].robot, entries[1].robot);
+    for (let i = 0; i < 2; i++) {
+      const attacker = entries[i].robot, { robot, state } = entries[1-i];
+      // An armoured front can take the impact. A stationary bot should not
+      // automatically receive the same score as the pilot who landed the ram.
+      const driveIn = clamp(approach[i] / closing, 0, 1);
+      const weight = clamp(Math.sqrt(attacker.before.mass / 12), .74, 1.37);
+      const power = (closing - .95) * (pads[i] || 2.45) * weight * (.48 + driveIn * .84);
+      const dealt = damage(robot, state, clamp(power, .5, 35), 'impact', {
+        ...point, heavy: closing > 9 && approach[i] >= approach[1-i],
+      });
+      attacker.points += dealt;
+      if (!dealt || approach[i] <= 2 || closing <= 3 || session.elapsed < (attacker.nextChain || 0)) continue;
+      attacker.nextChain = session.elapsed + .5;
+      attacker.chain = session.elapsed < attacker.chainUntil ? Math.min(5, attacker.chain + 1) : 1;
+      attacker.bestChain = Math.max(attacker.bestChain || 0, attacker.chain);
+      attacker.chainUntil = session.elapsed + 6;
+      const rush = attacker.rushWindow > session.elapsed && approach[i] > 3.5 && session.elapsed >= (attacker.nextRush || 0);
+      if (rush) {
+        attacker.rushHits = (attacker.rushHits || 0) + 1;
+        attacker.nextRush = session.elapsed + 1.25;
+        attacker.rushWindow = 0;
+        attacker.rushUntil = session.elapsed + .95;
+      }
+      attacker.boost = Math.max(0, attacker.boost - (rush ? 1.25 : 0) - Math.min(.8, (attacker.chain - 1) * .2));
+      if (!rush && !(pads[i] && approach[i] > 4)) continue;
+      const braced = robot.stabilityTime > 0 && robot.brace?.hp > 0;
+      const kick = (i ? -1 : 1) * mass * (braced ? .4 : 1)
+        * (rush ? clamp(approach[i] * .53, 2.6, 5.8) : Math.min(1.7, approach[i] * .22));
+      const x = normal.x * kick, z = normal.z * kick;
+      robot.body.applyImpulseAtPoint({ x, y: 0, z }, point, true);
+      attacker.body.applyImpulseAtPoint({ x: -x, y: 0, z: -z }, point, true);
+      if (rush && !braced) launched(robot, attacker);
+    }
+  }
+
+  function registerWallHit({ robot, state }, wall) {
+    if (!robot.launchedBy || robot.launchedBy.until < session.elapsed) return;
+    readContact(state.collider, world.getCollider(wall), (point, normal) => {
+      const speed = contactVelocity(robot.before, point, normal);
+      if (speed > (robot.wallHit?.speed ?? 3.35)) robot.wallHit = { state, speed, point };
+    });
+  }
+
   function collide() {
-    for (const pair of enemyPairs) {
-      const a = pair.a.body.translation();
-      const b = pair.b.body.translation();
-      const va = pair.a.body.linvel();
-      const vb = pair.b.body.linvel();
-      pair.span = Math.hypot(a.x - b.x, a.z - b.z) || .01;
-      pair.closing = ((a.x - b.x) * (vb.x - va.x) + (a.z - b.z) * (vb.z - va.z)) / pair.span;
-      pair.approachA=((b.x-a.x)*va.x+(b.z-a.z)*va.z)/pair.span;
-      pair.approachB=((a.x-b.x)*vb.x+(a.z-b.z)*vb.z)/pair.span;
-      pair.hit = null;
-      pair.bumper = false;
+    for (const pair of enemyPairs) pair.hit = null;
+    for (const robot of robots) {
+      const { body } = robot;
+      robot.before = { velocity: body.linvel(), spin: body.angvel(), center: body.worldCom(), mass: body.mass() };
+      robot.wallHit = null;
     }
     world.step(events);
-    // Contact scoring remains independent of physical simulation and is rate limited.
-    for(const spinner of spinners){
-      const touched=new Map();
-      for(const collider of spinner.colliders)world.contactPairsWith(collider,other=>{
-        const entry=owners.get(other.handle);
-        if(entry&&alive(entry.robot)&&entry.state.hp>0&&(!entry.robot.spinnerUntil||entry.robot.spinnerUntil<=session.elapsed)&&!touched.has(entry.robot))touched.set(entry.robot,entry.state);
-      });
-      for(const [robot,state] of touched){
-        if(!robot.spinnerUntil||robot.spinnerUntil<=session.elapsed){
-          damage(robot,state,7,'impact');
-          robot.spinnerUntil=session.elapsed+.85;
-        }
-      }
-    }
     events.drainCollisionEvents((first, second, started) => {
       if (!started) return;
-      const left = owners.get(first);
-      const right = owners.get(second);
-      if (!left || !right || left.robot.team === right.robot.team) return;
-      const pair = pairsByKey.get(pairKey(left.robot, right.robot));
-      if (!pair || pair.closing <= 1.55 || pair.ready > session.elapsed) return;
-      const bumper = ['buffer','spikepad'].includes(left.state.part.type) || ['buffer','spikepad'].includes(right.state.part.type);
-      if (!pair.hit || (bumper && !pair.bumper)) {
-        pair.hit = [left, right];
-        pair.bumper = bumper;
-      }
+      const left = owners.get(first), right = owners.get(second);
+      if (left && right && left.robot.team !== right.robot.team) registerCrash(left, right);
+      else if (left && walls.has(second)) registerWallHit(left, second);
+      else if (right && walls.has(first)) registerWallHit(right, first);
     });
+    // Remove broken colliders only after all manifold queries are complete.
+    for (const robot of robots) {
+      if (!robot.wallHit || !alive(robot)) continue;
+      const { state, speed, point } = robot.wallHit;
+      const attacker = robots[robot.launchedBy.index];
+      robot.launchedBy = null;
+      const dealt = damage(robot, state, Math.min(16, 2.4 * (speed - 2)), 'impact',
+        { ...point, heavy: true, wall: true, color: '#ffc16e' });
+      attacker.points += dealt;
+      if (dealt) attacker.wallUntil = session.elapsed + 1.05;
+    }
     for (const pair of enemyPairs) {
-      if (!pair.hit || !alive(pair.a) || !alive(pair.b)) continue;
+      if (!pair.hit || !alive(pair.a) || !alive(pair.b) || pair.hit.entries.some(e => !e.state.hp)) continue;
       pair.ready = session.elapsed + .32;
-      for (let i = 0; i < 2; i++) {
-        const { robot, state } = pair.hit[i];
-        const other = pair.hit[1 - i];
-        const bumper = ['buffer','spikepad'].includes(other.state.part.type);
-        const bumperForward = rotate({ x: 0, y: 0, z: 1 }, axisRotation(other.state.part.turn * Math.PI / 2, 'y'));
-        const nose = rotate(bumperForward, other.robot.body.rotation());
-        const relative = robot.body.translation();
-        const source = other.robot.body.translation();
-        const direct = (relative.x - source.x) * nose.x + (relative.z - source.z) * nose.z > pair.span * .54;
-        const attacker=other.robot;
-        const dealt=damage(robot, state, clamp((pair.closing - .9) * (bumper && direct ? (other.state.part.type === 'spikepad' ? 4.7 : 3.5) : 2.5), 1, 35), 'impact');
-        attacker.points+=dealt;
-        // A deliberate approach earns a chain. Passive hits against the rear do not.
-        const approach = attacker===pair.a ? pair.approachA : pair.approachB;
-        if(dealt>0 && approach>2 && pair.closing>3 && session.elapsed >= (attacker.nextChain||0)){
-          attacker.nextChain=session.elapsed+.5;
-          attacker.chain=session.elapsed<attacker.chainUntil?Math.min(5,attacker.chain+1):1;
-          attacker.bestChain=Math.max(attacker.bestChain||0,attacker.chain);
-          attacker.chainUntil=session.elapsed+6;
-          const rush=attacker.rushWindow>session.elapsed && approach>3.5 && session.elapsed >= (attacker.nextRush||0);
-          if(rush){
-            attacker.rushHits=(attacker.rushHits||0)+1;
-            attacker.nextRush=session.elapsed+1.25;
-            attacker.rushWindow=0;
-            attacker.rushUntil=session.elapsed+.95;
-            // Put a little air between locked bumpers so the next approach needs steering.
-            const dx=(relative.x-source.x)/pair.span, dz=(relative.z-source.z)/pair.span;
-            const kick=robot.stabilityTime>0?1.2:3.2;
-            robot.body.applyImpulse({x:dx*kick*robot.body.mass(),y:0,z:dz*kick*robot.body.mass()},true);
-            attacker.body.applyImpulse({x:-dx*attacker.body.mass(),y:0,z:-dz*attacker.body.mass()},true);
-            effects.push({kind:'impact',...moduleTransform(robot,state.part),color:'#58fff2',heavy:true});
-          }
-          // Refund part of the current cooldown, never stack a reserve charge.
-          attacker.boost=Math.max(0,attacker.boost-(rush?1.25:0)-Math.min(.8,(attacker.chain-1)*.2));
-        }
+      scoreCrash(pair.hit);
+    }
+    for (const spinner of spinners) {
+      const touched = new Map();
+      for (const collider of spinner.colliders) world.contactPairsWith(collider, other => {
+        const entry = owners.get(other.handle);
+        if (entry && alive(entry.robot) && entry.state.hp > 0 && !touched.has(entry.robot)) touched.set(entry.robot, entry.state);
+      });
+      for (const [robot, state] of touched) {
+        if ((robot.spinnerUntil ?? 0) > session.elapsed) continue;
+        damage(robot, state, 7, 'impact');
+        robot.spinnerUntil = session.elapsed + .85;
       }
     }
   }

@@ -1226,7 +1226,7 @@ function makeForgeFrame(title,hash){
   const frame=document.createElement('iframe');
   frame.title=title;frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#101b46';
-  frame.src='./robot-forge/index.html?v=208-idb'+hash;
+  frame.src='./robot-forge/index.html?v=210'+hash;
   return frame;
 }
 function startLocalRobotForge(mode,invitation=''){

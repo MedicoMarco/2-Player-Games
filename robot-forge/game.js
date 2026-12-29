@@ -447,6 +447,21 @@ function setupDesign() {
 }
 
 const seriesAction = type => SERIES[type].label ?? PARTS[type].name;
+const pilotHints = {
+  vault: 'Kurz vor dem Aufprall auslösen. Auf dem Rücken kannst du dich mit der Gabel aufrichten.',
+  drum: 'Starte die Walze eine halbe Sekunde vor dem Aufprall. Bei Gelb hebt sie den Gegner an.',
+  spiral: 'Lass die Scheibe bis Gelb hochdrehen und schleudere den Gegner in die Bande.',
+  twins: 'Lass das Duo bis Gelb hochdrehen. Ein seitlicher Treffer dreht den Gegner weg.',
+  punch: 'Schlag aus kurzer Distanz zu, wenn der Gegner vor der Bande steht.',
+  pendulum: 'Hole schon beim Anfahren aus. Der Hammer braucht eine Drittelsekunde.',
+  claw: 'Bremse den Gegner im Nahkampf und schiebe ihn von der Seite.',
+  pulse: 'Der Impuls trifft schon vor dem Zusammenstoß. Visiere eine ungeschützte Seite an.',
+};
+
+function duelPilot() {
+  const type = $('series-pilot').value;
+  return type && Object.hasOwn(SERIES, type) ? arenaBuild(type) : null;
+}
 for (const select of [$('shell-preview'), $('shell-choice')]) {
   select.replaceChildren(...Object.entries(SHELLS).map(([id, name]) => new Option(name + " · " + SHELL_BONUS[id].label, id)));
   select.onchange = () => {
@@ -473,10 +488,13 @@ function renderGarage(direction = 1) {
   const bot = book.active;
   if ($('series-rival').dataset.bot !== bot) {
     $('series-rival').dataset.bot = bot;
-    $('series-rival').replaceChildren(...Object.entries(SERIES).map(([type, design]) =>
-      new Option(design.name, type)));
+    const choices = () => Object.entries(SERIES).map(([type, design]) =>
+      new Option(design.name + ' · ' + seriesAction(type), type));
+    $('series-rival').replaceChildren(...choices());
+    $('series-pilot').replaceChildren(new Option('Eigener Bot', ''), ...choices());
     $('series-rival').value = SERIES[types[0]]?.rival ?? 'claw';
   }
+  $('series-pilot').options[0].textContent = 'Eigener Bot · ' + build.name;
   const champion = LEAGUES.findLast(item => leagueStatus(book.career, item.id).completed);
   const badge = champion && leagueTitle(champion.id);
   const stars=totalStars(book.career);
@@ -1171,8 +1189,10 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     return;
   }
   const budget = training ? CLASSES[training.division].budget : bot ? LEAGUES[bot.tier].budget : careerBuildBudget(book.career);
-  const pilot = { name: active().name, parts: history.parts };
-  const status = designIssues(book.career, pilot.parts, budget);
+  // Only free duels can borrow a preset. Garage, progression and online builds stay independent.
+  const loan = next === 'arena' && !bot && !training && !ticket && duelPilot();
+  const pilot = loan || { name: active().name, parts: history.parts };
+  const status = loan ? validate(pilot.parts, 65) : designIssues(book.career, pilot.parts, budget);
   if (status.issues.length) {
     if (mode !== 'workshop') {
       stopSession();
@@ -1193,9 +1213,10 @@ async function navigate(next, force = false, bot = null, ticket = null, training
     if (token !== launching) return;
     stopSession();
     const options = training ? { venue: training.venue, rivals: trainingRivals(budget, FFA_CAPACITY - 1) }
-      : bot ? matchOptions(bot, book.career, !!ticket) : { playerLevels: book.career.upgrades };
+      : bot ? matchOptions(bot, book.career, !!ticket) : { playerLevels: loan ? {} : book.career.upgrades };
     if (!training && !bot && next === 'arena') {
       options.venue = $('duel-venue').value;
+      options.ai = { startDelay: .65, actionDelay: .06, skill: 1.02 };
       const front = pilot.parts.find(part => PARTS[part.type].pulse)?.type;
       const enemy = arenaBuild($('series-rival').value || SERIES[front]?.rival || 'claw');
       options.opponent = enemy.parts;
@@ -1313,7 +1334,10 @@ function updateActionRows(spectating) {
     const name = PARTS[type].name + (modules.length > 1 ? ' ×' + count : '');
     const active = player.moves.filter(move => player.modules[move.index].part.type === type);
     const remaining = (Math.ceil(seconds * 10) / 10).toFixed(1).replace('.', ',') + ' s';
-    const state = !count ? 'Defekt' : active.length ? active.some(move => move.spent) ? 'Treffer' : 'Aktiv'
+    const speed = Math.max(-1, ...active.map(move => move.speed ?? -1));
+    const rpm = speed >= 0 ? Math.round(speed * 100) + '%' : '';
+    const state = !count ? 'Defekt' : rpm ? 'Drehzahl ' + rpm : active.some(move => move.righting) ? 'Aufrichten'
+      : active.length ? active.some(move => move.spent) ? 'Treffer' : 'Aktiv'
       : seconds > 0 ? remaining : 'Bereit';
     hud.dataset.live = String(!!active.length);
     status.textContent = name + ' · ' + state;
@@ -1322,7 +1346,8 @@ function updateActionRows(spectating) {
     touch.dataset.live = String(!!active.length);
     touch.title = status.textContent;
     touch.setAttribute('aria-label', key + ' · ' + touch.title);
-    touch.dataset.badge = count && seconds > 0 ? remaining.replace(' s','') : modules.length > 1 ? '×' + count : '';
+    touch.dataset.charged = String(speed >= .75);
+    touch.dataset.badge = rpm || (count && seconds > 0 ? remaining.replace(' s','') : modules.length > 1 ? '×' + count : '');
   }
 }
 
@@ -1471,6 +1496,14 @@ function updateKoHud(match) {
   const panel=$('ko-countdown'), own=match.player;
   const lines=match.robots.filter(r=>r.outAt==null&&r.modules[0].hp>0&&r.immobileTime>=2)
     .map(r=> (r===own?'Dein Bot':r.name)+' · K. o. in '+Math.max(1,Math.ceil(KO_SECONDS-r.immobileTime))+' s');
+  if (own.immobileTime >= 2 && own.outAt == null && !match.spectator && own.body) {
+    const q = own.body.rotation();
+    const up = 1 - 2 * (q.x*q.x + q.z*q.z);
+    const gyro = liveModule(own.modules, 'brace')?.part.type === 'gyro';
+    const fork = actionRows.find(row => row.type === 'vault' && row.modules.some(m => m.hp > 0));
+    if (up < .45 && gyro && !own.stability) lines.push('Q · Kreiselheber');
+    else if (up < -.55 && fork && !own.cooldowns.vault) lines.push(fork.key + ' · Aufrichten');
+  }
   panel.hidden=!lines.length||!!match.result;
   panel.textContent=lines.join(' | ');
 }
@@ -1490,10 +1523,11 @@ function updateDuelHud(){
     target.classList.toggle('earned',!!done);
   }
   const rush=pilot.rushUntil>session.elapsed;
+  const wall=pilot.wallUntil>session.elapsed;
   const chain=pilot.chainUntil>session.elapsed && pilot.chain>=2;
-  flash.hidden=!!session.result||!!playback||!(rush||chain);
+  flash.hidden=!!session.result||!!playback||!(wall||rush||chain);
   if(!flash.hidden){
-    const message=rush?'⚡ Boost-Treffer · −1,25 s':'×'+pilot.chain+' Trefferfolge';
+    const message=wall?'Bandentreffer!':rush?'⚡ Boost-Treffer · −1,25 s':'×'+pilot.chain+' Trefferfolge';
     if(flash.textContent!==message){
       flash.textContent=message;
       if(!reducedMotion.matches)flash.animate([{transform:'scale(.76)',opacity:0},{transform:'scale(1.09)',opacity:1},{transform:'scale(1)'}],{duration:270});
@@ -2147,6 +2181,15 @@ $('duel-venue').onchange = () => {
   const id = $('duel-venue').value;
   previewVenue(id, VENUES[id]);
 };
+$('series-pilot').onchange = () => {
+  const pilot = duelPilot() || { name: active().name, parts: history.parts };
+  $('pilot-name').textContent = pilot.name;
+  if (view) $('pilot-image').src = view.botIcon(pilot.parts);
+  const types = actionTypes(pilot.parts);
+  const type = types.find(t => pilotHints[t]);
+  $('pilot-key').textContent = type ? bindingsFor(types, book.settings.bindings)[type] : 'Boost';
+  $('pilot-tip').textContent = pilotHints[type] ?? 'Zünde den Boost kurz vor dem Rammen. Ziele auf die Flanke oder eine freie Radaufhängung.';
+};
 $('series-rival').onchange = () => {
   $('rival-name').textContent = SERIES[$('series-rival').value].name;
   $('rival-name').title = seriesAction($('series-rival').value);
@@ -2155,9 +2198,8 @@ $('series-rival').onchange = () => {
 setupLobby(id => {
   if (id === 'bots-dialog') roster();
   if (id === 'duel-dialog' && view) {
-    $('pilot-name').textContent = active().name;
     $('duel-venue').onchange();
-    $('pilot-image').src = view.botIcon(history.parts);
+    $('series-pilot').onchange();
     $('series-rival').onchange();
   }
   $('pilot-note').textContent = 'Dein Bot · ' + active().name;
@@ -2431,6 +2473,11 @@ if(platformHome){
   platformHome.ready();
 }
 if (!invitation && requestedMode === 'probefahrt') void navigate('practice');
+if (!invitation && requestedMode === 'duell' && view) {
+  $('series-pilot').value = 'drum';
+  $('series-rival').value = 'vault';
+  $('duel-key').click();
+}
 if(requestedMode==='freund'&&parent!==window&&typeof parent.connectForgeDuel==='function'){
   changeMode('online');
   $('loading').textContent='Freundesduell wird vorbereitet …';

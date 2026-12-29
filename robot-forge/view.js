@@ -1752,10 +1752,10 @@ export function createView(canvas) {
           const angle = t < .16 ? -1.02 - .44 * t / .16 : t < .36 ? -1.46 + 1.41 * ((t - .16) / .2) ** 2
             : -.05 - .97 * Math.max(0, (t - profile.end) / (profile.duration - profile.end));
           obj.rotation.x = angle;
-        } else if (kind === 'twins') obj.rotation.y = phase * ((robot ? 0 : time * 2) + t * 21);
+        } else if (kind === 'twins') obj.rotation.y = phase * (move?.angle ?? ((robot ? 0 : time * 2) + t * 21));
         else if (kind === 'vault') obj.rotation.x = running ? -1.32 * Math.sin(Math.PI * Math.pow(age / profile.duration, .63)) : 0;
         else {
-          const spin = (robot ? 0 : time * 1.8) + (running ? age * 26 : 0);
+          const spin = move?.angle ?? ((robot ? 0 : time * 1.8) + (running ? age * 26 : 0));
           if (kind === 'drum') obj.rotation.x = -spin;
           else obj.rotation.y = spin;
         }
@@ -2209,7 +2209,8 @@ export function createView(canvas) {
           rig.chase = {};
         }
         const { eye, aim } = chaseCamera(rig.chase, {
-          pos, forward, rival: session.ffa ? null : session.opponent?.body.translation(),
+          pos, forward, upright: rotate({x:0,y:1,z:0}, follow.body.rotation()).y,
+          rival: session.ffa ? null : session.opponent?.body.translation(),
           aspect: w / h,
           height: cameraHeight, dt, reducedMotion,
         });

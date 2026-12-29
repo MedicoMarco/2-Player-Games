@@ -59,7 +59,8 @@ export function createForgeSound() {
       const type = robot.modules[action.index].part.type;
       const snap = type === 'vault' || type === 'punch';
       actionTone.type = ['drum','pendulum','claw'].includes(type) ? 'triangle' : 'sine';
-      const pitch = type === 'claw' ? 170 + 95 * Math.cos(age * 8)
+      const pitch = action.speed != null ? 52 + action.speed * (type === 'drum' ? 114 : type === 'twins' ? 202 : 286)
+        : type === 'claw' ? 170 + 95 * Math.cos(age * 8)
         : type === 'twins' ? 212 + 28 * Math.sin(age * 32)
         : type === 'pendulum' ? 62 + Math.max(0, .35 - age) * 590
         : type === 'punch' ? 72 + 195 * Math.exp(-age * 14)
